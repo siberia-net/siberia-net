@@ -184,7 +184,9 @@ tests/                30 тестов
 - `docs/DECISIONS.md` — ADR;
 - `docs/RESEARCH.md` — проверки, лицензии, отклонённая модель;
 - `docs/ROADMAP.md`, `docs/BACKLOG.md` — планы;
-- `docs/HANDOFF.md` — текущее состояние и следующий шаг.
+- `docs/HANDOFF.md` — текущее состояние и следующий шаг;
+- `README_SULTAN.md` — персональный журнал вклада Султана (зона `vision/`,
+  `ui/`, `reports/`, память разработки, документация).
 
 ## Следующий шаг
 
