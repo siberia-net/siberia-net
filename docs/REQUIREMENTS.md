@@ -119,6 +119,21 @@
 | FR-77 | Не выдавать калибровку за рост accuracy | [FOUNDER] | VERIFIED | accuracy 0.475 не изменилась |
 | FR-78 | Не объявлять multi-label улучшением при FPR 0.90 | [FOUNDER] | VERIFIED | RESEARCH §12 |
 
+### 1.8. Финальная стабилизация UX и данных (итерация 06)
+
+| ID | Требование | Источник | Статус | Проверка |
+|---|---|---|---|---|
+| FR-79 | 4 раздела: Обзор, Анализ, Объекты, Архив | [FOUNDER] | VERIFIED | браузер, скриншоты 15–20 |
+| FR-80 | Отчёты встроены в результат/архив | [FOUNDER] | VERIFIED | PDF/JSON кнопки |
+| FR-81 | Технические поля скрыты в «Технические сведения» | [FOUNDER] | VERIFIED | UI |
+| FR-82 | Фактическое скачивание PDF/JSON/CSV/аннотации | [FOUNDER] | VERIFIED | Playwright download, файлы проверены |
+| FR-83 | analysis_key учитывает T, препроцессинг, версию логики | [FOUNDER] | VERIFIED | тест конфигурации |
+| FR-84 | Аудит D-Fire: дубликаты, near-duplicates, источники | [FOUNDER] | VERIFIED | `benchmarks/results/dfire-audit.json` |
+| FR-85 | GPU-провайдер с CPU fallback | [FOUNDER] | PARTIAL | код есть; GPU runtime не установлен |
+| FR-86 | Bbox fire/smoke | [BRIEF] | BLOCKED | нет пригодного детектора |
+| FR-87 | Независимость test-данных подтверждена | [FOUNDER] | REJECTED | 1258 cross-shard near-duplicates |
+| FR-88 | «Объекты»: скачивание аннотированного фото | [FOUNDER] | VERIFIED | Playwright |
+
 ## 2. Нефункциональные требования
 
 | ID | Требование | Статус | Примечание |

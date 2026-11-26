@@ -195,20 +195,34 @@ vision/aggregation.py ──► FrameAnalysis
 - `analysis_key` включает обе модели и пороги; смена любой модели даёт новый
   анализ.
 
-### 4.4. Detection Lab
+### 4.4. Detection Lab / «Объекты»
 
 `lab/` — отдельное приложение `streamlit run lab/app.py`, а также раздел
-«Обнаружение объектов» в главном меню (встроенный режим, без записи в БД):
+**«Объекты»** в главном меню (встроенный режим, без записи в БД):
 YOLOS-tiny/small (Apache-2.0, COCO), реальные bbox для person/car/truck/bus/
 motorcycle/bicycle. Не использует `storage.py`, `FrameAnalysis`, `DefectReport`,
-карту и память. Это учебный модуль, не часть продукта и не система наблюдения.
+карту и память.
 
-### 4.5. Калибровка вероятностей
+### 4.5. Калибровка и идентичность анализа
 
 `FireSmokeClassifier` применяет temperature scaling T=1.7 (fit на D-Fire
-validation, оценка на отдельном test-шарде): ECE 0.395→0.224, NLL 1.79→1.34,
-accuracy не меняется. Temperature хранится в registry (`calibration`), поэтому
-смена калибровки не требует изменения кода.
+validation, оценка на test-шарде): ECE 0.395→0.224, NLL 1.79→1.34, accuracy не
+меняется. `analysis_config_key` включает версию логики, baseline/fire-smoke
+модели, SHA-256 весов, пороги, T и JSON препроцессинга; старые записи без ключа
+не переиспользуются.
+
+### 4.6. Runtime и GPU fallback
+
+`vision/runtime.py` возвращает `CUDAExecutionProvider` (если установлен
+onnxruntime-gpu) + `CPUExecutionProvider`. Сейчас среда CPU-only; GPU-бенчмарк
+не заявлен. Модели загружаются лениво, по одной.
+
+### 4.7. Интерфейс
+
+Четыре раздела: Обзор, Анализ, Объекты, Архив. Отчёты встроены в результат и
+архив. Технические поля (ID, SHA-256, fingerprint, компоненты) — только в
+сворачиваемом «Технические сведения». Человеческое заключение и признаки
+показываются первыми.
 - `vision/evaluation.py` и `scripts/benchmark_models.py` дают воспроизводимый
   smoke benchmark на двух наборах; результаты — `benchmarks/results/`.
 - Все модели в реестре имеют статус `VERIFIED_RUNTIME`; ни одна не

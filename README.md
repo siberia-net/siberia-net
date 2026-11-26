@@ -19,7 +19,7 @@ MCP-сервер для OpenCode.
 | MCP-сервер в OpenCode | `✓ siberia connected` |
 | Инкрементальная индексация, дедупликация, checkpoints | работает |
 | Прототип: загрузка → анализ → PDF | работает, проверено в браузере |
-| UI SIBERIA / NET: Обзор, Анализ, Архив, Отчёты | работает, 1920/1366 |
+| UI SIBERIA / NET: Обзор, Анализ, Объекты, Архив | работает, 1920/1366 |
 | DEMO-карта: 5 маркеров, статусы, выбор области | работает |
 | ML-модель wildfire (PyroVision, Apache-2.0) | работает; **без локализации** |
 | Model Registry: 8 ONNX-моделей | работает, SHA-256 проверка |
@@ -27,10 +27,11 @@ MCP-сервер для OpenCode.
 | Калибровка ViT | temperature scaling T=1.7; ECE 0.395→0.224 |
 | Benchmark OpenFire + аэро + D-Fire + multi-label | 73 + 60 + 80 + 80 |
 | Detection Lab (COCO, отдельно) | YOLOS-tiny/small, реальные bbox |
-| Раздел «Обнаружение объектов» | в главном меню, изолирован от БД/карты |
+| Раздел «Объекты» | в главном меню, изолирован от БД/карты |
+| Скачивание PDF/JSON/CSV/аннотации | проверено в браузере |
 | Uncertainty / Quality / Components | работает, эвристика |
 | Детектор fire/smoke из брифа | **отклонён** (непригоден, AGPL) |
-| Детекторы bbox (4 кандидата) | **отклонены**; локализация BLOCKED |
+| Детекторы bbox (4 кандидата + Grounding DINO) | **отклонены**; локализация BLOCKED |
 | Git-репозиторий | локальный, feature-ветка |
 
 ## Быстрый старт
@@ -64,36 +65,31 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-benchmark.txt
 
 ## Что умеет прототип
 
-1. **Обзор:** DEMO-карта Сибири (Esri/OSM), 5 синтетических маркеров со
-   статусами, панель состояний и заряда, KPI, последние результаты.
-2. **Анализ:** drag-and-drop загрузка, выбор baseline-модели, 4-class огонь/дым,
-   порог, wildfire-вероятность, вероятности fire/smoke/both, неопределённость,
-   компоненты, сравнение «оригинал | результат», PDF/JSON, архив.
-3. **Архив:** поиск, фильтры по категории/статусу, сортировка, CSV, просмотр
-   записи, скачивание.
-4. **Отчёты:** выбор записи, предпросмотр, PDF в идентичности SIBERIA / NET.
+1. **Обзор:** демонстрационная карта Сибири (Esri/OSM), 5 синтетических
+   маркеров со статусами, последние результаты, компактная сводка.
+2. **Анализ:** загрузка фотографии, заключение человеческим языком, признаки
+   огня/дыма, оригинал и результат, PDF/JSON, сохранение в архив.
+3. **Объекты:** независимый анализ наземной фотографии (person/car/truck/bus/
+   motorcycle/bicycle), реальные рамки, категории, скачивание результата.
+4. **Архив:** поиск, фильтр по заключению, просмотр, PDF/JSON/CSV.
 
-Чего нет: локализации очага (bbox), разделения огня и дыма, видео, управления
-техникой, реальной телеметрии. Состояния на карте — только DEMO.
+Отчёты встроены в результат и архив — отдельной страницы нет.
+
+Чего нет: локализации очага (bbox fire/smoke), видео, управления техникой,
+реальной телеметрии. Состояния на карте — только DEMO.
 
 ## Скриншоты
 
 | 1920×1080 | 1366×768 |
 |---|---|
-| ![Обзор](docs/screenshots/01-overview-1920.png) | ![Обзор 1366](docs/screenshots/05-overview-1366.png) |
-| ![Анализ](docs/screenshots/02-analysis-1920.png) | ![Анализ 1366](docs/screenshots/06-analysis-1366.png) |
-| ![Архив](docs/screenshots/03-archive-1920.png) | ![Архив 1366](docs/screenshots/07-archive-1366.png) |
-| ![Отчёты](docs/screenshots/04-reports-1920.png) | |
+| ![Обзор](docs/screenshots/15-overview-1920.png) | ![Обзор 1366](docs/screenshots/19-overview-1366.png) |
+| ![Анализ](docs/screenshots/16-analysis-1920.png) | ![Объекты 1366](docs/screenshots/20-objects-1366.png) |
+| ![Объекты](docs/screenshots/17-objects-1920.png) | |
+| ![Архив](docs/screenshots/18-archive-1920.png) | |
 
 PDF: [страница 1](docs/screenshots/08-report-page1.png) ·
-[страница 2](docs/screenshots/09-report-page2.png).
-
-Fire/smoke и Detection Lab:
-[анализ](docs/screenshots/10-fire-smoke-1920.png) ·
-[лаборатория](docs/screenshots/11-detection-lab-1920.png) ·
-[PDF](docs/screenshots/12-pdf-fire-smoke.png) ·
-[раздел объектов 1920](docs/screenshots/13-objects-1920.png) ·
-[1366](docs/screenshots/14-objects-1366.png).
+[страница 2](docs/screenshots/09-report-page2.png) ·
+[PDF fire/smoke](docs/screenshots/12-pdf-fire-smoke.png).
 
 ## Память проекта
 
@@ -163,13 +159,14 @@ models/               registry.json, README.md, model_cards/ (8 карточек
 benchmarks/           README, манифесты, results/ (JSON + Markdown)
 lab/                  отдельное Detection Lab: detector.py, app.py, README
 ui/                   app, theme, components, mapview, demo,
-                      sections/{overview,analysis,archive,reports},
+                      sections/{overview,analysis,archive},
                       static/fonts (IBM Plex, OFL), static/favicon.svg
 storage.py            FrameAnalysis → data/results.db (payload_json + индексы)
 reports/pdf.py        PDF SIBERIA / NET (fpdf2, Arial + Consolas)
-scripts/              setup, fetch_model, prepare_benchmark*, benchmark_models,
-                      benchmark_fire_smoke, seed_memory, e2e_memory, mcp_smoke
-tests/                44 теста
+scripts/              setup, fetch_model, audit_dfire, prepare_benchmark*,
+                      benchmark_models, benchmark_fire_smoke, seed_memory,
+                      e2e_memory, mcp_smoke
+tests/                45 тестов
 ```
 
 ## Проверки
@@ -183,7 +180,7 @@ tests/                44 теста
 
 Фактические результаты:
 
-- `pytest`: **44 passed**;
+- `pytest`: **45 passed**;
 - сквозной тест памяти: сохранение → новый процесс → семантический поиск →
   факт найден;
 - MCP: initialize, 8 инструментов, save → search, code search, checkpoint;
@@ -196,7 +193,10 @@ tests/                44 теста
 - Detection Lab: реальные COCO bbox, YOLOS-tiny ~260 мс;
 - повторный анализ того же кадра/модели/порога переиспользует результат;
 - PDF: 2 страницы, версия/fingerprint, неопределённость, ограничения;
-- UI: 1920×1080 и 1366×768, скриншоты в `docs/screenshots/`.
+- UI: 4 раздела, 1920×1080 и 1366×768, скриншоты 15–20;
+- скачивание PDF/JSON/CSV/аннотированного изображения проверено в браузере;
+- аудит D-Fire: 0 exact duplicates, 13k within-shard и 1.2k cross-shard near-duplicates → шарды не независимы;
+- ONNX Runtime: CUDA-провайдер запрашивается при наличии, иначе CPU fallback.
 
 ## Модели и лицензии
 

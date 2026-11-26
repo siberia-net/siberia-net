@@ -1,55 +1,53 @@
 # HANDOFF — текущее состояние
 
-Обновлено: 2026-11-26 (итерация 05). История — в `SESSION_LOG.md`.
+Обновлено: 2026-11-26 (итерация 06). История — в `SESSION_LOG.md`.
 
 ## Состояние
 
 - Каталог: `E:\Projects\siberia-net`.
 - Git: ветка `feat/bootstrap-memory-prototype`; актуальный HEAD — `git log -1`.
 - Remote: **нет**, push не выполнялся.
-- Версия: **0.5.0**.
+- Версия: **0.6.0**.
 - Память: `.memory/siberia.db`; счётчики — `python -m memory.cli status`.
 - Журнал вклада: `README_SULTAN.md` (AGENTS §13).
-- ML: PyroVision RexNet1.0x baseline + ViT 4-class fire/smoke с temperature
-  scaling T=1.7; 8 моделей в registry.
-- Категории: fire, smoke, fire_and_smoke, clear, uncertain, wildfire.
-- Benchmark: OpenFire 73, аэро 60, D-Fire 4-class 80,
-  multi-label test-00001 80, Grounding DINO 20.
-- UI: 5 разделов, включая «Обнаружение объектов» (изолированный lab).
-- PDF: fire/smoke вероятности, обе модели, fingerprint, неопределённость.
+- UI: 4 раздела — Обзор, Анализ, Объекты, Архив; отчёты встроены.
+- ML: PyroVision baseline + ViT 4-class с T=1.7; bbox fire/smoke BLOCKED.
+- Benchmark: OpenFire 73, аэро 60, D-Fire 4-class 80, multi-label 80,
+  Grounding DINO 20. Все D-Fire-метрики — smoke, test не независим.
+- GPU: RTX 3050 есть, runtime CPU; CUDA провайдер запрашивается при наличии.
 
 ## Что работает
 
-- 4-class fire/smoke с калиброванными вероятностями и `uncertain`;
-- baseline и ViT независимы, без каскадного отбрасывания;
-- analysis_key (image + baseline + fs + fingerprints + пороги) для dedupe;
-- Detection Lab в меню и standalone: YOLOS-tiny/small, реальные COCO bbox;
-- Lab не пишет в БД/DefectReport/карту, без трекинга/лиц/геолокации.
+- анализ фото с человеческим заключением, признаками и PDF/JSON;
+- 4-class fire/smoke + calibration T=1.7;
+- Objects: YOLOS tiny/small, реальные COCO bbox, скачивание аннотации;
+- архив: поиск/фильтр/просмотр/PDF/JSON/CSV;
+- analysis_key учитывает модели, веса, пороги, T, препроцессинг и версию логики;
+- CPU fallback для ONNX; CUDA при наличии провайдера.
 
 ## Проверено
 
-- `pytest` — **44 passed**;
-- calibration test-00001: ECE 0.395→0.224, NLL 1.79→1.34, accuracy 0.475;
-- multi-label test: fire F1 0.842, smoke F1 0.505, FPR 0.90 → отклонено;
-- Grounding DINO: fire AP50 0.159, smoke 0.673, FP 5/5 → bbox BLOCKED;
-- UI 5 разделов: 1920×1080 и 1366×768 (скриншоты 13–14);
-- реальный fire-кадр: `uncertain`, ViT both 0.375 после калибровки;
-- PDF/старые записи читаются.
+- `pytest` — **45 passed**;
+- Playwright download: PDF (2 стр., кириллица), JSON, CSV, фото, аннотация;
+- UI 1920×1080 и 1366×768, без переполнения;
+- аудит D-Fire: 0 exact, 13 075 within-shard и 1 258 cross-shard near-dup;
+- реальный fire-кадр: `uncertain`, ViT both 0.38 после калибровки;
+- старые записи читаются.
 
 ## Блокеры
 
 1. **Bbox fire/smoke — BLOCKED**: нет пригодного permissive-детектора.
-2. **Fire-only recall** ViT 0.675; multi-label улучшил fire, но сломал smoke FPR.
-3. **Независимая промышленная валидация/калибровка** отсутствует.
-4. **GitHub remote/PR** — нет URL и доступа.
-5. **Скачивание CSV/PDF/JSON** не проверено кликом.
+2. **Независимый тест отсутствует**: 1034 near-dup между train-00000 и test-00001.
+3. **GPU runtime не установлен**; GPU-бенчмарк не заявлен.
+4. **Fire-only recall / multi-label FPR** не решены.
+5. **GitHub remote/PR** — нет URL и доступа.
 6. **Compaction-hook** не подключён.
 
 ## Следующий конкретный шаг
 
-Собрать независимый 4-class набор с легальным происхождением и равными
-классами, на нём проверить ViT + multi-label fire specialist, а также обучить
-permissive fire/smoke детектор на D-Fire (YOLOX/аналог) и измерить mAP@50:95.
+Собрать source-held-out набор с удалением near-duplicates и обучить
+permissive fire/smoke детектор (YOLOX) на D-Fire; измерить mAP@50:95 и FPR.
+До этого bbox не включать.
 
 ## Команды
 

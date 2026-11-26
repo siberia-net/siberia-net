@@ -97,6 +97,20 @@
 | B-070 | Независимый multi-label набор | P1 | BLOCKED | D-Fire шарды различаются по распределению |
 | B-071 | Калибровка smoke/fire на большем наборе | P1 | PROPOSED | текущая — smoke |
 
+## Итерация 06 — качество данных и финальный UX
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-072 | Аудит D-Fire: дубликаты/источники/утечки | P0 | VERIFIED | `dfire-audit.json` |
+| B-073 | 4 раздела UI и человеческий язык | P0 | VERIFIED | скриншоты 15–20 |
+| B-074 | Технические сведения только в expander | P0 | VERIFIED | UI |
+| B-075 | Фактическое скачивание PDF/JSON/CSV/фото | P0 | VERIFIED | Playwright download |
+| B-076 | analysis_key с T/препроцессингом/логикой | P0 | VERIFIED | тест |
+| B-077 | GPU-провайдер с CPU fallback | P1 | PARTIAL | код; GPU runtime не установлен |
+| B-078 | Bbox fire/smoke | P0 | BLOCKED | нет permissive-детектора |
+| B-079 | Независимый source-held-out набор | P0 | BLOCKED | 1258 near-dup между шардами |
+| B-080 | Fire-only recall / качество на чистом тесте | P1 | PROPOSED | после нового набора |
+
 ## Идеи (не одобрены)
 
 | ID | Идея | Приоритет | Статус |

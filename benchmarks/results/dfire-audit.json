@@ -1,0 +1,175 @@
+{
+  "shards": {
+    "test-00000": {
+      "images": 1436,
+      "classes": {
+        "none": 992,
+        "smoke": 195,
+        "fire_and_smoke": 146,
+        "fire": 103
+      },
+      "sources": {
+        "AoF": 1436
+      },
+      "unique_sha": 1436
+    },
+    "test-00001": {
+      "images": 1435,
+      "classes": {
+        "smoke": 409,
+        "fire_and_smoke": 33,
+        "none": 956,
+        "fire": 37
+      },
+      "sources": {
+        "WEB": 929,
+        "PublicDataset": 281,
+        "AoF": 225
+      },
+      "unique_sha": 1435
+    },
+    "test-00002": {
+      "images": 1435,
+      "classes": {
+        "none": 57,
+        "fire_and_smoke": 716,
+        "fire": 80,
+        "smoke": 582
+      },
+      "sources": {
+        "WEB": 1435
+      },
+      "unique_sha": 1435
+    }
+  },
+  "total_images": 4306,
+  "exact_duplicate_groups": 0,
+  "exact_duplicate_images": 0,
+  "cross_shard_exact_overlap": [],
+  "near_duplicate_pairs_within_shard": 13075,
+  "near_duplicate_examples": [
+    [
+      "AoF06728.jpg",
+      "AoF06732.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07577.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07578.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07579.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07580.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07581.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07582.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07583.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07584.jpg",
+      "test-00000"
+    ],
+    [
+      "AoF06732.jpg",
+      "AoF07585.jpg",
+      "test-00000"
+    ]
+  ],
+  "cross_shard_near_duplicate_pairs": 1258,
+  "cross_shard_near_by_pair": {
+    "test-00000->test-00001": 1034,
+    "test-00000->test-00002": 46,
+    "test-00001->test-00002": 178
+  },
+  "cross_shard_near_examples": [
+    [
+      "test-00000",
+      "AoF06728.jpg",
+      "test-00001",
+      "WEB10176.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00001",
+      "WEB10013.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00001",
+      "WEB10014.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00001",
+      "WEB10015.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00001",
+      "WEB10124.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00002",
+      "WEB10390.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00002",
+      "WEB10501.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00002",
+      "WEB10618.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00002",
+      "WEB10704.jpg"
+    ],
+    [
+      "test-00000",
+      "AoF06733.jpg",
+      "test-00002",
+      "WEB10862.jpg"
+    ]
+  ],
+  "caveats": [
+    "dHash near-duplicates: Hamming ≤ 5, только внутри шарда",
+    "shards не являются автоматически независимыми: проверять cross-shard overlap",
+    "источник по префиксу имени — эвристика, не официальная метка"
+  ]
+}

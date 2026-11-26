@@ -23,17 +23,17 @@
 
 ## Текущее состояние
 
-- Версия: **0.5.0**.
+- Версия: **0.6.0**.
 - Ветка: `feat/bootstrap-memory-prototype`; remote не создан, push не выполнялся.
-- Последний коммит итерации 05: `3153d72` (калибровка, multi-label, lab в меню);
+- Последний коммит итерации 06: `7770711` (UX, кеш, аудит, runtime);
   коммит этого журнала — `git log -1`.
-- Тесты: **44 passed**.
-- ML: 8 ONNX-моделей; ViT fire/smoke калиброван T=1.7; baseline RexNet1.0x.
+- Тесты: **45 passed**.
+- UI: 4 раздела — Обзор, Анализ, Объекты, Архив; отчёты встроены.
+- ML: PyroVision baseline + ViT 4-class с T=1.7; bbox fire/smoke BLOCKED.
 - Benchmark: OpenFire 73, аэро 60, D-Fire 4-class 80, multi-label 80.
-- UI: 5 разделов, включая «Обнаружение объектов» (lab, изолирован).
-- PDF: fire/smoke вероятности, модели, fingerprint, неопределённость.
-- Ключевые ограничения: bbox fire/smoke **BLOCKED**; multi-label отклонён по
-  smoke FPR; промышленной валидации нет.
+- D-Fire audit: шарды не независимы (1258 cross-shard near-duplicates).
+- GPU: RTX 3050 есть; runtime CPU, CUDA-провайдер с fallback в коде.
+- Скачивание PDF/JSON/CSV/аннотации проверено в браузере.
 
 ## Что реализовано
 
@@ -53,11 +53,15 @@
 | Агрегация компонентов | Quality/Classification/Vegetation/Uncertainty → `FrameAnalysis.components` | VERIFIED |
 | Benchmark | OpenFire 73, аэро 60, D-Fire 4-class 80; P/R/F1/CM/FPR/Brier/ECE/latency/RAM | VERIFIED (smoke) |
 | Растительность | ExG/VARI/GLI, сетка 3×3, доля низкого тонуса | VERIFIED |
-| UI SIBERIA / NET | 4 раздела, собственная палитра, локальные IBM Plex, адаптивность 1920/1366 | VERIFIED |
+| UI SIBERIA / NET | 4 раздела: Обзор, Анализ, Объекты, Архив; человеческие формулировки; техдетали скрыты | VERIFIED |
+| Скачивание | PDF/JSON/CSV/аннотация проверены реальным download в браузере | VERIFIED |
+| Кеш анализа | analysis_key: модели, веса, пороги, T, препроцессинг, версия логики | VERIFIED |
+| Аудит данных | D-Fire: 1258 cross-shard near-dup, шарды не независимы | VERIFIED |
+| GPU | CUDA-провайдер + CPU fallback; GPU runtime не установлен | PARTIAL |
 | DEMO-карта | Esri + OSM, 5 маркеров, статусы, заряд, легенда | VERIFIED |
 | Выбор области карты | прямоугольник Draw, парсер bounds | PARTIAL: drag не автоматизирован |
-| Архив | поиск, фильтры, сортировка, детали, CSV | VERIFIED; скачивание CSV не проверено кликом |
-| Отчёты | выбор записи, предпросмотр, PDF | VERIFIED |
+| Архив | поиск, фильтры, сортировка, детали, CSV | VERIFIED; скачивание проверено |
+| Отчёты | PDF в карточке результата и архиве | VERIFIED |
 | Дедупликация | image sha256 + baseline/fs модели + fingerprint весов + пороги (`analysis_key`) | VERIFIED |
 | Detection Lab | отдельное приложение: YOLOS-tiny/small (Apache-2.0), реальные COCO bbox | VERIFIED |
 | Bbox fire/smoke | 4 ONNX-детектора проверены и отклонены | BLOCKED |
@@ -85,7 +89,7 @@ schemas.FrameAnalysis       единый контракт результата
   │
   ├─ reports/pdf.py → data/reports/<ID>.pdf
   │
-  └─ ui/sections/{overview,archive,reports}.py
+  └─ ui/sections/{overview,analysis,archive}.py + lab/app.py
         карта DEMO, таблицы, фильтры, PDF
 
 Параллельно:
@@ -172,6 +176,7 @@ vision/aggregation.py ──► FrameAnalysis
 | `memory/cli.py` | те же операции из терминала |
 | `vision/classifier.py` | выбор baseline из реестра, ONNX, sigmoid, fingerprint |
 | `vision/fire_smoke.py` | ViT 4-class fire/smoke (ONNX, temperature scaling) |
+| `vision/runtime.py` | CUDA/CPU провайдер ONNX с fallback |
 | `vision/model_registry.py` | реестр, SHA-256 весов, задачи, benchmark-поля |
 | `vision/quality.py` | качество кадра: резкость, контраст, экспозиция |
 | `vision/uncertainty.py` | эвристика неопределённости (энтропия + margin + качество) |
@@ -192,10 +197,9 @@ vision/aggregation.py ──► FrameAnalysis
 | `ui/components.py` | KPI, бейджи, карточка анализа, PDF/JSON |
 | `ui/mapview.py` | Folium-карта, слои, DEMO-маркеры, Draw |
 | `ui/demo.py` | пять синтетических состояний |
-| `ui/sections/overview.py` | карта, DEMO-панель, KPI, последние результаты |
-| `ui/sections/analysis.py` | загрузка, inference, сравнение, дедупликация |
-| `ui/sections/archive.py` | фильтры, сортировка, CSV, просмотр записи |
-| `ui/sections/reports.py` | предпросмотр и скачивание PDF |
+| `ui/sections/overview.py` | карта, DEMO-панель, последние результаты |
+| `ui/sections/analysis.py` | загрузка, inference, результат, дедупликация |
+| `ui/sections/archive.py` | поиск, фильтр, просмотр записи, CSV |
 | `ui/static/fonts/` | IBM Plex Sans/Mono + OFL |
 | `reports/pdf.py` | PDF в идентичности SIBERIA / NET |
 | `scripts/fetch_model.py` | загрузка default/--model/--all с SHA-256 |
@@ -208,6 +212,7 @@ vision/aggregation.py ──► FrameAnalysis
 | `scripts/evaluate_multilabel_fire_smoke.py` | независимый test-00001 vs ViT/baseline |
 | `scripts/calibrate_fire_smoke.py` | temperature scaling ViT |
 | `scripts/evaluate_fire_smoke_detector.py` | Grounding DINO AP@50/50:95 |
+| `scripts/audit_dfire.py` | дубликаты, near-duplicates, источники шардов |
 | `scripts/fetch_sample.py` | один Apache-2.0 validation-кадр |
 | `scripts/make_samples.py` | синтетические фикстуры |
 | `scripts/seed_memory.py` | воспроизводимое наполнение памяти |
@@ -478,6 +483,47 @@ smoke 0.901), но на независимом test-00001 smoke FPR 0.775 и any
 **Следующий шаг.** Независимый 4-class набор и обучение permissive-детектора
 (YOLOX) на D-Fire; сравнить mAP@50:95 и FPR.
 
+### Итерация 06 — Model Quality & Product UX
+
+**Дата:** 2026-11-26.
+**Коммит:** `7770711` (UX, кеш, аудит данных, runtime); коммит этого журнала —
+`git log -1`.
+
+**Что сделано.**
+
+- UI упрощён до 4 разделов: Обзор, Анализ, Объекты, Архив; отчёты встроены.
+- Человеческое заключение («Нужна дополнительная проверка»), признаки огня/дыма,
+  предупреждения; ID/SHA/fingerprint/компоненты — только в «Технических сведениях».
+- Objects: настройки свёрнуты, показываются количество и категории объектов,
+  добавлено скачивание аннотированного фото.
+- `analysis_key` включает версию логики, модели, SHA-256 весов, пороги, T=1.7 и
+  JSON препроцессинга; тест на чувствительность ключа.
+- `vision/runtime.py`: CUDAExecutionProvider при наличии + CPU fallback.
+- `scripts/audit_dfire.py`: проверка дубликатов/источников/утечек.
+- 45 тестов.
+
+**Аудит данных.** 4306 изображений: 0 exact duplicates; 13 075 near-duplicate пар
+внутри шардов (AoF-серии); 1 258 cross-shard пар, из них 1034 между train-00000
+и test-00001; источники шардов разные (AoF / WEB / PublicDataset). Вывод:
+test-00001 не независим, прежние метрики — smoke с загрязнением.
+
+**Проверка скачивания.** Playwright реально скачал PDF (2 стр., кириллица),
+JSON, CSV (кириллический заголовок), исходное фото и аннотированное фото.
+Файлы открываются, данные корректны.
+
+**GPU.** RTX 3050 8 GB и драйвер есть; torch/ORT — CPU-сборки. Код запрашивает
+CUDA, если провайдер доступен, иначе CPU. CUDA-пакеты не устанавливались,
+GPU-бенчмарк не заявлен.
+
+**Модели.** Новых моделей не подключено: multi-label и Grounding DINO остаются
+отклонёнными. Классификация — ViT + baseline; bbox fire/smoke BLOCKED.
+
+**Ограничения.** Нет независимого теста; fire-only recall низкий; multi-label
+FPR; GPU не проверен; remote отсутствует.
+
+**Следующий шаг.** Source-held-out набор без near-duplicates и обучение
+permissive fire/smoke детектора (YOLOX) на D-Fire.
+
 ## Как запустить
 
 ```powershell
@@ -517,16 +563,15 @@ MCP проверяется через `opencode mcp list` (должно быть
 
 1. **Bbox fire/smoke — BLOCKED.** Grounding DINO отклонён; нужен permissive
    детектор, обученный на D-Fire (YOLOX/аналог).
-2. **Multi-label отклонён.** Smoke FPR 0.775; fire F1 0.842 не оправдывает
-   ложные тревоги.
-3. **Fire-only recall ViT 0.675.** Нужен независимый набор/дообучение.
-4. **Калибровка smoke/fire** подтверждена только на smoke-наборе.
-5. **Detection Lab** — учебный модуль, не benchmark; нет COCO GT-метрик.
+2. **Независимый тест отсутствует.** D-Fire шарды содержат 1258 cross-shard
+   near-duplicates; нужен source-held-out набор.
+3. **Fire-only recall / multi-label FPR** не решены.
+4. **GPU-бенчмарк не проведён.** CPU fallback работает; CUDA не установлен.
+5. **Detection Lab** — учебный модуль, не benchmark; COCO GT-метрик нет.
 6. **Юридическое решение по AGPL/Ultralytics** до распространения.
 7. **Remote GitHub/PR** — нет URL и доступа; push не выполнялся.
-8. **Скачивание CSV/PDF/JSON** не проверено кликом.
-9. **Compaction-hook** не подключён.
-10. **Демо-видео/презентация** — после стабилизации модели.
+8. **Compaction-hook** не подключён.
+9. **Демо-видео/презентация** — после стабилизации модели.
 
 Новые итерации добавляются в конец этого раздела; сводные разделы выше
 обновляются, история не удаляется.
