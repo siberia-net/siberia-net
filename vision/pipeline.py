@@ -1,15 +1,14 @@
-"""Offline analysis pipeline: classifier -> vegetation indices -> optional bbox -> store.
+"""Офлайн-пайплайн: кадр -> классификатор wildfire -> растительность -> FrameAnalysis.
 
-The default ML path uses the Apache-2.0 PyroVision wildfire classifier.
-The YOLO adapter in `vision/detector.py` is experimental and disabled by default
-because the brief's recommended weights were verified to mislabel fire as person
-(docs/RESEARCH.md §5). Set SIBERIA_ENABLE_BBOX=1 only for experiments.
+Детекция с локализацией (bbox) в текущем контуре отсутствует: проверенные
+open-source детекторы fire/smoke либо AGPL, либо показали непригодное качество
+(docs/RESEARCH.md §9). Поэтому результат честно помечается как классификация
+всего кадра, без вымышленных рамок.
 """
 
 from __future__ import annotations
 
 import hashlib
-import os
 import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -18,12 +17,11 @@ from pathlib import Path
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 import storage
-from vision.annotate import annotate
+from schemas import FrameAnalysis, ModelInfo
 from vision.classifier import load_classifier
 from vision.vegetation import analyze_vegetation
 
 ROOT = Path(__file__).resolve().parents[1]
-ANNOTATED_DIR = ROOT / "data" / "annotated"
 ALLOWED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 
 BASE_LIMITATIONS = [
@@ -31,12 +29,16 @@ BASE_LIMITATIONS = [
     "Прототип не управляет БПЛА, не содержит роевой логики и не принимает полётных решений.",
     "Трекинг людей и транспорта исключён; классы person/vehicle/timber_truck/elephant "
     "не используются и в отчёт не попадают.",
-    "ML-модель даёт вероятность wildfire по всему кадру и не локализует очаг; "
-    "огонь и дым не разделяются.",
+    "ML-модель классифицирует весь кадр и не локализует очаг; огонь и дым не разделяются.",
     "Отсутствие сигнала не доказывает отсутствие пожара: кадр может быть "
     "неинформативным, а модель имеет ограниченную точность.",
     "Индексная оценка растительности не является агрономическим диагнозом.",
 ]
+
+MODEL_UNAVAILABLE_LIMITATION = (
+    "ML-модель недоступна: результат содержит только индексную оценку и не "
+    "является заключением о пожаре."
+)
 
 
 @lru_cache(maxsize=1)
@@ -77,27 +79,44 @@ def analyze_image(
     threshold: float | None = None,
     persist: bool = True,
     db_path: str | Path | None = None,
-    enable_bbox: bool | None = None,
-) -> dict:
+) -> FrameAnalysis:
     path = Path(path)
     img = load_frame(path)
     created = datetime.now(timezone.utc).isoformat(timespec="seconds")
     analysis_id = (
-        f"img_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')}_{uuid.uuid4().hex[:6]}"
+        f"SBN-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
     )
     sha = _sha256_file(path)
     warnings: list[str] = []
     limitations = list(BASE_LIMITATIONS)
 
     classifier, clf_err = _cached_classifier()
-    classification: dict = {}
-    model_available = False
+    confidence: float | None = None
+    category = "unavailable"
+    status = "partial"
+    model = ModelInfo()
     if classifier is not None:
         if threshold is not None:
             classifier.threshold = float(threshold)
         try:
-            classification = classifier.predict(img)
-            model_available = True
+            prediction = classifier.predict(img)
+            info = classifier.info()
+            model = ModelInfo(
+                model_id=str(info["model_id"]),
+                version=str(info.get("version") or ""),
+                license=str(info["license"]),
+                task="classification",
+                localization="none",
+                threshold=float(prediction["threshold"]),
+                runtime="onnxruntime-cpu",
+            )
+            confidence = float(prediction["probability"])
+            category = "wildfire" if prediction["label"] == "wildfire" else "clear"
+            status = "complete"
+            warnings.append(
+                "Классификация не даёт координат очага; для локализации нужна "
+                "валидированная модель детекции (сейчас BLOCKED)."
+            )
         except Exception as exc:
             warnings.append(f"classifier inference failed: {exc.__class__.__name__}: {exc}")
     else:
@@ -105,80 +124,42 @@ def analyze_image(
             f"ML-модель недоступна ({clf_err}); выполнен только индексный анализ. "
             "Запустите: python scripts/fetch_model.py"
         )
-
-    detections: list[dict] = []
-    bbox_enabled = (
-        enable_bbox if enable_bbox is not None else os.environ.get("SIBERIA_ENABLE_BBOX") == "1"
-    )
-    if bbox_enabled:
-        try:
-            from vision.detector import load_detector
-
-            detector, det_err = load_detector()
-            if detector is None:
-                warnings.append(f"bbox-адаптер недоступен: {det_err}")
-            else:
-                detections = [d.__dict__ for d in detector.detect(img)]
-                warnings.append(
-                    "BBOX-адаптер включён экспериментально: рекомендованная брифом модель "
-                    "проверена и признана непригодной (см. docs/RESEARCH.md §5)."
-                )
-        except Exception as exc:
-            warnings.append(f"bbox-адаптер упал: {exc.__class__.__name__}: {exc}")
+        limitations.append(MODEL_UNAVAILABLE_LIMITATION)
 
     vegetation = analyze_vegetation(img)
-    annotation_path = None
-    if detections:
-        ANNOTATED_DIR.mkdir(parents=True, exist_ok=True)
-        from schemas import Detection
-
-        annotation_path = annotate(
-            img,
-            [Detection(**d) for d in detections],
-            ANNOTATED_DIR / f"{analysis_id}.jpg",
-        )
-
-    probability = classification.get("probability") if classification else None
-    max_conf = max((d["confidence"] for d in detections), default=None)
-
-    result = {
-        "analysis_id": analysis_id,
-        "created_at": created,
-        "image_path": str(path),
-        "image_sha256": sha,
-        "width": img.width,
-        "height": img.height,
-        "source_id": source_id,
-        "lat": lat,
-        "lon": lon,
-        "classification": classification,
-        "detections": detections,
-        "max_confidence": probability if probability is not None else max_conf,
-        "model_available": model_available,
-        "model": classifier.info()["model_id"] if classifier is not None else None,
-        "vegetation": vegetation,
-        "quality": vegetation.get("quality", {}),
-        "annotation_path": annotation_path,
-        "limitations": limitations,
-        "warnings": warnings,
-    }
+    analysis = FrameAnalysis(
+        analysis_id=analysis_id,
+        created_at=created,
+        source_id=source_id,
+        image_path=str(path),
+        image_sha256=sha,
+        width=img.width,
+        height=img.height,
+        category=category,
+        confidence=round(confidence, 4) if confidence is not None else None,
+        status=status,
+        model=model,
+        detections=[],
+        vegetation=vegetation,
+        quality=dict(vegetation.get("quality") or {}),
+        annotation_path=None,
+        lat=lat,
+        lon=lon,
+        limitations=limitations,
+        warnings=warnings,
+    )
     if persist:
-        storage.save(result, db_path=db_path)
-    return result
+        storage.save(analysis, db_path=db_path)
+    return analysis
 
 
-def analyze_folder(
-    folder: str | Path, *, db_path: str | Path | None = None, threshold: float | None = None
-) -> list[dict]:
+def analyze_folder(folder: str | Path, *, db_path: str | Path | None = None) -> list[FrameAnalysis]:
     folder = Path(folder)
-    out = []
+    results: list[FrameAnalysis] = []
     for path in sorted(folder.rglob("*")):
         if path.is_file() and path.suffix.lower() in ALLOWED_SUFFIXES:
-            try:
-                out.append(analyze_image(path, threshold=threshold, db_path=db_path))
-            except ValueError as exc:
-                out.append({"image_path": str(path), "error": str(exc)})
-    return out
+            results.append(analyze_image(path, db_path=db_path))
+    return results
 
 
 def available_suffixes() -> set[str]:
@@ -186,4 +167,6 @@ def available_suffixes() -> set[str]:
 
 
 def results_db_path() -> str:
+    import os
+
     return os.environ.get("SIBERIA_RESULTS_DB", str(storage.DEFAULT_DB))

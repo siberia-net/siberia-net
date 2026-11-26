@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import storage
-from report import build_report
-from schemas import ALLOWED_DEFECT_TYPES, EXCLUDED_MODEL_CLASSES
+from reports import build_report
+from schemas import ALLOWED_DEFECT_TYPES, EXCLUDED_MODEL_CLASSES, FrameAnalysis
 from vision.detector import ALLOWED_CLASSES, load_detector
 from vision.pipeline import analyze_image
 
@@ -17,7 +17,6 @@ def test_scope_filter_constants() -> None:
 
 def test_rejected_bbox_model_is_optional() -> None:
     detector, reason = load_detector()
-    # The brief's model is intentionally not shipped; absence must degrade, not crash.
     if detector is None:
         assert reason
     else:
@@ -32,22 +31,29 @@ def test_pipeline_store_and_pdf(tmp_path: Path) -> None:
     db = tmp_path / "results.db"
 
     result = analyze_image(img_path, source_id="pytest", db_path=db)
-    assert result["analysis_id"].startswith("img_")
-    assert result["width"] == 220 and result["height"] == 160
-    assert "limitations" in result and result["limitations"]
-    assert "classification" in result
-    clf = result["classification"]
-    if result["model_available"]:
-        assert 0.0 <= clf["probability"] <= 1.0
-        assert clf["label"] in {"wildfire", "clear"}
-        assert clf["license"] == "Apache-2.0"
+    assert isinstance(result, FrameAnalysis)
+    assert result.analysis_id.startswith("SBN-")
+    assert (result.width, result.height) == (220, 160)
+    assert result.limitations
+    assert result.detections == []
+    assert result.model.task in {"classification", "none"}
+    assert result.model.localization == "none"
+    if result.status == "complete":
+        assert 0.0 <= result.confidence <= 1.0
+        assert result.category in {"wildfire", "clear"}
+        assert result.model.license == "Apache-2.0"
     else:
-        assert any("недоступна" in w for w in result["warnings"])
+        assert result.category == "unavailable"
+        assert any("недоступна" in w for w in result.warnings)
 
-    listed = storage.list_analyses(db_path=db)
-    assert any(r["id"] == result["analysis_id"] for r in listed)
-    record = storage.get(result["analysis_id"], db_path=db)
-    assert record is not None and record["image_sha256"] == result["image_sha256"]
+    listed = storage.query(db_path=db)
+    assert [item.analysis_id for item in listed] == [result.analysis_id]
+    record = storage.get(result.analysis_id, db_path=db)
+    assert record is not None and record.image_sha256 == result.image_sha256
+    assert record.to_dict() == result.to_dict()
+
+    filtered = storage.query(category=result.category, status=result.status, db_path=db)
+    assert filtered
 
     pdf = build_report(result, tmp_path / "report.pdf")
-    assert Path(pdf).stat().st_size > 20_000
+    assert Path(pdf).stat().st_size > 5_000

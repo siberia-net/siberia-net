@@ -51,4 +51,5 @@ desktop.ini
 
 # --- tooling ---
 node_modules/
-.streamlit/
+.streamlit/*
+!.streamlit/config.toml
