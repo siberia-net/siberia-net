@@ -151,3 +151,51 @@ UI 1920×1080; PDF 2 страницы; dedupe с моделью/порогом.
 
 **Артефакты.** `benchmarks/results/*`, `models/registry.json`,
 `models/model_cards/*`, `models/README.md`.
+
+## 2026-11-26 — Итерация 04: CV quality и Detection Lab
+
+**Цель.** Независимый fire/smoke (4 класса), честное состояние `uncertain`,
+bbox-локализация при наличии пригодной модели, учебная лаборатория детекции.
+
+**Исследование.** PyroVision — единственное семейство бинарных моделей.
+Найдены независимые Apache-2.0 классификаторы `shawnmichael/*` с классами
+None/Fire/Smoke/Smoke and Fire. D-Fire test (CC0 upstream) использован для
+4-class smoke benchmark. Готовых fire/smoke-детекторов с разрешительной
+лицензией нет — bbox BLOCKED. Для Lab выбраны YOLOS-tiny/small (Apache-2.0,
+COCO).
+
+**Сделано.**
+
+1. ViT-B/16 экспортирован в ONNX (343 МБ, parity 2.4e-7), добавлен в registry.
+2. `vision/fire_smoke.py` + компонент в aggregation; `uncertain` при
+   confidence<0.50, margin<0.10 или расхождении с baseline.
+3. Контракт: fire/smoke/fire_and_smoke/uncertain; status/component statuses.
+4. `analysis_key` (обе модели + пороги) для dedupe; старые записи не
+   переиспользуются без ключа.
+5. UI/PDF: вероятности 4 классов, обе модели, fingerprint, компоненты.
+6. D-Fire 4-class benchmark (80 изображений) и отчёты.
+7. `lab/` — отдельное приложение YOLOS-tiny/small с реальными bbox.
+8. 4 новых теста (всего 44).
+
+**Результаты.**
+
+- ViT 4-class: accuracy 0.700, macro F1 0.673; binary F1 0.931, FPR 0.10.
+- Per-class F1: none 0.818, smoke 0.800, both 0.704, fire 0.370.
+- Binary vs baseline: D-Fire 0.931/0.864; OpenFire 0.831/0.844; аэро 0.605/0.481.
+- Реальный fire-кадр: ViT fire_and_smoke 0.46 → итог `uncertain`; baseline 0.9555.
+- Lab: YOLOS-tiny 260 мс, 67 детекций (20 показано), RAM Δ 45 МБ.
+
+**Исправленные ошибки.**
+
+- Dedupe не учитывал вторую модель → `analysis_key`.
+- Бинарный wildfire мог трактоваться как fire/smoke → отдельный компонент и
+  `uncertain`.
+- Fire/smoke подписи были ниже изображения → перенесены вверх.
+- Lab рисовал 60+ подписей → top-N (20 по умолчанию).
+
+**Ограничения.** D-Fire: возможна утечка train/test, fire-only recall 0.25;
+нет независимой промышленной валидации/калибровки; bbox fire/smoke BLOCKED;
+CSV/PDF/JSON скачивание не проверено кликом; remote отсутствует.
+
+**Артефакты.** `models/vit_fire_smoke.onnx` (вне Git), `benchmarks/results/dfire-4class-*`,
+`lab/`, скриншоты 10–12.

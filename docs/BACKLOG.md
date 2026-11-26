@@ -69,6 +69,22 @@
 | B-052 | Собственный аэро-датасет и дообучение/детектор | P1 | PROPOSED | после лицензий |
 | B-053 | Bbox fire/smoke | P1 | BLOCKED | нет валидной модели |
 
+## Итерация 04 — CV quality и Detection Lab
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-054 | Независимый 4-class fire/smoke (ViT ONNX) | P0 | VERIFIED | `tests/test_fire_smoke.py`, UI |
+| B-055 | Категории fire/smoke/both/uncertain | P0 | VERIFIED | `schemas.py`, реальный кадр |
+| B-056 | D-Fire 4-class smoke benchmark | P0 | VERIFIED | 80 изображений, JSON/MD |
+| B-057 | Составной `analysis_key` для dedupe | P0 | VERIFIED | тест storage |
+| B-058 | UI/PDF: вероятности и обе модели | P0 | VERIFIED | скриншоты 10, 12 |
+| B-059 | Detection Lab (YOLOS, COCO) | P0 | VERIFIED | скриншот 11, `tests/test_lab.py` |
+| B-060 | Независимая валидация 4-class | P1 | BLOCKED | нет чистого test-набора |
+| B-061 | Улучшить fire-only recall (0.25) | P1 | PROPOSED | нужен датасет/дообучение |
+| B-062 | Bbox fire/smoke | P1 | BLOCKED | нет permissive-детектора |
+| B-063 | Проверить скачивание CSV/PDF/JSON | P2 | PROPOSED | кнопки сформированы |
+| B-064 | Бенчмарк Lab на размеченном COCO-наборе | P2 | PROPOSED | сейчас сравнение на одном кадре |
+
 ## Идеи (не одобрены)
 
 | ID | Идея | Приоритет | Статус |

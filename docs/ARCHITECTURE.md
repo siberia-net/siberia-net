@@ -155,38 +155,53 @@ upload → data/uploads/<name>_<sha12>.<ext>
 - миграция добавляет недостающие колонки и один раз переносит старые строки в
   `payload_json`, не удаляя данные.
 
-Повторный анализ того же кадра с тем же порогом не создаёт новую запись:
+Повторный анализ того же кадра не создаёт новую запись:
 `storage.find_by_sha()` возвращает существующий `FrameAnalysis`, если совпадают
-image sha256, `model_id`, fingerprint весов (SHA-256 ONNX) и порог. Записи без
-fingerprint (старая схема) намеренно не переиспользуются.
+image sha256, `model_id`, fingerprint весов (SHA-256 ONNX) и порог. Для
+multi-model конфигурации дополнительно используется `analysis_key` — SHA-256
+(baseline + fire/smoke модель + fingerprint весов + пороги), сохранённый в
+`meta`. Записи без ключа/ fingerprint намеренно не переиспользуются.
 
 ### 4.3. Multi-model ML
 
 ```
 models/registry.json
-   │  model_id, weights_sha256, input_shape, preprocessing, status, benchmark
+   │  binary classifiers + 4-class fire/smoke (ViT), SHA-256
    ▼
-vision/model_registry.py ──► vision/classifier.py
-                               │  ONNX Runtime, один selected model
-                               ▼
-vision/quality.py        ──► качество кадра (sharpness/contrast/exposure)
-vision/uncertainty.py    ──► энтропия + отступ от порога + качество
-vision/vegetation.py     ──► ExG/VARI/GLI
-                               │
-                               ▼
-vision/aggregation.py    ──► FrameAnalysis (components + uncertainty)
-                               │
-                               ├─ storage.py (payload_json)
-                               ├─ reports/pdf.py
-                               └─ ui/sections/*
+vision/model_registry.py
+   ├─► vision/classifier.py          PyroVision wildfire (baseline)
+   └─► vision/fire_smoke.py          ViT 4-class: none/fire/smoke/both
+                 │
+   vision/quality.py        ──► качество кадра
+   vision/uncertainty.py    ──► entropy + margin + quality + disagreement
+   vision/vegetation.py     ──► ExG/VARI/GLI
+                 │
+                 ▼
+vision/aggregation.py ──► FrameAnalysis
+                 categories: fire / smoke / fire_and_smoke / clear / uncertain
+                 components: classification + fire_smoke + decision + …
+                 │
+                 ├─ storage.py (payload_json, analysis_key)
+                 ├─ reports/pdf.py
+                 └─ ui/sections/*
 ```
 
-- Модель выбирается по `model_id` из реестра; baseline — RexNet1.0x.
-- Веса проверяются по SHA-256; fingerprint попадает в `ModelInfo` и участвует
-  в дедупликации.
-- Компоненты независимы: классификатор не отбрасывает кадр, качество и
-  растительность считаются всегда, ошибка компонента фиксируется в
-  `components` и `warnings`.
+- baseline выбирается по `model_id`; 4-class fire/smoke — отдельный компонент.
+- Веса проверяются по SHA-256; fingerprint попадает в `ModelInfo`/`components`.
+- Категория `uncertain`, если confidence < 0.50, margin < 0.10 или модели
+  расходятся. Ни один компонент не отбрасывает кадр.
+- `status=complete/partial` отделён от категории; `unavailable` означает
+  отсутствие результата модели, `uncertain` — недостаточную уверенность.
+- `analysis_key` включает обе модели и пороги; смена любой модели даёт новый
+  анализ.
+
+### 4.4. Detection Lab
+
+`lab/` — отдельное приложение `streamlit run lab/app.py`:
+YOLOS-tiny/small (Apache-2.0, COCO), реальные bbox для person/car/truck/bus/
+motorcycle/bicycle. Не использует `storage.py`, `FrameAnalysis`, `DefectReport`,
+карту и память; результаты не сохраняются в архив. Это учебный модуль, не
+часть продукта и не система наблюдения.
 - `vision/evaluation.py` и `scripts/benchmark_models.py` дают воспроизводимый
   smoke benchmark на двух наборах; результаты — `benchmarks/results/`.
 - Все модели в реестре имеют статус `VERIFIED_RUNTIME`; ни одна не

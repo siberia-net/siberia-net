@@ -22,8 +22,10 @@ MCP-сервер для OpenCode.
 | UI SIBERIA / NET: Обзор, Анализ, Архив, Отчёты | работает, 1920/1366 |
 | DEMO-карта: 5 маркеров, статусы, выбор области | работает |
 | ML-модель wildfire (PyroVision, Apache-2.0) | работает; **без локализации** |
-| Model Registry: 7 ONNX-классификаторов | работает, SHA-256 проверка |
-| Benchmark OpenFire + аэро | 73 + 60 изображений, JSON/MD |
+| Model Registry: 8 ONNX-моделей | работает, SHA-256 проверка |
+| 4-class fire/smoke (ViT ONNX) | работает: none/fire/smoke/both, `uncertain` |
+| Benchmark OpenFire + аэро + D-Fire | 73 + 60 + 80 изображений |
+| Detection Lab (COCO, отдельно) | YOLOS-tiny/small, реальные bbox |
 | Uncertainty / Quality / Components | работает, эвристика |
 | Детектор fire/smoke из брифа | **отклонён** (непригоден, AGPL) |
 | Детекторы bbox (4 кандидата) | **отклонены**; локализация BLOCKED |
@@ -44,6 +46,10 @@ ollama pull qwen3-embedding:0.6b
 # 3. ONNX-классификаторы wildfire (Apache-2.0, вне Git; --all = 7 моделей)
 .venv\Scripts\python.exe scripts\fetch_model.py --all
 
+# 3b. optional: 4-class fire/smoke ViT (нужны requirements-benchmark.txt)
+uv pip install --python .venv\Scripts\python.exe -r requirements-benchmark.txt
+.venv\Scripts\python.exe scripts\export_fire_smoke.py
+
 # 4. память и индекс
 .venv\Scripts\python.exe -m memory.cli init
 .venv\Scripts\python.exe -m memory.cli index
@@ -58,9 +64,9 @@ ollama pull qwen3-embedding:0.6b
 
 1. **Обзор:** DEMO-карта Сибири (Esri/OSM), 5 синтетических маркеров со
    статусами, панель состояний и заряда, KPI, последние результаты.
-2. **Анализ:** drag-and-drop загрузка, выбор модели из реестра, порог,
-   wildfire-вероятность, неопределённость, компоненты качества/растительности,
-   сравнение «оригинал | результат», PDF/JSON, сохранение в архив.
+2. **Анализ:** drag-and-drop загрузка, выбор baseline-модели, 4-class огонь/дым,
+   порог, wildfire-вероятность, вероятности fire/smoke/both, неопределённость,
+   компоненты, сравнение «оригинал | результат», PDF/JSON, архив.
 3. **Архив:** поиск, фильтры по категории/статусу, сортировка, CSV, просмотр
    записи, скачивание.
 4. **Отчёты:** выбор записи, предпросмотр, PDF в идентичности SIBERIA / NET.
@@ -79,6 +85,11 @@ ollama pull qwen3-embedding:0.6b
 
 PDF: [страница 1](docs/screenshots/08-report-page1.png) ·
 [страница 2](docs/screenshots/09-report-page2.png).
+
+Fire/smoke и Detection Lab:
+[анализ](docs/screenshots/10-fire-smoke-1920.png) ·
+[лаборатория](docs/screenshots/11-detection-lab-1920.png) ·
+[PDF](docs/screenshots/12-pdf-fire-smoke.png).
 
 ## Память проекта
 
@@ -121,6 +132,16 @@ Markdown и Git — источник истины. SQLite — поисковый
 
 Проверка: `opencode mcp list` и `python scripts\mcp_smoke.py`.
 
+## Detection Lab
+
+Отдельное учебное приложение: `streamlit run lab/app.py`.
+
+- YOLOS-tiny/small (Apache-2.0, COCO), категории person/car/truck/bus/
+  motorcycle/bicycle.
+- Реальные bbox, confidence, координаты, оригинал/аннотация, latency и RAM.
+- Не связано с DefectReport, БД, картой, трекингом и управлением БПЛА.
+- Зависимости: `requirements-lab.txt` (transformers/torch), не нужны продукту.
+
 ## Структура
 
 ```
@@ -130,19 +151,20 @@ docs/                 CONCEPT, VISION, REQUIREMENTS, ARCHITECTURE, ROADMAP,
                       HANDOFF, TEAM, screenshots/
 memory/               config, db, embeddings, chunking, indexer, search, api,
                       server (MCP), cli
-vision/               classifier, model_registry, quality, uncertainty,
-                      aggregation, vegetation, evaluation, annotate,
-                      detector (экспериментальный YOLO, отключён), pipeline
-models/               registry.json, README.md, model_cards/ (7 карточек)
+vision/               classifier, fire_smoke, model_registry, quality,
+                      uncertainty, aggregation, vegetation, evaluation,
+                      annotate, detector (эксперим. YOLO, отключён), pipeline
+models/               registry.json, README.md, model_cards/ (8 карточек)
 benchmarks/           README, манифесты, results/ (JSON + Markdown)
+lab/                  отдельное Detection Lab: detector.py, app.py, README
 ui/                   app, theme, components, mapview, demo,
                       sections/{overview,analysis,archive,reports},
                       static/fonts (IBM Plex, OFL), static/favicon.svg
 storage.py            FrameAnalysis → data/results.db (payload_json + индексы)
 reports/pdf.py        PDF SIBERIA / NET (fpdf2, Arial + Consolas)
-scripts/              setup, fetch_model, prepare_benchmark, prepare_benchmark_aerial,
-                      benchmark_models, seed_memory, e2e_memory, mcp_smoke
-tests/                40 тестов
+scripts/              setup, fetch_model, prepare_benchmark*, benchmark_models,
+                      benchmark_fire_smoke, seed_memory, e2e_memory, mcp_smoke
+tests/                44 теста
 ```
 
 ## Проверки
@@ -156,12 +178,14 @@ tests/                40 тестов
 
 Фактические результаты:
 
-- `pytest`: **40 passed**;
+- `pytest`: **44 passed**;
 - сквозной тест памяти: сохранение → новый процесс → семантический поиск →
   факт найден;
 - MCP: initialize, 8 инструментов, save → search, code search, checkpoint;
 - реальный fire-кадр baseline: вероятность **0.9555**, uncertainty **0.209 (low)**;
-- benchmark: OpenFire 73 изображения, аэро 60; результаты в `benchmarks/results/`;
+- benchmark: OpenFire 73, аэро 60, D-Fire 4-class 80; результаты в `benchmarks/results/`;
+- 4-class ViT: D-Fire binary F1 0.931, macro F1 0.673; реальный fire — `uncertain`;
+- Detection Lab: реальные COCO bbox, YOLOS-tiny ~260 мс;
 - повторный анализ того же кадра/модели/порога переиспользует результат;
 - PDF: 2 страницы, версия/fingerprint, неопределённость, ограничения;
 - UI: 1920×1080 и 1366×768, скриншоты в `docs/screenshots/`.
@@ -170,15 +194,16 @@ tests/                40 тестов
 
 - **PyroVision RexNet1.0x** (baseline, `pyronear/rexnet1_0x`), Apache-2.0, ONNX,
   CPU. Бинарная классификация wildfire, без локализации.
+- **ViT 4-class fire/smoke** (`shawnmichael/vit-base-fire-smoke-detection-v6`),
+  Apache-2.0, ONNX: none/fire/smoke/fire_and_smoke. D-Fire binary F1 0.931,
+  macro F1 0.673; категория `uncertain` при низкой уверенности/расхождении.
 - **6 альтернатив в реестре**: RexNet1.3x/1.5x, MobileNetV3-Small/Large,
   ResNet-18/34. Все Apache-2.0, SHA-256 проверяется.
-- **Benchmark**: OpenFire validation (73) и аэро VanRakshak/VisDrone (60).
-  RexNet1.5x лидирует на OpenFire (F1 0.923), но на аэро падает до 0.304;
-  baseline на аэро 0.481. Baseline сохранён, ни одна модель не `VALIDATED`
-  для аэро — classification является слабым сигналом.
-- **Bbox fire/smoke** (4 кандидата) — AGPL и/или непригодное качество;
-  локализация **BLOCKED**, рамки не имитируются.
-- **vanrakshak-forest-yolov8n** (из брифа) — **не используется**.
+- **Benchmark**: OpenFire 73, аэро 60, D-Fire 4-class 80. Baseline сохранён;
+  ни одна модель не `VALIDATED` для промышленного применения.
+- **Bbox fire/smoke** — разрешительного детектора нет; **BLOCKED**, рамки не
+  имитируются. D-Fire разметка доступна для будущего обучения.
+- **Detection Lab** — отдельные YOLOS COCO-модели, не детектируют огонь.
 - `ultralytics` установлен только для research и не входит в `requirements.txt`.
 - Веса (`models/*.onnx`) и данные (`data/`) в Git не попадают.
 
@@ -203,5 +228,6 @@ tests/                40 тестов
 
 ## Следующий шаг
 
-Независимый аэро-набор 150+ изображений и калибровка вероятностей. Пока
-классификация — слабый сигнал (domain shift), FR-07 (bbox fire/smoke) — BLOCKED.
+Независимый 4-class набор с легальным происхождением (fire-only/smoke-only/both/
+none) и калибровка ECE на test; отдельно — fire-only recall. Bbox fire/smoke
+остаётся BLOCKED до появления permissive-детектора.

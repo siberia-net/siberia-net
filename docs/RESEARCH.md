@@ -238,3 +238,65 @@ OpenFire validation: 73 изображения (33 fire / 40 no-fire), поро�
 уровню. Ни одна модель не признана `VALIDATED` для аэро; baseline сохранён,
 классификация трактуется как слабый сигнал с обязательной ручной проверкой.
 Это честный отрицательный результат, а не основание для замены модели.
+
+## 11. Независимый 4-class fire/smoke и Detection Lab (итерация 04)
+
+### Кандидаты
+
+На Hugging Face найдено независимое семейство классификаторов (Apache-2.0,
+safetensors) с классами `None / Fire / Smoke / Smoke and Fire`:
+
+| Модель | Архитектура | 4-class macro F1 | Binary F1 | p95 | RAM Δ |
+|---|---|---:|---:|---:|---:|
+| `shawnmichael/vit-base-fire-smoke-detection-v6` | ViT-B/16 | **0.673** | **0.931** | 184 ms | 395 MB |
+| `shawnmichael/swin-fire-smoke-detection-v1` | Swin-T | 0.645 | 0.904 | 69 ms | 109 MB |
+| `shawnmichael/convnext-tiny-fire-smoke-detection-v1` | ConvNeXt-T | 0.599 | 0.893 | 72 ms | 145 MB |
+| `shawnmichael/efficienetb2-fire-smoke-detection-v1` | EfficientNet-B2 | 0.261 | 0.547 | 41 ms | 43 MB |
+
+Карточки моделей не документируют датасет («None dataset»). Выбрана ViT как
+лучшая по macro F1 и binary F1; веса экспортированы в ONNX (343 МБ, parity
+2.4e-7), runtime — ONNX Runtime CPU. Это отдельный компонент, а не замена
+PyroVision baseline.
+
+### Benchmark D-Fire 4-class
+
+Официальный test-сплит D-Fire (CC0 upstream; HF-зеркало без явной лицензии),
+80 изображений: 20 none / 20 fire / 20 smoke / 20 both. Возможна утечка
+train/test, поэтому это smoke benchmark.
+
+| Класс | Precision | Recall | F1 | Support |
+|---|---:|---:|---:|---:|
+| none | 0.750 | 0.900 | 0.818 | 20 |
+| fire | 0.714 | 0.250 | 0.370 | 20 |
+| smoke | 0.933 | 0.700 | 0.800 | 20 |
+| fire_and_smoke | 0.559 | 0.950 | 0.704 | 20 |
+
+Итог: accuracy 0.700, macro F1 0.673, binary any-hazard F1 0.931, FPR 0.100,
+ECE 0.103. Слабое место — fire-only: 14 из 20 уходят в fire_and_smoke.
+Поэтому категория `uncertain` при низком confidence/margin обязательна.
+
+### Сравнение с baseline на бинарной задаче
+
+| Набор | PyroVision RexNet1.0x | ViT 4-class (any hazard) |
+|---|---|---|
+| D-Fire test (80) | Acc 0.800, F1 0.864, FPR 0.350 | **Acc 0.900, F1 0.931, FPR 0.100** |
+| OpenFire validation (73) | F1 0.844 | F1 0.831 |
+| Аэро (60) | F1 0.481 | **F1 0.605, FPR 0.000** |
+
+ViT улучшает бинарное обнаружение на D-Fire и аэро, немного уступает на
+OpenFire. Поэтому он подключён как уточняющий компонент, а baseline сохранён.
+
+### Bbox fire/smoke
+
+Готовых детекторов fire/smoke с разрешительной лицензией не найдено:
+`TommyNgx/YOLOv10`, `Beehzod/yolov26`, ранее проверенные YOLO-модели —
+AGPL/Ultralytics либо непригодное качество. D-Fire содержит YOLO-разметку
+(CC0), поэтому возможен собственный детектор на Apache-архитектуре (YOLOX)
+в будущем. Сейчас **bbox fire/smoke — BLOCKED**, рамки не рисуются.
+
+### Detection Lab
+
+Для учебного модуля выбраны YOLOS (Apache-2.0, COCO): `hustvl/yolos-tiny`
+(~25 МБ, 260 мс CPU, 67 детекций на VisDrone-кадре) и `hustvl/yolos-small`
+(~120 МБ, ~1.9 с). Категории: person, car, truck, bus, motorcycle, bicycle.
+Модуль отдельный: без DefectReport, БД, трекинга, лиц и геолокации.

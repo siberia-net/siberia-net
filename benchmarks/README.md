@@ -24,10 +24,16 @@ validation мог использоваться при выборе архите�
 ```powershell
 python scripts/prepare_benchmark.py --per-class 40
 python scripts/benchmark_models.py
+python scripts/prepare_benchmark_fire_smoke.py --per-class 20
+python scripts/benchmark_fire_smoke.py
 ```
 
 Результаты: `benchmarks/results/<run-id>/summary.json`, `summary.md` и
 `<architecture>.json` с per-image вероятностями.
+
+Третий набор — D-Fire test 4-class (80 изображений: none/fire/smoke/both).
+D-Fire upstream — CC0; HF-зеркало без явной лицензии, возможна утечка train/test.
+Результаты: `benchmarks/results/dfire-4class-*`.
 
 ## Метрики
 

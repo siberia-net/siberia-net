@@ -1,6 +1,8 @@
 # Optional: research benchmarks only. Not required for the SIBERIA / NET app.
 transformers>=5.0
 torch>=2.9
+onnx>=1.17
+onnxscript>=0.2
 pandas>=2.2
 pyarrow>=17
 psutil>=6

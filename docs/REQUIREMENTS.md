@@ -87,6 +87,25 @@
 | FR-55 | Два smoke benchmark: OpenFire и аэро; без подмены теста | [FOUNDER] | VERIFIED | 73 и 60 изображений, манифесты |
 | FR-56 | Baseline сохранён из-за domain shift | [FOUNDER] | VERIFIED | RESEARCH §10, registry note |
 
+### 1.6. 4-class fire/smoke и Detection Lab (итерация 04)
+
+| ID | Требование | Источник | Статус | Проверка |
+|---|---|---|---|---|
+| FR-57 | Независимый 4-class fire/smoke (none/fire/smoke/both) | [FOUNDER] | VERIFIED | ViT ONNX, `tests/test_fire_smoke.py` |
+| FR-58 | Не выдавать бинарный wildfire за fire/smoke | [FOUNDER] | VERIFIED | отдельные компоненты, UI/PDF |
+| FR-59 | Категория `uncertain` при низкой уверенности/расхождении | [FOUNDER] | VERIFIED | aggregation, реальный fire-кадр |
+| FR-60 | Различать no detection / no result / uncertain / error | [FOUNDER] | VERIFIED | category+status+components |
+| FR-61 | Дедупликация по baseline+fs моделям и порогам | [FOUNDER] | VERIFIED | `analysis_key`, тест storage |
+| FR-62 | UI: вероятности fire/smoke, обе модели, версия, fingerprint | [FOUNDER] | VERIFIED | браузер, скриншот 10 |
+| FR-63 | PDF: fire/smoke вероятности и модель | [FOUNDER] | VERIFIED | PDF 2 стр., скриншот 12 |
+| FR-64 | D-Fire 4-class smoke benchmark с реальными метриками | [FOUNDER] | VERIFIED | 80 изображений, JSON/MD |
+| FR-65 | Обоснованное улучшение: ViT на D-Fire/аэро, baseline сохранён | [FOUNDER] | VERIFIED | RESEARCH §11 |
+| FR-66 | Bbox fire/smoke | [BRIEF] | BLOCKED | нет permissive-детектора |
+| FR-67 | Отдельный Detection Lab с реальными COCO bbox | [FOUNDER] | VERIFIED | `lab/`, скриншот 11 |
+| FR-68 | Lab: person/car/truck/bus/motorcycle/bicycle, без лиц/трекинга/гео | [FOUNDER] | VERIFIED | `tests/test_lab.py`, UI |
+| FR-69 | Lab не связан с DefectReport/БД/картой | [FOUNDER] | VERIFIED | архитектура, код |
+| FR-70 | Совместимость старых записей без новых полей | [FOUNDER] | VERIFIED | 44 теста, архив |
+
 ## 2. Нефункциональные требования
 
 | ID | Требование | Статус | Примечание |

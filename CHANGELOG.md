@@ -2,6 +2,67 @@
 
 Формат: Keep a Changelog. Версии проекта — смысловые, не semver-обещание.
 
+## [0.4.0] — 2026-11-26
+
+Итерация 04: независимый 4-class fire/smoke, честное состояние `uncertain`,
+составная дедупликация и отдельная Detection Lab.
+
+### Added
+
+- `vision/fire_smoke.py`: ViT-B/16 ONNX (Apache-2.0), классы
+  none/fire/smoke/fire_and_smoke; модель из реестра, SHA-256, softmax.
+- `vision/aggregation.py`: решение по двум моделям, `uncertain` при
+  confidence < 0.50, margin < 0.10 или расхождении; `components.fire_smoke`,
+  `components.decision`.
+- `analysis_key` (baseline + fire/smoke + fingerprint + пороги) в `meta`;
+  dedupe требует совпадения ключа.
+- Категории контракта: fire, smoke, fire_and_smoke, uncertain.
+- UI: вероятности 4 классов, обе модели, версия/fingerprint, компоненты.
+- PDF: fire/smoke вероятности, модель огня/дыма, компоненты.
+- D-Fire 4-class smoke benchmark (80 изображений, CC0 upstream) и скрипты
+  `prepare_benchmark_fire_smoke.py`, `benchmark_fire_smoke.py`.
+- `lab/` — отдельное учебное приложение Detection Lab (YOLOS-tiny/small,
+  Apache-2.0): реальные COCO bbox, 6 категорий, сравнение tiny/small.
+- `requirements-lab.txt`, `requirements-benchmark.txt`.
+- Скриншоты 10–12 и тесты `test_fire_smoke.py`, `test_lab.py`; всего 44.
+
+### Research
+
+- Независимые 4-class модели: ViT macro F1 0.673/binary F1 0.931,
+  Swin 0.645/0.904, ConvNeXt 0.599/0.893, EfficientNet 0.261/0.547 на D-Fire test.
+- ViT лучше baseline на D-Fire binary (0.931 vs 0.864) и аэро (0.605 vs 0.481),
+  немного хуже на OpenFire (0.831 vs 0.844).
+- Bbox fire/smoke: разрешительных весов не найдено → BLOCKED; D-Fire разметка
+  доступна для будущего обучения.
+- Detection Lab: YOLOS-tiny ~260 мс CPU, 67 детекций на VisDrone-кадре;
+  YOLOS-small ~1.9 с.
+
+### Fixed
+
+- Дедупликация не учитывала вторую модель и её веса → составной `analysis_key`.
+- Бинарный wildfire больше не выдаётся за fire/smoke: отдельный компонент и
+  категория `uncertain`.
+- UI-подписи fire/smoke перенесены над изображением, чтобы результат был виден
+  без прокрутки.
+- Lab: ограничение top-N убирает визуальный шум при 60+ детекциях.
+
+### Verified
+
+- `pytest`: 44 passed.
+- Реальный fire-кадр: 4-class ViT fire_and_smoke 0.46, baseline wildfire 0.9555,
+  итоговая категория `uncertain`, uncertainty 0.57 (medium).
+- PDF 2 страницы с fire/smoke и моделью.
+- Lab: реальные bbox на VisDrone-кадре, 20 из 67 отображено.
+- Старые записи без новых полей читаются.
+
+### Known issues
+
+- Bbox fire/smoke — BLOCKED.
+- D-Fire benchmark: возможна утечка train/test; fire-only recall 0.25.
+- Нет независимой промышленной валидации и калибровки.
+- CSV/PDF/JSON скачивание не проверено кликом.
+- GitHub remote отсутствует.
+
 ## [0.3.0] — 2026-11-26
 
 Итерация 03: multi-model ML-архитектура, реестр моделей, два воспроизводимых

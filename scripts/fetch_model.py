@@ -32,6 +32,12 @@ def _download(entry: dict, force: bool = False) -> Path:
         print(f"hash mismatch, re-downloading: {path}")
         path.unlink()
     path.parent.mkdir(parents=True, exist_ok=True)
+    if str(entry.get("weights_url", "")).endswith(".safetensors"):
+        print(
+            f"skip {entry['model_id']}: ONNX is produced by scripts/export_fire_smoke.py",
+            file=sys.stderr,
+        )
+        return path
     with requests.get(entry["weights_url"], stream=True, timeout=120, allow_redirects=True) as r:
         r.raise_for_status()
         tmp = path.with_suffix(".onnx.part")
