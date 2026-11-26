@@ -1,6 +1,7 @@
-"""SIBERIA / NET · Detection Lab — отдельное учебное приложение.
+"""SIBERIA / NET · Detection Lab — отдельный учебный модуль.
 
-Запуск: streamlit run lab/app.py
+Standalone: streamlit run lab/app.py
+Embedded: вызывается из ui/app.py как раздел «Обнаружение объектов».
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from lab.detector import MODELS, TARGET_CLASSES, load_detector  # noqa: E402
-from ui import theme  # noqa: E402
+from ui import components, theme  # noqa: E402
 
 UPLOAD_DIR = ROOT / "data" / "lab_uploads"
 RESULT_DIR = ROOT / "data" / "lab_results"
@@ -37,7 +38,7 @@ def _save_upload(uploaded) -> Path:
     return path
 
 
-def _render_run(label: str, detector, path: Path, image, max_objects: int = 25) -> dict:
+def _render_run(label: str, detector, path: Path, image, max_objects: int = 20) -> dict:
     import psutil
 
     process = psutil.Process()
@@ -53,7 +54,10 @@ def _render_run(label: str, detector, path: Path, image, max_objects: int = 25) 
     out = RESULT_DIR / f"{path.stem}_{detector.model_key}.jpg"
     annotated.save(out, quality=90)
     result["annotated_path"] = str(out)
-    st.markdown(f"**{label}** · `{detector.model_id}` · {result['latency_ms']} ms · RAM Δ {result['ram_delta_mb']} MB")
+    st.markdown(
+        f"**{label}** · `{detector.model_id}` · {result['latency_ms']} ms · "
+        f"RAM Δ {result['ram_delta_mb']} MB"
+    )
     if total > len(visible):
         st.caption(f"Показано {len(visible)} из {total} по confidence; порог можно изменить.")
     left, right = st.columns(2)
@@ -81,11 +85,10 @@ def _render_run(label: str, detector, path: Path, image, max_objects: int = 25) 
     return result
 
 
-def main() -> None:
-    st.set_page_config(page_title="SIBERIA / NET · Detection Lab", layout="wide")
-    theme.inject()
-    st.markdown(
-        """
+def render(standalone: bool = False) -> None:
+    if standalone:
+        st.markdown(
+            """
 <div class="sn-header">
   <div>
     <div class="sn-wordmark">SIBERIA <em>/</em> NET · DETECTION LAB</div>
@@ -94,80 +97,88 @@ def main() -> None:
   <div class="sn-chips"><span class="sn-chip ok">LOCAL</span><span class="sn-chip">NO TRACKING</span><span class="sn-chip warn">LAB</span></div>
 </div>
 """,
-        unsafe_allow_html=True,
-    )
+            unsafe_allow_html=True,
+        )
+    else:
+        components.section("01", "Обнаружение объектов", "отдельный модуль · COCO")
     st.caption(
-        "Категории: person, car, truck, bus, motorcycle, bicycle. Только готовые модели "
-        "Apache-2.0, реальные bounding boxes, без распознавания лиц, трекинга и геолокации."
+        "Категории: person, car, truck, bus, motorcycle, bicycle. Готовые модели "
+        "Apache-2.0, реальные bounding boxes, без распознавания лиц, трекинга и геолокации. "
+        "Результаты не попадают в архив, DefectReport или карту."
     )
 
-    with st.sidebar:
-        st.subheader("Параметры")
-        model_key = st.selectbox(
-            "Модель", list(MODELS), format_func=lambda x: f"{x} · {MODELS[x]}"
-        )
-        threshold = st.slider("Порог confidence", 0.05, 0.95, 0.50, 0.05)
-        max_objects = st.slider("Показать объектов", 5, 60, 20, 5)
-        compare = st.checkbox("Сравнить tiny и small", value=False)
+    c1, c2, c3, c4 = st.columns([1.3, 1, 1, 1])
+    model_key = c1.selectbox(
+        "Модель", list(MODELS), format_func=lambda x: f"{x} · {MODELS[x]}"
+    )
+    threshold = c2.slider("Порог confidence", 0.05, 0.95, 0.50, 0.05)
+    max_objects = c3.slider("Показать объектов", 5, 60, 20, 5)
+    compare = c4.checkbox("Сравнить tiny и small", value=False)
 
     uploaded = st.file_uploader(
         "Фотография (jpg/png/webp)",
         type=["jpg", "jpeg", "png", "webp", "bmp"],
         accept_multiple_files=False,
+        key="lab_uploader",
     )
     if not uploaded:
-        st.markdown(
-            '<div class="sn-empty">Загрузите наземную фотографию. Модуль не сохраняет '
-            "результаты в память проекта и не связан с DefectReport.</div>",
-            unsafe_allow_html=True,
+        components.empty(
+            "Загрузите наземную фотографию. Модуль не сохраняет результаты в память "
+            "проекта и не связан с DefectReport."
         )
-        return
+    else:
+        path = _save_upload(uploaded)
+        from PIL import Image
 
-    path = _save_upload(uploaded)
-    from PIL import Image
+        image = Image.open(path).convert("RGB")
+        st.caption(f"{uploaded.name} · {image.width}×{image.height}")
+        if st.button("Запустить детекцию", type="primary"):
+            detector = _detector(model_key, threshold)
+            primary = _render_run(model_key, detector, path, image, max_objects)
+            if compare:
+                other = "yolos-small" if model_key == "yolos-tiny" else "yolos-tiny"
+                st.divider()
+                secondary = _render_run(
+                    other, _detector(other, threshold), path, image, max_objects
+                )
+                st.markdown("**Сравнение**")
+                st.table(
+                    [
+                        {
+                            "модель": primary["model"]["model_id"],
+                            "detections": len(primary["detections"]),
+                            "latency_ms": primary["latency_ms"],
+                            "RAM Δ MB": primary["ram_delta_mb"],
+                        },
+                        {
+                            "модель": secondary["model"]["model_id"],
+                            "detections": len(secondary["detections"]),
+                            "latency_ms": secondary["latency_ms"],
+                            "RAM Δ MB": secondary["ram_delta_mb"],
+                        },
+                    ]
+                )
+                st.caption(
+                    "Сравнение на одном кадре — не benchmark качества. Для метрик нужен "
+                    "размеченный набор и precision/recall по классам."
+                )
 
-    image = Image.open(path).convert("RGB")
-    st.caption(f"{uploaded.name} · {image.width}×{image.height}")
-
-    if st.button("Запустить детекцию", type="primary"):
-        detector = _detector(model_key, threshold)
-        primary = _render_run(model_key, detector, path, image, max_objects)
-        if compare:
-            other = "yolos-small" if model_key == "yolos-tiny" else "yolos-tiny"
-            st.divider()
-            other_detector = _detector(other, threshold)
-            secondary = _render_run(other, other_detector, path, image, max_objects)
-            st.markdown("**Сравнение**")
-            st.table(
-                [
-                    {
-                        "модель": primary["model"]["model_id"],
-                        "detections": len(primary["detections"]),
-                        "latency_ms": primary["latency_ms"],
-                        "RAM Δ MB": primary["ram_delta_mb"],
-                    },
-                    {
-                        "модель": secondary["model"]["model_id"],
-                        "detections": len(secondary["detections"]),
-                        "latency_ms": secondary["latency_ms"],
-                        "RAM Δ MB": secondary["ram_delta_mb"],
-                    },
-                ]
-            )
-            st.caption(
-                "Сравнение на одном кадре — не benchmark качества. Для метрик нужен "
-                "размеченный набор и precision/recall по классам."
-            )
-
-    st.markdown(
-        """
+    if standalone:
+        st.markdown(
+            """
 <div class="sn-footer">
   <span>SIBERIA / NET · Detection Lab</span>
   <span>учебный модуль · без трекинга, лиц и геолокации</span>
 </div>
 """,
-        unsafe_allow_html=True,
-    )
+            unsafe_allow_html=True,
+        )
+
+
+def main() -> None:
+    st.set_page_config(page_title="SIBERIA / NET · Detection Lab", layout="wide")
+    theme.inject()
+    render(standalone=True)
 
 
 if __name__ == "__main__":

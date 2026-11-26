@@ -1,0 +1,156 @@
+{
+  "trained_at": "2026-11-26T21:48:02",
+  "dataset": "D-Fire test-00002 (train/val); evaluation on test-00001",
+  "train_items": 2299,
+  "val_items": 572,
+  "epochs": 4,
+  "thresholds": {
+    "fire": 0.40000000000000013,
+    "smoke": 0.45000000000000007
+  },
+  "val_metrics": {
+    "fire": {
+      "precision": 0.9052,
+      "recall": 0.9183,
+      "f1": 0.9117,
+      "fpr": 0.0549,
+      "tp": 191,
+      "fp": 20,
+      "fn": 17,
+      "tn": 344
+    },
+    "smoke": {
+      "precision": 0.9097,
+      "recall": 0.893,
+      "f1": 0.9012,
+      "fpr": 0.1184,
+      "tp": 292,
+      "fp": 29,
+      "fn": 35,
+      "tn": 216
+    },
+    "macro_f1": 0.9065,
+    "exact_match": 0.8339,
+    "hamming": 0.0883
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.3508,
+      "val": {
+        "fire": {
+          "precision": 0.9118,
+          "recall": 0.8942,
+          "f1": 0.9029,
+          "fpr": 0.0495,
+          "tp": 186,
+          "fp": 18,
+          "fn": 22,
+          "tn": 346
+        },
+        "smoke": {
+          "precision": 0.7096,
+          "recall": 0.9266,
+          "f1": 0.8037,
+          "fpr": 0.5061,
+          "tp": 303,
+          "fp": 124,
+          "fn": 24,
+          "tn": 121
+        },
+        "macro_f1": 0.8533,
+        "exact_match": 0.6818,
+        "hamming": 0.1643
+      }
+    },
+    {
+      "epoch": 2,
+      "loss": 0.1827,
+      "val": {
+        "fire": {
+          "precision": 0.8444,
+          "recall": 0.9135,
+          "f1": 0.8776,
+          "fpr": 0.0962,
+          "tp": 190,
+          "fp": 35,
+          "fn": 18,
+          "tn": 329
+        },
+        "smoke": {
+          "precision": 0.7885,
+          "recall": 0.9235,
+          "f1": 0.8507,
+          "fpr": 0.3306,
+          "tp": 302,
+          "fp": 81,
+          "fn": 25,
+          "tn": 164
+        },
+        "macro_f1": 0.8642,
+        "exact_match": 0.7343,
+        "hamming": 0.139
+      }
+    },
+    {
+      "epoch": 3,
+      "loss": 0.1439,
+      "val": {
+        "fire": {
+          "precision": 0.9091,
+          "recall": 0.9135,
+          "f1": 0.9113,
+          "fpr": 0.0522,
+          "tp": 190,
+          "fp": 19,
+          "fn": 18,
+          "tn": 345
+        },
+        "smoke": {
+          "precision": 0.892,
+          "recall": 0.8838,
+          "f1": 0.8879,
+          "fpr": 0.1429,
+          "tp": 289,
+          "fp": 35,
+          "fn": 38,
+          "tn": 210
+        },
+        "macro_f1": 0.8996,
+        "exact_match": 0.8182,
+        "hamming": 0.0962
+      }
+    },
+    {
+      "epoch": 4,
+      "loss": 0.1063,
+      "val": {
+        "fire": {
+          "precision": 0.9167,
+          "recall": 0.899,
+          "f1": 0.9078,
+          "fpr": 0.0467,
+          "tp": 187,
+          "fp": 17,
+          "fn": 21,
+          "tn": 347
+        },
+        "smoke": {
+          "precision": 0.9169,
+          "recall": 0.8777,
+          "f1": 0.8969,
+          "fpr": 0.1061,
+          "tp": 287,
+          "fp": 26,
+          "fn": 40,
+          "tn": 219
+        },
+        "macro_f1": 0.9023,
+        "exact_match": 0.8304,
+        "hamming": 0.0909
+      }
+    }
+  ],
+  "onnx_sha256": "1d259fb9bb37b7eeaf3532ce47981d86bad8ac693d9d00b67338124e7a83da0e",
+  "onnx_bytes": 6089249
+}

@@ -1,0 +1,31 @@
+{
+  "model": "IDEA-Research/grounding-dino-tiny",
+  "license": "Apache-2.0",
+  "prompt": "fire. smoke.",
+  "threshold": 0.25,
+  "images": 20,
+  "per_class": {
+    "fire": {
+      "ap50": 0.1592,
+      "ap50_95": 0.0745,
+      "predictions": 25,
+      "gt": 21
+    },
+    "smoke": {
+      "ap50": 0.6732,
+      "ap50_95": 0.4671,
+      "predictions": 29,
+      "gt": 10
+    }
+  },
+  "false_positive_images": "5/5",
+  "latency_mean_ms": 6519.6,
+  "latency_p95_ms": 6919.6,
+  "load_ms": 2479.7,
+  "ram_delta_mb": 1167.9,
+  "caveats": [
+    "smoke benchmark: 5 изображений на класс",
+    "Grounding DINO tiny работает на CPU ~9 с/кадр",
+    "порог 0.25 фиксирован, не подбирался на test"
+  ]
+}

@@ -14,6 +14,7 @@
 | Вход | RGB, resize shortest 224, center crop 224, mean/std 0.5 |
 | Выход | 4 логита → softmax |
 | Runtime | ONNX Runtime CPU |
+| Калибровка | temperature scaling, T=1.7 (fit: D-Fire test-00002, eval: test-00001; ECE 0.395→0.224) |
 | Статус | VERIFIED_RUNTIME |
 
 ## Ограничения

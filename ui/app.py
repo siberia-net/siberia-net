@@ -13,12 +13,14 @@ import streamlit as st  # noqa: E402
 
 from ui import components, theme  # noqa: E402
 from ui.sections import analysis, archive, overview, reports  # noqa: E402
+from lab.app import render as render_objects  # noqa: E402
 
 PAGES = {
     "Обзор": overview.render,
     "Анализ изображений": analysis.render,
     "Архив": archive.render,
     "Отчёты": reports.render,
+    "Обнаружение объектов": lambda: render_objects(standalone=False),
 }
 
 

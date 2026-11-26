@@ -730,7 +730,15 @@
         },
         "industrial_validation": false
       },
-      "selected": false
+      "selected": false,
+      "calibration": {
+        "temperature": 1.7,
+        "method": "temperature scaling",
+        "fit_split": "D-Fire test-00002 (200 images, 50/class)",
+        "eval_split": "D-Fire test-00001 (80 images, 20/class)",
+        "ece_before": 0.3954,
+        "ece_after": 0.2235
+      }
     }
   ],
   "selected_model_id": "pyronear/rexnet1_0x",

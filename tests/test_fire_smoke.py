@@ -32,3 +32,4 @@ def test_fire_smoke_inference() -> None:
     assert abs(sum(result["probabilities"].values()) - 1.0) < 1e-3
     assert result["localization"] is False
     assert len(result["fingerprint"]) == 64
+    assert classifier.info()["temperature"] > 0

@@ -1,0 +1,28 @@
+{
+  "model": "shawnmichael/vit-base-fire-smoke-detection-v6",
+  "fit_split": "D-Fire test-00002 (200 images, 50/class)",
+  "eval_split": "D-Fire test-00001 (80 images, 20/class)",
+  "temperature": 1.7,
+  "validation_before": {
+    "ece": 0.2341,
+    "nll": 1.1356,
+    "accuracy": 0.55
+  },
+  "validation_after": {
+    "ece": 0.0794,
+    "nll": 1.016,
+    "accuracy": 0.55
+  },
+  "test_before": {
+    "ece": 0.3954,
+    "nll": 1.7879,
+    "accuracy": 0.475
+  },
+  "test_after": {
+    "ece": 0.2235,
+    "nll": 1.3388,
+    "accuracy": 0.475
+  },
+  "created_at": "2026-11-26T22:04:23",
+  "note": "Temperature scaling; accuracy не меняется, меняются вероятности/ECE"
+}

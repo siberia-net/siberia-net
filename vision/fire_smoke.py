@@ -58,6 +58,7 @@ class FireSmokeClassifier:
                     raise FireSmokeUnavailable("weights hash mismatch")
                 _VERIFIED.add(key)
         self.fingerprint = expected or model_registry.sha256_file(self.model_path)
+        self.temperature = float((entry.get("calibration") or {}).get("temperature", 1.0))
 
         import onnxruntime as ort
 
@@ -82,6 +83,7 @@ class FireSmokeClassifier:
             "localization": False,
             "runtime": "onnxruntime-cpu",
             "size_mb": round(self.model_path.stat().st_size / 1_048_576, 2),
+            "temperature": self.temperature,
         }
 
     def _prep(self, img: Image.Image) -> np.ndarray:
@@ -97,7 +99,7 @@ class FireSmokeClassifier:
         started = time.perf_counter()
         logits = np.ravel(self.session.run(None, {self.input_name: self._prep(img)})[0])
         latency_ms = (time.perf_counter() - started) * 1000
-        exp = np.exp(logits - np.max(logits))
+        exp = np.exp(logits / self.temperature - np.max(logits / self.temperature))
         probs = exp / exp.sum()
         order = np.argsort(probs)[::-1]
         top1, top2 = int(order[0]), int(order[1])
@@ -109,6 +111,7 @@ class FireSmokeClassifier:
             "confidence": round(float(probs[top1]), 4),
             "margin": round(float(probs[top1] - probs[top2]), 4),
             "probabilities": {CLASSES[i]: round(float(probs[i]), 4) for i in range(len(CLASSES))},
+            "logits": [round(float(v), 4) for v in logits],
             "model_id": self.model_id,
             "architecture": self.architecture,
             "version": self.version,
@@ -118,7 +121,8 @@ class FireSmokeClassifier:
             "latency_ms": round(latency_ms, 2),
             "note": (
                 "4-классовая классификация всего кадра: none/fire/smoke/fire_and_smoke. "
-                "Не локализует очаг; обучение на D-Fire-подобных данных, возможна утечка."
+                "Вероятности temperature-scaled на D-Fire validation (T=1.7); "
+                "не локализует очаг; возможна утечка train/test."
             ),
         }
 
