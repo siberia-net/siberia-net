@@ -1,0 +1,50 @@
+[theme]
+base = "dark"
+primaryColor = "#91AA83"
+backgroundColor = "#15191C"
+secondaryBackgroundColor = "#1D2327"
+textColor = "#E4E7E5"
+font = "IBM Plex Sans, Segoe UI, sans-serif"
+codeFont = "IBM Plex Mono, Consolas, monospace"
+baseFontSize = 14
+baseRadius = "small"
+borderColor = "#343D41"
+showWidgetBorder = true
+metricValueFontSize = "1.55rem"
+metricValueFontWeight = 500
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-Regular.ttf"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-Medium.ttf"
+weight = "500"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-SemiBold.ttf"
+weight = "600"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/IBMPlexMono-Regular.ttf"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/IBMPlexMono-Medium.ttf"
+weight = "500"
+style = "normal"
+
+[server]
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
