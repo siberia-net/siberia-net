@@ -22,8 +22,9 @@
 │  ui/app.py (Streamlit)                                                          │
 │      │                                                                          │
 │      ▼                                                                          │
-│  vision/pipeline.py ──► vision/detector.py (ONNX, fire/smoke only)               │
+│  vision/pipeline.py ──► vision/classifier.py (PyroVision ONNX, Apache-2.0)       │
 │      │                └► vision/vegetation.py (ExG/VARI/GLI)                     │
+│      │                └► vision/detector.py (эксперим. bbox, отключён)           │
 │      │                └► vision/annotate.py                                     │
 │      ▼                                                                          │
 │  storage.py → data/results.db     report.py → PDF (fpdf2, Arial)                 │
@@ -109,17 +110,29 @@
 ```
 upload → data/uploads/<name>_<sha12>.<ext>
       → vision.pipeline.load_frame (EXIF transpose, RGB)
-      → vision.detector.OnnxDetector (letterbox 640, NMS, фильтр fire/smoke)
+      → vision.classifier.WildfireClassifier (PyroVision RexNet1.0x, 256×384,
+        sigmoid → wildfire probability; без локализации)
       → vision.vegetation.analyze_vegetation (ExG/VARI/GLI + 3×3 + качество)
-      → vision.annotate (bbox + подписи)
+      → optional vision.detector (bbox, только при SIBERIA_ENABLE_BBOX=1)
       → storage.save (data/results.db)
       → report.build_report (PDF, Arial/TTF, кириллица)
 ```
 
-- Детектор опционален: при отсутствии весов пайплайн продолжает работу,
-  результат помечается `detector_available=false`, причина попадает в warnings.
+- Классификатор опционален: при отсутствии весов пайплайн продолжает работу,
+  результат помечается `model_available=false`, причина попадает в warnings.
+- Bbox-адаптер отключён по умолчанию: рекомендованная брифом модель проверена и
+  признана непригодной (`docs/RESEARCH.md` §5).
 - Все кадры получают список ограничений; отчёт всегда содержит дисклеймер.
 - Координаты `lat/lon` — необязательные, вводятся вручную для отчёта.
+
+## 5. Безопасность и приватность
+
+- Нет сетевых вызовов, кроме `127.0.0.1:11434` (Ollama) и разовой загрузки
+  весов с Hugging Face по явной команде.
+- Секреты не индексируются; `.env`, `auth.json`, ключи исключены и из Git.
+- SQLite-память и результаты — в `.gitignore` (`*.db`, `.memory/`, `data/`).
+- Память не читает другие проекты: путь БД и корень индексации фиксированы.
+- MCP не имеет инструментов записи файлов или shell — только память и поиск.
 
 ## 5. Безопасность и приватность
 
@@ -134,6 +147,7 @@ upload → data/uploads/<name>_<sha12>.<ext>
 
 - Windows 11, Python 3.14.7, venv через `uv`.
 - Ollama: `qwen3-embedding:0.6b`, 1024 измерения, endpoint `/api/embed`.
-- ONNX Runtime CPU; модель `models/best.onnx` (вне Git).
+- ONNX Runtime CPU; модель `models/pyro_rexnet1_0x.onnx` (вне Git).
+- Замеры: анализ кадра 76 мс, гибридный поиск 45 мс, модель 25 мс/кадр.
 - Streamlit для UI; fpdf2 для PDF; sqlite-vec для векторов.
 - Запуск MCP: `.venv\Scripts\python.exe -m memory.server` (cwd = корень проекта).

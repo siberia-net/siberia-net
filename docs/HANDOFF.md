@@ -6,12 +6,14 @@
 
 - Каталог: `E:\Projects\siberia-net`.
 - Git: локальный репозиторий, ветка `feat/bootstrap-memory-prototype`.
-- HEAD: см. `git log -1 --oneline` (обновляется коммитом).
+- Последний содержательный коммит: `2698656`; актуальный HEAD — `git log -1`.
 - Remote: **нет** (ждём URL/доступ от владельца). Push не выполнялся.
 - MCP: `siberia` подключён (`opencode mcp list` → connected).
-- Память: `.memory/siberia.db`, модель `qwen3-embedding:0.6b`, 1024 dim.
+- Память: `.memory/siberia.db`, 14 записей, 342 чанка, checkpoint №1,
+  `qwen3-embedding:0.6b`, 1024 dim.
 - UI: `streamlit run ui\app.py` (проверено в браузере).
 - Модель: `models/pyro_rexnet1_0x.onnx` (Apache-2.0, вне Git).
+- Замеры: анализ 76 мс, поиск 45 мс.
 
 ## Что работает
 

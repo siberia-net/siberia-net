@@ -10,16 +10,17 @@
 
 | ID | Требование | Источник | Статус | Проверка |
 |---|---|---|---|---|
-| FR-01 | Загрузка разрешённых изображений (jpg/jpeg/png/webp/bmp/tif) | [FOUNDER] | VERIFIED | `vision.pipeline.analyze_image` на 6 файлах |
+| FR-01 | Загрузка разрешённых изображений (jpg/jpeg/png/webp/bmp/tif) | [FOUNDER] | VERIFIED | `vision.pipeline.analyze_image` на 8 кадрах |
 | FR-02 | Предобработка: EXIF-поворот, RGB, ограничение размера | [FOUNDER] | VERIFIED | `vision/pipeline.py`, `vision/vegetation.py` |
-| FR-03 | Отображение результатов и уверенности модели | [FOUNDER] | IMPLEMENTED | UI написан; сквозная проверка UI — в работе |
-| FR-04 | Хранение результатов анализа в SQLite | [FOUNDER] | VERIFIED | `data/results.db`, 6 записей |
-| FR-05 | PDF-отчёт с временем, кадром, уверенностью, ограничениями | [BRIEF] | VERIFIED | `data/reports/probe_report.pdf` (156 КБ) |
+| FR-03 | Отображение результатов и уверенности модели | [FOUNDER] | VERIFIED | UI в браузере: загрузка → 95.5% wildfire |
+| FR-04 | Хранение результатов анализа в SQLite | [FOUNDER] | VERIFIED | `data/results.db`, 9 записей |
+| FR-05 | PDF-отчёт с временем, кадром, уверенностью, ограничениями | [BRIEF] | VERIFIED | `data/reports/*.pdf` (157 КБ) |
 | FR-06 | Фиксация ограничений модели в каждом результате и отчёте | [FOUNDER] | VERIFIED | поле `limitations` + раздел 4 PDF |
-| FR-07 | Детекция `fire`/`smoke` готовой моделью | [BRIEF] | BLOCKED | модель на реальном fire-кадре даёт класс `person` (см. RESEARCH §5) |
+| FR-07 | Детекция fire/smoke с локализацией (bbox) | [BRIEF] | BLOCKED | модель брифа даёт `person` на огне; нужна валидная модель |
 | FR-08 | Индексная оценка растительности (ExG/VARI/GLI, сетка 3×3) | [PROPOSAL] | VERIFIED | `vision/vegetation.py`, синтетические и реальные кадры |
-| FR-09 | Исключение классов person/vehicle/timber_truck/elephant | [FOUNDER] | VERIFIED | фильтр в `detector.detect`, константа `ALLOWED_CLASSES` |
+| FR-09 | Исключение классов person/vehicle/timber_truck/elephant | [FOUNDER] | VERIFIED | `tests/test_pipeline.py`, константа `ALLOWED_CLASSES` |
 | FR-10 | Детерминированный результат без сети (кроме локальной Ollama) | [FOUNDER] | VERIFIED | анализ работает офлайн |
+| FR-31 | ML-вероятность wildfire по кадру (классификация) | [PROPOSAL] | VERIFIED | PyroVision: fire 0.9555, лес 0.0000, 76 мс |
 
 ### 1.2 Память проекта
 
@@ -30,15 +31,15 @@
 | FR-13 | Ollama `qwen3-embedding:0.6b`, 1024 dim | [FOUNDER] | VERIFIED | `/api/embed`, `dim=1024` |
 | FR-14 | Гибридное ранжирование RRF | [FOUNDER] | VERIFIED | `mode=hybrid`, 2–4 канала |
 | FR-15 | Инкрементальная индексация по sha256 | [FOUNDER] | VERIFIED | повторный `index`: `changed=0` |
-| FR-16 | Удаление записей удалённых файлов | [FOUNDER] | IMPLEMENTED | код есть, тест в `tests/` |
+| FR-16 | Удаление записей удалённых файлов | [FOUNDER] | VERIFIED | `tests/test_indexer.py` (`removed=1`) |
 | FR-17 | Дедупликация записей по хешу | [FOUNDER] | VERIFIED | `deduplicated=true` на повторе |
 | FR-18 | Статусы PROPOSED…SUPERSEDED | [FOUNDER] | VERIFIED | валидация в `api.save` |
 | FR-19 | VERIFIED только с фактической проверкой | [FOUNDER] | VERIFIED | без evidence → `IMPLEMENTED` + warning |
 | FR-20 | Checkpoint с 7 полями + дедупликация | [FOUNDER] | VERIFIED | `api.checkpoint`, повтор не создаёт дубль |
 | FR-21 | Ссылки на исходные файлы и строки | [FOUNDER] | VERIFIED | `source_path`, `source_lines` |
-| FR-22 | Автор, дата, git-коммит | [FOUNDER] | VERIFIED | поля записи |
-| FR-23 | Запрет индексации секретов и `.env` | [FOUNDER] | IMPLEMENTED | regex + skip-листы; тест в `tests/` |
-| FR-24 | Деградация до FTS5 без Ollama | [FOUNDER] | IMPLEMENTED | флаг `degraded`; тест в `tests/` |
+| FR-22 | Автор, дата, git-коммит | [FOUNDER] | VERIFIED | поля записи, `2698656` |
+| FR-23 | Запрет индексации секретов и `.env` | [FOUNDER] | VERIFIED | `secret_blocks=2`, ключ отсутствует в БД |
+| FR-24 | Деградация до FTS5 без Ollama | [FOUNDER] | VERIFIED | `tests/test_memory.py`, `test_indexer.py` |
 | FR-25 | Tree-sitter для символов «по возможности» | [FOUNDER] | VERIFIED (замена) | Python `ast` точнее; решение D-006 |
 
 ### 1.3 MCP и интеграция
@@ -46,7 +47,7 @@
 | ID | Требование | Источник | Статус | Проверка |
 |---|---|---|---|---|
 | FR-26 | Локальный MCP-сервер с 7 обязательными инструментами | [FOUNDER] | VERIFIED | `scripts/mcp_smoke.py` |
-| FR-27 | Подключение только к этому проекту | [FOUNDER] | IN_PROGRESS | `opencode.json` проекта |
+| FR-27 | Подключение только к этому проекту | [FOUNDER] | VERIFIED | `opencode mcp list` → `✓ siberia connected` |
 | FR-28 | Агент находит решение/источник/код и сохраняет результат | [FOUNDER] | VERIFIED | MCP smoke: save→search→code search |
 | FR-29 | Восстановление после перезапуска процесса | [FOUNDER] | VERIFIED | `scripts/e2e_memory.py` (3 процесса) |
 | FR-30 | Checkpoint перед сжатием контекста | [FOUNDER] | IMPLEMENTED | документированный hook есть; плагин не подключён (D-012) |
@@ -58,10 +59,10 @@
 | NFR-01 | Только локальные вычисления, без платных API | VERIFIED | Ollama + ONNX CPU |
 | NFR-02 | Windows 11, Python 3.12+ | VERIFIED | Python 3.14.7, venv |
 | NFR-03 | Воспроизводимость окружения | VERIFIED | `requirements.txt`, `scripts/setup.ps1` |
-| NFR-04 | Отсутствие секретов в Git | IN_PROGRESS | проверить перед коммитом |
+| NFR-04 | Отсутствие секретов в Git | VERIFIED | скан staged-файлов: только тестовые фикстуры |
 | NFR-05 | Понятный небольшой код, без тяжёлого frontend | VERIFIED | ~1.9k строк Python |
-| NFR-06 | Анализ кадра на CPU ≤ 5 с | ASSUMPTION | измерить на наборе |
-| NFR-07 | Память отвечает ≤ 2 с при < 5k записей | ASSUMPTION | замерить |
+| NFR-06 | Анализ кадра на CPU ≤ 5 с | VERIFIED | 76 мс полный пайплайн, 25 мс модель |
+| NFR-07 | Память отвечает ≤ 2 с при < 5k записей | VERIFIED | 45 мс гибридный поиск (4 канала) |
 | NFR-08 | Лицензии зависимостей проверены | IN_PROGRESS | модель: конфликт Apache/AGPL (D-013) |
 | NFR-09 | Документация как источник истины | VERIFIED | 13 файлов + AGENTS/README/CHANGELOG |
 | NFR-10 | Экономия контекста (RAG, без полного чтения репозитория) | VERIFIED | индекс + MCP |
@@ -78,8 +79,8 @@
 - [x] сохранение checkpoint и дедупликация;
 - [x] восстановление факта после перезапуска процесса;
 - [x] начальный прототип анализа + PDF;
-- [ ] подключение MCP в `opencode.json` и проверка `opencode mcp list`;
-- [ ] UI-проверка в браузере;
+- [x] подключение MCP в `opencode.json` и проверка `opencode mcp list`;
+- [x] UI-проверка в браузере;
 - [ ] замена/исправление модели детекции (блокер FR-07).
 
 ## 4. Вне границ (не реализовывать сейчас)
