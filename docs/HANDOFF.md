@@ -7,7 +7,7 @@
 - Каталог: `E:\Projects\siberia-net`.
 - Git: ветка `feat/bootstrap-memory-prototype`; актуальный HEAD — `git log -1`.
 - Remote: **нет**, push не выполнялся.
-- Память: `.memory/siberia.db`, 16 записей, ~380 чанков, checkpoint'ы.
+- Память: `.memory/siberia.db`, 22 записи, 433 чанка, 2 checkpoint'а.
 - Результаты: `data/results.db`, **5 уникальных анализов** (1 wildfire, 4 clear).
 - UI: 4 раздела, карта DEMO, архив, отчёты; проверено 1920×1080 и 1366×768.
 - PDF: `data/reports/<ID>.pdf`, ~183 КБ, 2 страницы.
