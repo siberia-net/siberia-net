@@ -108,9 +108,14 @@ def render() -> None:
         entry = by_id[model_id]
         st.caption(
             f"{model_id} · версия {entry.get('version', '—')} · "
-            f"лицензия {entry.get('weights_license', '—')} · "
-            f"benchmark: {'есть' if entry.get('benchmark_results') else 'нет'}"
+            f"лицензия {entry.get('weights_license', '—')}"
         )
+        bench = entry.get("benchmark_results") or {}
+        if bench.get("openfire") and bench.get("aerial"):
+            st.caption(
+                f"Smoke benchmark: OpenFire F1 {bench['openfire']['f1']:.3f} · "
+                f"аэро F1 {bench['aerial']['f1']:.3f}. Не промышленная валидация."
+            )
     else:
         st.warning("Нет локальных весов. Запустите: python scripts/fetch_model.py --all")
 
