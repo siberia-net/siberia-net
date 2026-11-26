@@ -1,0 +1,54 @@
+# --- secrets & private data ---
+.env
+.env.*
+!.env.example
+auth.json
+*credentials*.json
+*.pem
+*.key
+*.p12
+
+# --- local databases & memory index ---
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+.memory/
+.venv/
+venv/
+
+# --- models, datasets, media (kept on shared drive) ---
+*.pt
+*.onnx
+*.engine
+*.mp4
+*.avi
+*.mov
+models/
+datasets/
+data/
+*.pdf
+!docs/**/*.pdf
+
+# --- python ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# --- editors / os ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- tooling ---
+node_modules/
+.streamlit/
