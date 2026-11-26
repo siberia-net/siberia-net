@@ -1,0 +1,621 @@
+{
+  "name": "vanrakshak-aerial-smoke",
+  "source": "https://huggingface.co/datasets/sanjeevafk/vanrakshak-forest-aerial-thermal",
+  "license": "Apache-2.0 (dataset card; negatives include VisDrone scenes)",
+  "split": "validation fire + train no-fire",
+  "created_at": "2026-11-26T16:01:25+00:00",
+  "selection": "fire: validation GT category 3; no-fire: train images without category 3",
+  "per_class": 30,
+  "counts": {
+    "no_fire": 30,
+    "fire": 30
+  },
+  "caveats": [
+    "Smoke benchmark, не промышленная валидация.",
+    "Положительные кадры — аэроснимки с GT fire; отрицательные — сцены VisDrone без fire.",
+    "Датасет Apache-2.0 по карточке, но происхождение части изображений (VisDrone) имеет отдельные условия.",
+    "Бинарная метка не разделяет огонь/дым и не даёт локализации."
+  ],
+  "items": [
+    {
+      "row_idx": 1500,
+      "split": "train",
+      "image_id": "visdrone_0000002_00005_d_0000014.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1500.jpg",
+      "sha256": "b3c9d906549d55936322a6e8cfe831dd6ae4c2c8fb1a08719ef5b29bff2e8ebf",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1501,
+      "split": "train",
+      "image_id": "visdrone_0000007_05999_d_0000038.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1501.jpg",
+      "sha256": "8782d1071182f130926ab8253f8b246be554ffbebf44cae7a1ab2242658d563e",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1502,
+      "split": "train",
+      "image_id": "visdrone_0000008_01999_d_0000040.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1502.jpg",
+      "sha256": "f092f775845ba223eb723774a61d3cb96addfb85c6517f1db3be72445f4fd1e7",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1503,
+      "split": "train",
+      "image_id": "visdrone_0000008_02499_d_0000041.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1503.jpg",
+      "sha256": "906f5d5f6c224eeafdab269c6f68e66b427d46b22e09dec2bb5d976b7db1ad2d",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1504,
+      "split": "train",
+      "image_id": "visdrone_0000013_00465_d_0000067.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1504.jpg",
+      "sha256": "451a2af6a3d98f5bc1bfd9fa974aeca09e328ba92d5b574ede61dab67b4dc3e6",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1505,
+      "split": "train",
+      "image_id": "visdrone_0000016_00420_d_0000068.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1505.jpg",
+      "sha256": "1eb170dc35c18c2a9272bd11e7b138a27a1568bb4c3292b782a9f9a8c606c1b7",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1506,
+      "split": "train",
+      "image_id": "visdrone_0000016_01352_d_0000069.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1506.jpg",
+      "sha256": "5cf7becb568db815ebe5809a13f3fe54fa6df75077f006599428e35568a3afb9",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1507,
+      "split": "train",
+      "image_id": "visdrone_0000030_00754_d_0000036.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1507.jpg",
+      "sha256": "4058b631e38579686aa21271923d298ba927441aed3ac3c1f9a8f679bf342a17",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1508,
+      "split": "train",
+      "image_id": "visdrone_0000031_00000_d_0000037.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1508.jpg",
+      "sha256": "d19a965ad0718cb6a569597dd10a907012e15e511c8d371aa724a2063b2f185a",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1509,
+      "split": "train",
+      "image_id": "visdrone_0000031_02000_d_0000041.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1509.jpg",
+      "sha256": "4ab00a98f41a703dff10fdf5d48844923a5a2e6797402d5700565b9859d8d968",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1510,
+      "split": "train",
+      "image_id": "visdrone_0000036_00500_d_0000046.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1510.jpg",
+      "sha256": "d8f383802d69222dad3225b4540d591b96898be0c73089fe85393849c4330838",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1511,
+      "split": "train",
+      "image_id": "visdrone_0000036_03591_d_0000048.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1511.jpg",
+      "sha256": "664b178e3274cae566064def020ac8b1963514857ff712dda24c99bf481d8ef6",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1512,
+      "split": "train",
+      "image_id": "visdrone_0000037_01494_d_0000052.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1512.jpg",
+      "sha256": "8bf30d6170f3da4a41084c7da4ff9ad82d7da7e6b8ce57782d3299af83338f5c",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1513,
+      "split": "train",
+      "image_id": "visdrone_0000040_01000_d_0000066.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1513.jpg",
+      "sha256": "20cda136332e59deddb62125b8ff7f5dc34f8900d26dd7ca5d84c068a84dbb1b",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1514,
+      "split": "train",
+      "image_id": "visdrone_0000040_03752_d_0000070.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1514.jpg",
+      "sha256": "406d72b522ca6f5c9142a8974006eaa57be7edfdc8d6d1fcacf1bfa8ffb29b06",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1515,
+      "split": "train",
+      "image_id": "visdrone_0000040_04284_d_0000071.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1515.jpg",
+      "sha256": "597b2e3e2fbfa7ecf41f42e008d6c75c7c70492a2db937a1fbd9376b3390e60c",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1516,
+      "split": "train",
+      "image_id": "visdrone_0000047_02500_d_0000093.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1516.jpg",
+      "sha256": "fa2f404abb38fafb06a15bc98280c93c2f6754e53c279647d33d0304b1aa48d9",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1517,
+      "split": "train",
+      "image_id": "visdrone_0000048_01989_d_0000098.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1517.jpg",
+      "sha256": "fb5236d63ad0aef18b85ae692401de95264abd756e5ee4276d2654f463ff7771",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1518,
+      "split": "train",
+      "image_id": "visdrone_0000056_00727_d_0000111.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1518.jpg",
+      "sha256": "837e2511f63c8a8bbab9d6b5afa84ff29ae85f0689a85b8ddddf76fc46c3909e",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1519,
+      "split": "train",
+      "image_id": "visdrone_0000059_01886_d_0000114.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1519.jpg",
+      "sha256": "cd02878b1c62df2caa330013096d6cd64da1caf6e3cfc67a4ca040c553f5636c",
+      "width": 960,
+      "height": 540
+    },
+    {
+      "row_idx": 1520,
+      "split": "train",
+      "image_id": "visdrone_0000068_01500_d_0000005.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1520.jpg",
+      "sha256": "7d2ddad969c1c3db6b76d8c2546b3110232a5f9a2ded25f999f5ebf01e7af239",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1521,
+      "split": "train",
+      "image_id": "visdrone_0000068_03581_d_0000011.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1521.jpg",
+      "sha256": "4c5d9a482b3f64f9e397d703862d2bd1906f034a0de7af21b1785dc9cdf41d55",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1522,
+      "split": "train",
+      "image_id": "visdrone_0000068_03918_d_0000013.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1522.jpg",
+      "sha256": "8f2587f78db3f163ac576de51920da10f39f1c2eca0f5a67641af161ae56325a",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1523,
+      "split": "train",
+      "image_id": "visdrone_0000068_04169_d_0000014.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1523.jpg",
+      "sha256": "424bf1dabbe883d7b9a96672f014fccfd91011164d4d15eebcb452fe5ee2e0d7",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1524,
+      "split": "train",
+      "image_id": "visdrone_0000070_04722_d_0000001.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1524.jpg",
+      "sha256": "abbf4c959bfafe1357f3d399881c0e8ced9a6ca090e9b7264572d1ed12cb0eb4",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1525,
+      "split": "train",
+      "image_id": "visdrone_0000070_05312_d_0000003.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1525.jpg",
+      "sha256": "153ec60bd05313194067543bb9b6f6041ab0df5d8bd2d7e5149f543639376369",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1526,
+      "split": "train",
+      "image_id": "visdrone_0000070_06990_d_0000007.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1526.jpg",
+      "sha256": "916d9722b068d604df860a3794d8e12f8f2b9191b041fd4e69cd955b82e8ffa0",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1527,
+      "split": "train",
+      "image_id": "visdrone_0000071_00007_d_0000001.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1527.jpg",
+      "sha256": "d01e23231d10e8911de3575491d652aa0b89a5ae68ccff1d1f0cdf918468fe3b",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1528,
+      "split": "train",
+      "image_id": "visdrone_0000071_03522_d_0000006.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1528.jpg",
+      "sha256": "5ddbacc444707a3f1098d4920e534b08e3b23af9b8ad82102be82be9a65feb89",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 1529,
+      "split": "train",
+      "image_id": "visdrone_0000071_06447_d_0000009.jpg",
+      "label": 0,
+      "file": "data/benchmark/aerial/aerial_1529.jpg",
+      "sha256": "82380ee186fe512e2ac082859456a1100192fd9b13c086e128ae58ca8428fe32",
+      "width": 1360,
+      "height": 765
+    },
+    {
+      "row_idx": 0,
+      "split": "validation",
+      "image_id": "fire_image_100_2_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0000.jpg",
+      "sha256": "1a95728dfec8590e2d5020d8c063010f1d409f294123afbfb57a7fc0b66ab2b9",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 6,
+      "split": "validation",
+      "image_id": "fire_image_1020_0_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0006.jpg",
+      "sha256": "9002e5c7be533a6a1f2b46bb6871577bfad443072e4a743f934710b8e954d111",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 8,
+      "split": "validation",
+      "image_id": "fire_image_1020_1_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0008.jpg",
+      "sha256": "6a689420e7fbf1fca4baa196a74aaf39ba9a8c89117cb78ebe71ba0490368503",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 9,
+      "split": "validation",
+      "image_id": "fire_image_1020_1_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0009.jpg",
+      "sha256": "5f492c401d266ca80e0b2b1c0b1512f2dfbb0ed749d5c90bba9f233b6516498d",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 10,
+      "split": "validation",
+      "image_id": "fire_image_1020_2_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0010.jpg",
+      "sha256": "e7f8cd4096f7c8c2905d0aafc34fc4ecb9be39648e890bfa8f88da58f67f9037",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 13,
+      "split": "validation",
+      "image_id": "fire_image_1021_1_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0013.jpg",
+      "sha256": "d5022d4009dc6b78af3c17fa28b93b061e4fbb89f69acc65ab52668851cc94c3",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 15,
+      "split": "validation",
+      "image_id": "fire_image_1021_2_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0015.jpg",
+      "sha256": "2ff31355d14c31a18499c470da6b5e8016ffa51272cfc1d66c59ac7015f598ae",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 16,
+      "split": "validation",
+      "image_id": "fire_image_1022_1_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0016.jpg",
+      "sha256": "2d8b4e96f1a9d61458314639ba4f44bee7cdf28bc41b08a9951c3df032caf031",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 18,
+      "split": "validation",
+      "image_id": "fire_image_1023_0_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0018.jpg",
+      "sha256": "a9e17d7c3e30690bc29c14e8c6e1b0a990483aa0c05449f2b071bcbde128e4c9",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 20,
+      "split": "validation",
+      "image_id": "fire_image_1023_1_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0020.jpg",
+      "sha256": "3d8f2f22436d9a6c9c45749f462580941a9cb413030c0b94c573f45d5c050ce4",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 22,
+      "split": "validation",
+      "image_id": "fire_image_1023_2_2.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0022.jpg",
+      "sha256": "5153e06f18b24d9c1e490a8cb7ff2f1bf0e01c96e1e412ef505c4a9b7c99d8cb",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 24,
+      "split": "validation",
+      "image_id": "fire_image_1024_1_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0024.jpg",
+      "sha256": "21008cea30f9e6a5f502ec73937b80b805adb6bf4dc8ef4860cd9f133bf39d40",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 25,
+      "split": "validation",
+      "image_id": "fire_image_1024_1_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0025.jpg",
+      "sha256": "308c9d0f80039587aaa6426bed90857aed98c6dae4fafdff3cef47302ed1804a",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 26,
+      "split": "validation",
+      "image_id": "fire_image_1024_2_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0026.jpg",
+      "sha256": "6b519d62c52f3cb38db96604d52e01f7a29911fb2bd1bb0517d102dda4f0e287",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 27,
+      "split": "validation",
+      "image_id": "fire_image_1024_2_2.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0027.jpg",
+      "sha256": "4372bf010d4ac8691cc3193a8e5dbca9b5e8f958c4d2ac24c8e66927b1e36982",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 28,
+      "split": "validation",
+      "image_id": "fire_image_1025_0_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0028.jpg",
+      "sha256": "e6b8c1aab62c02f4a0be7d08aca94248042384ea5672fda7a4bcdc171a86aef0",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 30,
+      "split": "validation",
+      "image_id": "fire_image_1025_2_2.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0030.jpg",
+      "sha256": "75b394a51b8d944c2714403e97883b0f8131047a139c0600ff58bcf04f33600a",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 32,
+      "split": "validation",
+      "image_id": "fire_image_1027_1_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0032.jpg",
+      "sha256": "959c766ef1113366aa5d6912571e2c2f86a5224d5b453793498427e1767c7257",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 35,
+      "split": "validation",
+      "image_id": "fire_image_1028_2_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0035.jpg",
+      "sha256": "4c8d90d2a0474ee98a90dbe0dfc60f5092437457d93ad85ed0435df25038eabd",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 36,
+      "split": "validation",
+      "image_id": "fire_image_1028_2_2.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0036.jpg",
+      "sha256": "559eb347a5755074e3efb5080491a1f642427ffe1f328f01cf720ffa88e6f0fa",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 38,
+      "split": "validation",
+      "image_id": "fire_image_1029_1_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0038.jpg",
+      "sha256": "94f448dd41a1eaaf61cea845888974a63ea88cae364b084f9890c08f6b2e00c8",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 39,
+      "split": "validation",
+      "image_id": "fire_image_1029_2_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0039.jpg",
+      "sha256": "e8485667ec63590d56e8fc8e28e7fe29058cf68819b8bfcf0b634f0b2afe1a53",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 42,
+      "split": "validation",
+      "image_id": "fire_image_102_1_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0042.jpg",
+      "sha256": "313a40b67c83d6d5b398e17bbb641db8d5429fcf99a962f147d292fc2320aa83",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 43,
+      "split": "validation",
+      "image_id": "fire_image_102_2_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0043.jpg",
+      "sha256": "a4517afc5e25e64f45f3f948abba5b614294b13482137c40062aa79382784dd8",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 53,
+      "split": "validation",
+      "image_id": "fire_image_1060_1_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0053.jpg",
+      "sha256": "89cd99c3883339127c5b8abb56fe51c24956a9d9dc9aa6146aa7a4ad05969ded",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 54,
+      "split": "validation",
+      "image_id": "fire_image_1060_2_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0054.jpg",
+      "sha256": "b32afc74d366cabea684b7691fcdb0a08c9d76e41b74999fba3e2ee9404d7539",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 55,
+      "split": "validation",
+      "image_id": "fire_image_1060_2_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0055.jpg",
+      "sha256": "57923d8fe4ca91525498da02480889ec686897ee07db2ca117e896240091596c",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 58,
+      "split": "validation",
+      "image_id": "fire_image_1061_2_2.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0058.jpg",
+      "sha256": "8eb495b330da39e2835d068cc5974368d4f62f585f3c888ab93f5ef4ad83b844",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 61,
+      "split": "validation",
+      "image_id": "fire_image_1062_2_0.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0061.jpg",
+      "sha256": "923f8a08822b8d85730a0b7d91f657bc66928843a5280dec75097ad3765a75e0",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 62,
+      "split": "validation",
+      "image_id": "fire_image_1062_2_1.jpg",
+      "label": 1,
+      "file": "data/benchmark/aerial/aerial_0062.jpg",
+      "sha256": "026aad2d33267c5933ef5e2fd7896e0a6581e7aa974ebae8b2b776bdffbc56da",
+      "width": 1280,
+      "height": 720
+    }
+  ]
+}
