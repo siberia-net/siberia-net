@@ -1,4 +1,4 @@
-"""Обзор: карта, DEMO-состояния, последние результаты."""
+"""Обзор: карта, демонстрационные состояния, последние результаты."""
 
 from __future__ import annotations
 
@@ -14,35 +14,24 @@ from vision.classifier import default_model_path
 def render() -> None:
     stats = storage.stats()
     model_ok = default_model_path().exists()
-
-    components.section("01", "Оперативная картина", "DEMO / СИМУЛЯЦИЯ")
-    components.kpis(
-        [
-            {"label": "Анализов в архиве", "value": stats["analyses"], "note": "results.db"},
-            {"label": "Сигнал wildfire", "value": stats["wildfire"], "note": "категория wildfire"},
-            {
-                "label": "Средняя уверенность",
-                "value": f"{(stats['avg_confidence'] or 0) * 100:.1f}%" if stats["avg_confidence"] is not None else "—",
-                "note": "по всем анализам",
-            },
-            {
-                "label": "ML-модель",
-                "value": "ONNX · CPU" if model_ok else "недоступна",
-                "small": True,
-                "note": "PyroVision RexNet1.0x · Apache-2.0" if model_ok else "запустите fetch_model.py",
-            },
-        ]
+    uncertain = stats["by_category"].get("uncertain", 0)
+    st.markdown(
+        f'<div class="sn-summary">В архиве <b>{stats["analyses"]}</b> анализов · '
+        f'<b>{uncertain}</b> требуют проверки · '
+        f'{"ML-модель доступна" if model_ok else "ML-модель недоступна"}</div>',
+        unsafe_allow_html=True,
     )
 
+    components.section("01", "Карта наблюдений", "демонстрационные данные")
     left, right = st.columns([2.35, 1], gap="medium")
     with left:
-        result = mapview.render_map("overview_map", height=432)
+        result = mapview.render_map("overview_map", height=430)
         st.markdown(
             '<div class="sn-legend">'
-            '<span><i class="sn-dot green"></i> active</span>'
-            '<span><i class="sn-dot amber"></i> charging</span>'
-            '<span><i class="sn-dot red"></i> failed / compromised</span>'
-            '<span class="sn-badge amber">DEMO MAP</span>'
+            '<span><i class="sn-dot green"></i> активен</span>'
+            '<span><i class="sn-dot amber"></i> зарядка</span>'
+            '<span><i class="sn-dot red"></i> отказ / компрометация</span>'
+            '<span class="sn-badge amber">ДЕМО</span>'
             "</div>",
             unsafe_allow_html=True,
         )
@@ -50,46 +39,41 @@ def render() -> None:
         if bounds:
             lat1, lon1, lat2, lon2 = bounds
             st.caption(
-                f"Выбранная область просмотра: {lat1:.4f}…{lat2:.4f} N, "
-                f"{lon1:.4f}…{lon2:.4f} E. Это не маршрут и не команда аппарату."
+                f"Выбранная область: {lat1:.3f}…{lat2:.3f} N, {lon1:.3f}…{lon2:.3f} E. "
+                "Это просмотр материалов, не маршрут."
             )
         else:
-            st.caption(
-                "Инструмент «прямоугольник» выбирает область просмотра экологических "
-                "материалов. Маршруты не задаются."
-            )
+            st.caption("Прямоугольником можно выбрать область просмотра. Маршруты не задаются.")
     with right:
         demo.panel()
 
-    components.section("02", "Последние результаты", "реальный inference")
-    items = storage.query(limit=8)
+    components.section("02", "Последние результаты", "реальный анализ")
+    items = storage.query(limit=6)
     if not items:
-        components.empty("Архив пуст. Откройте раздел «Анализ изображений» и загрузите кадр.")
+        components.empty("Пока нет анализов. Откройте раздел «Анализ» и загрузите фотографию.")
         if st.button("Перейти к анализу", type="primary"):
-            st.session_state["nav"] = "Анализ изображений"
+            st.session_state["nav"] = "Анализ"
             st.rerun()
         return
 
-    rows = components.table_rows(items)
-    df = pd.DataFrame(rows)
+    df = pd.DataFrame(components.table_rows(items))
     st.dataframe(
         df,
         hide_index=True,
         use_container_width=True,
         column_config={
-            "Confidence": st.column_config.ProgressColumn(
-                "Confidence", min_value=0, max_value=100, format="%.1f%%"
+            "Уверенность": st.column_config.ProgressColumn(
+                "Уверенность", min_value=0, max_value=100, format="%.0f%%"
             ),
-            "ID": st.column_config.TextColumn("ID", width="medium"),
-            "Время (UTC)": st.column_config.TextColumn("Время (UTC)", width="small"),
+            "Дата": st.column_config.TextColumn("Дата", width="small"),
+            "Фото": st.column_config.TextColumn("Фото", width="medium"),
         },
     )
     if st.button("Открыть архив"):
         st.session_state["nav"] = "Архив"
         st.rerun()
-
     last = items[0]
     st.caption(
-        f"Последний анализ: {last.analysis_id} · {CATEGORY_RU.get(last.category)} · "
-        f"{STATUS_RU.get(last.status)} · {last.created_at}"
+        f"Последний анализ: {CATEGORY_RU.get(last.category)} · "
+        f"{STATUS_RU.get(last.status)} · {last.created_at.replace('T', ' ')[:16]}"
     )

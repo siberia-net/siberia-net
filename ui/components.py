@@ -9,15 +9,32 @@ import streamlit as st
 
 from reports import build_report
 from schemas import FrameAnalysis
-from ui.theme import (
-    CATEGORY_RU,
-    CATEGORY_TONE,
-    STATUS_RU,
-    STATUS_TONE,
-)
+from ui.theme import CATEGORY_RU, CATEGORY_TONE, STATUS_RU, STATUS_TONE
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT_DIR = ROOT / "data" / "reports"
+
+VERDICT = {
+    "fire": ("Обнаружен огонь", "На фотографии есть признаки открытого огня."),
+    "smoke": ("Обнаружен дым", "На фотографии есть признаки дыма."),
+    "fire_and_smoke": ("Обнаружены огонь и дым", "На фотографии есть признаки огня и дыма."),
+    "wildfire": ("Обнаружен сигнал wildfire", "Модель видит вероятный очаг/дым."),
+    "clear": ("Признаков огня и дыма не найдено", "Это не гарантирует отсутствие очага."),
+    "uncertain": (
+        "Нужна дополнительная проверка",
+        "Модели расходятся или уверенность низкая. Результат нельзя считать заключением.",
+    ),
+    "unavailable": ("Анализ не выполнен", "ML-модель недоступна; показаны только индексы."),
+}
+VERDICT_TONE = {
+    "fire": "red",
+    "smoke": "amber",
+    "fire_and_smoke": "red",
+    "wildfire": "red",
+    "clear": "green",
+    "uncertain": "amber",
+    "unavailable": "gray",
+}
 
 
 def header() -> None:
@@ -29,9 +46,8 @@ def header() -> None:
     <div class="sn-sub">Environmental Intelligence</div>
   </div>
   <div class="sn-chips">
-    <span class="sn-chip ok">LOCAL</span>
-    <span class="sn-chip">OFFLINE ANALYSIS</span>
-    <span class="sn-chip warn">DEMO MAP</span>
+    <span class="sn-chip ok">ЛОКАЛЬНО</span>
+    <span class="sn-chip warn">ДЕМО-КАРТА</span>
   </div>
 </div>
 """,
@@ -64,18 +80,6 @@ def badge(text: str, tone: str = "gray") -> str:
     return f'<span class="sn-badge {tone}">{text}</span>'
 
 
-def kpis(items: list[dict]) -> None:
-    cells = []
-    for item in items:
-        small = " small" if item.get("small") else ""
-        note = f'<div class="note">{item.get("note", "")}</div>' if item.get("note") else ""
-        cells.append(
-            f'<div class="sn-kpi"><div class="label">{item["label"]}</div>'
-            f'<div class="value{small}">{item["value"]}</div>{note}</div>'
-        )
-    st.markdown(f'<div class="sn-kpis">{"".join(cells)}</div>', unsafe_allow_html=True)
-
-
 def empty(text: str) -> None:
     st.markdown(f'<div class="sn-empty">{text}</div>', unsafe_allow_html=True)
 
@@ -95,7 +99,7 @@ def status_badge(item: FrameAnalysis) -> str:
 
 
 def confidence_text(item: FrameAnalysis) -> str:
-    return f"{item.confidence * 100:.1f}%" if item.confidence is not None else "—"
+    return f"{item.confidence * 100:.0f}%" if item.confidence is not None else "—"
 
 
 def table_rows(items: list[FrameAnalysis]) -> list[dict]:
@@ -103,13 +107,11 @@ def table_rows(items: list[FrameAnalysis]) -> list[dict]:
     for item in items:
         rows.append(
             {
-                "ID": item.analysis_id,
-                "Время (UTC)": item.created_at.replace("T", " ")[:19],
-                "Источник": item.source_id,
-                "Категория": CATEGORY_RU.get(item.category, item.category),
-                "Confidence": round((item.confidence or 0) * 100, 1) if item.confidence is not None else None,
-                "Статус": STATUS_RU.get(item.status, item.status),
-                "Модель": item.model.model_id,
+                "Дата": item.created_at.replace("T", " ")[:16],
+                "Фото": Path(item.image_path).name,
+                "Заключение": CATEGORY_RU.get(item.category, item.category),
+                "Уверенность": round((item.confidence or 0) * 100, 0),
+                "Проверка": "нужна" if item.category == "uncertain" else "не требуется",
             }
         )
     return rows
@@ -141,177 +143,144 @@ def image_pair(item: FrameAnalysis, key: str) -> None:
         if original.exists():
             st.image(str(original), use_container_width=True)
             _zoom_dialog(str(original), f"Оригинал · {original.name}")
-        else:
-            empty("Файл изображения недоступен")
     with right:
-        st.caption("РЕЗУЛЬТАТ АНАЛИЗА")
+        st.caption("РЕЗУЛЬТАТ")
         if result and result.exists():
             st.image(str(result), use_container_width=True)
             _zoom_dialog(str(result), f"Результат · {result.name}")
         elif original.exists():
             st.image(str(original), use_container_width=True)
             st.markdown(
-                f'<div class="sn-meta">{badge("ЛОКАЛИЗАЦИЯ ОТСУТСТВУЕТ", "gray")} '
-                "модель классифицирует весь кадр; рамки не рисуются.</div>",
+                f'<div class="sn-meta">{badge("БЕЗ РАМОК", "gray")} '
+                "модель классифицирует весь кадр; локализация очага не выполняется.</div>",
                 unsafe_allow_html=True,
             )
-        else:
-            empty("Нет изображения")
     _ = key
 
 
-def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> None:
-    st.markdown(
-        f'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">'
-        f'<span class="sn-mono" style="font-size:11px;color:#919D9F">{item.analysis_id}</span>'
-        f"{category_badge(item)} {status_badge(item)}"
-        f'<span class="sn-meta">{Path(item.image_path).name}</span></div>',
-        unsafe_allow_html=True,
+def _prob_bar(label: str, value: float, tone: str) -> str:
+    return (
+        f'<div class="sn-prob"><span>{label}</span>'
+        f'<div class="sn-prob-track"><i class="{tone}" style="width:{max(0.0, min(1.0, value)) * 100:.0f}%"></i></div>'
+        f'<b>{value * 100:.0f}%</b></div>'
     )
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Уверенность", confidence_text(item))
-    uncertainty = item.uncertainty or {}
-    unc_score = uncertainty.get("score")
-    unc_level = uncertainty.get("level")
-    c2.metric(
-        "Неопределённость",
-        f"{unc_score:.2f}" if unc_score is not None else "—",
-        help="Эвристика: энтропия + отступ + качество + расхождение моделей. Не калиброванная вероятность.",
+
+def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> None:
+    title, subtitle = VERDICT.get(item.category, (CATEGORY_RU.get(item.category, "Результат"), ""))
+    tone = VERDICT_TONE.get(item.category, "gray")
+    st.markdown(
+        f'<div class="sn-verdict {tone}"><div class="sn-verdict-title">{title}</div>'
+        f'<div class="sn-verdict-sub">{subtitle}</div>'
+        f'<div class="sn-verdict-meta">Уверенность модели: {confidence_text(item)} · '
+        f'{Path(item.image_path).name}</div></div>',
+        unsafe_allow_html=True,
     )
-    c3.metric("Локализация", "bbox" if item.model.localization == "bbox" else "нет")
-    c4.metric("Порог", f"{item.model.threshold:.2f}" if item.model.threshold is not None else "—")
-    if unc_level:
-        tone = {"low": "green", "medium": "amber", "high": "red"}.get(unc_level, "gray")
-        st.markdown(
-            f'{badge("НЕОПРЕДЕЛЁННОСТЬ: " + unc_level.upper(), tone)} '
-            f'<span class="sn-meta">модель {item.model.architecture or item.model.model_id} · '
-            f'v{item.model.version or "—"} · fp {(item.model.fingerprint or "—")[:12]}</span>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.caption(
-            f"Модель: {item.model.model_id} · v{item.model.version or '—'} · "
-            f"fp {(item.model.fingerprint or '—')[:12]}"
+    if item.category == "uncertain":
+        st.warning(
+            "Модели не пришли к однозначному выводу. Проверьте фотографию вручную; "
+            "автоматический результат не является заключением."
         )
 
     fire_smoke = (item.components or {}).get("fire_smoke") or {}
     if fire_smoke.get("status") == "ok":
         probs = fire_smoke.get("probabilities") or {}
-        tones = {"none": "green", "fire": "red", "smoke": "amber", "fire_and_smoke": "red"}
-        labels = {
-            "none": "НЕТ",
-            "fire": "ОГОНЬ",
-            "smoke": "ДЫМ",
-            "fire_and_smoke": "ОГОНЬ+ДЫМ",
-        }
-        chips = " ".join(
-            badge(f"{labels.get(k, k)} {float(v):.0%}", tones.get(k, "gray"))
-            for k, v in probs.items()
-        )
+        st.markdown("**Обнаруженные признаки**")
         st.markdown(
-            f'<div class="sn-meta" style="margin:6px 0">4-class fire/smoke: {chips}</div>',
+            _prob_bar("Огонь", float(probs.get("fire", 0)), "red")
+            + _prob_bar("Дым", float(probs.get("smoke", 0)), "amber")
+            + _prob_bar("Огонь и дым", float(probs.get("fire_and_smoke", 0)), "red")
+            + _prob_bar("Чисто", float(probs.get("none", 0)), "green"),
             unsafe_allow_html=True,
         )
         st.caption(
-            f"Модель огня/дыма: {fire_smoke.get('model_id')} · v{fire_smoke.get('version') or '—'} · "
-            f"fp {(fire_smoke.get('fingerprint') or '—')[:12]} · confidence "
-            f"{float(fire_smoke.get('confidence') or 0):.2f} · margin "
-            f"{float(fire_smoke.get('margin') or 0):.2f} · лицензия {fire_smoke.get('license') or '—'}"
+            "Вероятности относятся ко всему кадру. Модель не указывает, где именно находится очаг."
         )
 
     image_pair(item, key)
 
-    with st.expander("Метаданные и модель", expanded=False):
-        st.markdown(
-            f"""
-<div class="sn-meta">
-ID: <span class="sn-mono">{item.analysis_id}</span><br>
-Создан: <span class="sn-mono">{item.created_at}</span><br>
-Источник: <span class="sn-mono">{item.source_id or "—"}</span><br>
-Файл: <span class="sn-mono">{item.image_path}</span><br>
-sha256: <span class="sn-mono">{item.image_sha256}</span><br>
-Размер: <span class="sn-mono">{item.width} × {item.height}</span><br>
-Модель: <span class="sn-mono">{item.model.model_id}</span> · v{item.model.version or "—"}<br>
-Отпечаток весов: <span class="sn-mono">{item.model.fingerprint or "—"}</span><br>
-Лицензия: {item.model.license} · задача {item.model.task} · {item.model.runtime}<br>
-Ограничения: {len(item.limitations)} · предупреждения: {len(item.warnings)}
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
-    components = item.components or {}
-    if components:
-        with st.expander("Компоненты анализа", expanded=False):
-            rows = []
-            for name in (
-                "quality",
-                "classification",
-                "fire_smoke",
-                "decision",
-                "vegetation",
-                "uncertainty",
-                "aggregation",
-            ):
-                part = components.get(name) or {}
-                details = []
-                for key in ("score", "probability", "level", "method", "version", "model_id"):
-                    if part.get(key) not in (None, ""):
-                        details.append(f"{key}={part[key]}")
-                rows.append(
-                    {
-                        "Компонент": name,
-                        "Статус": part.get("status", "—"),
-                        "Детали": "; ".join(details) or "—",
-                    }
-                )
-            st.table(rows)
-            st.caption(uncertainty.get("note", ""))
-
     veg = item.vegetation or {}
-    if veg:
-        with st.expander("Индексная оценка растительности", expanded=False):
-            v1, v2, v3, v4 = st.columns(4)
-            v1.metric("Растительность", f"{veg.get('vegetation_fraction', 0):.0%}")
-            v2.metric("ExG", veg.get("exg_mean", "—"))
-            v3.metric("VARI", veg.get("vari_mean", "—"))
-            v4.metric("Качество", (item.quality or {}).get("score", "—"))
-            grid = veg.get("grid_exg_mean")
-            if grid:
-                st.caption("ExG по сетке 3×3")
-                st.table(grid)
+    with st.expander("Растительность и качество кадра", expanded=False):
+        if veg:
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Растительность", f"{veg.get('vegetation_fraction', 0):.0%}")
+            c2.metric("Индекс ExG", veg.get("exg_mean", "—"))
+            c3.metric("Качество кадра", (item.quality or {}).get("score", "—"))
             st.caption(veg.get("disclaimer", ""))
+        else:
+            st.caption("Индексная оценка недоступна.")
 
-    with st.expander("Ограничения и предупреждения", expanded=not compact):
+    with st.expander("Ограничения и что важно знать", expanded=not compact):
         for text in item.limitations:
             st.markdown(f"- {text}")
         for text in item.warnings:
-            st.markdown(f'<span class="sn-meta">! {text}</span>', unsafe_allow_html=True)
+            st.caption(f"! {text}")
 
-    b1, b2, b3, b4 = st.columns([1, 1, 1, 2])
-    if Path(item.image_path).exists():
+    b1, b2, b3, b4 = st.columns([1.2, 1, 1, 1.3])
+    try:
         b1.download_button(
-            "Скачать оригинал",
+            "Скачать отчёт PDF",
+            data=pdf_bytes(item),
+            file_name=f"SIBERIA-NET-{item.analysis_id}.pdf",
+            mime="application/pdf",
+            key=f"dl_pdf_{key}_{item.analysis_id}",
+            type="primary",
+        )
+    except Exception as exc:
+        b1.caption(f"PDF не сформирован: {exc}")
+    b2.download_button(
+        "Скачать JSON",
+        data=json.dumps(item.to_dict(), ensure_ascii=False, indent=2).encode("utf-8"),
+        file_name=f"SIBERIA-NET-{item.analysis_id}.json",
+        mime="application/json",
+        key=f"dl_json_{key}_{item.analysis_id}",
+    )
+    if Path(item.image_path).exists():
+        b3.download_button(
+            "Скачать фото",
             data=Path(item.image_path).read_bytes(),
             file_name=Path(item.image_path).name,
             mime="image/jpeg",
             key=f"dl_orig_{key}_{item.analysis_id}",
         )
-    try:
-        b2.download_button(
-            "Скачать PDF",
-            data=pdf_bytes(item),
-            file_name=f"{item.analysis_id}.pdf",
-            mime="application/pdf",
-            key=f"dl_pdf_{key}_{item.analysis_id}",
+    if item.annotation_path and Path(item.annotation_path).exists():
+        b4.download_button(
+            "Скачать результат",
+            data=Path(item.annotation_path).read_bytes(),
+            file_name=f"SIBERIA-NET-{item.analysis_id}-result.jpg",
+            mime="image/jpeg",
+            key=f"dl_ann_{key}_{item.analysis_id}",
         )
-    except Exception as exc:
-        b2.caption(f"PDF: {exc}")
-    b3.download_button(
-        "Скачать JSON",
-        data=json.dumps(item.to_dict(), ensure_ascii=False, indent=2).encode("utf-8"),
-        file_name=f"{item.analysis_id}.json",
-        mime="application/json",
-        key=f"dl_json_{key}_{item.analysis_id}",
-    )
+
+    with st.expander("Технические сведения", expanded=False):
+        st.caption(
+            f"ID: {item.analysis_id} · создано: {item.created_at} · "
+            f"источник: {item.source_id or '—'} · {item.width}×{item.height}"
+        )
+        st.caption(f"Файл: {item.image_path}")
+        st.caption(f"Модель: {item.model.model_id} · версия {item.model.version or '—'}")
+        st.caption(
+            f"Лицензия: {item.model.license} · порог: {item.model.threshold} · "
+            f"статус: {item.status}"
+        )
+        components = item.components or {}
+        if components:
+            st.dataframe(
+                [
+                    {
+                        "компонент": name,
+                        "статус": (components.get(name) or {}).get("status", "—"),
+                    }
+                    for name in (
+                        "quality",
+                        "classification",
+                        "fire_smoke",
+                        "decision",
+                        "vegetation",
+                        "uncertainty",
+                    )
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
+        st.code(json.dumps(item.to_dict(), ensure_ascii=False, indent=2)[:4000])

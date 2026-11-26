@@ -33,3 +33,17 @@ def test_fire_smoke_inference() -> None:
     assert result["localization"] is False
     assert len(result["fingerprint"]) == 64
     assert classifier.info()["temperature"] > 0
+
+
+def test_analysis_key_is_configuration_sensitive() -> None:
+    from vision.pipeline import analysis_config_key
+
+    base = analysis_config_key(threshold=0.5, use_fire_smoke=True)
+    assert len(base) == 64
+    assert base != analysis_config_key(threshold=0.7, use_fire_smoke=True)
+    assert base != analysis_config_key(threshold=0.5, use_fire_smoke=False)
+    assert base != analysis_config_key(
+        threshold=0.5, use_fire_smoke=True, model_id="pyronear/resnet18"
+    )
+    # ключ детерминирован
+    assert base == analysis_config_key(threshold=0.5, use_fire_smoke=True)

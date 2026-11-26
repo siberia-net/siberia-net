@@ -174,6 +174,29 @@ code, pre, .sn-mono {{
   border: 1px dashed var(--sn-border); border-radius: 5px; padding: 26px 20px; text-align: center;
   color: var(--sn-muted); font-size: 12px; background: rgba(29,35,39,.45);
 }}
+.sn-verdict {{
+  border: 1px solid var(--sn-border); border-left: 3px solid var(--sn-gray);
+  background: var(--sn-surface); border-radius: 4px; padding: 12px 14px; margin: 6px 0 12px;
+}}
+.sn-verdict.red {{ border-left-color: var(--sn-red); }}
+.sn-verdict.amber {{ border-left-color: var(--sn-amber); }}
+.sn-verdict.green {{ border-left-color: var(--sn-green); }}
+.sn-verdict-title {{ font-size: 19px; font-weight: 600; color: var(--sn-text); letter-spacing: -0.01em; }}
+.sn-verdict-sub {{ font-size: 12.5px; color: var(--sn-muted); margin-top: 3px; }}
+.sn-verdict-meta {{ font-family: "IBM Plex Mono", Consolas, monospace; font-size: 10.5px; color: var(--sn-muted); margin-top: 7px; }}
+.sn-prob {{ display: grid; grid-template-columns: 92px 1fr 42px; gap: 10px; align-items: center; margin: 5px 0; font-size: 12px; }}
+.sn-prob span {{ color: var(--sn-muted); }}
+.sn-prob b {{ font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 400; text-align: right; }}
+.sn-prob-track {{ height: 4px; background: rgba(145,157,159,.18); border-radius: 2px; overflow: hidden; }}
+.sn-prob-track i {{ display: block; height: 100%; background: var(--sn-accent); }}
+.sn-prob-track i.red {{ background: var(--sn-red); }}
+.sn-prob-track i.amber {{ background: var(--sn-amber); }}
+.sn-prob-track i.green {{ background: var(--sn-green); }}
+.sn-summary {{
+  border-top: 1px solid var(--sn-border); border-bottom: 1px solid var(--sn-border);
+  padding: 7px 0; margin: 2px 0 10px; font-size: 12px; color: var(--sn-muted);
+}}
+.sn-summary b {{ color: var(--sn-text); font-weight: 500; }}
 .sn-legend {{ display: flex; gap: 16px; flex-wrap: wrap; font-size: 10.5px; color: var(--sn-muted); margin-top: 6px; }}
 .sn-legend span {{ display: inline-flex; align-items: center; gap: 5px; }}
 .sn-footer {{

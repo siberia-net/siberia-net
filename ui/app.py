@@ -12,15 +12,14 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from ui import components, theme  # noqa: E402
-from ui.sections import analysis, archive, overview, reports  # noqa: E402
+from ui.sections import analysis, archive, overview  # noqa: E402
 from lab.app import render as render_objects  # noqa: E402
 
 PAGES = {
     "Обзор": overview.render,
-    "Анализ изображений": analysis.render,
+    "Анализ": analysis.render,
+    "Объекты": lambda: render_objects(standalone=False),
     "Архив": archive.render,
-    "Отчёты": reports.render,
-    "Обнаружение объектов": lambda: render_objects(standalone=False),
 }
 
 
@@ -36,10 +35,7 @@ def main() -> None:
 
     st.session_state.setdefault("nav", "Обзор")
     nav = st.segmented_control(
-        "Раздел",
-        list(PAGES),
-        key="nav",
-        label_visibility="collapsed",
+        "Раздел", list(PAGES), key="nav", label_visibility="collapsed"
     )
     if nav is None:
         nav = "Обзор"

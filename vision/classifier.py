@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from vision import model_registry
+from vision.runtime import onnx_providers
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_ID = "pyronear/rexnet1_0x"
@@ -80,7 +81,7 @@ class WildfireClassifier:
         except ImportError as exc:  # pragma: no cover
             raise ClassifierUnavailable(f"onnxruntime is not installed: {exc}") from exc
         self.session = ort.InferenceSession(
-            str(self.model_path), providers=["CPUExecutionProvider"]
+            str(self.model_path), providers=onnx_providers()
         )
         self.input_name = self.session.get_inputs()[0].name
         shape = self.entry.get("input_shape") or self.session.get_inputs()[0].shape

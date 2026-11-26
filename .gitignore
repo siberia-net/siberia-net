@@ -55,5 +55,6 @@ desktop.ini
 
 # --- tooling ---
 node_modules/
+.playwright-mcp/
 .streamlit/*
 !.streamlit/config.toml

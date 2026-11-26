@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from vision import model_registry
+from vision.runtime import onnx_providers
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_ID = "shawnmichael/vit-base-fire-smoke-detection-v6"
@@ -63,7 +64,7 @@ class FireSmokeClassifier:
         import onnxruntime as ort
 
         self.session = ort.InferenceSession(
-            str(self.model_path), providers=["CPUExecutionProvider"]
+            str(self.model_path), providers=onnx_providers()
         )
         self.input_name = self.session.get_inputs()[0].name
         prep = entry.get("preprocessing") or {}

@@ -54,12 +54,13 @@ def _render_run(label: str, detector, path: Path, image, max_objects: int = 20) 
     out = RESULT_DIR / f"{path.stem}_{detector.model_key}.jpg"
     annotated.save(out, quality=90)
     result["annotated_path"] = str(out)
-    st.markdown(
-        f"**{label}** · `{detector.model_id}` · {result['latency_ms']} ms · "
-        f"RAM Δ {result['ram_delta_mb']} MB"
-    )
+    st.markdown(f"**Объектов: {total} · {result['latency_ms']} мс**")
     if total > len(visible):
-        st.caption(f"Показано {len(visible)} из {total} по confidence; порог можно изменить.")
+        st.caption(f"Показано {len(visible)} из {total} по уверенности; порог можно изменить.")
+    counts = result["counts"]
+    summary = " · ".join(f"{name}: {n}" for name, n in counts.items() if n)
+    if summary:
+        st.caption(summary)
     left, right = st.columns(2)
     with left:
         st.caption("ОРИГИНАЛ")
@@ -72,16 +73,29 @@ def _render_run(label: str, detector, path: Path, image, max_objects: int = 20) 
             [
                 {
                     "класс": d.class_name,
-                    "confidence": f"{d.confidence:.1%}",
-                    "bbox": f"{d.x1:.0f},{d.y1:.0f} → {d.x2:.0f},{d.y2:.0f}",
+                    "уверенность": f"{d.confidence:.0%}",
+                    "область": f"{d.x1:.0f},{d.y1:.0f} → {d.x2:.0f},{d.y2:.0f}",
                 }
                 for d in visible
             ],
             hide_index=True,
             use_container_width=True,
         )
+        st.download_button(
+            "Скачать размеченное фото",
+            data=out.read_bytes(),
+            file_name=f"SIBERIA-NET-objects-{path.stem}.jpg",
+            mime="image/jpeg",
+            key=f"dl_lab_{detector.model_key}_{path.stem}",
+        )
     else:
         st.info("Объектов выбранных категорий не найдено.")
+    with st.expander("Технические сведения", expanded=False):
+        st.caption(
+            f"Модель: {detector.model_id} · лицензия {detector.info()['license']} · "
+            f"порог {detector.threshold} · RAM Δ {result['ram_delta_mb']} МБ · "
+            f"файл {out}"
+        )
     return result
 
 
@@ -107,13 +121,14 @@ def render(standalone: bool = False) -> None:
         "Результаты не попадают в архив, DefectReport или карту."
     )
 
-    c1, c2, c3, c4 = st.columns([1.3, 1, 1, 1])
-    model_key = c1.selectbox(
-        "Модель", list(MODELS), format_func=lambda x: f"{x} · {MODELS[x]}"
-    )
-    threshold = c2.slider("Порог confidence", 0.05, 0.95, 0.50, 0.05)
-    max_objects = c3.slider("Показать объектов", 5, 60, 20, 5)
-    compare = c4.checkbox("Сравнить tiny и small", value=False)
+    with st.expander("Настройки", expanded=False):
+        c1, c2, c3, c4 = st.columns([1.3, 1, 1, 1])
+        model_key = c1.selectbox(
+            "Модель", list(MODELS), format_func=lambda x: f"{x} · {MODELS[x]}"
+        )
+        threshold = c2.slider("Порог уверенности", 0.05, 0.95, 0.50, 0.05)
+        max_objects = c3.slider("Показать объектов", 5, 60, 20, 5)
+        compare = c4.checkbox("Сравнить tiny и small", value=False)
 
     uploaded = st.file_uploader(
         "Фотография (jpg/png/webp)",

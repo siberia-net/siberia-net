@@ -8,6 +8,7 @@ PyroVision RexNet1.0x. Локализация (bbox) не выполняется
 from __future__ import annotations
 
 import hashlib
+import json
 import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -67,21 +68,35 @@ def analysis_config_key(
     model_id: str | None = None,
     fire_smoke_threshold: float = 0.5,
 ) -> str:
-    """Ключ конфигурации анализа для дедупликации (без изображения)."""
+    """Ключ конфигурации анализа: модели, веса, пороги, T, препроцессинг, логика."""
+    from vision.aggregation import ANALYSIS_LOGIC_VERSION
+
     registry = model_registry.load_registry()
-    parts = []
+    parts = [f"logic={ANALYSIS_LOGIC_VERSION}"]
     try:
         base = model_registry.get_model(model_id or registry["default_model_id"])
-        parts += [base["model_id"], base["weights_sha256"], f"{threshold:.4f}"]
+        parts += [
+            base["model_id"],
+            base["weights_sha256"],
+            f"threshold={threshold:.4f}",
+            "prep=" + json.dumps(base.get("preprocessing") or {}, sort_keys=True),
+        ]
     except model_registry.RegistryError:
-        parts += ["baseline", "unknown", f"{threshold:.4f}"]
+        parts += ["baseline", "unknown", f"threshold={threshold:.4f}"]
     if use_fire_smoke:
         fs_id = registry.get("default_fire_smoke_model_id")
         if fs_id:
             try:
                 fs = model_registry.get_model(fs_id)
                 if model_registry.weights_present(fs):
-                    parts += [fs["model_id"], fs["weights_sha256"], f"{fire_smoke_threshold:.4f}"]
+                    temperature = (fs.get("calibration") or {}).get("temperature", 1.0)
+                    parts += [
+                        fs["model_id"],
+                        fs["weights_sha256"],
+                        f"temperature={float(temperature):.4f}",
+                        f"fs_threshold={fire_smoke_threshold:.4f}",
+                        "prep=" + json.dumps(fs.get("preprocessing") or {}, sort_keys=True),
+                    ]
             except model_registry.RegistryError:
                 pass
     return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()

@@ -12,6 +12,7 @@ from schemas import FrameAnalysis, ModelInfo
 from vision.uncertainty import assess_multiclass_uncertainty, assess_uncertainty
 
 AGGREGATION_VERSION = "1.1"
+ANALYSIS_LOGIC_VERSION = "2.0"
 FIRE_SMOKE_MIN_CONFIDENCE = 0.50
 FIRE_SMOKE_MIN_MARGIN = 0.10
 BASELINE_HIGH = 0.65

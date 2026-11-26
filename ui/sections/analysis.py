@@ -1,4 +1,4 @@
-"""Анализ изображений: загрузка, inference, сравнение, сохранение в архив."""
+"""Анализ фотографии: загрузка, inference, результат, отчёт."""
 
 from __future__ import annotations
 
@@ -43,17 +43,10 @@ def _run(
         try:
             path = _persist(uploaded)
             sha = hashlib.sha256(path.read_bytes()).hexdigest()
-            existing = (
-                storage.find_by_sha(sha, analysis_key=key)
-                if reuse
-                else None
-            )
+            existing = storage.find_by_sha(sha, analysis_key=key) if reuse else None
             if existing is not None:
                 results.append(existing.to_dict())
-                notes.append(
-                    f"{uploaded.name}: использован существующий результат "
-                    f"{existing.analysis_id} ({existing.model.architecture or existing.model.model_id})"
-                )
+                notes.append(f"{uploaded.name}: открыт сохранённый результат")
             else:
                 analysis = analyze_image(
                     path,
@@ -73,9 +66,9 @@ def _run(
 
 
 def render() -> None:
-    components.section("01", "Загрузка кадров", "jpg · png · webp · tif")
+    components.section("01", "Фотография", "jpg · png · webp · tif")
     files = st.file_uploader(
-        "Перетащите изображения",
+        "Загрузите фотографию",
         type=["jpg", "jpeg", "png", "webp", "bmp", "tif", "tiff"],
         accept_multiple_files=True,
         key="analysis_uploader",
@@ -85,100 +78,63 @@ def render() -> None:
     try:
         models = model_registry.available_models(task="binary_image_classification")
         default_id = model_registry.default_model_id()
-    except model_registry.RegistryError:
-        models = []
-        default_id = "pyronear/rexnet1_0x"
-    model_id = default_id
-    if models:
-        by_id = {m["model_id"]: m for m in models}
-        ids = list(by_id)
-        default_index = ids.index(default_id) if default_id in ids else 0
-        model_id = st.selectbox(
-            "Модель анализа",
-            ids,
-            index=default_index,
-            format_func=lambda x: (
-                f"{by_id[x]['architecture']}  ·  {by_id[x]['verification_status']}  ·  "
-                f"{by_id[x]['size_bytes'] / 1_048_576:.1f} MB"
-            ),
-        )
-        entry = by_id[model_id]
-        st.caption(
-            f"{model_id} · версия {entry.get('version', '—')} · "
-            f"лицензия {entry.get('weights_license', '—')}"
-        )
-        bench = entry.get("benchmark_results") or {}
-        if bench.get("openfire") and bench.get("aerial"):
-            st.caption(
-                f"Smoke benchmark: OpenFire F1 {bench['openfire']['f1']:.3f} · "
-                f"аэро F1 {bench['aerial']['f1']:.3f}. Не промышленная валидация."
-            )
-    else:
-        st.warning("Нет локальных весов. Запустите: python scripts/fetch_model.py --all")
-
-    c1, c2, c3 = st.columns([1.2, 1.2, 1])
-    threshold = c1.slider("Порог вероятности", 0.05, 0.95, 0.50, 0.05)
-    source_id = c2.text_input("Метка источника", "offline-frame")
-    reuse = st.checkbox(
-        "Не анализировать повторно тот же кадр, модели и пороги",
-        value=True,
-        help="Если результат уже есть в архиве для этой конфигурации, будет открыт он без нового inference.",
-    )
-    try:
         registry = model_registry.load_registry()
         fs_entry = model_registry.get_model(registry.get("default_fire_smoke_model_id"))
         fs_available = model_registry.weights_present(fs_entry)
     except model_registry.RegistryError:
-        fs_entry = None
-        fs_available = False
-    use_fire_smoke = st.checkbox(
-        "4-class огонь/дым"
-        + (f" ({fs_entry['architecture']})" if fs_entry else ""),
-        value=fs_available,
-        disabled=not fs_available,
-        help=(
-            "Независимая ViT-модель: none/fire/smoke/fire_and_smoke. "
-            "При низкой уверенности или расхождении с wildfire-моделью результат будет uncertain."
-        ),
-    )
-    if fs_entry:
-        fs_bench = (fs_entry.get("benchmark_results") or {}).get("dfire_4class") or {}
-        st.caption(
-            f"{fs_entry['model_id']} · v{fs_entry.get('version', '—')} · "
-            f"smoke benchmark macro F1 {fs_bench.get('macro_f1', '—')} · "
-            f"лицензия {fs_entry.get('weights_license', '—')}"
+        models, default_id, fs_entry, fs_available = [], "pyronear/rexnet1_0x", None, False
+
+    model_id = default_id
+    threshold = 0.50
+    use_fire_smoke = fs_available
+    reuse = True
+    source_id = "offline-frame"
+    with st.expander("Дополнительные настройки", expanded=False):
+        if models:
+            by_id = {m["model_id"]: m for m in models}
+            ids = list(by_id)
+            default_index = ids.index(default_id) if default_id in ids else 0
+            model_id = st.selectbox(
+                "Основная модель",
+                ids,
+                index=default_index,
+                format_func=lambda x: f"{by_id[x]['architecture']}",
+            )
+        threshold = st.slider("Порог для wildfire-модели", 0.05, 0.95, 0.50, 0.05)
+        use_fire_smoke = st.checkbox(
+            "Различать огонь и дым",
+            value=fs_available,
+            disabled=not fs_available,
+            help="Независимая 4-class модель. При неуверенности результат будет «нужна проверка».",
         )
-    c3.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-    if c3.button("Запустить анализ", type="primary", disabled=not files):
+        reuse = st.checkbox("Не анализировать повторно тот же кадр", value=True)
+        source_id = st.text_input("Метка источника", "offline-frame")
+
+    if st.button("Проанализировать", type="primary", disabled=not files):
         _run(files, threshold, source_id, reuse, model_id, use_fire_smoke)
+    st.caption(
+        "Анализ выполняется локально. Модель оценивает кадр целиком и не указывает точное "
+        "местоположение очага; при низкой уверенности результат требует ручной проверки."
+    )
 
     if files and not st.session_state.get("analysis_results"):
-        st.caption(f"Выбрано файлов: {len(files)}")
         previews = st.columns(min(4, len(files)))
         for index, uploaded in enumerate(files[:4]):
             with previews[index]:
                 st.image(uploaded, caption=uploaded.name, use_container_width=True)
 
-    errors = st.session_state.get("analysis_errors") or []
     for note in st.session_state.get("analysis_notes") or []:
         st.caption(note)
-    for error in errors:
+    for error in st.session_state.get("analysis_errors") or []:
         st.error(error)
 
     raw = st.session_state.get("analysis_results") or []
     if not raw:
-        components.section("02", "Результат", "ожидание запуска")
-        components.empty(
-            "Загрузите кадр и запустите анализ. Результат сохранится в архив, "
-            "PDF и JSON будут доступны сразу."
-        )
-        st.caption(
-            "Модель классифицирует весь кадр. Локализация очага (bbox) в текущем "
-            "контуре отсутствует — это ограничение зафиксировано в docs/REQUIREMENTS.md."
-        )
+        components.section("02", "Результат", "ожидание анализа")
+        components.empty("Загрузите фотографию и нажмите «Проанализировать».")
         return
 
-    components.section("02", "Результаты текущего запуска", f"{len(raw)} шт.")
+    components.section("02", "Результат", f"{len(raw)} фото")
     for index, item in enumerate(raw):
         analysis = FrameAnalysis.from_dict(item)
         with st.container(border=True):
@@ -186,13 +142,10 @@ def render() -> None:
         st.write("")
 
     b1, b2 = st.columns([1, 4])
-    if b1.button("Очистить результаты"):
+    if b1.button("Очистить"):
         st.session_state.pop("analysis_results", None)
         st.session_state.pop("analysis_errors", None)
         st.session_state.pop("analysis_notes", None)
         reset_model_cache()
         st.rerun()
-    b2.caption(
-        "Все результаты уже сохранены в data/results.db и доступны в разделах "
-        "«Архив» и «Отчёты»."
-    )
+    b2.caption("Результаты сохранены в архиве. Отчёт PDF доступен в карточке результата.")

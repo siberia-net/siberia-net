@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image
 
 from schemas import Detection, EXCLUDED_MODEL_CLASSES, MODEL_CLASSES
+from vision.runtime import onnx_providers
 
 CLASS_NAMES = list(MODEL_CLASSES)
 ALLOWED_CLASSES = {"fire", "smoke"}
@@ -88,7 +89,7 @@ class OnnxDetector:
             raise ModelUnavailable(f"onnxruntime is not installed: {exc}") from exc
         self._ort = ort
         self.session = ort.InferenceSession(
-            str(self.model_path), providers=["CPUExecutionProvider"]
+            str(self.model_path), providers=onnx_providers()
         )
         self.input_name = self.session.get_inputs()[0].name
         self.output_names = [o.name for o in self.session.get_outputs()]
