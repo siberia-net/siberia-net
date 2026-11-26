@@ -22,6 +22,9 @@ MCP-сервер для OpenCode.
 | UI SIBERIA / NET: Обзор, Анализ, Архив, Отчёты | работает, 1920/1366 |
 | DEMO-карта: 5 маркеров, статусы, выбор области | работает |
 | ML-модель wildfire (PyroVision, Apache-2.0) | работает; **без локализации** |
+| Model Registry: 7 ONNX-классификаторов | работает, SHA-256 проверка |
+| Benchmark OpenFire + аэро | 73 + 60 изображений, JSON/MD |
+| Uncertainty / Quality / Components | работает, эвристика |
 | Детектор fire/smoke из брифа | **отклонён** (непригоден, AGPL) |
 | Детекторы bbox (4 кандидата) | **отклонены**; локализация BLOCKED |
 | Git-репозиторий | локальный, feature-ветка |
@@ -38,8 +41,8 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 # 2. модель эмбеддингов (если ещё нет)
 ollama pull qwen3-embedding:0.6b
 
-# 3. ONNX-классификатор wildfire (Apache-2.0, ~14 МБ, вне Git)
-.venv\Scripts\python.exe scripts\fetch_model.py
+# 3. ONNX-классификаторы wildfire (Apache-2.0, вне Git; --all = 7 моделей)
+.venv\Scripts\python.exe scripts\fetch_model.py --all
 
 # 4. память и индекс
 .venv\Scripts\python.exe -m memory.cli init
@@ -55,8 +58,9 @@ ollama pull qwen3-embedding:0.6b
 
 1. **Обзор:** DEMO-карта Сибири (Esri/OSM), 5 синтетических маркеров со
    статусами, панель состояний и заряда, KPI, последние результаты.
-2. **Анализ:** drag-and-drop загрузка, порог, wildfire-вероятность, сравнение
-   «оригинал | результат», растительность, PDF/JSON, сохранение в архив.
+2. **Анализ:** drag-and-drop загрузка, выбор модели из реестра, порог,
+   wildfire-вероятность, неопределённость, компоненты качества/растительности,
+   сравнение «оригинал | результат», PDF/JSON, сохранение в архив.
 3. **Архив:** поиск, фильтры по категории/статусу, сортировка, CSV, просмотр
    записи, скачивание.
 4. **Отчёты:** выбор записи, предпросмотр, PDF в идентичности SIBERIA / NET.
@@ -126,16 +130,19 @@ docs/                 CONCEPT, VISION, REQUIREMENTS, ARCHITECTURE, ROADMAP,
                       HANDOFF, TEAM, screenshots/
 memory/               config, db, embeddings, chunking, indexer, search, api,
                       server (MCP), cli
-vision/               classifier (PyroVision ONNX), vegetation, annotate,
+vision/               classifier, model_registry, quality, uncertainty,
+                      aggregation, vegetation, evaluation, annotate,
                       detector (экспериментальный YOLO, отключён), pipeline
+models/               registry.json, README.md, model_cards/ (7 карточек)
+benchmarks/           README, манифесты, results/ (JSON + Markdown)
 ui/                   app, theme, components, mapview, demo,
                       sections/{overview,analysis,archive,reports},
                       static/fonts (IBM Plex, OFL), static/favicon.svg
 storage.py            FrameAnalysis → data/results.db (payload_json + индексы)
 reports/pdf.py        PDF SIBERIA / NET (fpdf2, Arial + Consolas)
-scripts/              setup, fetch_model, fetch_sample, make_samples,
-                      seed_memory, e2e_memory, mcp_smoke
-tests/                30 тестов
+scripts/              setup, fetch_model, prepare_benchmark, prepare_benchmark_aerial,
+                      benchmark_models, seed_memory, e2e_memory, mcp_smoke
+tests/                40 тестов
 ```
 
 ## Проверки
@@ -144,28 +151,34 @@ tests/                30 тестов
 .venv\Scripts\python.exe -m pytest
 .venv\Scripts\python.exe scripts\e2e_memory.py
 .venv\Scripts\python.exe scripts\mcp_smoke.py
+.venv\Scripts\python.exe scripts\benchmark_models.py
 ```
 
-Фактические результаты bootstrap:
+Фактические результаты:
 
-- `pytest`: **30 passed**;
+- `pytest`: **40 passed**;
 - сквозной тест памяти: сохранение → новый процесс → семантический поиск →
   факт найден;
 - MCP: initialize, 8 инструментов, save → search, code search, checkpoint;
-- реальный fire-кадр: вероятность **0.9555**, здоровый лес — 0.0000;
-- повторный анализ того же кадра переиспользует результат (без дубля);
-- PDF: 183 КБ, 2 страницы, кириллица, модель и ограничения;
+- реальный fire-кадр baseline: вероятность **0.9555**, uncertainty **0.209 (low)**;
+- benchmark: OpenFire 73 изображения, аэро 60; результаты в `benchmarks/results/`;
+- повторный анализ того же кадра/модели/порога переиспользует результат;
+- PDF: 2 страницы, версия/fingerprint, неопределённость, ограничения;
 - UI: 1920×1080 и 1366×768, скриншоты в `docs/screenshots/`.
 
 ## Модели и лицензии
 
-- **PyroVision RexNet1.0x** (`pyronear/rexnet1_0x`), Apache-2.0, ONNX, CPU,
-  ~25 мс/кадр. Бинарная классификация wildfire, без локализации.
-- **Детекторы fire/smoke** (4 кандидата: `DarshanM0di`, `fiacecson20`,
-  `kenantabak`, `aryantyagiase`): у всех AGPL-3.0 в метаданных ONNX и/или
-  непригодное качество. Локализация — **BLOCKED**, рамки не имитируются.
-- **vanrakshak-forest-yolov8n** (из брифа) — **не используется**: огонь
-  детектируется как `person`, метаданные ONNX — AGPL-3.0. См. RESEARCH §5, §9.
+- **PyroVision RexNet1.0x** (baseline, `pyronear/rexnet1_0x`), Apache-2.0, ONNX,
+  CPU. Бинарная классификация wildfire, без локализации.
+- **6 альтернатив в реестре**: RexNet1.3x/1.5x, MobileNetV3-Small/Large,
+  ResNet-18/34. Все Apache-2.0, SHA-256 проверяется.
+- **Benchmark**: OpenFire validation (73) и аэро VanRakshak/VisDrone (60).
+  RexNet1.5x лидирует на OpenFire (F1 0.923), но на аэро падает до 0.304;
+  baseline на аэро 0.481. Baseline сохранён, ни одна модель не `VALIDATED`
+  для аэро — classification является слабым сигналом.
+- **Bbox fire/smoke** (4 кандидата) — AGPL и/или непригодное качество;
+  локализация **BLOCKED**, рамки не имитируются.
+- **vanrakshak-forest-yolov8n** (из брифа) — **не используется**.
 - `ultralytics` установлен только для research и не входит в `requirements.txt`.
 - Веса (`models/*.onnx`) и данные (`data/`) в Git не попадают.
 
@@ -190,5 +203,5 @@ tests/                30 тестов
 
 ## Следующий шаг
 
-Валидация классификатора на размеченном наборе (30+ кадров) и решение по
-лицензии/замене детектора. Пока FR-07 (bbox-детекция fire/smoke) — BLOCKED.
+Независимый аэро-набор 150+ изображений и калибровка вероятностей. Пока
+классификация — слабый сигнал (domain shift), FR-07 (bbox fire/smoke) — BLOCKED.

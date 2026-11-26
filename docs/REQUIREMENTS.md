@@ -70,6 +70,23 @@
 | FR-43 | PDF в визуальной идентичности SIBERIA / NET | [FOUNDER] | VERIFIED | 2 страницы, см. screenshots 08–09 |
 | FR-44 | Экспорт CSV отфильтрованного архива | [FOUNDER] | IMPLEMENTED | кнопка сформирована; скачивание не автоматизировано |
 
+### 1.5. Multi-model ML и benchmark (итерация 03)
+
+| ID | Требование | Источник | Статус | Проверка |
+|---|---|---|---|---|
+| FR-45 | Model Registry с лицензиями, SHA-256 весов, статусами | [FOUNDER] | VERIFIED | `models/registry.json`, `tests/test_registry.py` |
+| FR-46 | 7 ONNX-классификаторов с проверкой весов | [FOUNDER] | VERIFIED | runtime-прогон всех 7, hashes |
+| FR-47 | Выбор модели без замены baseline без измеримой пользы | [FOUNDER] | VERIFIED | два benchmark, baseline сохранён |
+| FR-48 | Воспроизводимый benchmark с accuracy/P/R/F1/CM/FPR/временем/RAM | [FOUNDER] | VERIFIED | `benchmarks/results/*`, 2 набора |
+| FR-49 | Оценка неопределённости (эвристика, не калибровка) | [PROPOSAL] | VERIFIED | `vision/uncertainty.py`, UI/PDF |
+| FR-50 | Независимый компонент качества кадра | [PROPOSAL] | VERIFIED | `vision/quality.py`, тесты |
+| FR-51 | Агрегация компонентов в `FrameAnalysis.components` | [FOUNDER] | VERIFIED | `vision/aggregation.py`, UI/PDF |
+| FR-52 | Дедупликация по image+model+fingerprint+threshold | [FOUNDER] | VERIFIED | `tests/test_storage.py` |
+| FR-53 | UI: выбор модели, версия/fingerprint, неопределённость, компоненты | [FOUNDER] | VERIFIED | браузер, скриншот |
+| FR-54 | Никаких вымышленных bbox/координат | [FOUNDER] | VERIFIED | detections пусты, локализация none |
+| FR-55 | Два smoke benchmark: OpenFire и аэро; без подмены теста | [FOUNDER] | VERIFIED | 73 и 60 изображений, манифесты |
+| FR-56 | Baseline сохранён из-за domain shift | [FOUNDER] | VERIFIED | RESEARCH §10, registry note |
+
 ## 2. Нефункциональные требования
 
 | ID | Требование | Статус | Примечание |

@@ -2,6 +2,72 @@
 
 Формат: Keep a Changelog. Версии проекта — смысловые, не semver-обещание.
 
+## [0.3.0] — 2026-11-26
+
+Итерация 03: multi-model ML-архитектура, реестр моделей, два воспроизводимых
+benchmark и честный вывод о domain shift. Baseline сохранён.
+
+### Added
+
+- `models/registry.json` + 7 карточек PyroVision (ONNX, Apache-2.0): RexNet
+  1.0x/1.3x/1.5x, MobileNetV3-Small/Large, ResNet-18/34; SHA-256 весов,
+  лицензии, происхождение данных, препроцессинг, статусы.
+- `vision/model_registry.py`: загрузка реестра, проверка SHA-256, доступные
+  модели, обновление benchmark-полей.
+- `vision/quality.py`: независимый компонент качества кадра.
+- `vision/uncertainty.py`: энтропия + отступ от порога + качество; явно
+  `calibrated=false`, не выдаётся за вероятность ошибки.
+- `vision/aggregation.py`: компоненты Quality / Classification / Vegetation /
+  Uncertainty → `FrameAnalysis` с `components` и `uncertainty`.
+- `vision/evaluation.py` и `scripts/benchmark_models.py`: accuracy, precision,
+  recall, F1, confusion matrix, FPR, Brier, ECE, latency, RAM, threshold
+  sensitivity; JSON + Markdown.
+- `scripts/prepare_benchmark.py` (OpenFire validation) и
+  `scripts/prepare_benchmark_aerial.py` (VanRakshak/VisDrone).
+- UI: выбор модели, версия/fingerprint, неопределённость, таблица компонентов.
+- PDF: версия/fingerprint модели, неопределённость, статусы компонентов.
+- `tests/test_registry.py`, `test_uncertainty.py`, `test_evaluation.py`; всего 40.
+
+### Changed
+
+- `WildfireClassifier` берёт модель из реестра; сессии кешируются по model_id.
+- `FrameAnalysis` получил `uncertainty` и `components`; `ModelInfo` — fingerprint
+  и architecture. Старые payload читаются с пустыми значениями.
+- Дедупликация: image sha256 + model_id + fingerprint весов + threshold.
+- `scripts/fetch_model.py` скачивает default/--model/--all с проверкой SHA-256.
+
+### Research
+
+- `pyronear/pyro-vision` архивирован (2024-04-12), `vision-rd` активен.
+- OpenFire validation (73: 33 fire / 40 no-fire): RexNet1.5x F1 0.923,
+  baseline 0.844.
+- Аэро (60: 30/30): RexNet1.5x F1 0.304, baseline 0.481, все модели близки к
+  случайному уровню → domain shift.
+- **Baseline сохранён**: прирост на OpenFire не переносится на аэроснимки;
+  ни одна модель не `VALIDATED` для аэро.
+
+### Fixed
+
+- Модель больше не выбирается жёстко: registry + UI + API.
+- Дедупликация не переиспользует результат после смены модели/весов.
+- Тест registry больше не зависит от конкретной выбранной модели.
+
+### Verified
+
+- `pytest`: 40 passed.
+- Runtime всех 7 моделей, SHA-256 совпадает с реестром.
+- Реальный fire-кадр baseline: 0.9555, uncertainty 0.209 (low).
+- UI: выбор модели, dedupe, компоненты; PDF с новыми полями.
+- Benchmark JSON/Markdown для двух наборов.
+
+### Known issues
+
+- Нет независимой промышленной валидации; аэро-набор — smoke.
+- Bbox fire/smoke — BLOCKED; огонь и дым не разделяются.
+- Калибровка вероятностей не подтверждена (ECE только на smoke).
+- CSV/PDF/JSON скачивание не проверено кликом.
+- GitHub remote отсутствует.
+
 ## [0.2.0] — 2026-11-26
 
 Итерация 02: профессиональный интерфейс, карта, архив, отчёты и единая схема

@@ -107,3 +107,47 @@ AGPL-3.0 в метаданных (карточки заявляют MIT/CC-BY); 
 
 **Артефакты.** `docs/screenshots/*.png`, `data/reports/*.pdf`, `data/results.db`
 (5 уникальных анализов).
+
+## 2026-11-26 — Итерация 03: multi-model ML и benchmark
+
+**Цель.** Модульная ML-система: реестр моделей, независимые компоненты,
+воспроизводимое сравнение, обоснованный выбор без подмены baseline.
+
+**Исследование.** `pyronear/pyro-vision` архивирован 2024-04-12; `vision-rd`
+активен. Взяты 7 ONNX-классификаторов PyroVision (Apache-2.0) с проверкой
+SHA-256. OpenFire: 7143 train / 792 validation, веб-происхождение. Собраны два
+smoke-набора: OpenFire validation (73: 33/40) и аэро VanRakshak+VisDrone (60: 30/30).
+
+**Сделано.**
+
+1. `models/registry.json`, 7 карточек, `vision/model_registry.py` с hash-check.
+2. `vision/classifier.py` — выбор модели по model_id, fingerprint в результате.
+3. `vision/quality.py`, `uncertainty.py`, `aggregation.py`; `FrameAnalysis`
+   получил `uncertainty`/`components`, `ModelInfo` — fingerprint/architecture.
+4. Dedupe: image+model+fingerprint+threshold; старые записи не переиспользуются.
+5. UI: выбор модели, неопределённость, компоненты; PDF — версия/fingerprint.
+6. Benchmark: `vision/evaluation.py`, два подготовочных скрипта, отчёты JSON/MD.
+7. 10 новых тестов (всего 40).
+
+**Результаты (реальные).**
+
+- OpenFire: RexNet1.5x F1 0.923 / Acc 0.931; baseline 0.844 / 0.863.
+- Аэро: RexNet1.5x F1 0.304; baseline 0.481; лучший RexNet1.3x 0.500 — всё
+  близко к случайному уровню.
+- Domain shift подтверждён; baseline **сохранён**. Ни одна модель не VALIDATED.
+- Реальный fire-кадр baseline: 0.9555, uncertainty 0.209 (low).
+
+**Ошибки/ограничения.**
+
+- Первый прогон benchmark выбрал RexNet1.5x по OpenFire; проверка на аэро
+  показала деградацию → выбор пересмотрен, baseline возвращён.
+- Один UI-запуск упал из-за отсутствующего `ModelInfo.architecture`; поле
+  добавлено, тесты и повторный запуск прошли.
+- Аэро-набор не является независимым тестом; лицензии исходных изображений
+  неоднозначны; bbox по-прежнему BLOCKED.
+
+**Проверки.** 40 тестов; runtime 7 моделей; benchmark 73+60 изображений;
+UI 1920×1080; PDF 2 страницы; dedupe с моделью/порогом.
+
+**Артефакты.** `benchmarks/results/*`, `models/registry.json`,
+`models/model_cards/*`, `models/README.md`.

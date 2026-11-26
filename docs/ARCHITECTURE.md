@@ -156,7 +156,41 @@ upload → data/uploads/<name>_<sha12>.<ext>
   `payload_json`, не удаляя данные.
 
 Повторный анализ того же кадра с тем же порогом не создаёт новую запись:
-`storage.find_by_sha()` возвращает существующий `FrameAnalysis`.
+`storage.find_by_sha()` возвращает существующий `FrameAnalysis`, если совпадают
+image sha256, `model_id`, fingerprint весов (SHA-256 ONNX) и порог. Записи без
+fingerprint (старая схема) намеренно не переиспользуются.
+
+### 4.3. Multi-model ML
+
+```
+models/registry.json
+   │  model_id, weights_sha256, input_shape, preprocessing, status, benchmark
+   ▼
+vision/model_registry.py ──► vision/classifier.py
+                               │  ONNX Runtime, один selected model
+                               ▼
+vision/quality.py        ──► качество кадра (sharpness/contrast/exposure)
+vision/uncertainty.py    ──► энтропия + отступ от порога + качество
+vision/vegetation.py     ──► ExG/VARI/GLI
+                               │
+                               ▼
+vision/aggregation.py    ──► FrameAnalysis (components + uncertainty)
+                               │
+                               ├─ storage.py (payload_json)
+                               ├─ reports/pdf.py
+                               └─ ui/sections/*
+```
+
+- Модель выбирается по `model_id` из реестра; baseline — RexNet1.0x.
+- Веса проверяются по SHA-256; fingerprint попадает в `ModelInfo` и участвует
+  в дедупликации.
+- Компоненты независимы: классификатор не отбрасывает кадр, качество и
+  растительность считаются всегда, ошибка компонента фиксируется в
+  `components` и `warnings`.
+- `vision/evaluation.py` и `scripts/benchmark_models.py` дают воспроизводимый
+  smoke benchmark на двух наборах; результаты — `benchmarks/results/`.
+- Все модели в реестре имеют статус `VERIFIED_RUNTIME`; ни одна не
+  `VALIDATED` для аэроснимков (см. RESEARCH §10).
 
 ## 5. Безопасность и приватность
 

@@ -23,17 +23,21 @@
 
 ## Текущее состояние
 
-- Версия: **0.2.0**.
+- Версия: **0.3.0**.
 - Ветка: `feat/bootstrap-memory-prototype`; remote не создан, push не выполнялся.
-- Последний содержательный коммит: `c38f7f2`; коммит этого журнала — `git log -1`.
-- Результаты: `data/results.db`, 5 уникальных анализов (1 wildfire, 4 clear).
-- Тесты: **30 passed**.
+- Последние коммиты итерации 03: `24550a5` (ML) и `facfa97` (benchmark);
+  коммит этого журнала — `git log -1`.
+- Тесты: **40 passed**.
+- ML: `models/registry.json`, 7 ONNX-классификаторов PyroVision (Apache-2.0),
+  default — **RexNet1.0x**. Веса проверяются по SHA-256 и не коммитятся.
+- Benchmark: OpenFire validation (73) и аэро VanRakshak/VisDrone (60).
 - UI проверен в браузере на 1920×1080 и 1366×768; скриншоты в
   `docs/screenshots/`.
-- PDF: 2 страницы, ~183 КБ, кириллица.
+- PDF: 2 страницы, версия/fingerprint модели, неопределённость, компоненты.
 - Память: `.memory/siberia.db`, MCP-сервер `siberia` подключён к OpenCode.
-- Ограничение: bbox-детекция fire/smoke **BLOCKED**; модель классифицирует весь
-  кадр и не локализует очаг.
+- Ключевое ограничение: на аэроснимках все модели близки к случайному уровню
+  (domain shift); baseline сохранён, ни одна модель не `VALIDATED` для аэро.
+  Bbox-детекция fire/smoke **BLOCKED**.
 
 ## Что реализовано
 
@@ -43,14 +47,18 @@
 | MCP | 8 инструментов, stdio, проектный `opencode.json`, `✓ siberia connected` | VERIFIED |
 | Контракт результата | `FrameAnalysis`, `ModelInfo`, `Detection`, сериализация, `to_defect_report()` только при реальных координатах | VERIFIED |
 | Хранение анализов | `payload_json` + индексируемые колонки, безопасная миграция legacy-строк | VERIFIED |
-| Wildfire-модель | PyroVision RexNet1.0x (Apache-2.0, ONNX CPU), вероятность по кадру | VERIFIED, без локализации |
-| Растительность | ExG/VARI/GLI, сетка 3×3, доля низкого тонуса, эвристика качества | VERIFIED |
+| Wildfire-модель | PyroVision RexNet1.0x (Apache-2.0, ONNX CPU), вероятность по кадру | VERIFIED_RUNTIME, не VALIDATED для аэро |
+| Model Registry | 7 ONNX-моделей, SHA-256 весов, лицензии, происхождение, статусы, карточки | VERIFIED |
+| Качество / неопределённость | sharpness/contrast/exposure; энтропия + margin + качество, `calibrated=false` | VERIFIED |
+| Агрегация компонентов | Quality/Classification/Vegetation/Uncertainty → `FrameAnalysis.components` | VERIFIED |
+| Benchmark | OpenFire 73 и аэро 60; accuracy/P/R/F1/CM/FPR/Brier/ECE/latency/RAM | VERIFIED (smoke) |
+| Растительность | ExG/VARI/GLI, сетка 3×3, доля низкого тонуса | VERIFIED |
 | UI SIBERIA / NET | 4 раздела, собственная палитра, локальные IBM Plex, адаптивность 1920/1366 | VERIFIED |
 | DEMO-карта | Esri + OSM, 5 маркеров, статусы, заряд, легенда | VERIFIED |
 | Выбор области карты | прямоугольник Draw, парсер bounds | PARTIAL: drag не автоматизирован |
 | Архив | поиск, фильтры, сортировка, детали, CSV | VERIFIED; скачивание CSV не проверено кликом |
 | Отчёты | выбор записи, предпросмотр, PDF | VERIFIED |
-| Дедупликация | повторный кадр с тем же порогом переиспользует результат | VERIFIED |
+| Дедупликация | image sha256 + model_id + fingerprint весов + порог | VERIFIED |
 | Bbox fire/smoke | 4 ONNX-детектора проверены и отклонены | BLOCKED |
 | GitHub remote / PR | нужен URL и доступ | BLOCKED |
 | Автоматический checkpoint | compaction-hook отложен | PLANNED |
@@ -97,6 +105,30 @@ memory/  ← MCP stdio ← OpenCode
 - `payload_json` — источник истины для чтения, колонки — только для фильтров;
 - повторный кадр с тем же порогом не создаёт новую запись.
 
+Multi-model слой:
+
+```text
+models/registry.json (7 моделей, SHA-256, лицензии)
+        │
+        ▼
+vision/model_registry.py ──► vision/classifier.py
+        │                       │
+        │                       ├─ quality.py      (качество кадра)
+        │                       ├─ uncertainty.py  (энтропия + margin + качество)
+        │                       └─ vegetation.py   (ExG/VARI/GLI)
+        ▼
+vision/aggregation.py ──► FrameAnalysis
+        │                   components, uncertainty, model fingerprint
+        ├─ storage.py       (payload_json, dedupe по модели/весам/порогу)
+        ├─ reports/pdf.py
+        └─ ui/sections/*
+```
+
+Компоненты не каскадируются: классификатор не отбрасывает кадр, а даёт
+вероятность; качество и растительность считаются всегда. Benchmark живёт
+отдельно: `vision/evaluation.py` + `scripts/benchmark_models.py`, результаты —
+`benchmarks/results/`.
+
 ## Используемые технологии
 
 | Технология | Зачем используется |
@@ -107,7 +139,10 @@ memory/  ← MCP stdio ← OpenCode
 | Ollama `qwen3-embedding:0.6b` | локальные эмбеддинги, 1024 измерения |
 | MCP SDK 2.3 | интеграция памяти с OpenCode через stdio |
 | ONNX Runtime | CPU-inference PyroVision без тяжёлого PyTorch |
-| PyroVision RexNet1.0x | бинарная классификация wildfire (Apache-2.0) |
+| PyroVision RexNet1.0x | baseline бинарной классификации wildfire (Apache-2.0) |
+| Model Registry (JSON) | версии, SHA-256 весов, лицензии и статусы моделей |
+| ONNX Runtime + SHA-256 | проверка весов перед inference, кеш сессий |
+| Brier / ECE | оценка калибровки вероятностей в benchmark |
 | Streamlit | быстрый локальный UI с нативной темой |
 | Folium + streamlit-folium | карта, слои, маркеры, выбор области |
 | fpdf2 | PDF A4 с кириллицей |
@@ -131,11 +166,19 @@ memory/  ← MCP stdio ← OpenCode
 | `memory/api.py` | save/read/status/checkpoint, защита VERIFIED |
 | `memory/server.py` | MCP-сервер, 8 инструментов |
 | `memory/cli.py` | те же операции из терминала |
-| `vision/classifier.py` | PyroVision ONNX, препроцессинг, sigmoid, порог |
+| `vision/classifier.py` | выбор модели из реестра, ONNX, sigmoid, fingerprint |
+| `vision/model_registry.py` | реестр, SHA-256 весов, доступные модели, benchmark-поля |
+| `vision/quality.py` | качество кадра: резкость, контраст, экспозиция |
+| `vision/uncertainty.py` | эвристика неопределённости (энтропия + margin + качество) |
+| `vision/aggregation.py` | сборка компонентов в `FrameAnalysis` |
+| `vision/evaluation.py` | метрики, ECE, latency, RAM для benchmark |
 | `vision/vegetation.py` | индексы растительности и качество кадра |
-| `vision/pipeline.py` | кадр → `FrameAnalysis` → storage |
+| `vision/pipeline.py` | кадр → выбранная модель → компоненты → storage |
 | `vision/detector.py` | экспериментальный YOLO; pipeline его не использует |
 | `vision/annotate.py` | рисование реальных bbox (на будущее) |
+| `models/registry.json` | 7 моделей: лицензии, SHA-256, статусы, benchmark |
+| `models/model_cards/` | карточки моделей с ограничениями и метриками |
+| `benchmarks/` | манифесты, README, JSON/Markdown результаты |
 | `ui/app.py` | тема, шапка, навигация, роутинг разделов |
 | `ui/theme.py` | палитра и точечная настройка нативных виджетов |
 | `ui/components.py` | KPI, бейджи, карточка анализа, PDF/JSON |
@@ -147,14 +190,17 @@ memory/  ← MCP stdio ← OpenCode
 | `ui/sections/reports.py` | предпросмотр и скачивание PDF |
 | `ui/static/fonts/` | IBM Plex Sans/Mono + OFL |
 | `reports/pdf.py` | PDF в идентичности SIBERIA / NET |
-| `scripts/fetch_model.py` | загрузка PyroVision ONNX |
+| `scripts/fetch_model.py` | загрузка default/--model/--all с SHA-256 |
+| `scripts/prepare_benchmark.py` | OpenFire validation smoke-выборка |
+| `scripts/prepare_benchmark_aerial.py` | аэро smoke-выборка (fire + VisDrone) |
+| `scripts/benchmark_models.py` | сравнение моделей, summary/registry |
 | `scripts/fetch_sample.py` | один Apache-2.0 validation-кадр |
 | `scripts/make_samples.py` | синтетические фикстуры |
 | `scripts/seed_memory.py` | воспроизводимое наполнение памяти |
 | `scripts/e2e_memory.py` | сквозной тест памяти через перезапуск |
 | `scripts/mcp_smoke.py` | проверка MCP-протокола |
 | `scripts/setup.ps1` | установка и первичная проверка |
-| `tests/` | 30 тестов: память, индексатор, схема, storage, карта, pipeline |
+| `tests/` | 40 тестов: память, индексатор, схема, storage, карта, pipeline, registry, uncertainty, evaluation |
 | `docs/` | концепция, требования, архитектура, ADR, research, handoff |
 | `docs/screenshots/` | реальные скриншоты UI и PDF |
 
@@ -240,6 +286,80 @@ MCP search находит решения итерации.
 метаданных и/или непригодное качество. Локализация очага остаётся BLOCKED;
 рамки не имитируются.
 
+### Итерация 03 — Multi-Model ML Architecture
+
+**Дата:** 2026-11-26.
+**Коммиты:** `24550a5` (реестр, multi-model pipeline, uncertainty, dedupe),
+`facfa97` (два benchmark, 7 моделей, baseline selection); коммит этого журнала —
+`git log -1`.
+
+**Исследование.**
+
+- `pyronear/pyro-vision` архивирован 2024-04-12; `pyronear/vision-rd` активен
+  (2026-11-24), но готовых новых ONNX-классификаторов не даёт.
+- 7 моделей PyroVision (ONNX, Apache-2.0): RexNet 1.0x/1.3x/1.5x,
+  MobileNetV3-Small/Large, ResNet-18/34. Веса проверяются по SHA-256.
+- OpenFire: 7143 train / 792 validation, веб-происхождение, бинарная метка.
+- Два smoke-набора: OpenFire validation (73: 33 fire / 40 no-fire) и аэро
+  VanRakshak + VisDrone negatives (60: 30/30).
+
+**Что реализовано.**
+
+- `models/registry.json` + 7 карточек: лицензии, версии, SHA-256, input,
+  preprocessing, ограничения, статусы, benchmark.
+- `vision/model_registry.py`: проверка весов, доступные модели, обновление
+  benchmark-полей.
+- `vision/classifier.py`: выбор модели по `model_id`, fingerprint весов,
+  кеширование сессий, latency в результате.
+- `vision/quality.py`, `uncertainty.py`, `aggregation.py`: независимые
+  компоненты и `FrameAnalysis.components`/`uncertainty`.
+- Dedupe: image sha256 + model_id + fingerprint весов + threshold; старые
+  записи без fingerprint не переиспользуются.
+- UI: выбор модели, версия/fingerprint, неопределённость, таблица компонентов.
+- PDF: версия/fingerprint, неопределённость, статусы компонентов.
+- Benchmark: `vision/evaluation.py`, подготовка двух наборов, JSON/Markdown
+  отчёты, accuracy/P/R/F1/CM/FPR/Brier/ECE/latency/RAM.
+- 10 новых тестов (всего 40).
+
+**Результаты экспериментов.**
+
+| Датасет | Лидер | F1 | Baseline RexNet1.0x |
+|---|---|---:|---:|
+| OpenFire validation (73) | RexNet1.5x | 0.923 | 0.844 |
+| Аэро (60) | RexNet1.3x | 0.500 | 0.481 |
+
+На аэро **все модели близки к случайному уровню**: RexNet1.5x — 0.304,
+baseline — 0.481. Это domain shift: прирост на OpenFire не переносится на
+аэроснимки. Baseline **сохранён**, ни одна модель не `VALIDATED` для аэро.
+Классификация трактуется как слабый сигнал, требуется ручная проверка.
+
+**Исправленные ошибки.**
+
+- Первый выбор по OpenFire заменил baseline на RexNet1.5x; аэро-benchmark
+  показал деградацию — выбор пересмотрен.
+- UI падал на `ModelInfo.architecture`; поле добавлено, тест и повторный запуск
+  прошли.
+- Первая подготовка датасета шла последовательно и зависала на мёртвых URL;
+  переписана на параллельную загрузку с таймаутом 8 с.
+
+**Проверки.**
+
+- `pytest`: **40 passed**.
+- Runtime всех 7 моделей, SHA-256 совпадает с реестром.
+- Реальный fire-кадр baseline: 0.9555, uncertainty 0.209 (low).
+- UI: выбор модели, dedupe, компоненты; PDF с новыми полями.
+- Benchmark JSON/Markdown для двух наборов.
+
+**Ограничения.**
+
+- Оба набора — smoke, не промышленная валидация; аэро-набор не независимый.
+- Нет калибровки вероятностей на независимом test-сплите.
+- Bbox fire/smoke — BLOCKED; огонь и дым не разделяются.
+- Лицензии исходных изображений аэро-набора неоднозначны.
+
+**Следующий шаг.** Независимый аэро-набор 150+ изображений и калибровка (ECE)
+на test-сплите; менять default-модель только при подтверждённом приросте.
+
 ## Как запустить
 
 ```powershell
@@ -249,7 +369,7 @@ uv venv --python 3.14 .venv
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 ollama pull qwen3-embedding:0.6b
-.venv\Scripts\python.exe scripts\fetch_model.py
+.venv\Scripts\python.exe scripts\fetch_model.py --all
 
 .venv\Scripts\python.exe -m memory.cli init
 .venv\Scripts\python.exe -m memory.cli index
@@ -257,29 +377,32 @@ ollama pull qwen3-embedding:0.6b
 .venv\Scripts\streamlit.exe run ui\app.py
 ```
 
-Проверки:
+Проверки и benchmark:
 
 ```powershell
 .venv\Scripts\python.exe -m pytest
 .venv\Scripts\python.exe scripts\e2e_memory.py
 .venv\Scripts\python.exe scripts\mcp_smoke.py
+.venv\Scripts\python.exe scripts\benchmark_models.py
 ```
 
 MCP проверяется через `opencode mcp list` (должно быть `✓ siberia connected`).
 
 ## Что осталось
 
-1. **Bbox-детекция fire/smoke — BLOCKED.** Нужна модель с разрешительной
-   лицензией и корректной разметкой либо собственный валидированный набор.
-2. **Валидация классификатора.** 30+ размеченных кадров fire/smoke/clear,
-   precision/recall при порогах 0.3/0.5/0.7, фиксация порога.
-3. **Юридическое решение по AGPL/Ultralytics** до любого распространения.
-4. **Remote GitHub и PR-процесс** — нужен URL и доступ; push не выполнялся.
-5. **E2E-проверка выбора области карты** drag-событием.
-6. **Проверка фактического скачивания CSV/PDF/JSON** в браузере.
-7. **Автоматический checkpoint** через compaction-hook OpenCode.
-8. **Демо-видео и презентация** по брифу — после стабилизации модели.
-9. **Условия использования картографических тайлов** для продакшена.
+1. **Независимая валидация на аэро — BLOCKED.** Нужен набор 150+ изображений
+   с легальным происхождением и test-сплит; текущие 60 изображений — smoke.
+2. **Калибровка вероятностей.** ECE на независимом наборе; сейчас
+   неопределённость — эвристика, не калибровка.
+3. **Bbox-детекция fire/smoke — BLOCKED.** Нужна модель с разрешительной
+   лицензией и корректной разметкой либо собственный датасет.
+4. **Юридическое решение по AGPL/Ultralytics** до любого распространения.
+5. **Remote GitHub и PR-процесс** — нужен URL и доступ; push не выполнялся.
+6. **E2E-проверка выбора области карты** drag-событием.
+7. **Проверка фактического скачивания CSV/PDF/JSON** в браузере.
+8. **Автоматический checkpoint** через compaction-hook OpenCode.
+9. **Демо-видео и презентация** по брифу — после стабилизации модели.
+10. **Условия использования картографических тайлов** для продакшена.
 
 Новые итерации добавляются в конец этого раздела; сводные разделы выше
 обновляются, история не удаляется.

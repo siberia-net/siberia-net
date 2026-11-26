@@ -51,6 +51,24 @@
 | B-039 | Проверить скачивание CSV/PDF/JSON в браузере | P2 | PROPOSED | кнопки сформированы |
 | B-040 | Настроить `metricValueFontSize`/плотность под 1366 | P2 | VERIFIED | скриншоты |
 
+## Итерация 03 — multi-model ML
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-041 | Model Registry с SHA-256, лицензиями и статусами | P0 | VERIFIED | `models/registry.json`, тесты |
+| B-042 | 7 ONNX-классификаторов PyroVision | P0 | VERIFIED | runtime-прогон всех |
+| B-043 | Компонент качества кадра | P1 | VERIFIED | `vision/quality.py` |
+| B-044 | Эвристика неопределённости | P1 | VERIFIED | `vision/uncertainty.py`, UI/PDF |
+| B-045 | Агрегация компонентов без каскадных ошибок | P0 | VERIFIED | `vision/aggregation.py` |
+| B-046 | Два smoke benchmark (OpenFire + аэро) | P0 | VERIFIED | 73 + 60 изображений |
+| B-047 | Сохранение baseline из-за domain shift | P0 | VERIFIED | RESEARCH §10 |
+| B-048 | Дедупликация по image+model+fingerprint+threshold | P0 | VERIFIED | тест storage |
+| B-049 | UI: выбор модели, версия, неопределённость, компоненты | P0 | VERIFIED | браузер |
+| B-050 | Промышленная валидация на аэро | P0 | BLOCKED | нет независимого набора |
+| B-051 | Калибровка вероятностей на независимом наборе | P1 | PROPOSED | нужен dataset |
+| B-052 | Собственный аэро-датасет и дообучение/детектор | P1 | PROPOSED | после лицензий |
+| B-053 | Bbox fire/smoke | P1 | BLOCKED | нет валидной модели |
+
 ## Идеи (не одобрены)
 
 | ID | Идея | Приоритет | Статус |
