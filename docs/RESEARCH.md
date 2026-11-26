@@ -150,3 +150,29 @@ validation-сплит в первых 1000 строках содержит то�
 - https://huggingface.co/pyronear/rexnet1_0x
 - https://github.com/pyronear/pyro-vision
 - GitHub API для метаданных репозиториев (звёзды, лицензии, даты push)
+
+## 9. Детекторы fire/smoke: проверка кандидатов (итерация 02)
+
+Цель: найти модель **детекции** (bbox) с fire/smoke, воспроизводимым inference и
+подтверждённой лицензией. Проверялись не README, а метаданные ONNX и реальные
+прогоны на кадре `fire_image_100_2_0.jpg` (3 GT fire) и VisDrone (person/vehicle).
+
+| Модель | Лицензия в карточке | Лицензия в метаданных ONNX | Классы | Фактический результат |
+|---|---|---|---|---|
+| `DarshanM0di/fireandsmoke` | MIT | **AGPL-3.0** | smoke, fire | 18 боксов `fire` conf≈1.0 с невалидными координатами; на VisDrone 35 ложных |
+| `fiacecson20/cctv-ai-fire-smoke` | MIT | **AGPL-3.0** | fire, smoke | 0 детекций на аэроснимке огня и VisDrone при conf 0.25 (обучен на CCTV) |
+| `kenantabak/yolo26s-wildfire-smoke-early-detection-tr` | CC-BY-4.0 | **AGPL-3.0** | smoke | 0 детекций |
+| `aryantyagiase/yolov8-fire-smoke-detection` | не указана | — | fire, smoke | отклонён без лицензии |
+
+Вывод:
+
+1. Все найденные ONNX-детекторы fire/smoke — производные Ultralytics и содержат
+   **AGPL-3.0** в метаданных, даже если карточка заявляет MIT/CC-BY. Для
+   распространяемого продукта это юридический риск (D-013).
+2. Качество проверенных кандидатов непригодно: ложные/невалидные боксы либо
+   полное отсутствие детекций на аэроснимках.
+3. Поэтому локализация очага (bbox) остаётся **BLOCKED**, а рабочая модель —
+   Apache-2.0 классификатор PyroVision. Вымышленные рамки не рисуются.
+4. Для следующей итерации нужен либо собственный валидированный набор и
+   обучение, либо коммерческая лицензия Ultralytics, либо не-Ultralytics
+   архитектура (PaddleDetection/MMDetection) с проверенными весами.

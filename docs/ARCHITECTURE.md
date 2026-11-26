@@ -19,15 +19,15 @@
 │      │                                                                          │
 │      └──► memory/indexer.py ──► chunking.py (AST / headings / windows)           │
 │                                                                                 │
-│  ui/app.py (Streamlit)                                                          │
-│      │                                                                          │
+│  ui/app.py (Streamlit) + ui/sections/{overview,analysis,archive,reports}       │
+│      │  theme.py · components.py · mapview.py · demo.py                          │
 │      ▼                                                                          │
 │  vision/pipeline.py ──► vision/classifier.py (PyroVision ONNX, Apache-2.0)       │
 │      │                └► vision/vegetation.py (ExG/VARI/GLI)                     │
-│      │                └► vision/detector.py (эксперим. bbox, отключён)           │
-│      │                └► vision/annotate.py                                     │
+│      │                └► schemas.FrameAnalysis                                   │
 │      ▼                                                                          │
-│  storage.py → data/results.db     report.py → PDF (fpdf2, Arial)                 │
+│  storage.py → data/results.db (payload_json + индексы)                           │
+│  reports/pdf.py → data/reports/<ID>.pdf (fpdf2, Arial + Consolas)                │
 │                                                                                 │
 │  docs/*.md + Git  = источник истины                                             │
 └─────────────────────────────────────────────────────────────────────────────────┘
@@ -113,26 +113,50 @@ upload → data/uploads/<name>_<sha12>.<ext>
       → vision.classifier.WildfireClassifier (PyroVision RexNet1.0x, 256×384,
         sigmoid → wildfire probability; без локализации)
       → vision.vegetation.analyze_vegetation (ExG/VARI/GLI + 3×3 + качество)
-      → optional vision.detector (bbox, только при SIBERIA_ENABLE_BBOX=1)
-      → storage.save (data/results.db)
-      → report.build_report (PDF, Arial/TTF, кириллица)
+      → schemas.FrameAnalysis (строгая схема результата)
+      → storage.save (payload_json + индексируемые колонки)
+      → reports.pdf.build_report (PDF A4, Arial + Consolas, кириллица)
 ```
 
 - Классификатор опционален: при отсутствии весов пайплайн продолжает работу,
-  результат помечается `model_available=false`, причина попадает в warnings.
-- Bbox-адаптер отключён по умолчанию: рекомендованная брифом модель проверена и
-  признана непригодной (`docs/RESEARCH.md` §5).
-- Все кадры получают список ограничений; отчёт всегда содержит дисклеймер.
-- Координаты `lat/lon` — необязательные, вводятся вручную для отчёта.
+  `status="partial"`, `category="unavailable"`, причина попадает в warnings.
+- Bbox-адаптер `vision/detector.py` не вызывается из pipeline: проверенные
+  детекторы отклонены (`docs/RESEARCH.md` §9), локализация — BLOCKED.
+- `FrameAnalysis` — единственный контракт: pipeline возвращает его, storage
+  хранит целиком в `payload_json`, UI и PDF не собирают произвольные словари.
+- Координаты `lat/lon` — необязательные; без них `to_defect_report()` возвращает
+  `None`, а в PDF координаты не печатаются.
 
-## 5. Безопасность и приватность
+### 4.1. Интерфейс
 
-- Нет сетевых вызовов, кроме `127.0.0.1:11434` (Ollama) и разовой загрузки
-  весов с Hugging Face по явной команде.
-- Секреты не индексируются; `.env`, `auth.json`, ключи исключены и из Git.
-- SQLite-память и результаты — в `.gitignore` (`*.db`, `.memory/`, `data/`).
-- Память не читает другие проекты: путь БД и корень индексации фиксированы.
-- MCP не имеет инструментов записи файлов или shell — только память и поиск.
+- `ui/app.py` — тема, шапка, навигация, роутинг четырёх разделов.
+- `ui/sections/overview.py` — карта, DEMO-состояния, KPI, последние результаты.
+- `ui/sections/analysis.py` — загрузка, inference, сравнение, PDF/JSON, дедуп.
+- `ui/sections/archive.py` — SQL-фильтры, сортировка, CSV, просмотр записи.
+- `ui/sections/reports.py` — выбор записи, предпросмотр, скачивание PDF.
+- `ui/theme.py` — палитра и точечные CSS-правила; `ui/components.py` — общие
+  элементы; `ui/mapview.py` — Folium; `ui/demo.py` — пять DEMO-маркеров.
+- Шрифты IBM Plex Sans/Mono лежат в `ui/static/fonts/` (OFL) и подключены через
+  `[[theme.fontFaces]]` — без внешнего CDN.
+- Сайдбар отключён; разделы переключаются `st.segmented_control`.
+  `ui/sections/` назван так намеренно: каталог `ui/pages/` Streamlit превращает
+  в автоматическую multipage-навигацию.
+
+### 4.2. Хранение результатов
+
+`data/results.db`, таблица `analyses`:
+
+- `payload_json` — полный `FrameAnalysis` (источник истины для чтения);
+- индексируемые колонки `category`, `confidence`, `status`, `model_id`,
+  `model_task`, `localization`, `origin`, `image_sha256`, `created_at` —
+  только для фильтров и таблиц;
+- legacy-колонки bootstrap-схемы сохраняются для безопасной миграции;
+- `detections` — отдельная таблица на будущее (bbox), сейчас пустая;
+- миграция добавляет недостающие колонки и один раз переносит старые строки в
+  `payload_json`, не удаляя данные.
+
+Повторный анализ того же кадра с тем же порогом не создаёт новую запись:
+`storage.find_by_sha()` возвращает существующий `FrameAnalysis`.
 
 ## 5. Безопасность и приватность
 
