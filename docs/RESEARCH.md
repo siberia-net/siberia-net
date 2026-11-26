@@ -1,0 +1,152 @@
+# Исследование
+
+Дата проверок: 2026-11-26. Все выводы ниже получены запуском на этой машине,
+если не указано иное.
+
+## 1. OpenCode
+
+- Версия: **v2.3.0** (`opencode --version`).
+- Проектная конфигурация: `opencode.json` в корне проекта.
+- MCP в v2: `mcp.servers` (имена серверов **не** кладутся напрямую в `mcp`).
+- Локальный сервер: `type: "local"`, `command: [...]`, `cwd`, `environment`,
+  `timeout.startup/catalog`, `codemode` (по умолчанию `true`).
+- Имена инструментов: `<server>_<tool>`; в Code Mode — `tools.<server>.<tool>`.
+- Документированный hook для сжатия контекста: `ctx.session.hook("compaction", ...)`
+  (`https://opencode.ai/docs/build/plugins/server/`). Плагин не подключён (D-012).
+- Проверка: `opencode mcp list` → `✓ siberia connected`; инструменты вызваны
+  агентом через Code Mode (save → search → status).
+- Глобальная конфигурация `C:\Users\Sultan\.config\opencode\opencode.json` **не
+  изменялась**.
+
+Источники: `https://opencode.ai/docs/`, `/docs/mcp-servers/`, `/docs/plugins/`,
+`/docs/build/plugins/server/`.
+
+## 2. Локальная среда
+
+| Компонент | Версия / состояние |
+|---|---|
+| Windows | 11, PowerShell |
+| Python | 3.14.7 (venv через `uv 0.12.23`) |
+| SQLite | 3.50.4, FTS5 доступен |
+| sqlite-vec | 0.1.9 (`vec_version()`, `vec0` работает) |
+| Ollama | запущен на `127.0.0.1:11434` |
+| Эмбеддинги | `qwen3-embedding:0.6b`, **1024** dim, `/api/embed` |
+| MCP SDK | `mcp 2.3.0`; `FastMCP` переименован в `MCPServer` (`mcp.server.mcpserver`) |
+| ONNX Runtime | 1.32.0, CPU |
+| PyTorch | 2.14.0+cpu (использовался только для проверки `best.pt`) |
+| Pillow / NumPy | 13.0.0 / 2.5.5 |
+| Streamlit | 1.67.0 |
+| fpdf2 | 2.9.0 |
+
+Проверка эмбеддингов: запрос «пожар в лесу Томской области» → вектор длиной 1024.
+Проверка FTS5: `CREATE VIRTUAL TABLE ... USING fts5` — успешно.
+
+## 3. Готовые решения памяти
+
+Все кандидаты — MIT. Оценка по состоянию на 2026-11-26 (GitHub API).
+
+| Репозиторий | Лицензия | Stars | Последний push | Что даёт | Почему не выбрано |
+|---|---|---|---|---|---|
+| `rajarshighoshal/opencode-memory` | MIT | 3 | 2026-07-05 | Rust MCP, SQLite + sqlite-vec, llama.cpp эмбеддинги | Rust-бинарник, не Ollama, нет статусов/checkpoint'ов проекта |
+| `Marcin-Stanczyk/brain-mcp` | MIT | 0 | 2026-08-12 | локальная память FTS5 + векторы | очень молодой проект, нет проектных статусов и code index |
+| `glommer/codemogger` | MIT | 350 | 2026-05-20 | библиотека и MCP для индексации кода | только код, нет курируемой памяти и отчётных статусов |
+| `nathanmauro/local-code-indexer` | MIT | 0 | 2026-07-16 | SQLite FTS5 + sqlite-vec + Ollama, код | только код; нет записей-решений, checkpoint'ов, VERIFIED-правила |
+| `Michael-Logies/semantic-memory-mcp` | MIT | 1 | 2026-11-18 | single-file, FTS5 + vec + RRF, ONNX-эмбеддинги | нет Ollama, нет code index и проектных статусов |
+
+**Вывод.** Ни один не закрывает набор целиком (память + код + статусы +
+checkpoint + инкрементальность + Ollama). Идеи (RRF, FTS5+vec, хеш-дедупликация)
+реализованы самостоятельно в `memory/` (D-001). Код кандидатов не копировался.
+
+Windows-совместимость: Python-решения совместимы; Rust-бинарник не проверялся.
+
+## 4. Кандидаты для vision
+
+| Решение | Лицензия | Stars | Push | Примечание |
+|---|---|---|---|---|
+| `pyronear/pyro-vision` | Apache-2.0 | 65 | 2024-04-12 | wildfire-классификация, ONNX-модели на HF |
+| `weecology/DeepForest` | MIT | 792 | 2026-11-20 | кроны деревьев, не fire/smoke |
+| `microsoft/torchgeo` | MIT | 4250 | 2026-11-26 | геопространственные датасеты/модели, тяжёлый стек |
+| `OpenDroneMap/ODM` | AGPL-3.0 | 6645 | 2026-11-24 | фотограмметрия, не детекция |
+| `ultralytics/ultralytics` | AGPL-3.0 | 63768 | 2026-11-26 | YOLO; AGPL, нужна коммерческая лицензия |
+| `qgis/QGIS` | GPL-2.0 | 14891 | 2026-11-26 | ГИС, вне текущего контура |
+
+## 5. Модель из брифа: проверка и отклонение
+
+Бриф рекомендует `sanjeevafk/vanrakshak-forest-yolov8n` (YOLOv8n, 6 МБ).
+
+**Лицензия — конфликт.** Карточка HF заявляет `apache-2.0`, но метаданные
+`best.onnx` содержат: `license = "AGPL-3.0 License (https://ultralytics.com/license)"`.
+Считать модель AGPL-3.0 до юридического уточнения (D-013).
+
+**Качество — не подтверждено.** Проверено на реальном validation-кадре
+`fire_image_100_2_0.jpg` (Apache-2.0 датасет, 3 GT-бокса fire):
+
+```
+best.onnx (ONNX Runtime):  4 детекции, все класс person, max conf 0.837
+best.pt  (ultralytics):    person 0.838, person 0.519, person 0.465, person 0.319
+```
+
+Обе версии помечают очаг огня классом `person`, а класс `fire` имеет максимум
+~1.8e-7. На кадре VisDrone (56 vehicle, 22 person GT) модель нашла 17 объектов,
+все `person`; совпал 1 бокс из 78. Вывод: **модель не пригодна для детекции
+fire/smoke**; заявление брифа не подтверждено. Модуль `vision/detector.py`
+оставлен как экспериментальный адаптер и по умолчанию отключён
+(`SIBERIA_ENABLE_BBOX=1`).
+
+Датасет `sanjeevafk/vanrakshak-forest-aerial-thermal` — Apache-2.0, 7.9k кадров;
+validation-сплит в первых 1000 строках содержит только fire (1018 боксов).
+
+## 6. Выбранная модель: PyroVision RexNet1.0x
+
+- HF: `pyronear/rexnet1_0x`, лицензия **Apache-2.0**, `model.onnx` 13.45 МБ.
+- Задача: бинарная классификация «Wildfire / не wildfire» по всему кадру.
+- Вход: 3×256×384, ImageNet-нормализация, выход 1 логит → sigmoid.
+- Инференс CPU: **~25 мс/кадр**.
+
+Фактические результаты:
+
+| Кадр | Вероятность wildfire |
+|---|---|
+| реальный fire `fire_image_100_2_0.jpg` | **0.9555** |
+| здоровый лес (синтетика) | 0.0000 |
+| поле (синтетика) | 0.0220 |
+| 6 fire-кадров validation | 4/6 ≥ 0.5; 2 низких кадра имели 0 GT-боксов |
+| VisDrone (person/vehicle, без огня) | **0.6286 — ложное срабатывание** |
+
+Ограничения: нет локализации, огонь и дым не разделяются, возможны ложные
+срабатывания, выборка мала (не операционная валидация). Это зафиксировано в
+отчёте и UI.
+
+Альтернатива `pyronear/mobilenet_v3_small` (Apache-2.0, 6 МБ) проверена: на
+реальном fire дала 0.19, на синтетическом — 0.99. Отклонена как менее устойчивая.
+
+## 7. Лицензии зависимостей
+
+| Пакет | Версия | Лицензия |
+|---|---|---|
+| mcp | 2.3.0 | MIT |
+| sqlite-vec | 0.1.9 | MIT / Apache-2.0 |
+| streamlit | 1.67.0 | Apache-2.0 |
+| fpdf2 | 2.9.0 | LGPL-3.0-only (динамическое использование) |
+| onnxruntime | 1.32.0 | MIT |
+| pillow | 13.0.0 | MIT-CMU |
+| numpy | 2.5.5 | BSD-3-Clause и др. |
+| requests | 2.34.2 | Apache-2.0 |
+| pytest | 9.2.0 | MIT |
+| ultralytics | 8.4.219 | **AGPL-3.0** (только research, не в requirements) |
+| pyro rexnet1_0x | — | Apache-2.0 |
+
+`fpdf2` — LGPL: используем как библиотеку без модификации, исходники не
+включаем; для распространения проверить условия LGPL.
+
+## 8. Источники
+
+- https://opencode.ai/docs/ (конфигурация, MCP, плагины)
+- https://opencode.ai/docs/mcp-servers/
+- https://opencode.ai/docs/build/plugins/server/
+- https://docs.ollama.com/api/embed
+- https://huggingface.co/sanjeevafk/vanrakshak-forest-yolov8n
+- https://huggingface.co/datasets/sanjeevafk/vanrakshak-forest-aerial-thermal
+- https://huggingface.co/pyronear/rexnet1_0x
+- https://github.com/pyronear/pyro-vision
+- GitHub API для метаданных репозиториев (звёзды, лицензии, даты push)
