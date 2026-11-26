@@ -1,0 +1,6 @@
+# Optional: Detection Lab only. Not required for the main SIBERIA / NET app.
+transformers>=5.0
+torch>=2.9
+Pillow>=11
+psutil>=6
+streamlit>=1.50
