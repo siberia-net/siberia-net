@@ -300,3 +300,64 @@ AGPL/Ultralytics либо непригодное качество. D-Fire сод
 (~25 МБ, 260 мс CPU, 67 детекций на VisDrone-кадре) и `hustvl/yolos-small`
 (~120 МБ, ~1.9 с). Категории: person, car, truck, bus, motorcycle, bicycle.
 Модуль отдельный: без DefectReport, БД, трекинга, лиц и геолокации.
+
+## 12. Multi-label, калибровка и open-vocabulary детекция (итерация 05)
+
+### Multi-label обучение
+
+MobileNetV3-Small (ImageNet → 2 логита fire/smoke), обучение на D-Fire
+test-00000 + test-00002 (2871 изображений), stratified split 80/20, балансировка
+классов, 4 эпохи CPU. Порог выбран на validation с ограничением FPR ≤ 0.15:
+fire 0.40, smoke 0.45.
+
+| Метрика (validation) | Fire | Smoke | Macro |
+|---|---:|---:|---:|
+| Precision | 0.905 | 0.910 | — |
+| Recall | 0.918 | 0.893 | — |
+| F1 | 0.912 | 0.901 | 0.907 |
+
+Независимый test-00001 (80 изображений, 20/класс):
+
+| Модель | Fire F1 | Smoke F1 | Macro F1 | Any-hazard F1 | FPR |
+|---|---:|---:|---:|---:|---:|
+| Multi-label MobileNetV3 | **0.842** | 0.505 | 0.674 | 0.721 | 0.900 |
+| ViT 4-class | 0.794 | **0.575** | **0.685** | 0.702 | **0.050** |
+
+Multi-label лучше по fire, но даёт неприемлемый smoke FPR (0.775) и any-hazard
+FPR 0.90. **Не подключён**; ViT сохранён. Это отрицательный результат, а не
+«улучшение».
+
+### Temperature scaling ViT
+
+Fit T на 200 изображениях test-00002 (50/класс), оценка на test-00001 (80).
+
+| Метрика | До | После (T=1.7) |
+|---|---:|---:|
+| ECE test | 0.395 | **0.224** |
+| NLL test | 1.788 | **1.339** |
+| Accuracy test | 0.475 | 0.475 |
+
+Калибровка снижает ECE/NLL без изменения accuracy; T=1.7 записан в registry и
+применяется в runtime. Accuracy 0.475 на независимом шарде остаётся низкой —
+калибровка не делает модель точнее.
+
+### Open-vocabulary fire/smoke detection
+
+Grounding DINO tiny (Apache-2.0), prompt `fire. smoke.`, threshold 0.25,
+20 изображений D-Fire (5/класс), IoU/AP:
+
+| Класс | AP@50 | AP@50:95 | GT | Pred |
+|---|---:|---:|---:|---:|
+| fire | 0.159 | 0.074 | 21 | 25 |
+| smoke | 0.673 | 0.467 | 10 | 29 |
+
+False-positive images: **5/5** на none-кадрах; latency 6.5 с mean / 6.9 с p95.
+Детектор не подключается: fire-локализация слабая, ложные срабатывания высокие.
+**Bbox fire/smoke остаётся BLOCKED.** D-Fire разметка доступна для обучения
+permissive-детектора в будущем.
+
+### Detection Lab в меню
+
+YOLOS-tiny/small интегрированы в главное меню как «Обнаружение объектов»
+(отдельный модуль). Isolation сохранена: нет записи в БД, DefectReport, карту,
+телеметрию; нет трекинга/лиц/геолокации. Standalone `lab/app.py` также работает.

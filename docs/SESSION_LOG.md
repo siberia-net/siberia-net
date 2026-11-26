@@ -199,3 +199,36 @@ CSV/PDF/JSON скачивание не проверено кликом; remote �
 
 **Артефакты.** `models/vit_fire_smoke.onnx` (вне Git), `benchmarks/results/dfire-4class-*`,
 `lab/`, скриншоты 10–12.
+
+## 2026-11-26 — Итерация 05: калибровка, multi-label, open-vocabulary детекция
+
+**Цель.** Улучшить качество отдельных классов, проверить multi-label и реальную
+локализацию огня/дыма, встроить Detection Lab в меню.
+
+**Multi-label.** MobileNetV3-Small (2 логита fire/smoke), обучение на D-Fire
+test-00000+00002 (2871 изображений), stratified split, балансировка классов,
+4 эпохи CPU. Validation: macro F1 0.907, fire 0.912, smoke 0.901; пороги
+fire 0.40 / smoke 0.45 (FPR ≤ 0.15). Независимый test-00001: fire F1 0.842
+(лучше ViT 0.794), smoke F1 0.505, macro 0.674, any-hazard F1 0.721, но
+smoke FPR 0.775 и any FPR 0.90. **Отклонено**, ViT сохранён.
+
+**Калибровка.** Temperature scaling ViT: T=1.7 (fit 200 изображений test-00002),
+test-00001 ECE 0.395→0.224, NLL 1.788→1.339, accuracy 0.475 без изменений.
+T записан в registry и применяется в runtime.
+
+**Детекция.** Grounding DINO tiny (Apache-2.0), prompt «fire. smoke.», 20
+изображений D-Fire: fire AP@50 0.159 / AP@50:95 0.074; smoke 0.673 / 0.467;
+FP images 5/5; latency 6.5 с. **Отклонено**, bbox fire/smoke BLOCKED.
+
+**UI.** Detection Lab встроен как раздел «Обнаружение объектов» (5-й пункт меню),
+standalone сохранён. Проверено 1920×1080 и 1366×768, скриншоты 13–14.
+
+**Проверки.** 44 теста; калибровка/ECE; multi-label и detector метрики;
+UI-навигация; изоляция Lab (нет БД/DefectReport/карты).
+
+**Ограничения.** Нет пригодного fire/smoke-детектора; multi-label FPR;
+D-Fire shard shift; нет промышленной валидации/калибровки; remote отсутствует.
+
+**Артефакты.** `benchmarks/results/dfire-multilabel-*`,
+`benchmarks/results/fire-smoke-calibration.json`,
+`benchmarks/results/fire-smoke-detector-*`, скрипты train/eval/calibrate.

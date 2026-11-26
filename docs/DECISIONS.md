@@ -463,3 +463,57 @@ YOLOX/аналогичной Apache-архитектуры на D-Fire.
 torch/transformers.
 
 **Статус:** APPROVED, проверено.
+
+## D-035. Temperature scaling для ViT
+
+**Контекст.** Вероятности ViT плохо калиброваны: ECE 0.395 на независимом
+test-шарде, NLL 1.788.
+
+**Решение.** Temperature scaling T=1.7, fit на 200 изображениях D-Fire
+validation (test-00002), eval на test-00001; T хранится в registry.
+`FireSmokeClassifier` делит логиты на T перед softmax.
+
+**Последствия.** ECE 0.395→0.224, NLL 1.79→1.34, accuracy не меняется.
+Калибровка не заменяет точность.
+
+**Статус:** APPROVED, проверено.
+
+## D-036. Multi-label MobileNetV3 отклонён
+
+**Контекст.** Нужно улучшить fire-only recall (ViT 0.675) и проверить
+multi-label fire/smoke.
+
+**Решение.** Обучен MobileNetV3-Small на D-Fire test-00000+00002 с балансировкой;
+порог выбран на validation (fire 0.40, smoke 0.45). На test-00001 fire F1 0.842
+(лучше ViT 0.794), но smoke FPR 0.775 и any-hazard FPR 0.90 → не подключать.
+
+**Последствия.** ViT остаётся fire/smoke компонентом; multi-label — research
+negative result с сохранёнными скриптами/метриками.
+
+**Статус:** REJECTED (для продукта), проверено.
+
+## D-037. Grounding DINO отклонён, bbox BLOCKED
+
+**Контекст.** Open-vocabulary детектор может локализовать fire/smoke без
+обучения.
+
+**Решение.** Grounding DINO tiny (Apache-2.0), prompt «fire. smoke.»: fire
+AP50 0.159, smoke 0.673, FP 5/5 на none-кадрах, 6.5 с/кадр. Не подключать.
+
+**Последствия.** Bbox fire/smoke остаётся BLOCKED; D-Fire разметка — база для
+будущего обучения permissive-детектора.
+
+**Статус:** REJECTED, проверено.
+
+## D-038. Detection Lab встроен в меню, но изолирован
+
+**Контекст.** Нужен доступ к учебному COCO-модулю из общего интерфейса без
+смешивания с продуктом.
+
+**Решение.** Раздел «Обнаружение объектов» вызывает `lab.app.render(embedded)`;
+standalone `lab/app.py` сохранён. Модуль не пишет в БД, не создаёт
+`FrameAnalysis`/`DefectReport`, не использует карту.
+
+**Последствия.** Единая навигация/дизайн; аналитическая изоляция сохранена.
+
+**Статус:** APPROVED, проверено.

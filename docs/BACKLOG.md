@@ -85,6 +85,18 @@
 | B-063 | Проверить скачивание CSV/PDF/JSON | P2 | PROPOSED | кнопки сформированы |
 | B-064 | Бенчмарк Lab на размеченном COCO-наборе | P2 | PROPOSED | сейчас сравнение на одном кадре |
 
+## Итерация 05 — калибровка, multi-label, детекция
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-065 | Temperature scaling ViT | P0 | VERIFIED | ECE 0.395→0.224 на test-00001 |
+| B-066 | Multi-label MobileNetV3 | P0 | REJECTED | fire F1 0.842, smoke FPR 0.775 |
+| B-067 | Grounding DINO fire/smoke | P0 | REJECTED | fire AP50 0.159, FP 5/5 |
+| B-068 | Detection Lab в главном меню | P0 | VERIFIED | раздел «Обнаружение объектов» |
+| B-069 | Bbox fire/smoke | P1 | BLOCKED | нет пригодного детектора |
+| B-070 | Независимый multi-label набор | P1 | BLOCKED | D-Fire шарды различаются по распределению |
+| B-071 | Калибровка smoke/fire на большем наборе | P1 | PROPOSED | текущая — smoke |
+
 ## Идеи (не одобрены)
 
 | ID | Идея | Приоритет | Статус |

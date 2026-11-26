@@ -24,8 +24,10 @@ MCP-сервер для OpenCode.
 | ML-модель wildfire (PyroVision, Apache-2.0) | работает; **без локализации** |
 | Model Registry: 8 ONNX-моделей | работает, SHA-256 проверка |
 | 4-class fire/smoke (ViT ONNX) | работает: none/fire/smoke/both, `uncertain` |
-| Benchmark OpenFire + аэро + D-Fire | 73 + 60 + 80 изображений |
+| Калибровка ViT | temperature scaling T=1.7; ECE 0.395→0.224 |
+| Benchmark OpenFire + аэро + D-Fire + multi-label | 73 + 60 + 80 + 80 |
 | Detection Lab (COCO, отдельно) | YOLOS-tiny/small, реальные bbox |
+| Раздел «Обнаружение объектов» | в главном меню, изолирован от БД/карты |
 | Uncertainty / Quality / Components | работает, эвристика |
 | Детектор fire/smoke из брифа | **отклонён** (непригоден, AGPL) |
 | Детекторы bbox (4 кандидата) | **отклонены**; локализация BLOCKED |
@@ -89,7 +91,9 @@ PDF: [страница 1](docs/screenshots/08-report-page1.png) ·
 Fire/smoke и Detection Lab:
 [анализ](docs/screenshots/10-fire-smoke-1920.png) ·
 [лаборатория](docs/screenshots/11-detection-lab-1920.png) ·
-[PDF](docs/screenshots/12-pdf-fire-smoke.png).
+[PDF](docs/screenshots/12-pdf-fire-smoke.png) ·
+[раздел объектов 1920](docs/screenshots/13-objects-1920.png) ·
+[1366](docs/screenshots/14-objects-1366.png).
 
 ## Память проекта
 
@@ -134,7 +138,8 @@ Markdown и Git — источник истины. SQLite — поисковый
 
 ## Detection Lab
 
-Отдельное учебное приложение: `streamlit run lab/app.py`.
+Доступен отдельным приложением `streamlit run lab/app.py` и как раздел
+**«Обнаружение объектов»** в главном меню.
 
 - YOLOS-tiny/small (Apache-2.0, COCO), категории person/car/truck/bus/
   motorcycle/bicycle.
@@ -185,6 +190,9 @@ tests/                44 теста
 - реальный fire-кадр baseline: вероятность **0.9555**, uncertainty **0.209 (low)**;
 - benchmark: OpenFire 73, аэро 60, D-Fire 4-class 80; результаты в `benchmarks/results/`;
 - 4-class ViT: D-Fire binary F1 0.931, macro F1 0.673; реальный fire — `uncertain`;
+- калибровка ViT: ECE 0.395→0.224, accuracy 0.475 без изменений;
+- multi-label MobileNetV3: fire F1 0.842, но smoke FPR 0.775 → отклонён;
+- Grounding DINO: fire AP50 0.159, smoke 0.673, FP 5/5 → bbox BLOCKED;
 - Detection Lab: реальные COCO bbox, YOLOS-tiny ~260 мс;
 - повторный анализ того же кадра/модели/порога переиспользует результат;
 - PDF: 2 страницы, версия/fingerprint, неопределённость, ограничения;
@@ -196,7 +204,7 @@ tests/                44 теста
   CPU. Бинарная классификация wildfire, без локализации.
 - **ViT 4-class fire/smoke** (`shawnmichael/vit-base-fire-smoke-detection-v6`),
   Apache-2.0, ONNX: none/fire/smoke/fire_and_smoke. D-Fire binary F1 0.931,
-  macro F1 0.673; категория `uncertain` при низкой уверенности/расхождении.
+  macro F1 0.673; temperature scaling T=1.7 (ECE 0.395→0.224).
 - **6 альтернатив в реестре**: RexNet1.3x/1.5x, MobileNetV3-Small/Large,
   ResNet-18/34. Все Apache-2.0, SHA-256 проверяется.
 - **Benchmark**: OpenFire 73, аэро 60, D-Fire 4-class 80. Baseline сохранён;

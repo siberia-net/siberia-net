@@ -23,20 +23,17 @@
 
 ## Текущее состояние
 
-- Версия: **0.4.0**.
+- Версия: **0.5.0**.
 - Ветка: `feat/bootstrap-memory-prototype`; remote не создан, push не выполнялся.
-- Последние коммиты итерации 04: `0d4b994` (4-class fire/smoke) и `e9c3633`
-  (Detection Lab); коммит этого журнала — `git log -1`.
+- Последний коммит итерации 05: `3153d72` (калибровка, multi-label, lab в меню);
+  коммит этого журнала — `git log -1`.
 - Тесты: **44 passed**.
-- ML: `models/registry.json`, 8 ONNX-моделей: 7 PyroVision + ViT 4-class
-  fire/smoke (все Apache-2.0). Default — **RexNet1.0x**; fire/smoke — отдельный
-  компонент.
-- Benchmark: OpenFire 73, аэро 60, D-Fire 4-class 80.
-- UI проверен в браузере; скриншоты 10–12 добавлены.
-- PDF: fire/smoke вероятности, обе модели, fingerprint, неопределённость.
-- Память: `.memory/siberia.db`, MCP-сервер `siberia` подключён.
-- Ключевые ограничения: bbox fire/smoke **BLOCKED**; D-Fire — smoke benchmark,
-  fire-only recall 0.25; промышленной валидации/калибровки нет.
+- ML: 8 ONNX-моделей; ViT fire/smoke калиброван T=1.7; baseline RexNet1.0x.
+- Benchmark: OpenFire 73, аэро 60, D-Fire 4-class 80, multi-label 80.
+- UI: 5 разделов, включая «Обнаружение объектов» (lab, изолирован).
+- PDF: fire/smoke вероятности, модели, fingerprint, неопределённость.
+- Ключевые ограничения: bbox fire/smoke **BLOCKED**; multi-label отклонён по
+  smoke FPR; промышленной валидации нет.
 
 ## Что реализовано
 
@@ -47,7 +44,10 @@
 | Контракт результата | `FrameAnalysis`, `ModelInfo`, `Detection`, сериализация, `to_defect_report()` только при реальных координатах | VERIFIED |
 | Хранение анализов | `payload_json` + индексируемые колонки, безопасная миграция legacy-строк | VERIFIED |
 | Wildfire-модель | PyroVision RexNet1.0x (Apache-2.0, ONNX CPU), вероятность по кадру | VERIFIED_RUNTIME, не VALIDATED |
-| 4-class fire/smoke | ViT-B/16 ONNX (Apache-2.0): none/fire/smoke/both; `uncertain` при низкой уверенности/расхождении | VERIFIED |
+| 4-class fire/smoke | ViT-B/16 ONNX (Apache-2.0): none/fire/smoke/both; `uncertain`; T=1.7 | VERIFIED |
+| Калибровка вероятностей | temperature scaling ViT; ECE 0.395→0.224 на test | VERIFIED |
+| Multi-label эксперимент | MobileNetV3 fire/smoke; fire F1 0.842, smoke FPR 0.775 | REJECTED |
+| Open-vocabulary детекция | Grounding DINO; fire AP50 0.159, FP 5/5 | REJECTED |
 | Model Registry | 8 ONNX-моделей, SHA-256 весов, лицензии, происхождение, статусы, карточки | VERIFIED |
 | Качество / неопределённость | sharpness/contrast/exposure; энтропия + margin + качество, `calibrated=false` | VERIFIED |
 | Агрегация компонентов | Quality/Classification/Vegetation/Uncertainty → `FrameAnalysis.components` | VERIFIED |
@@ -171,7 +171,7 @@ vision/aggregation.py ──► FrameAnalysis
 | `memory/server.py` | MCP-сервер, 8 инструментов |
 | `memory/cli.py` | те же операции из терминала |
 | `vision/classifier.py` | выбор baseline из реестра, ONNX, sigmoid, fingerprint |
-| `vision/fire_smoke.py` | ViT 4-class fire/smoke (ONNX) |
+| `vision/fire_smoke.py` | ViT 4-class fire/smoke (ONNX, temperature scaling) |
 | `vision/model_registry.py` | реестр, SHA-256 весов, задачи, benchmark-поля |
 | `vision/quality.py` | качество кадра: резкость, контраст, экспозиция |
 | `vision/uncertainty.py` | эвристика неопределённости (энтропия + margin + качество) |
@@ -204,6 +204,10 @@ vision/aggregation.py ──► FrameAnalysis
 | `scripts/benchmark_models.py` | сравнение бинарных моделей, summary/registry |
 | `scripts/prepare_benchmark_fire_smoke.py` | D-Fire 4-class smoke-выборка |
 | `scripts/benchmark_fire_smoke.py` | сравнение 4-class ViT/ConvNeXt/Swin/EffNet |
+| `scripts/train_multilabel_fire_smoke.py` | обучение MobileNetV3 multi-label на D-Fire |
+| `scripts/evaluate_multilabel_fire_smoke.py` | независимый test-00001 vs ViT/baseline |
+| `scripts/calibrate_fire_smoke.py` | temperature scaling ViT |
+| `scripts/evaluate_fire_smoke_detector.py` | Grounding DINO AP@50/50:95 |
 | `scripts/fetch_sample.py` | один Apache-2.0 validation-кадр |
 | `scripts/make_samples.py` | синтетические фикстуры |
 | `scripts/seed_memory.py` | воспроизводимое наполнение памяти |
@@ -424,6 +428,56 @@ D-Fire test. Baseline PyroVision оставлен как отдельный ко
 **Следующий шаг.** Независимый 4-class набор (fire-only/smoke-only/both/none) и
 ECE на test; отдельно — fire-only recall.
 
+### Итерация 05 — Advanced Computer Vision
+
+**Дата:** 2026-11-26.
+**Коммит:** `3153d72` (калибровка, multi-label, Grounding DINO, lab в меню);
+коммит этого журнала — `git log -1`.
+
+**Что реализовано.**
+
+- Temperature scaling ViT T=1.7: ECE test 0.395→0.224, NLL 1.79→1.34,
+  accuracy 0.475 не изменилась. T в registry, применяется в runtime.
+- Multi-label MobileNetV3-Small (fire/smoke) обучен на D-Fire test-00000+00002,
+  балансировка классов, пороги по validation с FPR ≤ 0.15.
+- Независимая оценка на test-00001 (80 изображений) и сравнение с ViT/baseline.
+- Grounding DINO tiny (Apache-2.0) проверен на fire/smoke bbox (AP@50/50:95,
+  FP на none-кадрах).
+- Detection Lab встроен в главное меню как «Обнаружение объектов»; standalone
+  сохранён.
+- 44 теста; скриншоты 13–14.
+
+**Исследованные модели.**
+
+| Модель | Задача | Результат | Решение |
+|---|---|---|---|
+| MobileNetV3 multi-label (наша) | fire/smoke | fire F1 0.842, smoke F1 0.505, FPR 0.90 | отклонена |
+| ViT 4-class + T=1.7 | fire/smoke | ECE 0.224, accuracy 0.475 | оставлена |
+| Grounding DINO tiny | fire/smoke bbox | fire AP50 0.159, smoke 0.673, FP 5/5 | отклонена |
+| YOLOS tiny/small | COCO bbox | реальные рамки, 260 мс / 1.9 с | Lab |
+
+**Почему multi-label отклонён.** На validation macro F1 0.907 (fire 0.912,
+smoke 0.901), но на независимом test-00001 smoke FPR 0.775 и any-hazard FPR
+0.90. Это хуже ViT (FPR 0.05). Fire F1 0.842 лучше ViT 0.794, но общий продукт
+не может платить таким уровнем ложных дымовых тревог.
+
+**Почему bbox не подключён.** Grounding DINO fire AP50 0.159 и FP 5/5 — низкое
+качество; smoke AP50 0.673, но ложные срабатывания. Рамки не рисуются,
+локализация остаётся BLOCKED.
+
+**Исправленные/уточнённые вещи.**
+
+- Вероятности ViT откалиброваны; `uncertain` стал консервативнее.
+- Multi-label порог не подбирался на test: только validation.
+- Lab UI вынесен в `render(embedded)`, один код для standalone и меню.
+- В меню 5 разделов; проверено 1920×1080 и 1366×768.
+
+**Ограничения.** Нет пригодного fire/smoke-детектора; D-Fire shard shift;
+промышленной валидации/калибровки нет; fire-only recall ViT 0.675.
+
+**Следующий шаг.** Независимый 4-class набор и обучение permissive-детектора
+(YOLOX) на D-Fire; сравнить mAP@50:95 и FPR.
+
 ## Как запустить
 
 ```powershell
@@ -461,20 +515,18 @@ MCP проверяется через `opencode mcp list` (должно быть
 
 ## Что осталось
 
-1. **Независимый 4-class набор — BLOCKED.** Нужны fire-only/smoke-only/both/none
-   с легальным происхождением и test-сплитом; D-Fire — smoke benchmark.
-2. **Калибровка вероятностей.** ECE на независимом наборе; сейчас
-   неопределённость — эвристика.
-3. **Fire-only recall 0.25.** Нужен датасет/дообучение или порог/каскад.
-4. **Bbox fire/smoke — BLOCKED.** Нет permissive-детектора; D-Fire разметка
-   есть для будущего обучения YOLOX-подобной модели.
-5. **Detection Lab** — учебный модуль, не benchmark; нужен размеченный COCO-
-   набор для метрик.
+1. **Bbox fire/smoke — BLOCKED.** Grounding DINO отклонён; нужен permissive
+   детектор, обученный на D-Fire (YOLOX/аналог).
+2. **Multi-label отклонён.** Smoke FPR 0.775; fire F1 0.842 не оправдывает
+   ложные тревоги.
+3. **Fire-only recall ViT 0.675.** Нужен независимый набор/дообучение.
+4. **Калибровка smoke/fire** подтверждена только на smoke-наборе.
+5. **Detection Lab** — учебный модуль, не benchmark; нет COCO GT-метрик.
 6. **Юридическое решение по AGPL/Ultralytics** до распространения.
 7. **Remote GitHub/PR** — нет URL и доступа; push не выполнялся.
 8. **Скачивание CSV/PDF/JSON** не проверено кликом.
 9. **Compaction-hook** не подключён.
-10. **Демо-видео/презентация** по брифу — после стабилизации модели.
+10. **Демо-видео/презентация** — после стабилизации модели.
 
 Новые итерации добавляются в конец этого раздела; сводные разделы выше
 обновляются, история не удаляется.

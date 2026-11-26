@@ -106,6 +106,19 @@
 | FR-69 | Lab не связан с DefectReport/БД/картой | [FOUNDER] | VERIFIED | архитектура, код |
 | FR-70 | Совместимость старых записей без новых полей | [FOUNDER] | VERIFIED | 44 теста, архив |
 
+### 1.7. Калибровка, multi-label и детекция (итерация 05)
+
+| ID | Требование | Источник | Статус | Проверка |
+|---|---|---|---|---|
+| FR-71 | Калибровка вероятностей ViT (temperature scaling) | [FOUNDER] | VERIFIED | T=1.7; ECE 0.395→0.224 на test-00001 |
+| FR-72 | Сравнить multi-label fire/smoke с 4-class | [FOUNDER] | VERIFIED (negative) | fire F1 0.842, smoke FPR 0.775 → отклонено |
+| FR-73 | Оценить open-vocabulary fire/smoke детектор | [FOUNDER] | VERIFIED (negative) | GDINO fire AP50 0.159, FP 5/5 → отклонён |
+| FR-74 | Bbox fire/smoke | [BRIEF] | BLOCKED | нет пригодного permissive-детектора |
+| FR-75 | Detection Lab в главном меню | [FOUNDER] | VERIFIED | раздел «Обнаружение объектов», скриншоты 13/14 |
+| FR-76 | Изоляция Detection Lab от БД/DefectReport/карты | [FOUNDER] | VERIFIED | код, архитектура |
+| FR-77 | Не выдавать калибровку за рост accuracy | [FOUNDER] | VERIFIED | accuracy 0.475 не изменилась |
+| FR-78 | Не объявлять multi-label улучшением при FPR 0.90 | [FOUNDER] | VERIFIED | RESEARCH §12 |
+
 ## 2. Нефункциональные требования
 
 | ID | Требование | Статус | Примечание |

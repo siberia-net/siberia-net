@@ -2,6 +2,55 @@
 
 Формат: Keep a Changelog. Версии проекта — смысловые, не semver-обещание.
 
+## [0.5.0] — 2026-11-26
+
+Итерация 05: калибровка ViT, проверка multi-label и open-vocabulary детекции,
+Detection Lab в главном меню.
+
+### Added
+
+- `scripts/train_multilabel_fire_smoke.py`: MobileNetV3-Small multi-label
+  fire/smoke на D-Fire shards, class balancing, threshold tuning по validation
+  с ограничением FPR.
+- `scripts/evaluate_multilabel_fire_smoke.py`: независимый test-00001,
+  сравнение multi-label / ViT / baseline.
+- `scripts/calibrate_fire_smoke.py`: temperature scaling ViT.
+- `scripts/evaluate_fire_smoke_detector.py`: Grounding DINO tiny, AP@50/AP@50:95,
+  FP на none-кадрах.
+- Раздел «Обнаружение объектов» в главном меню (встроенный Detection Lab),
+  standalone `lab/app.py` сохранён.
+- README_SULTAN: итерация 05.
+
+### Changed
+
+- ViT вероятности temperature-scaled T=1.7; T хранится в registry.
+- `FireSmokeClassifier` отдаёт logits и temperature; PDF/UI без изменений дизайна.
+- Lab UI вынесен в `render(embedded)`; один код для standalone и встроенного.
+
+### Research
+
+- Multi-label: validation macro F1 0.907; test-00001 fire F1 0.842 (лучше ViT
+  0.794), но smoke FPR 0.775 и any-hazard FPR 0.90 → отклонено.
+- Temperature scaling: ECE 0.395→0.224, NLL 1.79→1.34, accuracy 0.475 без
+  изменений.
+- Grounding DINO: fire AP@50 0.159, smoke 0.673, FP 5/5, 6.5 с/кадр → bbox
+  fire/smoke остаётся BLOCKED.
+
+### Verified
+
+- `pytest`: 44 passed.
+- Calibration test-00001: ECE/NLL improved, accuracy unchanged.
+- Main menu 5 sections, 1920×1080 и 1366×768; скриншоты 13/14.
+- Detection Lab isolated: no DB/DefectReport/map writes.
+
+### Known issues
+
+- Bbox fire/smoke — BLOCKED.
+- Multi-label rejected (smoke FPR); fire recall ViT 0.675.
+- D-Fire shard distribution shift; smoke benchmarks.
+- No industrial validation/calibration.
+- GitHub remote absent; downloads not click-tested.
+
 ## [0.4.0] — 2026-11-26
 
 Итерация 04: независимый 4-class fire/smoke, честное состояние `uncertain`,

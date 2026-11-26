@@ -197,11 +197,18 @@ vision/aggregation.py ──► FrameAnalysis
 
 ### 4.4. Detection Lab
 
-`lab/` — отдельное приложение `streamlit run lab/app.py`:
+`lab/` — отдельное приложение `streamlit run lab/app.py`, а также раздел
+«Обнаружение объектов» в главном меню (встроенный режим, без записи в БД):
 YOLOS-tiny/small (Apache-2.0, COCO), реальные bbox для person/car/truck/bus/
 motorcycle/bicycle. Не использует `storage.py`, `FrameAnalysis`, `DefectReport`,
-карту и память; результаты не сохраняются в архив. Это учебный модуль, не
-часть продукта и не система наблюдения.
+карту и память. Это учебный модуль, не часть продукта и не система наблюдения.
+
+### 4.5. Калибровка вероятностей
+
+`FireSmokeClassifier` применяет temperature scaling T=1.7 (fit на D-Fire
+validation, оценка на отдельном test-шарде): ECE 0.395→0.224, NLL 1.79→1.34,
+accuracy не меняется. Temperature хранится в registry (`calibration`), поэтому
+смена калибровки не требует изменения кода.
 - `vision/evaluation.py` и `scripts/benchmark_models.py` дают воспроизводимый
   smoke benchmark на двух наборах; результаты — `benchmarks/results/`.
 - Все модели в реестре имеют статус `VERIFIED_RUNTIME`; ни одна не
