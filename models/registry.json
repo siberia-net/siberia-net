@@ -648,6 +648,89 @@
       },
       "size_bytes": 85117956,
       "selected": false
+    },
+    {
+      "model_id": "shawnmichael/vit-base-fire-smoke-detection-v6",
+      "architecture": "vit_base_patch16_224",
+      "version": "v6",
+      "task": "fire_smoke_classification",
+      "source_url": "https://huggingface.co/shawnmichael/vit-base-fire-smoke-detection-v6",
+      "weights_url": "https://huggingface.co/shawnmichael/vit-base-fire-smoke-detection-v6/resolve/main/model.safetensors",
+      "weights_file": "models/vit_fire_smoke.onnx",
+      "weights_sha256": "953d91859af487bc514788746e5d88d65f929596bff49091f82211439639c61a",
+      "source_revision": "4e402d7a35c0d45e0f873a8bb1dc7e105f13e621",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "Model card does not name the dataset ('None dataset'); model family targets D-Fire-like fire/smoke; D-Fire upstream is CC0",
+      "dataset_url": "https://github.com/gaia-solutions-on-demand/DFireDataset",
+      "input_format": "RGB; resize shortest side 224, center crop 224, normalize mean/std 0.5",
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "preprocessing": {
+        "resize": [
+          224,
+          224
+        ],
+        "mean": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "std": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "4 logits -> softmax: none, fire, smoke, fire_and_smoke",
+      "classes": [
+        "none",
+        "fire",
+        "smoke",
+        "fire_and_smoke"
+      ],
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "model card does not document training data or metrics",
+        "4-class smoke benchmark: accuracy 0.700, macro F1 0.673 on 80 D-Fire test images; possible train/test leakage",
+        "binary any-hazard F1 0.931 on D-Fire, but aerial recall is modest (0.433)",
+        "classifier only; no localization"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "size_bytes": 343312836,
+      "benchmark_results": {
+        "dfire_4class": {
+          "run_id": "dfire-4class-20261126-174057",
+          "accuracy": 0.7,
+          "macro_f1": 0.6731,
+          "binary_f1": 0.931,
+          "binary_fpr": 0.1,
+          "ece": 0.1029,
+          "latency_p95_ms": 183.53,
+          "ram_delta_mb": 395.3
+        },
+        "openfire_binary": {
+          "n": 73,
+          "accuracy": 0.8493,
+          "f1": 0.8308,
+          "false_positive_rate": 0.125
+        },
+        "aerial_binary": {
+          "n": 60,
+          "accuracy": 0.7167,
+          "precision": 1.0,
+          "recall": 0.4333,
+          "f1": 0.6047,
+          "false_positive_rate": 0.0
+        },
+        "industrial_validation": false
+      },
+      "selected": false
     }
   ],
   "selected_model_id": "pyronear/rexnet1_0x",
@@ -656,5 +739,6 @@
   "benchmark_run_ids": {
     "openfire": "openfire-val-20261126-155922",
     "aerial": "aerial-val-20261126"
-  }
+  },
+  "default_fire_smoke_model_id": "shawnmichael/vit-base-fire-smoke-detection-v6"
 }

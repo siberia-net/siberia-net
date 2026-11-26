@@ -17,6 +17,59 @@ def binary_entropy(p: float) -> float:
     return -(p * math.log2(p) + (1.0 - p) * math.log2(1.0 - p))
 
 
+def assess_multiclass_uncertainty(
+    probabilities: dict[str, float] | list[float],
+    *,
+    quality_score: float | None = None,
+    disagreement: bool = False,
+) -> dict:
+    values = list(probabilities.values()) if isinstance(probabilities, dict) else list(probabilities)
+    values = [max(0.0, float(v)) for v in values]
+    total = sum(values) or 1.0
+    p = [v / total for v in values]
+    n = len(p)
+    entropy = 0.0
+    for value in p:
+        if value > 0:
+            entropy -= value * math.log2(value)
+    max_entropy = math.log2(n) if n > 1 else 1.0
+    entropy_norm = entropy / max_entropy if max_entropy else 0.0
+    ordered = sorted(p, reverse=True)
+    confidence = ordered[0] if ordered else 0.0
+    margin = (ordered[0] - ordered[1]) if len(ordered) > 1 else 1.0
+    margin_factor = 1.0 - min(1.0, margin / 0.5)
+    quality_factor = 0.5 if quality_score is None else 1.0 - float(quality_score)
+
+    score = (
+        0.45 * entropy_norm
+        + 0.20 * margin_factor
+        + 0.20 * quality_factor
+        + 0.15 * (1.0 if disagreement else 0.0)
+    )
+    score = round(max(0.0, min(1.0, score)), 4)
+    if score < 0.33:
+        level = "low"
+    elif score < 0.66:
+        level = "medium"
+    else:
+        level = "high"
+    return {
+        "score": score,
+        "level": level,
+        "entropy": round(entropy_norm, 4),
+        "confidence": round(confidence, 4),
+        "margin": round(margin, 4),
+        "quality_factor": round(quality_factor, 4),
+        "disagreement": disagreement,
+        "method": "multiclass entropy + margin + frame quality + model disagreement",
+        "calibrated": False,
+        "note": (
+            "Эвристика, не калиброванная вероятность. Расхождение wildfire-модели "
+            "и 4-class модели повышает неопределённость."
+        ),
+    }
+
+
 def assess_uncertainty(
     probability: float,
     *,

@@ -273,12 +273,13 @@ def find_by_sha(
     model_id: str | None = None,
     model_fingerprint: str | None = None,
     threshold: float | None = None,
+    analysis_key: str | None = None,
     db_path: str | Path | None = None,
 ) -> FrameAnalysis | None:
     """Найти анализ того же кадра для той же модели, весов и порога.
 
-    Fingerprint — SHA-256 весов. Если он запрошен, а у старой записи отсутствует,
-    запись не переиспользуется: безопаснее пересчитать.
+    `analysis_key` — SHA-256 конфигурации (baseline + fire/smoke + пороги).
+    Если он запрошен, а у старой записи отсутствует, запись не переиспользуется.
     """
     db = connect(db_path)
     try:
@@ -288,6 +289,8 @@ def find_by_sha(
         ).fetchall()
         for row in rows:
             item = _row_to_analysis(db, row)
+            if analysis_key is not None and item.meta.get("analysis_key") != analysis_key:
+                continue
             if model_id and item.model.model_id != model_id:
                 continue
             if model_fingerprint is not None and item.model.fingerprint != model_fingerprint:

@@ -23,7 +23,15 @@ MODEL_CLASSES = ("person", "vehicle", "timber_truck", "fire", "smoke", "elephant
 # Статусы анализа и происхождение записи.
 ANALYSIS_STATUSES = ("complete", "partial", "failed")
 ANALYSIS_ORIGINS = ("inference", "demo")
-ANALYSIS_CATEGORIES = ("wildfire", "clear", "unavailable")
+ANALYSIS_CATEGORIES = (
+    "wildfire",
+    "fire",
+    "smoke",
+    "fire_and_smoke",
+    "clear",
+    "uncertain",
+    "unavailable",
+)
 MODEL_TASKS = ("classification", "detection", "none")
 LOCALIZATION_MODES = ("none", "bbox")
 

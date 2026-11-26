@@ -41,12 +41,21 @@ def test_pipeline_store_and_pdf(tmp_path: Path) -> None:
     assert "schema" in result.components or result.status == "partial"
     if result.status == "complete":
         assert 0.0 <= result.confidence <= 1.0
-        assert result.category in {"wildfire", "clear"}
+        assert result.category in {
+            "wildfire",
+            "fire",
+            "smoke",
+            "fire_and_smoke",
+            "clear",
+            "uncertain",
+        }
         assert result.model.license == "Apache-2.0"
         assert result.model.architecture
         assert len(result.model.fingerprint) == 64
         assert 0.0 <= result.uncertainty["score"] <= 1.0
         assert result.components["schema"].startswith("components/")
+        assert "fire_smoke" in result.components
+        assert "decision" in result.components
     else:
         assert result.category == "unavailable"
         assert any("недоступна" in w for w in result.warnings)

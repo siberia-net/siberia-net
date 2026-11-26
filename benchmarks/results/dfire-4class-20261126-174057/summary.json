@@ -1,0 +1,60 @@
+{
+  "run_id": "dfire-4class-20261126-174057",
+  "dataset": "dfire-test-4class-smoke",
+  "license": "CC0-1.0 (upstream D-Fire); HF mirror does not declare a license",
+  "counts": {
+    "none": 20,
+    "fire": 20,
+    "smoke": 20,
+    "fire_and_smoke": 20
+  },
+  "models": [
+    {
+      "model_id": "shawnmichael/vit-base-fire-smoke-detection-v6",
+      "accuracy": 0.7,
+      "macro_f1": 0.6731,
+      "binary_f1": 0.931,
+      "binary_fpr": 0.1,
+      "ece": 0.1029,
+      "latency_p95_ms": 183.53,
+      "ram_delta_mb": 395.3
+    },
+    {
+      "model_id": "shawnmichael/convnext-tiny-fire-smoke-detection-v1",
+      "accuracy": 0.6375,
+      "macro_f1": 0.5986,
+      "binary_f1": 0.8929,
+      "binary_fpr": 0.1,
+      "ece": 0.1272,
+      "latency_p95_ms": 72.43,
+      "ram_delta_mb": 145.3
+    },
+    {
+      "model_id": "shawnmichael/swin-fire-smoke-detection-v1",
+      "accuracy": 0.6625,
+      "macro_f1": 0.6452,
+      "binary_f1": 0.9043,
+      "binary_fpr": 0.15,
+      "ece": 0.1246,
+      "latency_p95_ms": 68.58,
+      "ram_delta_mb": 109.0
+    },
+    {
+      "model_id": "shawnmichael/efficienetb2-fire-smoke-detection-v1",
+      "accuracy": 0.3,
+      "macro_f1": 0.2609,
+      "binary_f1": 0.5474,
+      "binary_fpr": 0.45,
+      "ece": 0.2562,
+      "latency_p95_ms": 40.54,
+      "ram_delta_mb": 42.7
+    }
+  ],
+  "best_macro_f1": "shawnmichael/vit-base-fire-smoke-detection-v6",
+  "caveats": [
+    "Smoke benchmark, не промышленная валидация.",
+    "Модели могли обучаться на train-сплите D-Fire → возможна утечка.",
+    "Класс both означает наличие аннотаций fire и smoke на одном изображении.",
+    "Изображения не коммитятся; sha256 зафиксированы в манифесте."
+  ]
+}

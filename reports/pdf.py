@@ -15,6 +15,7 @@ ACCENT = (145, 170, 131)
 BORDER = (210, 216, 210)
 SURFACE = (245, 246, 243)
 RED = (178, 58, 58)
+AMBER = (190, 145, 70)
 GREEN = (74, 122, 78)
 GRAY = (140, 148, 148)
 
@@ -41,10 +42,22 @@ MONO_BOLD_CANDIDATES = (
 
 CATEGORY_LABEL = {
     "wildfire": "СИГНАЛ WILDFIRE",
+    "fire": "ОГОНЬ",
+    "smoke": "ДЫМ",
+    "fire_and_smoke": "ОГОНЬ И ДЫМ",
+    "uncertain": "НЕОПРЕДЕЛЁННЫЙ РЕЗУЛЬТАТ",
     "clear": "СИГНАЛ НЕ ОБНАРУЖЕН",
     "unavailable": "МОДЕЛЬ НЕДОСТУПНА",
 }
-CATEGORY_COLOR = {"wildfire": RED, "clear": GREEN, "unavailable": GRAY}
+CATEGORY_COLOR = {
+    "wildfire": RED,
+    "fire": RED,
+    "smoke": AMBER,
+    "fire_and_smoke": RED,
+    "uncertain": AMBER,
+    "clear": GREEN,
+    "unavailable": GRAY,
+}
 STATUS_LABEL = {
     "complete": "завершён",
     "partial": "частичный (без ML)",
@@ -228,9 +241,21 @@ def build_report(
     if components:
         parts = [
             f"{name}: {(components.get(name) or {}).get('status', '—')}"
-            for name in ("quality", "classification", "vegetation", "uncertainty")
+            for name in ("quality", "classification", "fire_smoke", "vegetation", "uncertainty")
         ]
         _kv(pdf, "Компоненты", " · ".join(parts))
+    fire_smoke = (components.get("fire_smoke") or {})
+    if fire_smoke.get("status") == "ok":
+        probs = fire_smoke.get("probabilities") or {}
+        prob_text = " · ".join(f"{k}: {float(v):.0%}" for k, v in probs.items())
+        _kv(pdf, "Огонь/дым", prob_text)
+        _kv(
+            pdf,
+            "Модель огня/дыма",
+            f"{fire_smoke.get('model_id')} · v{fire_smoke.get('version') or '—'} · "
+            f"fp {(fire_smoke.get('fingerprint') or '—')[:12]} · "
+            f"conf {float(fire_smoke.get('confidence') or 0):.2f}",
+        )
     if item.detections:
         pdf.ln(1)
         pdf.set_font("Sans", "B", 8)

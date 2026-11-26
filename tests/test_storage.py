@@ -66,7 +66,7 @@ def test_unknown_filter_rejected(tmp_path: Path) -> None:
     import pytest
 
     with pytest.raises(ValueError):
-        storage.query(category="fire", db_path=tmp_path / "x.db")
+        storage.query(category="firestorm", db_path=tmp_path / "x.db")
 
 
 def test_default_db_is_inside_project() -> None:
@@ -90,6 +90,7 @@ def test_dedupe_is_model_and_fingerprint_aware(tmp_path: Path) -> None:
             threshold=0.5,
         ),
     )
+    item.meta["analysis_key"] = "config-key-a"
     storage.save(item, db_path=db)
 
     found = storage.find_by_sha(
@@ -97,9 +98,16 @@ def test_dedupe_is_model_and_fingerprint_aware(tmp_path: Path) -> None:
         model_id="model-a",
         model_fingerprint="fp-a",
         threshold=0.5,
+        analysis_key="config-key-a",
         db_path=db,
     )
     assert found is not None and found.analysis_id == "SBN-MODEL-A"
+    assert (
+        storage.find_by_sha(
+            "same-image-hash", analysis_key="config-key-b", db_path=db
+        )
+        is None
+    )
 
     assert (
         storage.find_by_sha(

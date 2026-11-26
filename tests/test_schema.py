@@ -40,11 +40,13 @@ def test_roundtrip_json() -> None:
 
 def test_invalid_category_and_status() -> None:
     with pytest.raises(ValueError):
-        make(category="fire")
+        make(category="firestorm")
     with pytest.raises(ValueError):
         make(status="done")
     with pytest.raises(ValueError):
         make(confidence=1.5)
+    for category in ("fire", "smoke", "fire_and_smoke", "uncertain"):
+        assert make(category=category).category == category
 
 
 def test_detections_require_detection_task() -> None:

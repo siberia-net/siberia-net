@@ -1,16 +1,21 @@
 """Result Aggregation: независимые компоненты → единый FrameAnalysis.
 
 Компоненты не каскадируются: классификатор не отбрасывает кадр, а только даёт
-вероятность; качество и растительность считаются всегда. Ошибка одного
-компонента не мешает остальным.
+вероятность; качество и растительность считаются всегда. 4-class fire/smoke
+компонент может уточнить категорию, но при низкой уверенности или расхождении
+с wildfire-моделью результат помечается `uncertain`.
 """
 
 from __future__ import annotations
 
 from schemas import FrameAnalysis, ModelInfo
-from vision.uncertainty import assess_uncertainty
+from vision.uncertainty import assess_multiclass_uncertainty, assess_uncertainty
 
-AGGREGATION_VERSION = "1.0"
+AGGREGATION_VERSION = "1.1"
+FIRE_SMOKE_MIN_CONFIDENCE = 0.50
+FIRE_SMOKE_MIN_MARGIN = 0.10
+BASELINE_HIGH = 0.65
+BASELINE_LOW = 0.35
 
 
 def aggregate(
@@ -23,10 +28,12 @@ def aggregate(
     width: int,
     height: int,
     prediction: dict | None,
+    fire_smoke: dict | None,
     model: ModelInfo,
     vegetation: dict,
     warnings: list[str],
     limitations: list[str],
+    analysis_key: str = "",
     lat: float | None = None,
     lon: float | None = None,
 ) -> FrameAnalysis:
@@ -37,22 +44,44 @@ def aggregate(
         if prediction and prediction.get("threshold") is not None
         else (model.threshold or 0.5)
     )
-    uncertainty = (
-        assess_uncertainty(
-            float(probability),
-            threshold=threshold,
-            quality_score=quality.get("score"),
-        )
-        if probability is not None
-        else {}
-    )
 
-    if probability is None:
-        category = "unavailable"
-        status = "partial"
+    disagreement = False
+    uncertain = False
+    category = "unavailable"
+    confidence: float | None = None
+    uncertainty: dict = {}
+
+    if fire_smoke is not None:
+        fs_class = str(fire_smoke.get("class") or "none")
+        confidence = float(fire_smoke.get("confidence") or 0.0)
+        margin = float(fire_smoke.get("margin") or 0.0)
+        if probability is not None:
+            if fs_class == "none" and float(probability) >= BASELINE_HIGH:
+                disagreement = True
+            if fs_class != "none" and float(probability) <= BASELINE_LOW:
+                disagreement = True
+        uncertain = confidence < FIRE_SMOKE_MIN_CONFIDENCE or margin < FIRE_SMOKE_MIN_MARGIN or disagreement
+        category = "uncertain" if uncertain else str(fire_smoke.get("category") or "clear")
+        uncertainty = assess_multiclass_uncertainty(
+            fire_smoke.get("probabilities") or {},
+            quality_score=quality.get("score"),
+            disagreement=disagreement,
+        )
+    elif probability is not None:
+        category = "wildfire" if float(probability) >= threshold else "clear"
+        confidence = float(probability)
+        uncertainty = assess_uncertainty(
+            float(probability), threshold=threshold, quality_score=quality.get("score")
+        )
     else:
-        category = "wildfire" if probability >= threshold else "clear"
+        status = "partial"
+
+    if category == "unavailable":
+        status = "partial"
+    elif fire_smoke is not None or probability is not None:
         status = "complete"
+    else:
+        status = "partial"
 
     components = {
         "schema": f"components/{AGGREGATION_VERSION}",
@@ -69,6 +98,27 @@ def aggregate(
             "probability": probability,
             "threshold": threshold,
             "localization": "none",
+        },
+        "fire_smoke": {
+            "status": "ok" if fire_smoke is not None else "unavailable",
+            "model_id": (fire_smoke or {}).get("model_id"),
+            "version": (fire_smoke or {}).get("version"),
+            "fingerprint": ((fire_smoke or {}).get("fingerprint") or "")[:16],
+            "class": (fire_smoke or {}).get("class"),
+            "confidence": (fire_smoke or {}).get("confidence"),
+            "margin": (fire_smoke or {}).get("margin"),
+            "probabilities": (fire_smoke or {}).get("probabilities"),
+            "license": (fire_smoke or {}).get("license"),
+            "localization": "none",
+        },
+        "decision": {
+            "status": "ok",
+            "uncertain": uncertain,
+            "disagreement": disagreement,
+            "rule": (
+                "4-class fire/smoke + wildfire baseline; uncertain if confidence<0.50, "
+                "margin<0.10, or models disagree"
+            ),
         },
         "vegetation": {
             "status": "ok",
@@ -94,7 +144,7 @@ def aggregate(
         width=width,
         height=height,
         category=category,
-        confidence=round(float(probability), 4) if probability is not None else None,
+        confidence=round(float(confidence), 4) if confidence is not None else None,
         status=status,
         model=model,
         detections=[],
@@ -107,4 +157,5 @@ def aggregate(
         lon=lon,
         limitations=limitations,
         warnings=warnings,
+        meta={"analysis_key": analysis_key} if analysis_key else {},
     )

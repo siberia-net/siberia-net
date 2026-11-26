@@ -26,14 +26,15 @@ def _persist(uploaded) -> Path:
     return path
 
 
-def _run(files, threshold: float, source_id: str, reuse: bool, model_id: str) -> None:
+def _run(
+    files, threshold: float, source_id: str, reuse: bool, model_id: str, use_fire_smoke: bool
+) -> None:
     import storage
+    from vision.pipeline import analysis_config_key
 
-    try:
-        entry = model_registry.get_model(model_id)
-        fingerprint = entry.get("weights_sha256") or ""
-    except model_registry.RegistryError:
-        fingerprint = ""
+    key = analysis_config_key(
+        threshold=threshold, use_fire_smoke=use_fire_smoke, model_id=model_id
+    )
     results: list[dict] = []
     errors: list[str] = []
     notes: list[str] = []
@@ -43,12 +44,7 @@ def _run(files, threshold: float, source_id: str, reuse: bool, model_id: str) ->
             path = _persist(uploaded)
             sha = hashlib.sha256(path.read_bytes()).hexdigest()
             existing = (
-                storage.find_by_sha(
-                    sha,
-                    model_id=model_id,
-                    model_fingerprint=fingerprint,
-                    threshold=threshold,
-                )
+                storage.find_by_sha(sha, analysis_key=key)
                 if reuse
                 else None
             )
@@ -64,6 +60,7 @@ def _run(files, threshold: float, source_id: str, reuse: bool, model_id: str) ->
                     source_id=source_id,
                     threshold=threshold,
                     model_id=model_id,
+                    use_fire_smoke=use_fire_smoke,
                 )
                 results.append(analysis.to_dict())
         except Exception as exc:
@@ -86,7 +83,7 @@ def render() -> None:
     )
 
     try:
-        models = model_registry.available_models()
+        models = model_registry.available_models(task="binary_image_classification")
         default_id = model_registry.default_model_id()
     except model_registry.RegistryError:
         models = []
@@ -123,13 +120,37 @@ def render() -> None:
     threshold = c1.slider("Порог вероятности", 0.05, 0.95, 0.50, 0.05)
     source_id = c2.text_input("Метка источника", "offline-frame")
     reuse = st.checkbox(
-        "Не анализировать повторно тот же кадр, модель и порог",
+        "Не анализировать повторно тот же кадр, модели и пороги",
         value=True,
-        help="Если результат уже есть в архиве для этой модели и порога, будет открыт он без нового inference.",
+        help="Если результат уже есть в архиве для этой конфигурации, будет открыт он без нового inference.",
     )
+    try:
+        registry = model_registry.load_registry()
+        fs_entry = model_registry.get_model(registry.get("default_fire_smoke_model_id"))
+        fs_available = model_registry.weights_present(fs_entry)
+    except model_registry.RegistryError:
+        fs_entry = None
+        fs_available = False
+    use_fire_smoke = st.checkbox(
+        "4-class огонь/дым"
+        + (f" ({fs_entry['architecture']})" if fs_entry else ""),
+        value=fs_available,
+        disabled=not fs_available,
+        help=(
+            "Независимая ViT-модель: none/fire/smoke/fire_and_smoke. "
+            "При низкой уверенности или расхождении с wildfire-моделью результат будет uncertain."
+        ),
+    )
+    if fs_entry:
+        fs_bench = (fs_entry.get("benchmark_results") or {}).get("dfire_4class") or {}
+        st.caption(
+            f"{fs_entry['model_id']} · v{fs_entry.get('version', '—')} · "
+            f"smoke benchmark macro F1 {fs_bench.get('macro_f1', '—')} · "
+            f"лицензия {fs_entry.get('weights_license', '—')}"
+        )
     c3.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
     if c3.button("Запустить анализ", type="primary", disabled=not files):
-        _run(files, threshold, source_id, reuse, model_id)
+        _run(files, threshold, source_id, reuse, model_id, use_fire_smoke)
 
     if files and not st.session_state.get("analysis_results"):
         st.caption(f"Выбрано файлов: {len(files)}")

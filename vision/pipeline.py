@@ -20,6 +20,7 @@ from schemas import FrameAnalysis, ModelInfo
 from vision import model_registry
 from vision.aggregation import aggregate
 from vision.classifier import load_classifier
+from vision.fire_smoke import load_fire_smoke
 from vision.vegetation import analyze_vegetation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,8 +50,41 @@ def _cached_classifier(model_id: str):
     return load_classifier(model_id)
 
 
+@lru_cache(maxsize=1)
+def _cached_fire_smoke():
+    return load_fire_smoke()
+
+
 def reset_model_cache() -> None:
     _cached_classifier.cache_clear()
+    _cached_fire_smoke.cache_clear()
+
+
+def analysis_config_key(
+    *,
+    threshold: float = 0.5,
+    use_fire_smoke: bool = True,
+    model_id: str | None = None,
+    fire_smoke_threshold: float = 0.5,
+) -> str:
+    """Ключ конфигурации анализа для дедупликации (без изображения)."""
+    registry = model_registry.load_registry()
+    parts = []
+    try:
+        base = model_registry.get_model(model_id or registry["default_model_id"])
+        parts += [base["model_id"], base["weights_sha256"], f"{threshold:.4f}"]
+    except model_registry.RegistryError:
+        parts += ["baseline", "unknown", f"{threshold:.4f}"]
+    if use_fire_smoke:
+        fs_id = registry.get("default_fire_smoke_model_id")
+        if fs_id:
+            try:
+                fs = model_registry.get_model(fs_id)
+                if model_registry.weights_present(fs):
+                    parts += [fs["model_id"], fs["weights_sha256"], f"{fire_smoke_threshold:.4f}"]
+            except model_registry.RegistryError:
+                pass
+    return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
 
 
 def _sha256_file(path: Path) -> str:
@@ -81,6 +115,7 @@ def analyze_image(
     lon: float | None = None,
     threshold: float | None = None,
     model_id: str | None = None,
+    use_fire_smoke: bool = True,
     persist: bool = True,
     db_path: str | Path | None = None,
 ) -> FrameAnalysis:
@@ -130,6 +165,29 @@ def analyze_image(
         )
         limitations.append(MODEL_UNAVAILABLE_LIMITATION)
 
+    fire_smoke: dict | None = None
+    if use_fire_smoke:
+        fs_classifier, fs_err = _cached_fire_smoke()
+        if fs_classifier is not None:
+            try:
+                fire_smoke = fs_classifier.predict(img)
+                limitations.append(
+                    "4-class fire/smoke — независимая ViT-модель (Apache-2.0): "
+                    "smoke benchmark, возможна утечка train/test; результат не является "
+                    "операционным заключением и не локализует очаг."
+                )
+            except Exception as exc:
+                warnings.append(f"fire/smoke inference failed: {exc.__class__.__name__}: {exc}")
+        else:
+            warnings.append(f"4-class fire/smoke недоступен: {fs_err}")
+
+    actual_threshold = (
+        float(prediction["threshold"]) if prediction is not None else float(threshold or 0.5)
+    )
+    config_key = analysis_config_key(
+        threshold=actual_threshold, use_fire_smoke=use_fire_smoke, model_id=selected_id
+    )
+
     vegetation = analyze_vegetation(img)
     analysis = aggregate(
         analysis_id=analysis_id,
@@ -140,10 +198,12 @@ def analyze_image(
         width=img.width,
         height=img.height,
         prediction=prediction,
+        fire_smoke=fire_smoke,
         model=model,
         vegetation=vegetation,
         warnings=warnings,
         limitations=limitations,
+        analysis_key=config_key,
         lat=lat,
         lon=lon,
     )

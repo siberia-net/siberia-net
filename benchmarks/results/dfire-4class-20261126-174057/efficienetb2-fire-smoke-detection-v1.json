@@ -1,0 +1,1042 @@
+{
+  "model_id": "shawnmichael/efficienetb2-fire-smoke-detection-v1",
+  "run_id": "dfire-4class-20261126-174057",
+  "dataset": "dfire-test-4class-smoke",
+  "labels": {
+    "0": "None",
+    "1": "Fire",
+    "2": "Smoke",
+    "3": "Smoke and Fire"
+  },
+  "metrics": {
+    "n": 80,
+    "accuracy": 0.3,
+    "macro_f1": 0.2609,
+    "per_class": {
+      "none": {
+        "precision": 0.2444,
+        "recall": 0.55,
+        "f1": 0.3385,
+        "support": 20
+      },
+      "fire": {
+        "precision": 1.0,
+        "recall": 0.05,
+        "f1": 0.0952,
+        "support": 20
+      },
+      "smoke": {
+        "precision": 0.75,
+        "recall": 0.15,
+        "f1": 0.25,
+        "support": 20
+      },
+      "fire_and_smoke": {
+        "precision": 0.3,
+        "recall": 0.45,
+        "f1": 0.36,
+        "support": 20
+      }
+    },
+    "confusion_matrix": [
+      [
+        11,
+        0,
+        0,
+        9
+      ],
+      [
+        13,
+        1,
+        1,
+        5
+      ],
+      [
+        10,
+        0,
+        3,
+        7
+      ],
+      [
+        11,
+        0,
+        0,
+        9
+      ]
+    ],
+    "binary_any_hazard": {
+      "accuracy": 0.4625,
+      "precision": 0.7429,
+      "recall": 0.4333,
+      "f1": 0.5474,
+      "fpr": 0.45
+    }
+  },
+  "ece": 0.2562,
+  "latency_mean_ms": 36.76,
+  "latency_p95_ms": 40.54,
+  "load_ms": 8822.4,
+  "ram_delta_mb": 42.7,
+  "per_image": [
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10372.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.545,
+      "probs": [
+        0.1236,
+        0.2015,
+        0.13,
+        0.545
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10373.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.4208,
+      "probs": [
+        0.4208,
+        0.1642,
+        0.279,
+        0.1361
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10374.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.4103,
+      "probs": [
+        0.3063,
+        0.1672,
+        0.1162,
+        0.4103
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10375.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.368,
+      "probs": [
+        0.368,
+        0.1797,
+        0.1967,
+        0.2556
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10376.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.3684,
+      "probs": [
+        0.3684,
+        0.1694,
+        0.1511,
+        0.3111
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10377.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.3888,
+      "probs": [
+        0.3687,
+        0.1286,
+        0.114,
+        0.3888
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10378.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.3674,
+      "probs": [
+        0.3203,
+        0.1495,
+        0.1629,
+        0.3674
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10379.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.2841,
+      "probs": [
+        0.2754,
+        0.2541,
+        0.1864,
+        0.2841
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10380.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.3624,
+      "probs": [
+        0.3624,
+        0.148,
+        0.2369,
+        0.2527
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10381.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 1.0,
+      "probs": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10382.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.4963,
+      "probs": [
+        0.4963,
+        0.1285,
+        0.131,
+        0.2441
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10383.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.6305,
+      "probs": [
+        0.6305,
+        0.118,
+        0.0673,
+        0.1841
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10384.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.3151,
+      "probs": [
+        0.3151,
+        0.1749,
+        0.2078,
+        0.3021
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10385.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.3773,
+      "probs": [
+        0.3773,
+        0.1563,
+        0.1602,
+        0.3063
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10386.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.996,
+      "probs": [
+        0.004,
+        0.0,
+        0.0,
+        0.996
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10387.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.3616,
+      "probs": [
+        0.3196,
+        0.205,
+        0.1139,
+        0.3616
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10388.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.3531,
+      "probs": [
+        0.3531,
+        0.1842,
+        0.1779,
+        0.2849
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10389.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.4946,
+      "probs": [
+        0.2515,
+        0.0965,
+        0.1573,
+        0.4946
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10390.jpg",
+      "label": 0,
+      "pred": 3,
+      "probability": 0.4811,
+      "probs": [
+        0.2056,
+        0.1072,
+        0.2061,
+        0.4811
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/0_WEB10391.jpg",
+      "label": 0,
+      "pred": 0,
+      "probability": 0.4249,
+      "probs": [
+        0.4249,
+        0.1575,
+        0.1596,
+        0.258
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10435.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.4284,
+      "probs": [
+        0.4284,
+        0.1429,
+        0.157,
+        0.2717
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10440.jpg",
+      "label": 1,
+      "pred": 3,
+      "probability": 0.9838,
+      "probs": [
+        0.0157,
+        0.0005,
+        0.0,
+        0.9838
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10441.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.6007,
+      "probs": [
+        0.6007,
+        0.0,
+        0.0,
+        0.3993
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10444.jpg",
+      "label": 1,
+      "pred": 3,
+      "probability": 0.8617,
+      "probs": [
+        0.1373,
+        0.0004,
+        0.0006,
+        0.8617
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10446.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.9614,
+      "probs": [
+        0.9614,
+        0.0,
+        0.0,
+        0.0386
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10447.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.4274,
+      "probs": [
+        0.4274,
+        0.171,
+        0.1941,
+        0.2075
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10460.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.2825,
+      "probs": [
+        0.2825,
+        0.2074,
+        0.2721,
+        0.238
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10462.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.3689,
+      "probs": [
+        0.3689,
+        0.1619,
+        0.1602,
+        0.309
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10478.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 1.0,
+      "probs": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10491.jpg",
+      "label": 1,
+      "pred": 1,
+      "probability": 0.2721,
+      "probs": [
+        0.2539,
+        0.2721,
+        0.2505,
+        0.2235
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10493.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.5088,
+      "probs": [
+        0.5088,
+        0.1096,
+        0.1801,
+        0.2015
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10499.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.4134,
+      "probs": [
+        0.4134,
+        0.158,
+        0.1747,
+        0.254
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10504.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.4186,
+      "probs": [
+        0.4186,
+        0.1762,
+        0.1847,
+        0.2206
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10507.jpg",
+      "label": 1,
+      "pred": 2,
+      "probability": 0.2876,
+      "probs": [
+        0.2498,
+        0.2007,
+        0.2876,
+        0.2618
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10510.jpg",
+      "label": 1,
+      "pred": 3,
+      "probability": 0.9997,
+      "probs": [
+        0.0003,
+        0.0,
+        0.0,
+        0.9997
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10512.jpg",
+      "label": 1,
+      "pred": 3,
+      "probability": 0.889,
+      "probs": [
+        0.111,
+        0.0,
+        0.0,
+        0.889
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10514.jpg",
+      "label": 1,
+      "pred": 3,
+      "probability": 0.3824,
+      "probs": [
+        0.2692,
+        0.1301,
+        0.2183,
+        0.3824
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10515.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.8305,
+      "probs": [
+        0.8305,
+        0.0,
+        0.0,
+        0.1695
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10516.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 0.3832,
+      "probs": [
+        0.3832,
+        0.1866,
+        0.217,
+        0.2132
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/1_WEB10517.jpg",
+      "label": 1,
+      "pred": 0,
+      "probability": 1.0,
+      "probs": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10536.jpg",
+      "label": 2,
+      "pred": 3,
+      "probability": 0.3264,
+      "probs": [
+        0.3003,
+        0.2193,
+        0.1541,
+        0.3264
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10554.jpg",
+      "label": 2,
+      "pred": 3,
+      "probability": 0.3674,
+      "probs": [
+        0.2725,
+        0.15,
+        0.21,
+        0.3674
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10718.jpg",
+      "label": 2,
+      "pred": 3,
+      "probability": 0.9845,
+      "probs": [
+        0.0155,
+        0.0,
+        0.0,
+        0.9845
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10802.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3554,
+      "probs": [
+        0.3554,
+        0.1573,
+        0.2434,
+        0.2438
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10898.jpg",
+      "label": 2,
+      "pred": 3,
+      "probability": 0.3643,
+      "probs": [
+        0.2206,
+        0.2383,
+        0.1768,
+        0.3643
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10968.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.2863,
+      "probs": [
+        0.2863,
+        0.1959,
+        0.2794,
+        0.2383
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10969.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3163,
+      "probs": [
+        0.3163,
+        0.1872,
+        0.2608,
+        0.2356
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10970.jpg",
+      "label": 2,
+      "pred": 2,
+      "probability": 0.3062,
+      "probs": [
+        0.2906,
+        0.1318,
+        0.3062,
+        0.2714
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10971.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3307,
+      "probs": [
+        0.3307,
+        0.1444,
+        0.2406,
+        0.2844
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10972.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3661,
+      "probs": [
+        0.3661,
+        0.2149,
+        0.191,
+        0.228
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10973.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3648,
+      "probs": [
+        0.3648,
+        0.1859,
+        0.2091,
+        0.2402
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10975.jpg",
+      "label": 2,
+      "pred": 2,
+      "probability": 0.2893,
+      "probs": [
+        0.2751,
+        0.1829,
+        0.2893,
+        0.2527
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10977.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3618,
+      "probs": [
+        0.3618,
+        0.173,
+        0.2248,
+        0.2404
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10979.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3908,
+      "probs": [
+        0.3908,
+        0.187,
+        0.2087,
+        0.2135
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10980.jpg",
+      "label": 2,
+      "pred": 3,
+      "probability": 0.4413,
+      "probs": [
+        0.2469,
+        0.1044,
+        0.2074,
+        0.4413
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10981.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3198,
+      "probs": [
+        0.3198,
+        0.1927,
+        0.1901,
+        0.2974
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10983.jpg",
+      "label": 2,
+      "pred": 3,
+      "probability": 0.3747,
+      "probs": [
+        0.2988,
+        0.1157,
+        0.2109,
+        0.3747
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10984.jpg",
+      "label": 2,
+      "pred": 0,
+      "probability": 0.3494,
+      "probs": [
+        0.3494,
+        0.151,
+        0.2045,
+        0.2951
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10985.jpg",
+      "label": 2,
+      "pred": 3,
+      "probability": 0.3161,
+      "probs": [
+        0.2924,
+        0.17,
+        0.2215,
+        0.3161
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/2_WEB10989.jpg",
+      "label": 2,
+      "pred": 2,
+      "probability": 0.4237,
+      "probs": [
+        0.0823,
+        0.1703,
+        0.4237,
+        0.3238
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10428.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 0.5466,
+      "probs": [
+        0.0568,
+        0.1876,
+        0.2089,
+        0.5466
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10429.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 0.4175,
+      "probs": [
+        0.4175,
+        0.1262,
+        0.0827,
+        0.3737
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10430.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 0.5473,
+      "probs": [
+        0.2012,
+        0.1625,
+        0.089,
+        0.5473
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10431.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 0.4029,
+      "probs": [
+        0.4029,
+        0.2044,
+        0.2212,
+        0.1714
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10432.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 1.0,
+      "probs": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10433.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 0.601,
+      "probs": [
+        0.1622,
+        0.1473,
+        0.0896,
+        0.601
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10434.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 1.0,
+      "probs": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10436.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 0.5855,
+      "probs": [
+        0.5855,
+        0.1706,
+        0.0785,
+        0.1654
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10437.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 0.4033,
+      "probs": [
+        0.316,
+        0.1561,
+        0.1247,
+        0.4033
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10438.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 0.3917,
+      "probs": [
+        0.3917,
+        0.1375,
+        0.1824,
+        0.2884
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10439.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 0.9998,
+      "probs": [
+        0.9998,
+        0.0,
+        0.0,
+        0.0002
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10442.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 1.0,
+      "probs": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10443.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 1.0,
+      "probs": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10445.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 0.8551,
+      "probs": [
+        0.8551,
+        0.0019,
+        0.0,
+        0.143
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10448.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 0.9623,
+      "probs": [
+        0.0369,
+        0.0003,
+        0.0005,
+        0.9623
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10449.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 0.6278,
+      "probs": [
+        0.3722,
+        0.0,
+        0.0,
+        0.6278
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10450.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 1.0,
+      "probs": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10451.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 0.3754,
+      "probs": [
+        0.3754,
+        0.2396,
+        0.1383,
+        0.2467
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10452.jpg",
+      "label": 3,
+      "pred": 0,
+      "probability": 0.3942,
+      "probs": [
+        0.3942,
+        0.1407,
+        0.186,
+        0.2792
+      ]
+    },
+    {
+      "file": "data/benchmark/dfire_4class/3_WEB10453.jpg",
+      "label": 3,
+      "pred": 3,
+      "probability": 0.3307,
+      "probs": [
+        0.2704,
+        0.118,
+        0.2809,
+        0.3307
+      ]
+    }
+  ]
+}

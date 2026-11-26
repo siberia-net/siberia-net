@@ -16,9 +16,25 @@ AMBER = "#C9A45B"
 RED = "#C06A5E"
 GRAY = "#7C8788"
 
-CATEGORY_RU = {"wildfire": "Wildfire", "clear": "Чисто", "unavailable": "Нет модели"}
+CATEGORY_RU = {
+    "wildfire": "Wildfire",
+    "fire": "Огонь",
+    "smoke": "Дым",
+    "fire_and_smoke": "Огонь + дым",
+    "uncertain": "Неопределённо",
+    "clear": "Чисто",
+    "unavailable": "Нет модели",
+}
 STATUS_RU = {"complete": "Завершён", "partial": "Частичный", "failed": "Ошибка"}
-CATEGORY_TONE = {"wildfire": "red", "clear": "green", "unavailable": "gray"}
+CATEGORY_TONE = {
+    "wildfire": "red",
+    "fire": "red",
+    "smoke": "amber",
+    "fire_and_smoke": "red",
+    "uncertain": "amber",
+    "clear": "green",
+    "unavailable": "gray",
+}
 STATUS_TONE = {"complete": "green", "partial": "amber", "failed": "red"}
 
 CSS = f"""

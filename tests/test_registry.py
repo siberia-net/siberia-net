@@ -10,16 +10,20 @@ from vision import model_registry
 def test_registry_loads_all_models() -> None:
     registry = model_registry.load_registry()
     assert registry["schema_version"] == 1
-    assert len(registry["models"]) == 7
+    assert len(registry["models"]) == 8
     ids = {m["model_id"] for m in registry["models"]}
     assert "pyronear/rexnet1_0x" in ids
     assert "pyronear/resnet34" in ids
+    assert "shawnmichael/vit-base-fire-smoke-detection-v6" in ids
     assert registry["default_model_id"] in ids
+    assert registry["default_fire_smoke_model_id"] in ids
     assert sum(1 for m in registry["models"] if m.get("selected")) == 1
     for model in registry["models"]:
-        assert model["task"] == "binary_image_classification"
+        assert model["task"] in ("binary_image_classification", "fire_smoke_classification")
         assert model["weights_license"] == "Apache-2.0"
         assert len(model["weights_sha256"]) == 64
+    assert len(model_registry.available_models(task="binary_image_classification")) >= 7
+    assert len(model_registry.available_models(task="fire_smoke_classification")) == 1
 
 
 def test_unknown_model_raises() -> None:

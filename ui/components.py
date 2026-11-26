@@ -177,7 +177,7 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
     c2.metric(
         "Неопределённость",
         f"{unc_score:.2f}" if unc_score is not None else "—",
-        help="Эвристика: энтропия + отступ от порога + качество кадра. Не калиброванная вероятность.",
+        help="Эвристика: энтропия + отступ + качество + расхождение моделей. Не калиброванная вероятность.",
     )
     c3.metric("Локализация", "bbox" if item.model.localization == "bbox" else "нет")
     c4.metric("Порог", f"{item.model.threshold:.2f}" if item.model.threshold is not None else "—")
@@ -193,6 +193,31 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
         st.caption(
             f"Модель: {item.model.model_id} · v{item.model.version or '—'} · "
             f"fp {(item.model.fingerprint or '—')[:12]}"
+        )
+
+    fire_smoke = (item.components or {}).get("fire_smoke") or {}
+    if fire_smoke.get("status") == "ok":
+        probs = fire_smoke.get("probabilities") or {}
+        tones = {"none": "green", "fire": "red", "smoke": "amber", "fire_and_smoke": "red"}
+        labels = {
+            "none": "НЕТ",
+            "fire": "ОГОНЬ",
+            "smoke": "ДЫМ",
+            "fire_and_smoke": "ОГОНЬ+ДЫМ",
+        }
+        chips = " ".join(
+            badge(f"{labels.get(k, k)} {float(v):.0%}", tones.get(k, "gray"))
+            for k, v in probs.items()
+        )
+        st.markdown(
+            f'<div class="sn-meta" style="margin:6px 0">4-class fire/smoke: {chips}</div>',
+            unsafe_allow_html=True,
+        )
+        st.caption(
+            f"Модель огня/дыма: {fire_smoke.get('model_id')} · v{fire_smoke.get('version') or '—'} · "
+            f"fp {(fire_smoke.get('fingerprint') or '—')[:12]} · confidence "
+            f"{float(fire_smoke.get('confidence') or 0):.2f} · margin "
+            f"{float(fire_smoke.get('margin') or 0):.2f} · лицензия {fire_smoke.get('license') or '—'}"
         )
 
     image_pair(item, key)
@@ -220,7 +245,15 @@ sha256: <span class="sn-mono">{item.image_sha256}</span><br>
     if components:
         with st.expander("Компоненты анализа", expanded=False):
             rows = []
-            for name in ("quality", "classification", "vegetation", "uncertainty", "aggregation"):
+            for name in (
+                "quality",
+                "classification",
+                "fire_smoke",
+                "decision",
+                "vegetation",
+                "uncertainty",
+                "aggregation",
+            ):
                 part = components.get(name) or {}
                 details = []
                 for key in ("score", "probability", "level", "method", "version", "model_id"):

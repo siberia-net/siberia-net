@@ -95,10 +95,10 @@ def verify_weights(entry: dict) -> str:
 
 
 def available_models(
-    *, path: str | Path | None = None, include_rejected: bool = False
+    *, path: str | Path | None = None, include_rejected: bool = False, task: str | None = None
 ) -> list[dict]:
     out = []
-    for entry in list_models(path=path):
+    for entry in list_models(task=task, path=path):
         if not include_rejected and entry.get("verification_status") in ("REJECTED", "BLOCKED"):
             continue
         if weights_present(entry):
