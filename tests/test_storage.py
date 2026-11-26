@@ -74,6 +74,65 @@ def test_default_db_is_inside_project() -> None:
     assert storage.DEFAULT_DB.parent.parent == storage.ROOT
 
 
+def test_dedupe_is_model_and_fingerprint_aware(tmp_path: Path) -> None:
+    db = tmp_path / "dedupe.db"
+    item = make(
+        analysis_id="SBN-MODEL-A",
+        image_sha256="same-image-hash",
+        confidence=0.8,
+        model=ModelInfo(
+            model_id="model-a",
+            version="v1",
+            fingerprint="fp-a",
+            license="Apache-2.0",
+            task="classification",
+            localization="none",
+            threshold=0.5,
+        ),
+    )
+    storage.save(item, db_path=db)
+
+    found = storage.find_by_sha(
+        "same-image-hash",
+        model_id="model-a",
+        model_fingerprint="fp-a",
+        threshold=0.5,
+        db_path=db,
+    )
+    assert found is not None and found.analysis_id == "SBN-MODEL-A"
+
+    assert (
+        storage.find_by_sha(
+            "same-image-hash",
+            model_id="model-b",
+            model_fingerprint="fp-b",
+            threshold=0.5,
+            db_path=db,
+        )
+        is None
+    )
+    assert (
+        storage.find_by_sha(
+            "same-image-hash",
+            model_id="model-a",
+            model_fingerprint="other-weights",
+            threshold=0.5,
+            db_path=db,
+        )
+        is None
+    )
+    assert (
+        storage.find_by_sha(
+            "same-image-hash",
+            model_id="model-a",
+            model_fingerprint="fp-a",
+            threshold=0.7,
+            db_path=db,
+        )
+        is None
+    )
+
+
 def test_detection_rows_saved(tmp_path: Path) -> None:
     from schemas import Detection
 

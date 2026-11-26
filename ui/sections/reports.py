@@ -64,7 +64,9 @@ def render() -> None:
   <div class="sn-meta">
     Категория: <b>{CATEGORY_RU.get(item.category)}</b><br>
     Уверенность: <b>{components.confidence_text(item)}</b><br>
+    Неопределённость: <b>{(item.uncertainty or {}).get('score', '—')}</b> ({(item.uncertainty or {}).get('level', '—')})<br>
     Модель: <span class="sn-mono">{item.model.model_id}</span><br>
+    Версия: <span class="sn-mono">{item.model.version or "—"}</span> · fp {(item.model.fingerprint or "—")[:12]}<br>
     Задача: {item.model.task} · локализация {"bbox" if item.model.localization == "bbox" else "отсутствует"}<br>
     Лицензия модели: {item.model.license}<br>
     Файл: <span class="sn-mono">{Path(item.image_path).name}</span><br>

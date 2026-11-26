@@ -213,9 +213,24 @@ def build_report(
         pdf.ln(1)
 
     _kv(pdf, "Модель", item.model.model_id)
+    _kv(pdf, "Версия", f"{item.model.version or '—'} · fp {(item.model.fingerprint or '—')[:12]}")
     _kv(pdf, "Задача", item.model.task)
     _kv(pdf, "Локализация", "bbox" if item.model.localization == "bbox" else "отсутствует")
     _kv(pdf, "Лицензия", item.model.license)
+    uncertainty = item.uncertainty or {}
+    if uncertainty:
+        _kv(
+            pdf,
+            "Неопределённость",
+            f"{uncertainty.get('score', '—')} ({uncertainty.get('level', '—')}) · эвристика, не калибровка",
+        )
+    components = item.components or {}
+    if components:
+        parts = [
+            f"{name}: {(components.get(name) or {}).get('status', '—')}"
+            for name in ("quality", "classification", "vegetation", "uncertainty")
+        ]
+        _kv(pdf, "Компоненты", " · ".join(parts))
     if item.detections:
         pdf.ln(1)
         pdf.set_font("Sans", "B", 8)

@@ -171,9 +171,29 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Уверенность", confidence_text(item))
-    c2.metric("Модель", "wildfire" if item.model.task == "classification" else "—")
+    uncertainty = item.uncertainty or {}
+    unc_score = uncertainty.get("score")
+    unc_level = uncertainty.get("level")
+    c2.metric(
+        "Неопределённость",
+        f"{unc_score:.2f}" if unc_score is not None else "—",
+        help="Эвристика: энтропия + отступ от порога + качество кадра. Не калиброванная вероятность.",
+    )
     c3.metric("Локализация", "bbox" if item.model.localization == "bbox" else "нет")
     c4.metric("Порог", f"{item.model.threshold:.2f}" if item.model.threshold is not None else "—")
+    if unc_level:
+        tone = {"low": "green", "medium": "amber", "high": "red"}.get(unc_level, "gray")
+        st.markdown(
+            f'{badge("НЕОПРЕДЕЛЁННОСТЬ: " + unc_level.upper(), tone)} '
+            f'<span class="sn-meta">модель {item.model.architecture or item.model.model_id} · '
+            f'v{item.model.version or "—"} · fp {(item.model.fingerprint or "—")[:12]}</span>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.caption(
+            f"Модель: {item.model.model_id} · v{item.model.version or '—'} · "
+            f"fp {(item.model.fingerprint or '—')[:12]}"
+        )
 
     image_pair(item, key)
 
@@ -187,13 +207,34 @@ ID: <span class="sn-mono">{item.analysis_id}</span><br>
 Файл: <span class="sn-mono">{item.image_path}</span><br>
 sha256: <span class="sn-mono">{item.image_sha256}</span><br>
 Размер: <span class="sn-mono">{item.width} × {item.height}</span><br>
-Модель: <span class="sn-mono">{item.model.model_id}</span> · лицензия {item.model.license}<br>
-Задача: <span class="sn-mono">{item.model.task}</span> · runtime {item.model.runtime}<br>
+Модель: <span class="sn-mono">{item.model.model_id}</span> · v{item.model.version or "—"}<br>
+Отпечаток весов: <span class="sn-mono">{item.model.fingerprint or "—"}</span><br>
+Лицензия: {item.model.license} · задача {item.model.task} · {item.model.runtime}<br>
 Ограничения: {len(item.limitations)} · предупреждения: {len(item.warnings)}
 </div>
 """,
             unsafe_allow_html=True,
         )
+
+    components = item.components or {}
+    if components:
+        with st.expander("Компоненты анализа", expanded=False):
+            rows = []
+            for name in ("quality", "classification", "vegetation", "uncertainty", "aggregation"):
+                part = components.get(name) or {}
+                details = []
+                for key in ("score", "probability", "level", "method", "version", "model_id"):
+                    if part.get(key) not in (None, ""):
+                        details.append(f"{key}={part[key]}")
+                rows.append(
+                    {
+                        "Компонент": name,
+                        "Статус": part.get("status", "—"),
+                        "Детали": "; ".join(details) or "—",
+                    }
+                )
+            st.table(rows)
+            st.caption(uncertainty.get("note", ""))
 
     veg = item.vegetation or {}
     if veg:

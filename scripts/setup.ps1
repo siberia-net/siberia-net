@@ -16,7 +16,7 @@ if ($tags -notcontains "qwen3-embedding:0.6b") {
 }
 
 Write-Host "== Model weights (Apache-2.0 ONNX) ==" -ForegroundColor Cyan
-.venv\Scripts\python.exe scripts\fetch_model.py
+.venv\Scripts\python.exe scripts\fetch_model.py --all
 
 Write-Host "== Memory schema + index ==" -ForegroundColor Cyan
 .venv\Scripts\python.exe -m memory.cli init

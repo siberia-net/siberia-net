@@ -104,6 +104,8 @@ class ModelInfo:
 
     model_id: str = "unavailable"
     version: str = ""
+    fingerprint: str = ""
+    architecture: str = ""
     license: str = "unknown"
     task: str = "none"
     localization: str = "none"
@@ -125,6 +127,8 @@ class ModelInfo:
         return cls(
             model_id=str(data.get("model_id") or "unavailable"),
             version=str(data.get("version") or ""),
+            fingerprint=str(data.get("fingerprint") or ""),
+            architecture=str(data.get("architecture") or ""),
             license=str(data.get("license") or "unknown"),
             task=str(data.get("task") or "none"),
             localization=str(data.get("localization") or "none"),
@@ -158,6 +162,8 @@ class FrameAnalysis:
     detections: list[Detection] = field(default_factory=list)
     vegetation: dict = field(default_factory=dict)
     quality: dict = field(default_factory=dict)
+    uncertainty: dict = field(default_factory=dict)
+    components: dict = field(default_factory=dict)
     annotation_path: str | None = None
     lat: float | None = None
     lon: float | None = None
@@ -211,6 +217,8 @@ class FrameAnalysis:
             detections=detections,
             vegetation=dict(data.get("vegetation") or {}),
             quality=dict(data.get("quality") or {}),
+            uncertainty=dict(data.get("uncertainty") or {}),
+            components=dict(data.get("components") or {}),
             annotation_path=data.get("annotation_path"),
             lat=data.get("lat"),
             lon=data.get("lon"),

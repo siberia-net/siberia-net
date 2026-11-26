@@ -1,46 +1,71 @@
-"""Download the Apache-2.0 PyroVision wildfire classifier (ONNX, ~14 MB).
+"""Скачать ONNX-веса моделей из реестра (Apache-2.0) с проверкой SHA-256.
 
-Usage:  python scripts/fetch_model.py [--force]
-
-Model: huggingface.co/pyronear/rexnet1_0x  (Apache-2.0, OpenFire dataset)
+Usage:
+  python scripts/fetch_model.py                    # default model
+  python scripts/fetch_model.py --all              # all registry models
+  python scripts/fetch_model.py --model pyronear/resnet18
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
 from pathlib import Path
 
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = "https://huggingface.co/pyronear/rexnet1_0x/resolve/main/model.onnx"
-TARGET = ROOT / "models" / "pyro_rexnet1_0x.onnx"
-MIN_BYTES = 10_000_000
+sys.path.insert(0, str(ROOT))
+
+from vision import model_registry  # noqa: E402
+
+
+def _download(entry: dict, force: bool = False) -> Path:
+    path = model_registry.model_path(entry)
+    expected = (entry.get("weights_sha256") or "").lower()
+    if path.exists() and not force:
+        actual = model_registry.sha256_file(path)
+        if not expected or actual == expected:
+            print(f"already present: {path}")
+            return path
+        print(f"hash mismatch, re-downloading: {path}")
+        path.unlink()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with requests.get(entry["weights_url"], stream=True, timeout=120, allow_redirects=True) as r:
+        r.raise_for_status()
+        tmp = path.with_suffix(".onnx.part")
+        with tmp.open("wb") as fh:
+            for block in r.iter_content(65536):
+                fh.write(block)
+        tmp.replace(path)
+    actual = model_registry.sha256_file(path)
+    if expected and actual != expected:
+        path.unlink(missing_ok=True)
+        raise RuntimeError(f"hash mismatch for {entry['model_id']}: {actual}")
+    print(f"downloaded {path} ({path.stat().st_size / 1_048_576:.1f} MB)")
+    return path
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--model", action="append", help="model_id; repeatable")
+    ap.add_argument("--all", action="store_true")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    if TARGET.exists() and TARGET.stat().st_size >= MIN_BYTES and not args.force:
-        print(f"already present: {TARGET} ({TARGET.stat().st_size} bytes)")
-        return 0
-    with requests.get(URL, stream=True, timeout=120, allow_redirects=True) as r:
-        r.raise_for_status()
-        tmp = TARGET.with_suffix(".onnx.part")
-        with tmp.open("wb") as fh:
-            for block in r.iter_content(65536):
-                fh.write(block)
-        tmp.replace(TARGET)
-    size = TARGET.stat().st_size
-    if size < MIN_BYTES:
-        print(f"ERROR: downloaded file is too small ({size} bytes)", file=sys.stderr)
-        return 1
-    print(f"downloaded {TARGET} ({size} bytes)")
-    print("License: Apache-2.0 · source: huggingface.co/pyronear/rexnet1_0x")
-    print("Task: binary wildfire classification (whole frame, no localization).")
+    entries = model_registry.list_models()
+    if args.all:
+        chosen = entries
+    elif args.model:
+        wanted = set(args.model)
+        chosen = [e for e in entries if e["model_id"] in wanted]
+        if not chosen:
+            print("unknown model id", file=sys.stderr)
+            return 1
+    else:
+        chosen = [model_registry.get_model()]
+    for entry in chosen:
+        _download(entry, force=args.force)
     return 0
 
 

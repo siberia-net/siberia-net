@@ -17,5 +17,6 @@ streamlit-folium>=0.25
 folium>=0.19
 pandas>=2.2
 
-# --- tests ---
+# --- tests & benchmark ---
 pytest>=8
+psutil>=6              # RAM measurement in benchmark

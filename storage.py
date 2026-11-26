@@ -270,21 +270,32 @@ def query(
 def find_by_sha(
     image_sha256: str,
     *,
+    model_id: str | None = None,
+    model_fingerprint: str | None = None,
     threshold: float | None = None,
     db_path: str | Path | None = None,
 ) -> FrameAnalysis | None:
+    """Найти анализ того же кадра для той же модели, весов и порога.
+
+    Fingerprint — SHA-256 весов. Если он запрошен, а у старой записи отсутствует,
+    запись не переиспользуется: безопаснее пересчитать.
+    """
     db = connect(db_path)
     try:
         rows = db.execute(
-            "SELECT * FROM analyses WHERE image_sha256 = ? ORDER BY created_at DESC LIMIT 5",
+            "SELECT * FROM analyses WHERE image_sha256 = ? ORDER BY created_at DESC LIMIT 20",
             (image_sha256,),
         ).fetchall()
         for row in rows:
             item = _row_to_analysis(db, row)
-            if threshold is None:
-                return item
-            if item.model.threshold is not None and abs(item.model.threshold - threshold) < 1e-9:
-                return item
+            if model_id and item.model.model_id != model_id:
+                continue
+            if model_fingerprint is not None and item.model.fingerprint != model_fingerprint:
+                continue
+            if threshold is not None:
+                if item.model.threshold is None or abs(item.model.threshold - threshold) >= 1e-9:
+                    continue
+            return item
         return None
     finally:
         db.close()

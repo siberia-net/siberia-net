@@ -1,9 +1,8 @@
-"""Офлайн-пайплайн: кадр -> классификатор wildfire -> растительность -> FrameAnalysis.
+"""Офлайн-пайплайн: кадр → классификатор wildfire → растительность → FrameAnalysis.
 
-Детекция с локализацией (bbox) в текущем контуре отсутствует: проверенные
-open-source детекторы fire/smoke либо AGPL, либо показали непригодное качество
-(docs/RESEARCH.md §9). Поэтому результат честно помечается как классификация
-всего кадра, без вымышленных рамок.
+Классификатор выбирается из `models/registry.json`; по умолчанию — baseline
+PyroVision RexNet1.0x. Локализация (bbox) не выполняется: проверенные детекторы
+отклонены (docs/RESEARCH.md §9). Результат агрегируется в единый FrameAnalysis.
 """
 
 from __future__ import annotations
@@ -18,6 +17,8 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 import storage
 from schemas import FrameAnalysis, ModelInfo
+from vision import model_registry
+from vision.aggregation import aggregate
 from vision.classifier import load_classifier
 from vision.vegetation import analyze_vegetation
 
@@ -33,6 +34,8 @@ BASE_LIMITATIONS = [
     "Отсутствие сигнала не доказывает отсутствие пожара: кадр может быть "
     "неинформативным, а модель имеет ограниченную точность.",
     "Индексная оценка растительности не является агрономическим диагнозом.",
+    "Оценка неопределённости — эвристика (энтропия, отступ от порога, качество кадра), "
+    "а не калиброванный доверительный интервал.",
 ]
 
 MODEL_UNAVAILABLE_LIMITATION = (
@@ -41,9 +44,9 @@ MODEL_UNAVAILABLE_LIMITATION = (
 )
 
 
-@lru_cache(maxsize=1)
-def _cached_classifier():
-    return load_classifier()
+@lru_cache(maxsize=2)
+def _cached_classifier(model_id: str):
+    return load_classifier(model_id)
 
 
 def reset_model_cache() -> None:
@@ -77,6 +80,7 @@ def analyze_image(
     lat: float | None = None,
     lon: float | None = None,
     threshold: float | None = None,
+    model_id: str | None = None,
     persist: bool = True,
     db_path: str | Path | None = None,
 ) -> FrameAnalysis:
@@ -90,29 +94,29 @@ def analyze_image(
     warnings: list[str] = []
     limitations = list(BASE_LIMITATIONS)
 
-    classifier, clf_err = _cached_classifier()
-    confidence: float | None = None
-    category = "unavailable"
-    status = "partial"
+    try:
+        selected_id = model_id or model_registry.default_model_id()
+    except model_registry.RegistryError:
+        selected_id = "pyronear/rexnet1_0x"
+
+    classifier, clf_err = _cached_classifier(selected_id)
+    prediction: dict | None = None
     model = ModelInfo()
     if classifier is not None:
-        if threshold is not None:
-            classifier.threshold = float(threshold)
         try:
-            prediction = classifier.predict(img)
+            prediction = classifier.predict(img, threshold=threshold)
             info = classifier.info()
             model = ModelInfo(
                 model_id=str(info["model_id"]),
                 version=str(info.get("version") or ""),
+                fingerprint=str(info.get("fingerprint") or ""),
+                architecture=str(info.get("architecture") or ""),
                 license=str(info["license"]),
                 task="classification",
                 localization="none",
                 threshold=float(prediction["threshold"]),
                 runtime="onnxruntime-cpu",
             )
-            confidence = float(prediction["probability"])
-            category = "wildfire" if prediction["label"] == "wildfire" else "clear"
-            status = "complete"
             warnings.append(
                 "Классификация не даёт координат очага; для локализации нужна "
                 "валидированная модель детекции (сейчас BLOCKED)."
@@ -122,12 +126,12 @@ def analyze_image(
     else:
         warnings.append(
             f"ML-модель недоступна ({clf_err}); выполнен только индексный анализ. "
-            "Запустите: python scripts/fetch_model.py"
+            "Запустите: python scripts/fetch_model.py --all"
         )
         limitations.append(MODEL_UNAVAILABLE_LIMITATION)
 
     vegetation = analyze_vegetation(img)
-    analysis = FrameAnalysis(
+    analysis = aggregate(
         analysis_id=analysis_id,
         created_at=created,
         source_id=source_id,
@@ -135,18 +139,13 @@ def analyze_image(
         image_sha256=sha,
         width=img.width,
         height=img.height,
-        category=category,
-        confidence=round(confidence, 4) if confidence is not None else None,
-        status=status,
+        prediction=prediction,
         model=model,
-        detections=[],
         vegetation=vegetation,
-        quality=dict(vegetation.get("quality") or {}),
-        annotation_path=None,
+        warnings=warnings,
+        limitations=limitations,
         lat=lat,
         lon=lon,
-        limitations=limitations,
-        warnings=warnings,
     )
     if persist:
         storage.save(analysis, db_path=db_path)

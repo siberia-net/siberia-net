@@ -9,6 +9,7 @@ import streamlit as st
 
 from schemas import FrameAnalysis
 from ui import components
+from vision import model_registry
 from vision.pipeline import analyze_image, reset_model_cache
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,9 +26,14 @@ def _persist(uploaded) -> Path:
     return path
 
 
-def _run(files, threshold: float, source_id: str, reuse: bool) -> None:
+def _run(files, threshold: float, source_id: str, reuse: bool, model_id: str) -> None:
     import storage
 
+    try:
+        entry = model_registry.get_model(model_id)
+        fingerprint = entry.get("weights_sha256") or ""
+    except model_registry.RegistryError:
+        fingerprint = ""
     results: list[dict] = []
     errors: list[str] = []
     notes: list[str] = []
@@ -36,12 +42,29 @@ def _run(files, threshold: float, source_id: str, reuse: bool) -> None:
         try:
             path = _persist(uploaded)
             sha = hashlib.sha256(path.read_bytes()).hexdigest()
-            existing = storage.find_by_sha(sha, threshold=threshold) if reuse else None
+            existing = (
+                storage.find_by_sha(
+                    sha,
+                    model_id=model_id,
+                    model_fingerprint=fingerprint,
+                    threshold=threshold,
+                )
+                if reuse
+                else None
+            )
             if existing is not None:
                 results.append(existing.to_dict())
-                notes.append(f"{uploaded.name}: использован существующий результат {existing.analysis_id}")
+                notes.append(
+                    f"{uploaded.name}: использован существующий результат "
+                    f"{existing.analysis_id} ({existing.model.architecture or existing.model.model_id})"
+                )
             else:
-                analysis = analyze_image(path, source_id=source_id, threshold=threshold)
+                analysis = analyze_image(
+                    path,
+                    source_id=source_id,
+                    threshold=threshold,
+                    model_id=model_id,
+                )
                 results.append(analysis.to_dict())
         except Exception as exc:
             errors.append(f"{uploaded.name}: {exc}")
@@ -61,17 +84,47 @@ def render() -> None:
         key="analysis_uploader",
         label_visibility="collapsed",
     )
+
+    try:
+        models = model_registry.available_models()
+        default_id = model_registry.default_model_id()
+    except model_registry.RegistryError:
+        models = []
+        default_id = "pyronear/rexnet1_0x"
+    model_id = default_id
+    if models:
+        by_id = {m["model_id"]: m for m in models}
+        ids = list(by_id)
+        default_index = ids.index(default_id) if default_id in ids else 0
+        model_id = st.selectbox(
+            "Модель анализа",
+            ids,
+            index=default_index,
+            format_func=lambda x: (
+                f"{by_id[x]['architecture']}  ·  {by_id[x]['verification_status']}  ·  "
+                f"{by_id[x]['size_bytes'] / 1_048_576:.1f} MB"
+            ),
+        )
+        entry = by_id[model_id]
+        st.caption(
+            f"{model_id} · версия {entry.get('version', '—')} · "
+            f"лицензия {entry.get('weights_license', '—')} · "
+            f"benchmark: {'есть' if entry.get('benchmark_results') else 'нет'}"
+        )
+    else:
+        st.warning("Нет локальных весов. Запустите: python scripts/fetch_model.py --all")
+
     c1, c2, c3 = st.columns([1.2, 1.2, 1])
     threshold = c1.slider("Порог вероятности", 0.05, 0.95, 0.50, 0.05)
     source_id = c2.text_input("Метка источника", "offline-frame")
     reuse = st.checkbox(
-        "Не анализировать повторно тот же кадр с тем же порогом",
+        "Не анализировать повторно тот же кадр, модель и порог",
         value=True,
-        help="Если результат уже есть в архиве, будет открыт он без нового inference.",
+        help="Если результат уже есть в архиве для этой модели и порога, будет открыт он без нового inference.",
     )
     c3.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
     if c3.button("Запустить анализ", type="primary", disabled=not files):
-        _run(files, threshold, source_id, reuse)
+        _run(files, threshold, source_id, reuse, model_id)
 
     if files and not st.session_state.get("analysis_results"):
         st.caption(f"Выбрано файлов: {len(files)}")
