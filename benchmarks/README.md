@@ -22,10 +22,10 @@ validation мог использоваться при выборе архите�
 ## Команды
 
 ```powershell
-python scripts/prepare_benchmark.py --per-class 40
-python scripts/benchmark_models.py
-python scripts/prepare_benchmark_fire_smoke.py --per-class 20
-python scripts/benchmark_fire_smoke.py
+python ml/prepare_benchmark.py --per-class 40
+python ml/benchmark_models.py
+python ml/prepare_benchmark_fire_smoke.py --per-class 20
+python ml/benchmark_fire_smoke.py
 ```
 
 Результаты: `benchmarks/results/<run-id>/summary.json`, `summary.md` и

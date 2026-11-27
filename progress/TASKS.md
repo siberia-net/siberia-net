@@ -1,0 +1,135 @@
+# Backlog
+
+Статусы: `PROPOSED`, `APPROVED`, `IN_PROGRESS`, `IMPLEMENTED`, `VERIFIED`,
+`BLOCKED`, `REJECTED`, `SUPERSEDED`.
+Приоритет: P0 — блокер, P1 — важно, P2 — позже.
+
+## Сделано в bootstrap
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-001 | Документация проекта (13 файлов + AGENTS/README/CHANGELOG) | P0 | VERIFIED | файлы созданы, git commit |
+| B-002 | SQLite + FTS5 + sqlite-vec + Ollama память | P0 | VERIFIED | 19 тестов, e2e |
+| B-003 | Гибридный поиск RRF (4 канала) | P0 | VERIFIED | `mode=hybrid`, `channels=4` |
+| B-004 | Инкрементальная индексация + удаление файлов | P0 | VERIFIED | `tests/test_indexer.py` |
+| B-005 | Фильтр секретов при индексации | P0 | VERIFIED | `secret_blocks=1`, ключ не в БД |
+| B-006 | Дедупликация записей и checkpoint'ов | P0 | VERIFIED | тесты, e2e |
+| B-007 | VERIFIED только с evidence | P0 | VERIFIED | тест |
+| B-008 | MCP-сервер (8 инструментов) | P0 | VERIFIED | `development_tools/scripts/mcp_smoke.py` |
+| B-009 | Подключение MCP к OpenCode | P0 | VERIFIED | `opencode mcp list` → connected |
+| B-010 | Прототип анализа + PDF | P0 | VERIFIED | UI, PDF 157 КБ |
+| B-011 | Проверка модели из брифа | P0 | VERIFIED | RESEARCH §5, модель отклонена |
+| B-012 | Замена модели на Apache-2.0 классификатор | P0 | VERIFIED | PyroVision, 0.9555 на fire |
+| B-013 | UI-проверка в браузере | P0 | VERIFIED | скриншот, 95.5% wildfire |
+| B-014 | Git-репозиторий и feature-ветка | P0 | VERIFIED | commit, branch |
+| B-015 | Скрипты воспроизведения окружения | P1 | VERIFIED | `tools/setup.ps1` |
+
+## Следующие задачи
+
+| ID | Задача | Приоритет | Статус | Примечание |
+|---|---|---|---|---|
+| B-016 | Подключить автоматический checkpoint через compaction-hook | P1 | PROPOSED | D-012; нужен TS-плагин и проверка |
+| B-017 | Пакетная обработка папки из UI | P1 | PROPOSED | CLI уже умеет |
+| B-018 | Валидация классификатора на 30+ кадрах, precision/recall | P1 | PROPOSED | нужен размеченный набор |
+| B-019 | Юридическое заключение по AGPL/Ultralytics | P1 | BLOCKED | зависит от владельца проекта |
+| B-020 | Детектор с локализацией fire/smoke (bbox) | P1 | BLOCKED | 4 кандидата отклонены (RESEARCH §9) |
+| B-021 | Хранить порог и метку источника в записи анализа | P2 | VERIFIED | `ModelInfo.threshold`, `source_id` |
+| B-022 | CSV/JSON-экспорт истории | P2 | IMPLEMENTED | CSV-кнопка и JSON на карточке; скачивание не автоматизировано |
+| B-023 | Ручная привязка кадров к участку и карта | P2 | PARTIAL | карта и выбор области есть; привязки кадра к области нет |
+| B-024 | Косметика: обновление счётчиков после анализа | P2 | VERIFIED | `st.rerun` + свежие запросы |
+| B-025 | Remote GitHub и PR-процесс | P0 | BLOCKED | нужен URL/доступ от владельца |
+| B-026 | Демо-видео и презентация (бриф) | P1 | BLOCKED | после стабилизации и модели |
+| B-027 | Интеграция `swarm/`, `security/` | P2 | BLOCKED | вне текущей границы |
+| B-031 | Дизайн-система SIBERIA / NET и 4 раздела | P0 | VERIFIED | скриншоты 1920/1366 |
+| B-032 | DEMO-карта с 5 маркерами и статусами | P0 | VERIFIED | `tests/test_map.py` |
+| B-033 | Архив: фильтры, сортировка, детали, CSV | P0 | VERIFIED | браузер |
+| B-034 | PDF в идентичности продукта | P0 | VERIFIED | 2 страницы, 183 КБ |
+| B-035 | Единый `FrameAnalysis` и миграция БД | P0 | VERIFIED | 30 тестов |
+| B-036 | Дедупликация повторного inference | P1 | VERIFIED | браузер |
+| B-037 | Локальные IBM Plex Sans/Mono (OFL) | P1 | VERIFIED | визуально |
+| B-038 | Завершить E2E-тест drag-выбора области карты | P2 | PROPOSED | нужен Playwright drag |
+| B-039 | Проверить скачивание CSV/PDF/JSON в браузере | P2 | PROPOSED | кнопки сформированы |
+| B-040 | Настроить `metricValueFontSize`/плотность под 1366 | P2 | VERIFIED | скриншоты |
+
+## Итерация 03 — multi-model ML
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-041 | Model Registry с SHA-256, лицензиями и статусами | P0 | VERIFIED | `models/registry.json`, тесты |
+| B-042 | 7 ONNX-классификаторов PyroVision | P0 | VERIFIED | runtime-прогон всех |
+| B-043 | Компонент качества кадра | P1 | VERIFIED | `app/vision/quality.py` |
+| B-044 | Эвристика неопределённости | P1 | VERIFIED | `app/vision/uncertainty.py`, UI/PDF |
+| B-045 | Агрегация компонентов без каскадных ошибок | P0 | VERIFIED | `app/vision/aggregation.py` |
+| B-046 | Два smoke benchmark (OpenFire + аэро) | P0 | VERIFIED | 73 + 60 изображений |
+| B-047 | Сохранение baseline из-за domain shift | P0 | VERIFIED | RESEARCH §10 |
+| B-048 | Дедупликация по image+model+fingerprint+threshold | P0 | VERIFIED | тест storage |
+| B-049 | UI: выбор модели, версия, неопределённость, компоненты | P0 | VERIFIED | браузер |
+| B-050 | Промышленная валидация на аэро | P0 | BLOCKED | нет независимого набора |
+| B-051 | Калибровка вероятностей на независимом наборе | P1 | PROPOSED | нужен dataset |
+| B-052 | Собственный аэро-датасет и дообучение/детектор | P1 | PROPOSED | после лицензий |
+| B-053 | Bbox fire/smoke | P1 | BLOCKED | нет валидной модели |
+
+## Итерация 04 — CV quality и Detection Lab
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-054 | Независимый 4-class fire/smoke (ViT ONNX) | P0 | VERIFIED | `tests/test_fire_smoke.py`, UI |
+| B-055 | Категории fire/smoke/both/uncertain | P0 | VERIFIED | `schemas.py`, реальный кадр |
+| B-056 | D-Fire 4-class smoke benchmark | P0 | VERIFIED | 80 изображений, JSON/MD |
+| B-057 | Составной `analysis_key` для dedupe | P0 | VERIFIED | тест storage |
+| B-058 | UI/PDF: вероятности и обе модели | P0 | VERIFIED | скриншоты 10, 12 |
+| B-059 | Detection Lab (YOLOS, COCO) | P0 | VERIFIED | скриншот 11, `tests/test_lab.py` |
+| B-060 | Независимая валидация 4-class | P1 | BLOCKED | нет чистого test-набора |
+| B-061 | Улучшить fire-only recall (0.25) | P1 | PROPOSED | нужен датасет/дообучение |
+| B-062 | Bbox fire/smoke | P1 | BLOCKED | нет permissive-детектора |
+| B-063 | Проверить скачивание CSV/PDF/JSON | P2 | PROPOSED | кнопки сформированы |
+| B-064 | Бенчмарк Lab на размеченном COCO-наборе | P2 | PROPOSED | сейчас сравнение на одном кадре |
+
+## Итерация 05 — калибровка, multi-label, детекция
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-065 | Temperature scaling ViT | P0 | VERIFIED | ECE 0.395→0.224 на test-00001 |
+| B-066 | Multi-label MobileNetV3 | P0 | REJECTED | fire F1 0.842, smoke FPR 0.775 |
+| B-067 | Grounding DINO fire/smoke | P0 | REJECTED | fire AP50 0.159, FP 5/5 |
+| B-068 | Detection Lab в главном меню | P0 | VERIFIED | раздел «Обнаружение объектов» |
+| B-069 | Bbox fire/smoke | P1 | BLOCKED | нет пригодного детектора |
+| B-070 | Независимый multi-label набор | P1 | BLOCKED | D-Fire шарды различаются по распределению |
+| B-071 | Калибровка smoke/fire на большем наборе | P1 | PROPOSED | текущая — smoke |
+
+## Итерация 07 — локализация и переносимый релиз
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-081 | Детектор fire/smoke на D-Fire (RetinaNet) | P0 | VERIFIED | AP50 0.68/0.80, UI/PDF |
+| B-082 | Source-held-out тест PublicDataset | P0 | VERIFIED | 102 кадра, dedup 775 |
+| B-083 | Семантическая сегментация растительности DPT | P1 | VERIFIED | маска + доля, CPU/GPU |
+| B-084 | GPU-режим и замеры CPU/GPU | P0 | VERIFIED | CUDA providers, 1.8–10.4× |
+| B-085 | YOLOS в ONNX без torch | P1 | VERIFIED | 50 объектов, скорость |
+| B-086 | Переносимость и setup-скрипты | P0 | VERIFIED | Windows, другой каталог |
+| B-087 | Linux/macOS-проверка | P2 | PROPOSED | скрипты не запускались |
+| B-088 | Калибровка confidence детектора | P1 | PROPOSED | по результатам AP/FPR |
+| B-089 | Больше ночных/дымных негативов | P0 | PROPOSED | снизить ложные fire |
+| B-090 | Второй независимый источник для теста | P0 | PROPOSED | расширить PublicDataset |
+
+## Итерация 06 — качество данных и финальный UX
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-072 | Аудит D-Fire: дубликаты/источники/утечки | P0 | VERIFIED | `dfire-audit.json` |
+| B-073 | 4 раздела UI и человеческий язык | P0 | VERIFIED | скриншоты 15–20 |
+| B-074 | Технические сведения только в expander | P0 | VERIFIED | UI |
+| B-075 | Фактическое скачивание PDF/JSON/CSV/фото | P0 | VERIFIED | Playwright download |
+| B-076 | analysis_key с T/препроцессингом/логикой | P0 | VERIFIED | тест |
+| B-077 | GPU-провайдер с CPU fallback | P1 | PARTIAL | код; GPU runtime не установлен |
+| B-078 | Bbox fire/smoke | P0 | BLOCKED | нет permissive-детектора |
+| B-079 | Независимый source-held-out набор | P0 | BLOCKED | 1258 near-dup между шардами |
+| B-080 | Fire-only recall / качество на чистом тесте | P1 | PROPOSED | после нового набора |
+
+## Идеи (не одобрены)
+
+| ID | Идея | Приоритет | Статус |
+|---|---|---|---|
+| B-028 | Сравнение кадров во времени для одного участка | P2 | PROPOSED |
+| B-029 | Подпись PDF хешем и журнал целостности | P2 | PROPOSED |
+| B-030 | Локальный OCR подписей/метаданных кадра | P2 | PROPOSED |

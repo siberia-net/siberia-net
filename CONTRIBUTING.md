@@ -7,11 +7,11 @@
 
 ```powershell
 # Windows, CPU
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File tools/setup.ps1
 .\start.ps1
 
 # Windows, NVIDIA GPU (отдельное окружение)
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Gpu
+powershell -ExecutionPolicy Bypass -File tools/setup.ps1 -Gpu
 .\start.ps1 -Gpu
 
 # Linux/macOS (синтаксис проверен, запуск не тестировался)
@@ -20,7 +20,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Gpu
 ```
 
 ML-разработка и обучение — отдельное окружение `.venv-ml`; подробности:
-`docs/ML_EXPERIMENTS.md`.
+`docs/ML_GUIDE.md`.
 
 ## Ветки и PR
 
@@ -42,7 +42,7 @@ Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `perf:`.
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\streamlit.exe run ui\app.py
+.venv\Scripts\streamlit.exe run app/ui/app.py
 ```
 
 CI (`.github/workflows/ci.yml`) запускает только тесты; обучение моделей в CI
@@ -51,7 +51,7 @@ CI (`.github/workflows/ci.yml`) запускает только тесты; об
 ## Веса и данные
 
 - Веса и датасеты не коммитятся (`.gitignore`).
-- Публичные модели восстанавливаются скриптами `scripts/fetch_model.py`,
+- Публичные модели восстанавливаются скриптами `tools/fetch_model.py`,
   `export_fire_smoke.py`, `export_yolos_onnx.py`,
   `fetch_segmentation_model.py`.
 - Уникальные обученные веса (RetinaNet и checkpoints) — в приватных Release

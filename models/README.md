@@ -19,7 +19,7 @@ URL и SHA-256 весов, лицензии, происхождение данн
 
 ViT — отдельный компонент: none/fire/smoke/fire_and_smoke. Baseline PyroVision
 остаётся бинарным wildfire-классификатором. Веса скачиваются/экспортируются
-командой `scripts/fetch_model.py`; ViT ONNX лежит в `models/vit_fire_smoke.onnx`
+командой `tools/fetch_model.py`; ViT ONNX лежит в `models/vit_fire_smoke.onnx`
 (вне Git).
 
 ## Дополнительные модели (итерация 07)
@@ -34,15 +34,15 @@ ViT — отдельный компонент: none/fire/smoke/fire_and_smoke. B
 Все три файла не коммитятся. Детектор воспроизводится командами:
 
 ```powershell
-python scripts/prepare_dfire_det.py --download
-python scripts/train_dfire_detector.py --epochs 20
+python ml/prepare_dfire_det.py --download
+python ml/train_dfire_detector.py --epochs 20
 ```
 
 YOLOS и DPT экспортируются скриптами `export_yolos_onnx.py` и
 `fetch_segmentation_model.py` (нужны torch/transformers; продукт потом работает
 только на onnxruntime).
 
-Веса скачиваются командой `python scripts/fetch_model.py --all` и не коммитятся.
+Веса скачиваются командой `python tools/fetch_model.py --all` и не коммитятся.
 `vision/model_registry.py` проверяет SHA-256 перед загрузкой в ONNX Runtime.
 
 Карточки моделей: `model_cards/<architecture>.md`. Результаты сравнения —
