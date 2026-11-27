@@ -62,3 +62,38 @@ def test_smart_rth_returns_to_base_and_recharges():
     assert state.x == 0.0 and state.y == 0.0
     assert state.battery == 100.0
     assert state.status == 'active'
+
+def test_rebalance_transfers_route_on_drone_failure():
+    zone = [(0.00, 0.00), (0.04, 0.00), (0.04, 0.06), (0.00, 0.06)]
+    engine = SwarmEngine(base_x=0.0, base_y=0.0, n_drones=4)
+    total = engine.start_mission(zone, step=0.01)
+
+    engine.set_status('UNIT-01', 'failed')
+
+    assert engine.drones[0].status == 'failed'
+    assert engine.drones[0].route == []
+    active = [d for d in engine.drones if d.status == 'active']
+    assert len(active) == 3
+    assert sum(len(d.route) for d in active) == total
+
+
+def test_pending_waypoints_saved_and_reassigned_after_recharge():
+    engine = SwarmEngine(base_x=0.0, base_y=0.0, n_drones=1, speed=0.01)
+    drone = engine.drones[0]
+    drone.x = 0.04
+    drone.battery = 10.5
+    drone.route = [(0.05, 0.0), (0.06, 0.0), (0.07, 0.0)]
+
+    state = engine.step()[0]
+    assert state.status == 'charging'
+    assert drone.route == []
+    assert len(engine.pending_waypoints) == 2
+
+    for _ in range(15):
+        state = engine.step()[0]
+        if state.status == 'active':
+            break
+
+    assert state.status == 'active'
+    assert engine.pending_waypoints == []
+    assert len(drone.route) == 2

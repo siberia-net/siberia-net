@@ -32,3 +32,24 @@ def assign_routes(drones: list, waypoints: list[tuple[float, float]]) -> None:
 
     for r, c in zip(row_ind, col_ind):
         active[r].route = [(float(pt[0]), float(pt[1])) for pt in chunks[c]]
+
+def rebalance_routes(
+    drones: list,
+    pending_waypoints: list[tuple[float, float]] | None = None,
+) -> list[tuple[float, float]]:
+    orphaned = list(pending_waypoints or [])
+    for d in drones:
+        if d.status != 'active' and d.route:
+            orphaned.extend(d.route)
+            d.route = []
+
+    active = [d for d in drones if d.status == 'active']
+    if not active:
+        return orphaned
+
+    all_points = orphaned + [pt for d in active for pt in d.route]
+    if not all_points:
+        return []
+
+    assign_routes(active, all_points)
+    return []
