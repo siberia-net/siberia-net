@@ -134,9 +134,16 @@ def _zoom_dialog(path: str, caption: str) -> None:
         _show()
 
 
+def _resolve(path: str | None) -> Path | None:
+    if not path:
+        return None
+    candidate = Path(path)
+    return candidate if candidate.is_absolute() else ROOT / candidate
+
+
 def image_pair(item: FrameAnalysis, key: str) -> None:
     original = Path(item.image_path)
-    result = Path(item.annotation_path) if item.annotation_path else None
+    result = _resolve(item.annotation_path)
     left, right = st.columns(2)
     with left:
         st.caption("ОРИГИНАЛ")
@@ -152,7 +159,7 @@ def image_pair(item: FrameAnalysis, key: str) -> None:
             st.image(str(original), use_container_width=True)
             st.markdown(
                 f'<div class="sn-meta">{badge("БЕЗ РАМОК", "gray")} '
-                "модель классифицирует весь кадр; локализация очага не выполняется.</div>",
+                "детектор не нашёл областей огня или дыма; это не доказывает их отсутствие.</div>",
                 unsafe_allow_html=True,
             )
     _ = key
@@ -193,11 +200,43 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
             + _prob_bar("Чисто", float(probs.get("none", 0)), "green"),
             unsafe_allow_html=True,
         )
-        st.caption(
-            "Вероятности относятся ко всему кадру. Модель не указывает, где именно находится очаг."
-        )
+        if item.detections:
+            st.caption(
+                "Вероятности относятся ко всему кадру. Рамки на результате — "
+                "отдельный учебный детектор; он показывает, где модель видит огонь или дым."
+            )
+        else:
+            st.caption(
+                "Вероятности относятся ко всему кадру. Модель не указывает, где именно "
+                "находится очаг."
+            )
 
     image_pair(item, key)
+
+    if item.detections:
+        counts = {}
+        for det in item.detections:
+            counts[det.class_name] = counts.get(det.class_name, 0) + 1
+        summary = " · ".join(
+            f"{'огонь' if name == 'fire' else 'дым'}: {n}" for name, n in counts.items()
+        )
+        st.markdown(f"**Найденные области** — {summary}")
+        st.dataframe(
+            [
+                {
+                    "класс": "огонь" if det.class_name == "fire" else "дым",
+                    "уверенность": f"{det.confidence:.0%}",
+                    "область": f"{det.x1:.0f},{det.y1:.0f} → {det.x2:.0f},{det.y2:.0f}",
+                }
+                for det in item.detections[:10]
+            ],
+            hide_index=True,
+            use_container_width=True,
+        )
+        st.caption(
+            "Это не подтверждение пожара: учебный детектор может ошибаться, "
+            "особенно на дыме и слабом освещении."
+        )
 
     veg = item.vegetation or {}
     with st.expander("Растительность и качество кадра", expanded=False):
@@ -206,6 +245,36 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
             c1.metric("Растительность", f"{veg.get('vegetation_fraction', 0):.0%}")
             c2.metric("Индекс ExG", veg.get("exg_mean", "—"))
             c3.metric("Качество кадра", (item.quality or {}).get("score", "—"))
+            mask = veg.get("mask_path")
+            if mask:
+                mask_file = Path(mask) if Path(mask).is_absolute() else ROOT / mask
+                if mask_file.exists():
+                    st.image(str(mask_file), caption="Маска растительности (RGB-индекс ExG)", width="stretch")
+                    st.caption(veg.get("mask_note", ""))
+            semantic = veg.get("semantic") or {}
+            if semantic.get("vegetation_fraction") is not None:
+                smask = semantic.get("mask_path")
+                st.markdown(
+                    f"**Семантическая сегментация:** растительность "
+                    f"{semantic['vegetation_fraction']:.0%} кадра"
+                )
+                if smask:
+                    smask_file = Path(smask) if Path(smask).is_absolute() else ROOT / smask
+                    if smask_file.exists():
+                        st.image(
+                            str(smask_file),
+                            caption="Маска растительности (DPT-Large, ADE20K)",
+                            width="stretch",
+                        )
+                classes = semantic.get("vegetation_classes") or {}
+                if classes:
+                    st.caption(
+                        "Классы: "
+                        + " · ".join(
+                            f"{name} {value:.0%}" for name, value in classes.items()
+                        )
+                    )
+                st.caption(semantic.get("note", ""))
             st.caption(veg.get("disclaimer", ""))
         else:
             st.caption("Индексная оценка недоступна.")
@@ -243,10 +312,11 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
             mime="image/jpeg",
             key=f"dl_orig_{key}_{item.analysis_id}",
         )
-    if item.annotation_path and Path(item.annotation_path).exists():
+    annotation_file = _resolve(item.annotation_path)
+    if annotation_file and annotation_file.exists():
         b4.download_button(
             "Скачать результат",
-            data=Path(item.annotation_path).read_bytes(),
+            data=annotation_file.read_bytes(),
             file_name=f"SIBERIA-NET-{item.analysis_id}-result.jpg",
             mime="image/jpeg",
             key=f"dl_ann_{key}_{item.analysis_id}",
@@ -261,7 +331,7 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
         st.caption(f"Модель: {item.model.model_id} · версия {item.model.version or '—'}")
         st.caption(
             f"Лицензия: {item.model.license} · порог: {item.model.threshold} · "
-            f"статус: {item.status}"
+            f"среда: {item.model.runtime} · статус: {item.status}"
         )
         components = item.components or {}
         if components:
@@ -275,6 +345,7 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
                         "quality",
                         "classification",
                         "fire_smoke",
+                        "localization",
                         "decision",
                         "vegetation",
                         "uncertainty",

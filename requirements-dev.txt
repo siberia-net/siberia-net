@@ -1,0 +1,5 @@
+# Developer environment: product + local memory + tests.
+-r requirements.txt
+-r requirements-memory.txt
+pytest>=8
+psutil>=6

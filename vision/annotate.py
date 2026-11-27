@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -12,17 +13,19 @@ COLORS = {
     "fire": (214, 48, 49),
     "smoke": (230, 126, 34),
 }
+LABELS = {"fire": "огонь", "smoke": "дым"}
 
 
 def _font(size: int = 16):
-    for candidate in (
-        r"C:\Windows\Fonts\arial.ttf",
-        r"C:\Windows\Fonts\DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ):
-        if Path(candidate).exists():
+    candidates = [
+        Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / "arial.ttf",
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+    ]
+    for candidate in candidates:
+        if candidate.exists():
             try:
-                return ImageFont.truetype(candidate, size)
+                return ImageFont.truetype(str(candidate), size)
             except OSError:
                 continue
     return ImageFont.load_default()
@@ -37,7 +40,7 @@ def annotate(img: Image.Image, detections: list[Detection], out_path: str | Path
         color = COLORS.get(det.class_name, (52, 152, 219))
         box = [det.x1, det.y1, det.x2, det.y2]
         draw.rectangle(box, outline=color, width=line_width)
-        label = f"{det.class_name} {det.confidence:.0%}"
+        label = f"{LABELS.get(det.class_name, det.class_name)} {det.confidence:.0%}"
         try:
             left, top, right, bottom = draw.textbbox((0, 0), label, font=font)
             tw, th = right - left, bottom - top

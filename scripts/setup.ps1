@@ -1,33 +1,82 @@
-# Reproduction setup for Windows (PowerShell).
-# Usage:  powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+# SIBERIA / NET — установка (Windows, PowerShell).
+# По умолчанию ставит продукт + раздел «Объекты» (torch CPU нужен только для
+# разового экспорта YOLOS в ONNX; после экспорта продукт работает на onnxruntime).
+#
+#   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Gpu
+#   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Minimal -SkipModels
+#
+param(
+    [switch]$Gpu,
+    [switch]$Minimal,
+    [switch]$WithMemory,
+    [switch]$WithDev,
+    [switch]$WithSegmentation,
+    [switch]$SkipModels,
+    [switch]$SkipTests
+)
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
-Write-Host "== Python env ==" -ForegroundColor Cyan
-if (-not (Test-Path ".venv\Scripts\python.exe")) {
-    uv venv --python 3.14 .venv
-}
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
-
-Write-Host "== Ollama embedding model ==" -ForegroundColor Cyan
-$tags = (Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 5).models.name
-if ($tags -notcontains "qwen3-embedding:0.6b") {
-    ollama pull qwen3-embedding:0.6b
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    Write-Host "uv не найден. Установите: https://docs.astral.sh/uv/getting-started/installation/" -ForegroundColor Red
+    exit 1
 }
 
-Write-Host "== Model weights (Apache-2.0 ONNX) ==" -ForegroundColor Cyan
-.venv\Scripts\python.exe scripts\fetch_model.py --all
+$venv = if ($Gpu) { ".venv-gpu" } else { ".venv" }
+$python = Join-Path $venv "Scripts\python.exe"
 
-Write-Host "== Memory schema + index ==" -ForegroundColor Cyan
-.venv\Scripts\python.exe -m memory.cli init
-.venv\Scripts\python.exe -m memory.cli index
+Write-Host "== Python environment ($venv) ==" -ForegroundColor Cyan
+if (-not (Test-Path $python)) {
+    uv venv --python 3.14 $venv
+}
+uv pip install --python $python -r requirements.txt
 
-Write-Host "== Synthetic fixtures ==" -ForegroundColor Cyan
-.venv\Scripts\python.exe scripts\make_samples.py
+if ($Gpu) {
+    Write-Host "== GPU runtime: onnxruntime-gpu (CUDA 13, cuDNN) ==" -ForegroundColor Cyan
+    uv pip uninstall --python $python onnxruntime
+    uv pip install --python $python -r requirements-gpu.txt
+}
 
-Write-Host "== Checks ==" -ForegroundColor Cyan
-.venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\python.exe scripts\e2e_memory.py
-.venv\Scripts\python.exe scripts\mcp_smoke.py
+if (-not $Minimal) {
+    Write-Host "== Objects/export extras (torch CPU + transformers) ==" -ForegroundColor Cyan
+    uv pip install --python $python -r requirements-objects.txt
+}
 
-Write-Host "Done. Start UI: .venv\Scripts\streamlit.exe run ui\app.py" -ForegroundColor Green
+if ($WithMemory) {
+    Write-Host "== Developer memory (optional) ==" -ForegroundColor Cyan
+    uv pip install --python $python -r requirements-memory.txt
+    & $python -m memory.cli init
+}
+
+if ($WithDev) {
+    Write-Host "== Dev/test extras ==" -ForegroundColor Cyan
+    uv pip install --python $python -r requirements-dev.txt
+}
+
+if (-not $SkipModels) {
+    Write-Host "== ONNX weights (PyroVision, Apache-2.0) ==" -ForegroundColor Cyan
+    & $python scripts\fetch_model.py --all
+    if (-not $Minimal) {
+        Write-Host "== Export ViT fire/smoke and YOLOS to ONNX ==" -ForegroundColor Cyan
+        & $python scripts\export_fire_smoke.py
+        & $python scripts\export_yolos_onnx.py
+    }
+    if ($WithSegmentation) {
+        Write-Host "== Semantic vegetation segmentation (DPT-Large, ~1.2 GB) ==" -ForegroundColor Cyan
+        & $python scripts\fetch_segmentation_model.py
+    }
+}
+
+Write-Host "== Demo fixtures ==" -ForegroundColor Cyan
+& $python scripts\make_samples.py
+
+if ($WithDev -and -not $SkipTests) {
+    Write-Host "== Tests ==" -ForegroundColor Cyan
+    & $python -m pytest -q
+}
+
+$streamlit = Join-Path $venv "Scripts\streamlit.exe"
+Write-Host ""
+Write-Host "Готово. Запуск: $streamlit run ui\app.py" -ForegroundColor Green
+Write-Host "GPU-режим: повторный запуск с -Gpu создаёт отдельное окружение $venv" -ForegroundColor DarkGray

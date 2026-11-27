@@ -134,6 +134,21 @@
 | FR-87 | Независимость test-данных подтверждена | [FOUNDER] | REJECTED | 1258 cross-shard near-duplicates |
 | FR-88 | «Объекты»: скачивание аннотированного фото | [FOUNDER] | VERIFIED | Playwright |
 
+### 1.9. Локализация, сегментация и переносимость (итерация 07)
+
+| ID | Требование | Источник | Статус | Проверка |
+|---|---|---|---|---|
+| FR-89 | Реальные bbox огня/дыма | [BRIEF] | VERIFIED | RetinaNet, UI/PDF/JSON |
+| FR-90 | Метрики на source-held-out наборе | [FOUNDER] | VERIFIED | AP50 0.68/0.80, `dfire-retinanet-*.json` |
+| FR-91 | Маска растительности (семантика) | [FOUNDER] | VERIFIED | DPT-Large, скриншот 23 |
+| FR-92 | CPU/GPU-режимы без конфликта пакетов | [FOUNDER] | VERIFIED | `.venv` / `.venv-gpu`, providers CUDA |
+| FR-93 | Фактическое ускорение GPU | [FOUNDER] | VERIFIED | 1.8–10.4×, `runtime-*.json` |
+| FR-94 | Переносимость путей и запуск из другого каталога | [FOUNDER] | VERIFIED | Windows, кириллица, C:\ |
+| FR-95 | Установка одной командой | [FOUNDER] | VERIFIED | `setup.ps1`, скриншоты |
+| FR-96 | YOLOS без torch на рантайме | [FOUNDER] | VERIFIED | ONNX, 50 объектов |
+| FR-97 | Воспроизводимость ML-экспериментов | [FOUNDER] | VERIFIED | `docs/ML_EXPERIMENTS.md`, манифесты |
+| FR-98 | Linux/macOS-запуск | [FOUNDER] | PARTIAL | скрипты есть, не запускались |
+
 ## 2. Нефункциональные требования
 
 | ID | Требование | Статус | Примечание |

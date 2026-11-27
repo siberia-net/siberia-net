@@ -2,6 +2,60 @@
 
 Формат: Keep a Changelog. Версии проекта — смысловые, не semver-обещание.
 
+## [0.7.0] — 2026-11-27
+
+Итерация 07: реальная локализация огня/дыма, семантическая сегментация
+растительности, проверенный GPU-режим и переносимая установка.
+
+### Added
+
+- Детектор RetinaNet-ResNet50-FPN (torchvision, BSD-3-Clause), обучен на D-Fire
+  (CC0): 15 189 train / 2 032 val, 512 px, 10 эпох. Реальные bbox fire/smoke,
+  аннотированный кадр, таблица областей в UI/PDF/JSON.
+- Метрики на source-held-out PublicDataset (102 кадра, 39 fire-боксов):
+  smoke AP50 0.802, fire AP50 0.676; AP50:95 0.470/0.234; FPR@0.5 6.5%.
+  На очищенном test_mixed (660 кадров): 0.782/0.637, FPR@0.5 0.7%.
+- `vision/segmentation.py`: DPT-Large ADE20K (Apache-2.0) — маска растительности
+  и доля кадра; RGB-индексы сохранены.
+- `vision/runtime.py`: `ort.preload_dlls()`, CUDA/CPU-провайдеры,
+  `SIBERIA_DEVICE=cpu`, фактический runtime в UI/PDF.
+- GPU-режим `.venv-gpu` (`onnxruntime-gpu[cuda,cudnn]`), замеры CPU/GPU:
+  ViT 106.6→11.3 мс, детектор 290→39.5 мс, DPT 2809→271 мс, YOLOS 283→31 мс.
+- YOLOS-tiny ONNX: «Объекты» работают без torch/transformers на рантайме.
+- `scripts/prepare_dfire_det.py`, `train_dfire_detector.py`,
+  `train_dfire_retinanet.py`, `benchmark_runtime.py`, `export_yolos_onnx.py`,
+  `fetch_segmentation_model.py`, `audit_dfire.py`.
+- `pyproject.toml`, `.python-version`, `requirements-objects/gpu/memory/dev`,
+  `setup.sh`, `start.sh`, `start.bat`, `start.ps1`.
+- `docs/ML_EXPERIMENTS.md`, скриншоты 21–27.
+
+### Changed
+
+- `FrameAnalysis` допускает детекции от отдельного детектора при классификаторе
+  кадра; проверяются координаты боксов.
+- `analysis_key` включает SHA-256 детектора.
+- Лимитации и подписи UI обновлены: рамки — учебный детектор, не подтверждение.
+- `opencode.json` исключён из Git; добавлен `opencode.example.json`.
+- README/документация: CPU/GPU-режимы, установка, ML-эксперименты, ограничения.
+
+### Verified
+
+- `pytest`: 50 passed.
+- GPU: CUDAExecutionProvider для ViT, детектора, DPT, YOLOS на RTX 3050.
+- Скачивания в браузере: PDF (3 стр.), JSON с 3 детекциями, фото и аннотация.
+- Запуск из другого каталога и с кириллицей в пути.
+- `bash -n setup.sh start.sh` (Linux/macOS-скрипты не запускались).
+
+### Known issues
+
+- AP50 fire 0.68 на 39 боксах: широкий доверительный интервал.
+- Ночные блики дают ложные fire-рамки.
+- DPT не NDVI и не агродиагноз.
+- Linux/macOS не проверялись на реальном запуске.
+- GitHub remote отсутствует.
+
+## [0.6.0] — 2026-11-26
+
 ## [0.6.0] — 2026-11-26
 
 Итерация 06: аудит данных, финальный UX, фактическая проверка скачивания,

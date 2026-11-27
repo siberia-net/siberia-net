@@ -1,4 +1,4 @@
-# --- secrets & private data ---
+﻿# --- secrets & private data ---
 .env
 .env.*
 !.env.example
@@ -17,6 +17,7 @@ auth.json
 *.db-shm
 .memory/
 .venv/
+.venv-*/
 venv/
 
 # --- models, datasets, media (kept on shared drive) ---
@@ -36,6 +37,7 @@ data/
 *.pdf
 !docs/**/*.pdf
 
+
 # --- python ---
 __pycache__/
 *.py[cod]
@@ -45,6 +47,10 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+
+# --- agent tooling ---
+.agents/
+.claude/
 
 # --- editors / os ---
 .idea/
@@ -58,3 +64,6 @@ node_modules/
 .playwright-mcp/
 .streamlit/*
 !.streamlit/config.toml
+
+# --- machine-specific dev config ---
+opencode.json

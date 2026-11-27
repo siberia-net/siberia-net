@@ -577,3 +577,77 @@ near-duplicates.
 **Последствия.** Меньше навигации, одна точка правды.
 
 **Статус:** APPROVED.
+
+## D-044. Детектор огня/дыма: RetinaNet, а не FasterRCNN
+
+**Контекст.** FasterRCNN-MobileNetV3 обучен на D-Fire (15 189 train-кадров),
+но его ONNX-экспорт в torch 2.9.1 / onnxruntime 1.32 падает на Reshape в
+roi_heads при реальных детекциях (проверено на нескольких opset). RetinaNet-
+ResNet50-FPN экспортируется и даёт корректные bbox в onnxruntime.
+
+**Решение.** Продуктовый учебный детектор — RetinaNet-ResNet50-FPN (torchvision,
+BSD-3-Clause) на D-Fire (CC0). FasterRCNN остаётся негативным экспериментом.
+Рамки показываются отдельно от классификации, с честными метриками AP/FPR.
+
+**Последствия.** Появилась реальная локализация fire/smoke; качество ограничено
+данными и source shift, поэтому рамки — не подтверждение пожара.
+
+**Статус:** IMPLEMENTED (метрики — в `benchmarks/results/dfire-retinanet-*.json`).
+
+## D-045. Сегментация растительности DPT-Large (ADE20K)
+
+**Контекст.** RGB-индексы (ExG/VARI/GLI) дают долю зелёного, но не отделяют
+деревья/траву от других объектов.
+
+**Решение.** Опциональная семантическая сегментация `Intel/dpt-large-ade`
+(Apache-2.0, 150 классов ADE20K) через ONNX. Классы растительности:
+tree/grass/plant/flower/palm; earth/field не считаются растительностью.
+Маска и доля показываются рядом с RGB-оценкой.
+
+**Последствия.** Продукт работает без модели (RGB-индексы), с моделью — даёт
+попиксельную маску. Это не NDVI и не агрономический диагноз.
+
+**Статус:** IMPLEMENTED.
+
+## D-046. YOLOS в ONNX: один runtime для «Объектов»
+
+**Контекст.** Раздел «Объекты» требовал torch+transformers на рантайме.
+
+**Решение.** `hustvl/yolos-tiny` экспортируется в ONNX (Apache-2.0); продукт
+использует onnxruntime, постобработка повторяет transformers (softmax, drop
+N/A, масштабирование, NMS). torch/transformers остаются только для экспорта.
+
+**Последствия.** Меньше зависимостей у пользователя, GPU-режим ускоряет и
+«Объекты». ONNX-путь проверен сравнением с torch на реальном кадре.
+
+**Статус:** VERIFIED.
+
+## D-047. Раздельные CPU/GPU-окружения
+
+**Контекст.** `onnxruntime` и `onnxruntime-gpu` конфликтуют; CUDA/cuDNN на
+Windows требуют DLL.
+
+**Решение.** `.venv` — CPU, `.venv-gpu` — `onnxruntime-gpu[cuda,cudnn]`.
+`vision/runtime.py` вызывает `ort.preload_dlls()` и пишет фактический провайдер.
+`SIBERIA_DEVICE=cpu` отключает GPU.
+
+**Последствия.** GPU-режим воспроизводим; CPU остаётся fallback. Сравнение
+latency — `scripts/benchmark_runtime.py`.
+
+**Статус:** VERIFIED (CUDA-провайдер создаётся, инференс выполняется).
+
+## D-048. Переносимость и установка
+
+**Контекст.** Прежние инструкции и dev-конфиг содержали абсолютные пути
+`E:\Projects\siberia-net`.
+
+**Решение.** Код использует `pathlib` и пути от корня проекта; БД можно
+переопределить `SIBERIA_RESULTS_DB`/`SIBERIA_MEMORY_DB`. `opencode.json`
+исключён из Git, вместо него `opencode.example.json`. Установка:
+`scripts/setup.ps1` (Windows), `setup.sh` (Linux/macOS), запуск `start.*`.
+Зависимости разделены: product / objects / gpu / memory / dev / benchmark.
+
+**Последствия.** Проект запускается из другого каталога, в т.ч. с пробелами и
+кириллицей; Ollama/MCP/GPU не обязательны.
+
+**Статус:** VERIFIED.

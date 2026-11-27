@@ -189,10 +189,12 @@ class FrameAnalysis:
             raise ValueError(f"origin must be one of {ANALYSIS_ORIGINS}")
         if self.confidence is not None and not 0.0 <= float(self.confidence) <= 1.0:
             raise ValueError("confidence must be in [0, 1] or None")
-        if self.detections and self.model.task != "detection":
-            raise ValueError("detections require model.task='detection'")
-        if self.model.task == "detection" and self.model.localization != "bbox":
-            raise ValueError("detection model must declare localization='bbox'")
+        # Детекции могут приходить от отдельного детектора, а `model` описывает
+        # классификатор кадра. Поэтому task/localization классификатора не
+        # навязываются; координаты проверяются на уровне Detection.
+        for det in self.detections:
+            if det.x2 < det.x1 or det.y2 < det.y1:
+                raise ValueError("detection box must have x2>=x1 and y2>=y1")
 
     def to_dict(self) -> dict:
         data = asdict(self)

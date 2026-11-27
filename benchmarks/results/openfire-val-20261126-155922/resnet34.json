@@ -5,7 +5,7 @@
     "version": "1f22eff410ee",
     "fingerprint": "be4f02c3bb75cd4b5b1cb99b4f87a61c9290d4554e5ac4acab213f7fba49b918",
     "license": "Apache-2.0",
-    "path": "E:\\Projects\\siberia-net\\models\\pyro_resnet34.onnx",
+    "path": ".\\models\\pyro_resnet34.onnx",
     "size_mb": 81.17,
     "input": "224x224",
     "task": "binary classification (wildfire / clear)",

@@ -49,15 +49,18 @@ def test_invalid_category_and_status() -> None:
         assert make(category=category).category == category
 
 
-def test_detections_require_detection_task() -> None:
+def test_detections_allowed_with_separate_detector() -> None:
     det = Detection("fire", 0.8, 1, 2, 3, 4)
+    item = make(detections=[det])
+    assert item.detections[0].class_name == "fire"
+    # координаты проверяются на уровне Detection
     with pytest.raises(ValueError):
-        make(detections=[det])
+        make(detections=[Detection("fire", 0.8, 10, 10, 5, 20)])
     item = make(
         detections=[det],
         model=ModelInfo(
             model_id="test-detector",
-            license="AGPL-3.0",
+            license="Apache-2.0",
             task="detection",
             localization="bbox",
         ),

@@ -21,7 +21,11 @@ MCP-сервер для OpenCode.
 | Прототип: загрузка → анализ → PDF | работает, проверено в браузере |
 | UI SIBERIA / NET: Обзор, Анализ, Объекты, Архив | работает, 1920/1366 |
 | DEMO-карта: 5 маркеров, статусы, выбор области | работает |
-| ML-модель wildfire (PyroVision, Apache-2.0) | работает; **без локализации** |
+| ML-модель wildfire (PyroVision, Apache-2.0) | работает; классификация кадра |
+| Детектор огня/дыма (RetinaNet, D-Fire) | **работает**: реальные bbox; AP50 fire 0.68 / smoke 0.80 held-out |
+| Семантика растительности (DPT-Large, ADE20K) | опционально; маска + доля кадра |
+| GPU-режим (CUDA 13) | проверен: ViT 9.4x, детектор 7.4x, DPT 10.4x быстрее CPU |
+| Переносимость | проверена на Windows; Linux/macOS-скрипты не тестировались |
 | Model Registry: 8 ONNX-моделей | работает, SHA-256 проверка |
 | 4-class fire/smoke (ViT ONNX) | работает: none/fire/smoke/both, `uncertain` |
 | Калибровка ViT | temperature scaling T=1.7; ECE 0.395→0.224 |
@@ -31,37 +35,60 @@ MCP-сервер для OpenCode.
 | Скачивание PDF/JSON/CSV/аннотации | проверено в браузере |
 | Uncertainty / Quality / Components | работает, эвристика |
 | Детектор fire/smoke из брифа | **отклонён** (непригоден, AGPL) |
-| Детекторы bbox (4 кандидата + Grounding DINO) | **отклонены**; локализация BLOCKED |
+| Grounding DINO и старые детекторы | отклонены (итерации 04-05) |
 | Git-репозиторий | локальный, feature-ветка |
 
 ## Быстрый старт
 
-```powershell
-cd E:\Projects\siberia-net
+Windows (PowerShell), из корня проекта:
 
-# 1. окружение и зависимости
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+.\start.ps1
+```
+
+Linux/macOS:
+
+```bash
+./setup.sh --objects
+./start.sh
+```
+
+`setup.ps1` создаёт `.venv`, ставит зависимости, скачивает PyroVision-веса,
+экспортирует ViT и YOLOS в ONNX, готовит демо-кадры. Ollama, MCP и память
+**не обязательны** для работы интерфейса — они ставятся флагами `-WithMemory`.
+
+GPU-режим (NVIDIA, отдельное окружение, CUDA 13 + cuDNN 9 из pip):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Gpu
+.\start.ps1 -Gpu
+```
+
+Ручная установка:
+
+```powershell
 uv venv --python 3.14 .venv
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
-
-# 2. модель эмбеддингов (если ещё нет)
-ollama pull qwen3-embedding:0.6b
-
-# 3. ONNX-классификаторы wildfire (Apache-2.0, вне Git; --all = 7 моделей)
+uv pip install --python .venv\Scripts\python.exe -r requirements-objects.txt
 .venv\Scripts\python.exe scripts\fetch_model.py --all
-
-# 3b. optional: 4-class fire/smoke ViT (нужны requirements-benchmark.txt)
-uv pip install --python .venv\Scripts\python.exe -r requirements-benchmark.txt
 .venv\Scripts\python.exe scripts\export_fire_smoke.py
-
-# 4. память и индекс
-.venv\Scripts\python.exe -m memory.cli init
-.venv\Scripts\python.exe -m memory.cli index
-
-# 5. UI
+.venv\Scripts\python.exe scripts\export_yolos_onnx.py
 .venv\Scripts\streamlit.exe run ui\app.py
 ```
 
-Или одной командой: `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`.
+Опционально:
+
+```powershell
+# семантическая сегментация растительности (DPT-Large, Apache-2.0, ~1.3 ГБ)
+.venv\Scripts\python.exe scripts\fetch_segmentation_model.py
+
+# детектор огня/дыма: данные + обучение на GPU (D-Fire, CC0)
+.venv\Scripts\python.exe scripts\prepare_dfire_det.py --download
+.venv-ml\Scripts\python.exe scripts\train_dfire_detector.py --epochs 20
+```
+
+Команды ML-экспериментов и метрики: `docs/ML_EXPERIMENTS.md`.
 
 ## Что умеет прототип
 
@@ -75,8 +102,10 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-benchmark.txt
 
 Отчёты встроены в результат и архив — отдельной страницы нет.
 
-Чего нет: локализации очага (bbox fire/smoke), видео, управления техникой,
-реальной телеметрии. Состояния на карте — только DEMO.
+Локализация очага есть, но это **учебный детектор**: AP50 fire 0.68 на небольшом
+held-out PublicDataset (39 fire-боксов), FPR@0.5 6.5%; рамки не являются
+подтверждением пожара. Нет видео, управления техникой и реальной телеметрии.
+Состояния на карте — только DEMO.
 
 ## Скриншоты
 
@@ -86,6 +115,14 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-benchmark.txt
 | ![Анализ](docs/screenshots/16-analysis-1920.png) | ![Объекты 1366](docs/screenshots/20-objects-1366.png) |
 | ![Объекты](docs/screenshots/17-objects-1920.png) | |
 | ![Архив](docs/screenshots/18-archive-1920.png) | |
+
+Детектор и семантика (итерация 07):
+[анализ с рамками 1920](docs/screenshots/21-analysis-fire-1920.png) ·
+[области 1920](docs/screenshots/22-analysis-detections-1920.png) ·
+[маска растительности](docs/screenshots/23-vegetation-semantic-1920.png) ·
+[анализ 1366](docs/screenshots/24-analysis-fire-1366.png) ·
+[архив](docs/screenshots/26-archive-detections-1920.png) ·
+[объекты ONNX](docs/screenshots/27-objects-onnx-1920.png).
 
 PDF: [страница 1](docs/screenshots/08-report-page1.png) ·
 [страница 2](docs/screenshots/09-report-page2.png) ·
@@ -108,7 +145,9 @@ Markdown и Git — источник истины. SQLite — поисковый
 
 ### MCP
 
-Проектная конфигурация — `opencode.json`, сервер `siberia`:
+MCP — вспомогательный инструмент разработки, не требование продукта.
+Шаблон: `opencode.example.json` (замените `<PROJECT>` на путь к репозиторию и
+сохраните как `opencode.json`; локальный `opencode.json` не коммитится).
 
 ```jsonc
 {
@@ -116,9 +155,9 @@ Markdown и Git — источник истины. SQLite — поисковый
     "servers": {
       "siberia": {
         "type": "local",
-        "command": ["E:\\Projects\\siberia-net\\.venv\\Scripts\\python.exe", "-m", "memory.server"],
-        "cwd": "E:\\Projects\\siberia-net",
-        "environment": { "SIBERIA_MEMORY_DB": "E:\\Projects\\siberia-net\\.memory\\siberia.db" }
+        "command": ["<PROJECT>/.venv/Scripts/python.exe", "-m", "memory.server"],
+        "cwd": "<PROJECT>",
+        "environment": { "SIBERIA_MEMORY_DB": "<PROJECT>/.memory/siberia.db" }
       }
     }
   }

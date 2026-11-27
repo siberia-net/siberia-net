@@ -1,22 +1,13 @@
-# Runtime: Python 3.12+ (tested on 3.14.7), Windows 11
-# Install:  uv venv --python 3.14 .venv
-#           uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+# Runtime for the SIBERIA / NET application (Windows, Python 3.14 tested)
+# Install: powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 
-# --- project memory MCP server ---
-mcp>=2.3,<3
-sqlite-vec>=0.1.9
-requests>=2.32
-numpy>=2.0
-
-# --- civilian image prototype ---
-pillow>=11
-onnxruntime>=1.22      # CPU inference for the Apache-2.0 wildfire classifier
-fpdf2>=2.8
 streamlit>=1.50
 streamlit-folium>=0.25
 folium>=0.19
 pandas>=2.2
-
-# --- tests & benchmark ---
-pytest>=8
-psutil>=6              # RAM measurement in benchmark
+pillow>=11
+numpy>=2.0
+onnxruntime>=1.22
+fpdf2>=2.8
+requests>=2.32
+psutil>=6

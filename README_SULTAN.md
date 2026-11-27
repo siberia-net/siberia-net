@@ -23,16 +23,16 @@
 
 ## Текущее состояние
 
-- Версия: **0.6.0**.
+- Версия: **0.7.0**.
 - Ветка: `feat/bootstrap-memory-prototype`; remote не создан, push не выполнялся.
-- Последний коммит итерации 06: `7770711` (UX, кеш, аудит, runtime);
-  коммит этого журнала — `git log -1`.
-- Тесты: **45 passed**.
+- Последний коммит итерации 06: `d6bb401`; коммиты итерации 07 — `git log -1`.
+- Тесты: **50 passed**.
 - UI: 4 раздела — Обзор, Анализ, Объекты, Архив; отчёты встроены.
-- ML: PyroVision baseline + ViT 4-class с T=1.7; bbox fire/smoke BLOCKED.
-- Benchmark: OpenFire 73, аэро 60, D-Fire 4-class 80, multi-label 80.
+- ML: PyroVision baseline + ViT 4-class (T=1.7) + RetinaNet-детектор fire/smoke.
+- Детектор: AP50 smoke 0.80 / fire 0.68 на held-out PublicDataset; FPR@0.5 6.5%.
+- Сегментация растительности: DPT-Large ADE20K (опционально), CPU 2.8 с / GPU 0.27 с.
+- GPU: CUDA 13 на RTX 3050, ускорение 1.8-10.4x в зависимости от модели.
 - D-Fire audit: шарды не независимы (1258 cross-shard near-duplicates).
-- GPU: RTX 3050 есть; runtime CPU, CUDA-провайдер с fallback в коде.
 - Скачивание PDF/JSON/CSV/аннотации проверено в браузере.
 
 ## Что реализовано
@@ -64,7 +64,10 @@
 | Отчёты | PDF в карточке результата и архиве | VERIFIED |
 | Дедупликация | image sha256 + baseline/fs модели + fingerprint весов + пороги (`analysis_key`) | VERIFIED |
 | Detection Lab | отдельное приложение: YOLOS-tiny/small (Apache-2.0), реальные COCO bbox | VERIFIED |
-| Bbox fire/smoke | 4 ONNX-детектора проверены и отклонены | BLOCKED |
+| Bbox fire/smoke | RetinaNet на D-Fire: AP50 0.68/0.80, FPR@0.5 6.5% | VERIFIED (учебная модель) |
+| GPU | `.venv-gpu`, CUDA 13 + cuDNN, `preload_dlls`, замер CPU/GPU | VERIFIED |
+| Сегментация растительности | DPT-Large ADE20K: маска + доля кадра | VERIFIED |
+| Установка и переносимость | `setup.ps1`/`setup.sh`, `start.*`, относительные пути | VERIFIED (Windows) |
 | GitHub remote / PR | нужен URL и доступ | BLOCKED |
 | Автоматический checkpoint | compaction-hook отложен | PLANNED |
 
@@ -144,10 +147,13 @@ vision/aggregation.py ──► FrameAnalysis
 | sqlite-vec | векторный KNN без отдельного сервера |
 | Ollama `qwen3-embedding:0.6b` | локальные эмбеддинги, 1024 измерения |
 | MCP SDK 2.3 | интеграция памяти с OpenCode через stdio |
-| ONNX Runtime | CPU-inference PyroVision без тяжёлого PyTorch |
+| ONNX Runtime | CPU/GPU-inference PyroVision, детектора и сегментации без PyTorch |
 | PyroVision RexNet1.0x | baseline бинарной классификации wildfire (Apache-2.0) |
 | ViT-B/16 fire/smoke | 4-class none/fire/smoke/both (Apache-2.0, ONNX) |
-| YOLOS-tiny/small | Detection Lab, COCO bbox (Apache-2.0) |
+| YOLOS-tiny (ONNX) | раздел «Объекты», COCO bbox (Apache-2.0) |
+| RetinaNet-ResNet50-FPN | учебный детектор fire/smoke на D-Fire (BSD-3-Clause) |
+| DPT-Large ADE20K | семантическая маска растительности (Apache-2.0, ONNX) |
+| CUDA 13 + cuDNN 9 | GPU-inference через onnxruntime-gpu, `preload_dlls` |
 | Model Registry (JSON) | версии, SHA-256 весов, лицензии и статусы моделей |
 | ONNX Runtime + SHA-256 | проверка весов перед inference, кеш сессий |
 | Brier / ECE | оценка калибровки вероятностей в benchmark |
@@ -524,6 +530,51 @@ FPR; GPU не проверен; remote отсутствует.
 **Следующий шаг.** Source-held-out набор без near-duplicates и обучение
 permissive fire/smoke детектора (YOLOX) на D-Fire.
 
+### Итерация 07 — ML Quality & Portable Release
+
+**Дата:** 2026-11-27.
+**Коммиты:** см. `git log -1` (код и документация итерации 07).
+
+**Что сделано.**
+
+- Обучен детектор огня/дыма RetinaNet-ResNet50-FPN (torchvision, BSD-3-Clause)
+  на D-Fire (CC0): 15 189 train, 2 032 val, 512 px, 10 эпох, RTX 3050.
+- Реальная локализация: bbox fire/smoke в результате, PDF, JSON, архиве и UI;
+  аннотированный кадр скачивается.
+- Честные метрики на source-held-out PublicDataset (102 кадра, 70 smoke/39 fire
+  боксов): AP50 smoke 0.802, fire 0.676; AP50:95 0.470/0.234; FPR@0.5 6.5%.
+  На очищенном test_mixed (660 кадров): AP50 0.782/0.637, FPR@0.5 0.7%.
+- FasterRCNN-MobileNetV3 обучен как альтернатива (2 483 кадра, AP50 0.688/0.506),
+  но ONNX-экспорт сломан → оставлен негативным экспериментом; продукт на RetinaNet.
+- Семантическая сегментация растительности DPT-Large ADE20K (Apache-2.0):
+  маска tree/grass/plant/flower/palm, доля кадра; 40.3% против 43.4% RGB-оценки
+  на тестовом аэроснимке.
+- YOLOS-tiny экспортирован в ONNX: «Объекты» работают без torch/transformers.
+- GPU-режим: `.venv-gpu` с `onnxruntime-gpu[cuda,cudnn]`, `ort.preload_dlls()`.
+  Замеры: ViT 106.6→11.3 мс (9.4x), детектор 290→39.5 мс (7.4x),
+  DPT 2809→271 мс (10.4x), YOLOS 283→31 мс (9.0x), baseline 18.1→10.0 мс.
+- Переносимость: код на `pathlib`, `SIBERIA_RESULTS_DB`/`SIBERIA_MEMORY_DB`,
+  запуск из другого каталога и с кириллицей проверен; `opencode.json` исключён
+  из Git, добавлен `opencode.example.json`.
+- Установка: `scripts/setup.ps1` (CPU/GPU/objects/memory/dev), `setup.sh`,
+  `start.bat`, `start.ps1`, `start.sh`, `pyproject.toml`, `.python-version`,
+  раздельные requirements.
+- 50 тестов; проверены реальные скачивания PDF (3 стр.), JSON (3 детекции),
+  исходного и аннотированного фото.
+
+**Данные.** D-Fire (CC0): официальный train + 3 test-шарда; near-duplicates
+удалены из holdout (775 из 1435), поэтому метрики не завышены утечкой.
+Публичный датасет не содержит промышленной валидации — только учебную.
+
+**Ограничения.** AP50 fire 0.68 на 39 боксах имеет широкий доверительный
+интервал; ночные блики дают ложные «огонь»-рамки; сегментация DPT не является
+NDVI и не определяет болезни растений; Linux/macOS-скрипты не запускались;
+GPU проверен только на RTX 3050.
+
+**Следующий шаг.** Расширить source-held-out набор (несколько независимых
+источников), добавить ночные/дымные негативы и повторить обучение; отдельно
+проверить калибровку confidence детектора.
+
 ## Как запустить
 
 ```powershell
@@ -561,12 +612,12 @@ MCP проверяется через `opencode mcp list` (должно быть
 
 ## Что осталось
 
-1. **Bbox fire/smoke — BLOCKED.** Grounding DINO отклонён; нужен permissive
-   детектор, обученный на D-Fire (YOLOX/аналог).
-2. **Независимый тест отсутствует.** D-Fire шарды содержат 1258 cross-shard
-   near-duplicates; нужен source-held-out набор.
+1. **Качество детектора ограничено.** AP50 fire 0.68 на 39 боксах; нужен
+   больший source-held-out набор и ночные негативы.
+2. **Независимый тест всё ещё мал.** PublicDataset — 102 кадра; D-Fire шарды
+   имеют 1258 cross-shard near-duplicates.
 3. **Fire-only recall / multi-label FPR** не решены.
-4. **GPU-бенчмарк не проведён.** CPU fallback работает; CUDA не установлен.
+4. **GPU проверен на одной карте** (RTX 3050); другие GPU не тестировались.
 5. **Detection Lab** — учебный модуль, не benchmark; COCO GT-метрик нет.
 6. **Юридическое решение по AGPL/Ultralytics** до распространения.
 7. **Remote GitHub/PR** — нет URL и доступа; push не выполнялся.

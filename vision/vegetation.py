@@ -6,6 +6,8 @@ agronomic diagnosis. Quality metrics are produced by `vision.quality`.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 from PIL import Image, ImageOps
 
@@ -14,7 +16,22 @@ from vision.quality import quality_from_rgb
 MAX_SIDE = 768
 
 
-def analyze_vegetation(img: Image.Image, grid: int = 3) -> dict:
+def _save_mask(img: Image.Image, mask: np.ndarray, path: Path) -> None:
+    """Зелёная полупрозрачная маска поверх уменьшенного кадра (RGB-индекс)."""
+    base = img.convert("RGB")
+    if base.size != (mask.shape[1], mask.shape[0]):
+        base = base.resize((mask.shape[1], mask.shape[0]), Image.Resampling.BILINEAR)
+    overlay = Image.new("RGBA", base.size, (145, 170, 131, 0))
+    alpha = Image.fromarray((mask.astype(np.uint8) * 120), mode="L")
+    overlay.putalpha(alpha)
+    out = Image.alpha_composite(base.convert("RGBA"), overlay).convert("RGB")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out.save(path, quality=90)
+
+
+def analyze_vegetation(
+    img: Image.Image, grid: int = 3, mask_path: str | Path | None = None
+) -> dict:
     img = ImageOps.exif_transpose(img).convert("RGB")
     w, h = img.size
     scale = min(1.0, MAX_SIDE / max(w, h))
@@ -28,6 +45,11 @@ def analyze_vegetation(img: Image.Image, grid: int = 3) -> dict:
     gli = (2.0 * g - r - b) / (2.0 * g + r + b + 1e-6)
     veg = exg > 0.05
     veg_fraction = float(veg.mean())
+    if mask_path is not None:
+        try:
+            _save_mask(img, veg, Path(mask_path))
+        except OSError:
+            mask_path = None
 
     quality = quality_from_rgb(arr, grid_size=grid)
 
@@ -57,4 +79,9 @@ def analyze_vegetation(img: Image.Image, grid: int = 3) -> dict:
         "low_vigor_fraction": round(low_vigor, 4),
         "grid_exg_mean": grid_means,
         "quality": quality,
+        "mask_path": str(mask_path) if mask_path is not None else None,
+        "mask_note": (
+            "Маска построена по RGB-индексу ExG. Это не NDVI, не семантическая "
+            "сегментация и не диагноз состояния растений."
+        ),
     }

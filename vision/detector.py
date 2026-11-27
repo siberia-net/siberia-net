@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 from schemas import Detection, EXCLUDED_MODEL_CLASSES, MODEL_CLASSES
-from vision.runtime import onnx_providers
+from vision.runtime import onnx_providers, runtime_label
 
 CLASS_NAMES = list(MODEL_CLASSES)
 ALLOWED_CLASSES = {"fire", "smoke"}
@@ -102,7 +102,8 @@ class OnnxDetector:
             "classes": CLASS_NAMES,
             "allowed_classes": sorted(ALLOWED_CLASSES),
             "excluded_classes": list(EXCLUDED_MODEL_CLASSES),
-            "provider": "CPUExecutionProvider",
+            "provider": self.session.get_providers()[0],
+            "runtime": runtime_label(self.session),
             "input_size": INPUT_SIZE,
             "conf_threshold": self.conf,
         }

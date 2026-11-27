@@ -11,8 +11,8 @@ from __future__ import annotations
 from schemas import FrameAnalysis, ModelInfo
 from vision.uncertainty import assess_multiclass_uncertainty, assess_uncertainty
 
-AGGREGATION_VERSION = "1.1"
-ANALYSIS_LOGIC_VERSION = "2.0"
+AGGREGATION_VERSION = "1.2"
+ANALYSIS_LOGIC_VERSION = "2.1"
 FIRE_SMOKE_MIN_CONFIDENCE = 0.50
 FIRE_SMOKE_MIN_MARGIN = 0.10
 BASELINE_HIGH = 0.65
@@ -35,6 +35,9 @@ def aggregate(
     warnings: list[str],
     limitations: list[str],
     analysis_key: str = "",
+    detections: list | None = None,
+    annotation_path: str | None = None,
+    detector: dict | None = None,
     lat: float | None = None,
     lon: float | None = None,
 ) -> FrameAnalysis:
@@ -125,6 +128,14 @@ def aggregate(
             "status": "ok",
             "method": vegetation.get("method"),
             "vegetation_fraction": vegetation.get("vegetation_fraction"),
+            "semantic_fraction": vegetation.get("semantic_fraction"),
+        },
+        "localization": {
+            "status": "ok" if detections else ("unavailable" if detector is None else "empty"),
+            "boxes": len(detections or []),
+            "model_id": (detector or {}).get("model_id"),
+            "license": (detector or {}).get("license"),
+            "metrics": (detector or {}).get("metrics"),
         },
         "uncertainty": {
             "status": "ok" if uncertainty else "unavailable",
@@ -148,12 +159,12 @@ def aggregate(
         confidence=round(float(confidence), 4) if confidence is not None else None,
         status=status,
         model=model,
-        detections=[],
+        detections=list(detections or []),
         vegetation=vegetation,
         quality=quality,
         uncertainty=uncertainty,
         components=components,
-        annotation_path=None,
+        annotation_path=annotation_path,
         lat=lat,
         lon=lon,
         limitations=limitations,

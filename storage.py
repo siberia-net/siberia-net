@@ -161,7 +161,7 @@ def save(analysis: FrameAnalysis | dict, db_path: str | Path | None = None) -> s
                 item.status,
                 item.model.model_id,
                 item.model.task,
-                item.model.localization,
+                "bbox" if item.detections else item.model.localization,
                 item.origin,
                 item.annotation_path,
                 len(item.detections),

@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from vision import model_registry
-from vision.runtime import onnx_providers
+from vision.runtime import onnx_providers, runtime_label
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_ID = "pyronear/rexnet1_0x"
@@ -105,7 +105,7 @@ class WildfireClassifier:
             "task": "binary classification (wildfire / clear)",
             "threshold": self.threshold,
             "localization": False,
-            "runtime": "onnxruntime-cpu",
+            "runtime": runtime_label(self.session),
         }
 
     def _prep(self, img: Image.Image) -> np.ndarray:

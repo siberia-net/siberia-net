@@ -404,3 +404,68 @@ YOLOS-tiny/small РёРЅС‚РµРіСЂРёСЂРѕРІР°РЅС‹ РІ Р�
 РѕС‚РєР»РѕРЅС‘РЅ РІ РёС‚РµСЂР°С†РёРё 05. Bbox fire/smoke РѕСЃС‚Р°С‘С‚СЃСЏ BLOCKED. D-Fire СЂР°Р·РјРµС‚РєР°
 (CC0) РїСЂРёРіРѕРґРЅР° РґР»СЏ РѕР±СѓС‡РµРЅРёСЏ YOLOX-РїРѕРґРѕР±РЅРѕРіРѕ РґРµС‚РµРєС‚РѕСЂР° РІ Р±СѓРґСѓС‰РµРј.
 
+## 14. Детектор огня/дыма и сегментация (итерация 07)
+
+### Данные
+
+D-Fire (CC0), официальный train-сплит: 15 189 изображений (AoF + WEB), val —
+детерминированные 12% (2 032). Тестовые шарды test-00000/00001/00002
+использованы как holdout; из 1 435 кадров test-00001 удалено 775 near-duplicates
+(dHash, Hamming ≤ 5) с train. Итог:
+
+| Сплит | Кадров | Smoke-боксов | Fire-боксов | Негативов |
+|---|---:|---:|---:|---:|
+| test_public (held-out источник) | 102 | 70 | 39 | 31 |
+| test_mixed (после dedup) | 660 | 77 | 44 | 578 |
+
+### RetinaNet (продуктовая учебная модель)
+
+torchvision `retinanet_resnet50_fpn_v2`, COCO-инициализация backbone,
+num_classes=3, 512×512, batch 4, SGD lr 0.004 (backbone 0.2×), cosine, 10 эпох,
+AMP на RTX 3050 (≈4.5 it/s, ~2 ч 40 мин). Метрики (COCO-стиль, глобальная PR):
+
+| Тест | AP50 smoke | AP50 fire | AP50:95 smoke | AP50:95 fire | FPR@0.3 | FPR@0.5 |
+|---|---:|---:|---:|---:|---:|---:|
+| test_public | **0.802** | **0.676** | 0.470 | 0.234 | 0.129 | 0.065 |
+| test_mixed | 0.782 | 0.637 | 0.458 | 0.220 | 0.028 | 0.007 |
+
+Latency: torch GPU ≈28 мс/кадр; ONNX CPU 290 мс, ONNX GPU 39.5 мс.
+
+### FasterRCNN-MobileNetV3 (негативный результат)
+
+Обучен на test-00000+00002 (2 483 кадра, 5 лучших эпох по val loss).
+AP50 test_public: smoke 0.688, fire 0.506; FPR@0.5 32%. ONNX-экспорт в
+torch 2.9.1 / onnxruntime 1.32 падает на Reshape в roi_heads (проверены opset
+11–18), поэтому в продукт не вошёл. Метрики сохранены в
+`models/fire_smoke_fasterrcnn.json`.
+
+### GPU: фактические замеры
+
+`.venv-gpu`, onnxruntime-gpu 1.32, CUDA 13.5 + cuDNN 9.28, RTX 3050 8 GB,
+изображение 480×360, 5 повторов после прогрева:
+
+| Компонент | CPU, мс | GPU, мс | Ускорение |
+|---|---:|---:|---:|
+| PyroVision baseline | 18.1 | 10.0 | 1.8× |
+| ViT 4-class | 106.6 | 11.3 | 9.4× |
+| RetinaNet detector | 290.3 | 39.5 | 7.4× |
+| DPT-Large сегментация | 2809 | 271.5 | 10.4× |
+| YOLOS-tiny (ONNX) | 283.3 | 31.4 | 9.0× |
+
+Провайдер сессии — `CUDAExecutionProvider`; `ort.preload_dlls()` подхватывает
+CUDA/cuDNN из pip-пакетов `nvidia-*`.
+
+### Семантическая сегментация растительности
+
+`Intel/dpt-large-ade` (Apache-2.0, ADE20K, 150 классов, ONNX 1.37 ГБ).
+Классы растительности: tree/grass/plant/flower/palm; earth/field не считаются
+растительностью. На аэроснимке: RGB-оценка 43.4%, DPT 40.3%
+(tree 38.7%, grass 1.4%, plant 0.1%). Это не NDVI и не агродиагноз.
+
+### YOLOS в ONNX
+
+`hustvl/yolos-tiny` экспортирован (26 МБ). Постобработка повторяет transformers:
+softmax, отбрасывание N/A-класса, масштабирование cxcywh, NMS@0.6. Сравнение с
+torch на одном кадре: классы и боксы совпадают, ONNX дополнительно убирает
+дубликаты. CPU 283 мс, GPU 31 мс. На реальном кадре VisDrone: 50 объектов
+(person 20, car 29, motorcycle 1).

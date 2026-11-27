@@ -265,3 +265,39 @@ JSON с корректными полями, CSV с кириллическим �
 проверен; fire-only recall/multi-label FPR; remote отсутствует.
 
 **Артефакты.** `benchmarks/results/dfire-audit.json`, скриншоты 15–20.
+
+## 2026-11-27 — Итерация 07: локализация, GPU и переносимый релиз
+
+**Цель.** Реальный прогресс ML: локализация огня/дыма, семантика растительности,
+фактический GPU, переносимость и воспроизводимость.
+
+**Детектор.** Скачан официальный train D-Fire (9 parquet, 15 189 кадров).
+RetinaNet-ResNet50-FPN (torchvision, BSD-3-Clause), 512 px, 10 эпох на RTX 3050.
+Source-held-out PublicDataset (102 кадра): smoke AP50 0.802, fire 0.676;
+AP50:95 0.470/0.234; FPR@0.5 6.5%. test_mixed (660): 0.782/0.637, FPR 0.7%.
+FasterRCNN-MobileNetV3 (2 483 кадра): AP50 0.688/0.506, FPR@0.5 32%; ONNX
+не экспортируется → негативный результат.
+
+**Сегментация.** DPT-Large ADE20K (Apache-2.0) в ONNX: маска и доля
+растительности; 40.3% против 43.4% RGB на аэроснимке. CPU 2.81 с, GPU 0.27 с.
+
+**GPU.** `.venv-gpu` + onnxruntime-gpu 1.32, CUDA 13.5, cuDNN 9.28,
+`ort.preload_dlls`. Ускорение: ViT 9.4×, детектор 7.4×, DPT 10.4×, YOLOS 9.0×,
+baseline 1.8×. Провайдер CUDA подтверждён в каждой сессии.
+
+**YOLOS.** Экспорт в ONNX; «Объекты» без torch/transformers. 50 объектов на
+VisDrone, CPU 283 мс / GPU 31 мс.
+
+**Переносимость.** Относительные пути, env-переопределения БД, запуск из C:\ и
+с кириллицей; `setup.ps1`/`setup.sh`, `start.*`, раздельные requirements;
+`opencode.json` вне Git.
+
+**Проверки.** 50 тестов; PDF 3 стр., JSON с 3 детекциями, фото и аннотация
+скачаны в браузере; скриншоты 21–27.
+
+**Ограничения.** AP fire на 39 боксах, ночные блики, Linux/macOS не запускались,
+GPU только RTX 3050.
+
+**Артефакты.** `benchmarks/results/dfire-retinanet-*.json`,
+`dfire-detector-*.json`, `runtime-cpu/gpu-*.json`, `models/*.json`,
+`docs/screenshots/21-27`.

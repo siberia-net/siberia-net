@@ -1,0 +1,95 @@
+{
+  "label": "cpu",
+  "created_at": "2026-11-27T00:48:15+00:00",
+  "image": "data/dfire_det/images/test_public/PublicDataset01092.jpg",
+  "image_size": [
+    480,
+    360
+  ],
+  "system": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.14.7",
+    "cpu": "Intel64 Family 6 Model 167 Stepping 1, GenuineIntel",
+    "ort": "1.32.0",
+    "ort_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "torch": "2.15.0+cpu",
+    "cuda_available": false,
+    "gpu": "NVIDIA GeForce RTX 3050"
+  },
+  "components": {
+    "baseline": {
+      "model_id": "pyronear/rexnet1_0x",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "repeats": 5,
+      "mean_ms": 18.1,
+      "median_ms": 18.0,
+      "min_ms": 16.4,
+      "max_ms": 19.9,
+      "rss_delta_mb": 24.9,
+      "gpu_used_mb": 1604,
+      "gpu_delta_mb": 0
+    },
+    "vit_fire_smoke": {
+      "model_id": "shawnmichael/vit-base-fire-smoke-detection-v6",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "repeats": 5,
+      "mean_ms": 106.6,
+      "median_ms": 106.8,
+      "min_ms": 105.1,
+      "max_ms": 108.1,
+      "rss_delta_mb": 11.1,
+      "gpu_used_mb": 1604,
+      "gpu_delta_mb": 0
+    },
+    "dfire_detector": {
+      "model_id": "siberia-net/dfire-retinanet-resnet50",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "repeats": 5,
+      "mean_ms": 290.3,
+      "median_ms": 290.7,
+      "min_ms": 287.9,
+      "max_ms": 292.6,
+      "rss_delta_mb": 41.6,
+      "gpu_used_mb": 1604,
+      "gpu_delta_mb": 0
+    },
+    "vegetation_segmentation": {
+      "model_id": "Intel/dpt-large-ade",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "repeats": 2,
+      "mean_ms": 2809.4,
+      "median_ms": 2809.4,
+      "min_ms": 2780.6,
+      "max_ms": 2838.2,
+      "rss_delta_mb": 108.1,
+      "gpu_used_mb": 1604,
+      "gpu_delta_mb": 0
+    },
+    "yolos_objects": {
+      "model_id": "hustvl/yolos-tiny",
+      "runtime": "onnxruntime-cpu",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "repeats": 2,
+      "mean_ms": 283.3,
+      "median_ms": 283.3,
+      "min_ms": 282.9,
+      "max_ms": 283.7,
+      "rss_delta_mb": 48.0,
+      "gpu_used_mb": 1604,
+      "gpu_delta_mb": 0
+    }
+  }
+}

@@ -22,6 +22,26 @@ ViT — отдельный компонент: none/fire/smoke/fire_and_smoke. B
 командой `scripts/fetch_model.py`; ViT ONNX лежит в `models/vit_fire_smoke.onnx`
 (вне Git).
 
+## Дополнительные модели (итерация 07)
+
+| Файл | Происхождение | Лицензия | Назначение |
+|---|---|---|---|
+| `fire_smoke_retinanet.onnx` | обучен в репозитории на D-Fire (CC0) | BSD-3-Clause (torchvision) + CC0 данные | рамки fire/smoke; AP50 0.68/0.80, FPR@0.5 6.5% |
+| `fire_smoke_fasterrcnn.pt` | негативный эксперимент (ONNX не экспортируется) | BSD-3-Clause | сравнение, не продукт |
+| `yolos_tiny.onnx` | `hustvl/yolos-tiny` (COCO), экспорт | Apache-2.0 | раздел «Объекты» |
+| `dpt_large_ade20k.onnx` | `Intel/dpt-large-ade` (ADE20K), экспорт | Apache-2.0 | семантическая маска растительности (опционально) |
+
+Все три файла не коммитятся. Детектор воспроизводится командами:
+
+```powershell
+python scripts/prepare_dfire_det.py --download
+python scripts/train_dfire_detector.py --epochs 20
+```
+
+YOLOS и DPT экспортируются скриптами `export_yolos_onnx.py` и
+`fetch_segmentation_model.py` (нужны torch/transformers; продукт потом работает
+только на onnxruntime).
+
 Веса скачиваются командой `python scripts/fetch_model.py --all` и не коммитятся.
 `vision/model_registry.py` проверяет SHA-256 перед загрузкой в ONNX Runtime.
 

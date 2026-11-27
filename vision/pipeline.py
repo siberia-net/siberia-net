@@ -20,7 +20,9 @@ import storage
 from schemas import FrameAnalysis, ModelInfo
 from vision import model_registry
 from vision.aggregation import aggregate
+from vision.annotate import annotate
 from vision.classifier import load_classifier
+from vision.fire_detector import load_fire_detector
 from vision.fire_smoke import load_fire_smoke
 from vision.vegetation import analyze_vegetation
 
@@ -32,7 +34,10 @@ BASE_LIMITATIONS = [
     "Прототип не управляет БПЛА, не содержит роевой логики и не принимает полётных решений.",
     "Трекинг людей и транспорта исключён; классы person/vehicle/timber_truck/elephant "
     "не используются и в отчёт не попадают.",
-    "ML-модель классифицирует весь кадр и не локализует очаг; огонь и дым не разделяются.",
+    "Классификатор оценивает кадр целиком; рамки, если они есть, строит отдельный "
+    "учебный детектор, и они не меняют заключение классификатора.",
+    "Огонь и дым различаются 4-class моделью, но вероятности относятся ко всему "
+    "кадру; слабый дым, ночные кадры и блики — типичные источники ошибок.",
     "Отсутствие сигнала не доказывает отсутствие пожара: кадр может быть "
     "неинформативным, а модель имеет ограниченную точность.",
     "Индексная оценка растительности не является агрономическим диагнозом.",
@@ -43,6 +48,12 @@ BASE_LIMITATIONS = [
 MODEL_UNAVAILABLE_LIMITATION = (
     "ML-модель недоступна: результат содержит только индексную оценку и не "
     "является заключением о пожаре."
+)
+
+DETECTOR_LIMITATION = (
+    "Рамки огня/дыма — учебный детектор на D-Fire (CC0), обученный в этом "
+    "репозитории; это не сертифицированная система пожаротушения. "
+    "Результат зависит от ракурса, дыма и освещения."
 )
 
 
@@ -56,15 +67,39 @@ def _cached_fire_smoke():
     return load_fire_smoke()
 
 
+@lru_cache(maxsize=1)
+def _cached_fire_detector():
+    return load_fire_detector()
+
+
+@lru_cache(maxsize=1)
+def _detector_sha() -> str:
+    detector, _ = _cached_fire_detector()
+    if detector is None:
+        return "none"
+    return _sha256_file(detector.model_path)
+
+
+@lru_cache(maxsize=1)
+def _cached_segmenter():
+    from vision.segmentation import load_segmenter
+
+    return load_segmenter()
+
+
 def reset_model_cache() -> None:
     _cached_classifier.cache_clear()
     _cached_fire_smoke.cache_clear()
+    _cached_fire_detector.cache_clear()
+    _cached_segmenter.cache_clear()
+    _detector_sha.cache_clear()
 
 
 def analysis_config_key(
     *,
     threshold: float = 0.5,
     use_fire_smoke: bool = True,
+    use_fire_detector: bool = True,
     model_id: str | None = None,
     fire_smoke_threshold: float = 0.5,
 ) -> str:
@@ -99,6 +134,14 @@ def analysis_config_key(
                     ]
             except model_registry.RegistryError:
                 pass
+    if use_fire_detector:
+        detector, _ = _cached_fire_detector()
+        if detector is not None:
+            parts += [
+                "detector=dfire-fasterrcnn-mobilenetv3",
+                _detector_sha(),
+                f"det_conf={detector.conf:.4f}",
+            ]
     return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
 
 
@@ -131,6 +174,8 @@ def analyze_image(
     threshold: float | None = None,
     model_id: str | None = None,
     use_fire_smoke: bool = True,
+    use_fire_detector: bool = True,
+    use_semantic_vegetation: bool = False,
     persist: bool = True,
     db_path: str | Path | None = None,
 ) -> FrameAnalysis:
@@ -168,8 +213,8 @@ def analyze_image(
                 runtime="onnxruntime-cpu",
             )
             warnings.append(
-                "Классификация не даёт координат очага; для локализации нужна "
-                "валидированная модель детекции (сейчас BLOCKED)."
+                "Baseline-классификатор оценивает кадр целиком и не даёт координат; "
+                "рамки, если они есть, строит отдельный учебный детектор."
             )
         except Exception as exc:
             warnings.append(f"classifier inference failed: {exc.__class__.__name__}: {exc}")
@@ -200,10 +245,46 @@ def analyze_image(
         float(prediction["threshold"]) if prediction is not None else float(threshold or 0.5)
     )
     config_key = analysis_config_key(
-        threshold=actual_threshold, use_fire_smoke=use_fire_smoke, model_id=selected_id
+        threshold=actual_threshold,
+        use_fire_smoke=use_fire_smoke,
+        use_fire_detector=use_fire_detector,
+        model_id=selected_id,
     )
 
-    vegetation = analyze_vegetation(img)
+    detections = []
+    annotation_path: str | None = None
+    detector_info: dict | None = None
+    if use_fire_detector:
+        detector, det_err = _cached_fire_detector()
+        if detector is not None:
+            try:
+                detections = detector.detect(img)
+                detector_info = detector.info()
+                if detections:
+                    annotation_path = f"data/annotated/{analysis_id}.jpg"
+                    annotate(img, detections, ROOT / annotation_path)
+                limitations.append(DETECTOR_LIMITATION)
+            except Exception as exc:
+                warnings.append(f"fire/smoke detector failed: {exc.__class__.__name__}: {exc}")
+        else:
+            warnings.append(f"Детектор огня/дыма недоступен: {det_err}")
+
+    mask_rel = f"data/masks/{analysis_id}.png"
+    vegetation = analyze_vegetation(img, mask_path=ROOT / mask_rel)
+    vegetation["mask_path"] = mask_rel
+    if use_semantic_vegetation:
+        segmenter, seg_err = _cached_segmenter()
+        if segmenter is not None:
+            try:
+                semantic_mask = f"data/masks/{analysis_id}-semantic.jpg"
+                vegetation["semantic"] = segmenter.predict(img, ROOT / semantic_mask)
+                vegetation["semantic"]["mask_path"] = semantic_mask
+                vegetation["semantic_fraction"] = vegetation["semantic"]["vegetation_fraction"]
+            except Exception as exc:
+                warnings.append(f"semantic vegetation failed: {exc.__class__.__name__}: {exc}")
+        elif seg_err:
+            warnings.append(f"Семантическая сегментация недоступна: {seg_err}")
+
     analysis = aggregate(
         analysis_id=analysis_id,
         created_at=created,
@@ -219,6 +300,9 @@ def analyze_image(
         warnings=warnings,
         limitations=limitations,
         analysis_key=config_key,
+        detections=detections,
+        annotation_path=annotation_path,
+        detector=detector_info,
         lat=lat,
         lon=lon,
     )

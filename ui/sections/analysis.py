@@ -27,13 +27,23 @@ def _persist(uploaded) -> Path:
 
 
 def _run(
-    files, threshold: float, source_id: str, reuse: bool, model_id: str, use_fire_smoke: bool
+    files,
+    threshold: float,
+    source_id: str,
+    reuse: bool,
+    model_id: str,
+    use_fire_smoke: bool,
+    use_fire_detector: bool,
+    use_semantic_vegetation: bool,
 ) -> None:
     import storage
     from vision.pipeline import analysis_config_key
 
     key = analysis_config_key(
-        threshold=threshold, use_fire_smoke=use_fire_smoke, model_id=model_id
+        threshold=threshold,
+        use_fire_smoke=use_fire_smoke,
+        use_fire_detector=use_fire_detector,
+        model_id=model_id,
     )
     results: list[dict] = []
     errors: list[str] = []
@@ -54,6 +64,8 @@ def _run(
                     threshold=threshold,
                     model_id=model_id,
                     use_fire_smoke=use_fire_smoke,
+                    use_fire_detector=use_fire_detector,
+                    use_semantic_vegetation=use_semantic_vegetation,
                 )
                 results.append(analysis.to_dict())
         except Exception as exc:
@@ -89,6 +101,13 @@ def render() -> None:
     use_fire_smoke = fs_available
     reuse = True
     source_id = "offline-frame"
+    detector_available = any(
+        (ROOT / "models" / name).exists()
+        for name in ("fire_smoke_retinanet.onnx", "fire_smoke_fasterrcnn.onnx")
+    )
+    segmentation_available = (ROOT / "models" / "dpt_large_ade20k.onnx").exists()
+    use_fire_detector = detector_available
+    use_semantic_vegetation = False
     with st.expander("Дополнительные настройки", expanded=False):
         if models:
             by_id = {m["model_id"]: m for m in models}
@@ -107,14 +126,42 @@ def render() -> None:
             disabled=not fs_available,
             help="Независимая 4-class модель. При неуверенности результат будет «нужна проверка».",
         )
+        use_fire_detector = st.checkbox(
+            "Показывать рамки огня и дыма",
+            value=detector_available,
+            disabled=not detector_available,
+            help=(
+                "Учебный детектор, обученный на D-Fire. Рамки — предположение модели, "
+                "а не подтверждённый очаг."
+            ),
+        )
+        use_semantic_vegetation = st.checkbox(
+            "Подробная маска растительности",
+            value=False,
+            disabled=not segmentation_available,
+            help=(
+                "Семантическая сегментация DPT-Large (ADE20K). Медленнее обычного анализа; "
+                "результат — доля растительности, не NDVI и не диагноз."
+            ),
+        )
         reuse = st.checkbox("Не анализировать повторно тот же кадр", value=True)
         source_id = st.text_input("Метка источника", "offline-frame")
 
     if st.button("Проанализировать", type="primary", disabled=not files):
-        _run(files, threshold, source_id, reuse, model_id, use_fire_smoke)
+        _run(
+            files,
+            threshold,
+            source_id,
+            reuse,
+            model_id,
+            use_fire_smoke,
+            use_fire_detector,
+            use_semantic_vegetation,
+        )
     st.caption(
-        "Анализ выполняется локально. Модель оценивает кадр целиком и не указывает точное "
-        "местоположение очага; при низкой уверенности результат требует ручной проверки."
+        "Анализ выполняется локально. Модель оценивает кадр целиком; рамки, если включены, "
+        "строит отдельный учебный детектор. При низкой уверенности результат требует "
+        "ручной проверки."
     )
 
     if files and not st.session_state.get("analysis_results"):

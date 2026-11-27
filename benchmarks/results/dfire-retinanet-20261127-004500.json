@@ -1,0 +1,66 @@
+{
+  "run_id": "dfire-retinanet-20261127-004500",
+  "git_commit": "d6bb401",
+  "created_at": "2026-11-27T00:45:00+00:00",
+  "model": "retinanet_resnet50_fpn_v2 (COCO init, BSD-3-Clause torchvision)",
+  "dataset": "D-Fire CC0; train split + source-held-out PublicDataset test",
+  "config": {
+    "epochs": 12,
+    "batch_size": 4,
+    "accum": 2,
+    "lr": 0.004,
+    "size": 512,
+    "workers": 0,
+    "seed": 42,
+    "limit": 0,
+    "eval_only": true,
+    "smoke": false,
+    "skip_export": true,
+    "device": "cuda"
+  },
+  "versions": {
+    "torch": "2.9.1+cu130",
+    "torchvision": "0.24.1+cu130",
+    "python": "3.14.7"
+  },
+  "history": [],
+  "metrics": {
+    "test_mixed": {
+      "AP50": {
+        "smoke": 0.7817,
+        "fire": 0.6372
+      },
+      "AP50_95": {
+        "smoke": 0.4579,
+        "fire": 0.2203
+      },
+      "gt_boxes": {
+        "smoke": 77,
+        "fire": 44
+      },
+      "FPR@0.3": 0.0277,
+      "FPR@0.5": 0.0069,
+      "negative_images": 578,
+      "latency_ms_per_image": 25.56
+    },
+    "test_public": {
+      "AP50": {
+        "smoke": 0.8019,
+        "fire": 0.6755
+      },
+      "AP50_95": {
+        "smoke": 0.4697,
+        "fire": 0.2345
+      },
+      "gt_boxes": {
+        "smoke": 70,
+        "fire": 39
+      },
+      "FPR@0.3": 0.129,
+      "FPR@0.5": 0.0645,
+      "negative_images": 31,
+      "latency_ms_per_image": 27.91
+    }
+  },
+  "onnx_bytes": 0
+}

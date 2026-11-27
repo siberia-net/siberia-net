@@ -171,6 +171,8 @@ models/registry.json
 vision/model_registry.py
    ├─► vision/classifier.py          PyroVision wildfire (baseline)
    └─► vision/fire_smoke.py          ViT 4-class: none/fire/smoke/both
+   vision/fire_detector.py  ──► RetinaNet (D-Fire) — рамки fire/smoke
+   vision/segmentation.py   ──► DPT-Large ADE20K — маска растительности
                  │
    vision/quality.py        ──► качество кадра
    vision/uncertainty.py    ──► entropy + margin + quality + disagreement
@@ -213,9 +215,12 @@ validation, оценка на test-шарде): ECE 0.395→0.224, NLL 1.79→1.
 
 ### 4.6. Runtime и GPU fallback
 
-`vision/runtime.py` возвращает `CUDAExecutionProvider` (если установлен
-onnxruntime-gpu) + `CPUExecutionProvider`. Сейчас среда CPU-only; GPU-бенчмарк
-не заявлен. Модели загружаются лениво, по одной.
+`vision/runtime.py` при наличии `onnxruntime-gpu` вызывает `ort.preload_dlls()`
+и подхватывает CUDA/cuDNN из pip-пакетов `nvidia-*` без ручной правки PATH.
+Провайдеры: `CUDAExecutionProvider` → `CPUExecutionProvider`;
+`SIBERIA_DEVICE=cpu` принудительно отключает GPU. `runtime_label(session)` пишет
+фактический провайдер. CPU и GPU-сборки onnxruntime не ставятся в одно
+окружение: `.venv` и `.venv-gpu` создаются раздельно.
 
 ### 4.7. Интерфейс
 
@@ -227,6 +232,26 @@ onnxruntime-gpu) + `CPUExecutionProvider`. Сейчас среда CPU-only; GPU
   smoke benchmark на двух наборах; результаты — `benchmarks/results/`.
 - Все модели в реестре имеют статус `VERIFIED_RUNTIME`; ни одна не
   `VALIDATED` для аэроснимков (см. RESEARCH §10).
+
+### 4.8. Детектор огня и дыма (учебный)
+
+`models/fire_smoke_retinanet.onnx` — RetinaNet-ResNet50-FPN (torchvision,
+BSD-3-Clause), обученный на D-Fire (CC0). Пайплайн запускает его отдельно от
+классификатора и сохраняет `FrameAnalysis.detections` (реальные bbox),
+`annotation_path` (кадр с рамками) и `components.localization` (статус, число
+рамок, метрики). Классификатор по-прежнему оценивает кадр целиком; рамки не
+меняют категорию и не считаются подтверждением пожара.
+
+FasterRCNN-MobileNetV3 обучался как альтернатива, но его ONNX-экспорт в этом
+окружении некорректен (Reshape в roi_heads); модель оставлена как негативный
+эксперимент, а не продуктовая.
+
+### 4.9. Семантическая сегментация растительности
+
+`vision/segmentation.py` — DPT-Large, ADE20K (Apache-2.0), ONNX. Считает
+попиксельную маску tree/grass/plant/flower/palm и долю кадра; маска сохраняется
+в `data/masks/*-semantic.jpg`. Это не NDVI и не агрономический диагноз. Модель
+опциональна: без файла продукт использует RGB-индексы.
 
 ## 5. Безопасность и приватность
 

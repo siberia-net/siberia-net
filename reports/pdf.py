@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+
 from fpdf import FPDF
 
 from schemas import FrameAnalysis
@@ -200,7 +202,9 @@ def build_report(
     pdf.set_x(pdf.l_margin + 6)
     pdf.set_font("Sans", size=8)
     pdf.set_text_color(*MUTED)
-    if item.model.task == "classification":
+    if item.detections:
+        pdf.cell(0, 4, f"Классификация кадра · рамки учебного детектора: {len(item.detections)}", new_x="LMARGIN", new_y="NEXT")
+    elif item.model.task == "classification":
         pdf.cell(0, 4, "Классификация всего кадра · локализация отсутствует", new_x="LMARGIN", new_y="NEXT")
     elif item.model.task == "detection":
         pdf.cell(0, 4, f"Детекция · найдено объектов: {len(item.detections)}", new_x="LMARGIN", new_y="NEXT")
@@ -228,7 +232,7 @@ def build_report(
     _kv(pdf, "Модель", item.model.model_id)
     _kv(pdf, "Версия", f"{item.model.version or '—'} · fp {(item.model.fingerprint or '—')[:12]}")
     _kv(pdf, "Задача", item.model.task)
-    _kv(pdf, "Локализация", "bbox" if item.model.localization == "bbox" else "отсутствует")
+    _kv(pdf, "Локализация", "bbox" if item.detections else "отсутствует")
     _kv(pdf, "Лицензия", item.model.license)
     uncertainty = item.uncertainty or {}
     if uncertainty:
@@ -241,7 +245,7 @@ def build_report(
     if components:
         parts = [
             f"{name}: {(components.get(name) or {}).get('status', '—')}"
-            for name in ("quality", "classification", "fire_smoke", "vegetation", "uncertainty")
+            for name in ("quality", "classification", "fire_smoke", "localization", "vegetation", "uncertainty")
         ]
         _kv(pdf, "Компоненты", " · ".join(parts))
     fire_smoke = (components.get("fire_smoke") or {})
@@ -278,6 +282,8 @@ def build_report(
 
     image_path = Path(item.image_path)
     annotation = Path(item.annotation_path) if item.annotation_path else None
+    if annotation is not None and not annotation.is_absolute():
+        annotation = ROOT / annotation
     if image_path.exists() or (annotation and annotation.exists()):
         _section(pdf, "03", "Изображение")
         images = [("Оригинал", image_path)]
@@ -312,6 +318,10 @@ def build_report(
         ("Доля низкого тонуса", veg.get("low_vigor_fraction")),
         ("Качество кадра", (item.quality or {}).get("score")),
     ]
+    semantic = veg.get("semantic") or {}
+    if semantic.get("vegetation_fraction") is not None:
+        rows.append(("Сегментация DPT, растительность", semantic.get("vegetation_fraction")))
+        rows.append(("Модель сегментации", f"{semantic.get('model_id')} · {semantic.get('license')}"))
     pdf.set_font("Sans", size=8)
     for label, value in rows:
         pdf.set_text_color(*MUTED)

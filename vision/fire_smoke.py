@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from vision import model_registry
-from vision.runtime import onnx_providers
+from vision.runtime import onnx_providers, runtime_label
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_ID = "shawnmichael/vit-base-fire-smoke-detection-v6"
@@ -82,7 +82,7 @@ class FireSmokeClassifier:
             "task": "fire_smoke_classification",
             "classes": list(CLASSES),
             "localization": False,
-            "runtime": "onnxruntime-cpu",
+            "runtime": runtime_label(self.session),
             "size_mb": round(self.model_path.stat().st_size / 1_048_576, 2),
             "temperature": self.temperature,
         }

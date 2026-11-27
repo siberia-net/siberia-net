@@ -5,7 +5,7 @@
     "version": "a6a0b39ca1f5",
     "fingerprint": "8fd451f919499e30e879eda19bfd2b249ceec77e4f1c02f7b022730e365ae897",
     "license": "Apache-2.0",
-    "path": "E:\\Projects\\siberia-net\\models\\pyro_mobilenet_v3_small.onnx",
+    "path": ".\\models\\pyro_mobilenet_v3_small.onnx",
     "size_mb": 5.79,
     "input": "224x224",
     "task": "binary classification (wildfire / clear)",
