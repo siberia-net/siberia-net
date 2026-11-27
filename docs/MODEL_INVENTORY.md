@@ -40,7 +40,7 @@
 | Место | Содержимое |
 |---|---|
 | GitHub Git | исходники, документация, тесты, скриншоты, манифесты, метрики |
-| GitHub Release `v0.9.0` (private assets) | `Kardon-Windows.zip` (455.7 МБ, SHA-256 `c273e6a0…7f44`), `SHA256SUMS`, release notes |
+| GitHub Release `v0.9.0` (private assets) | `Kardon-Windows.zip` (455.7 МБ, SHA-256 `d5f81860…7f44`), `SHA256SUMS`, release notes |
 | Пользовательский ZIP | RetinaNet ONNX, ViT ONNX, YOLOS ONNX, registry; PyroVision скачивается при первом запуске |
 | Локальная резервная копия `E:\Backups\siberia-net` | все веса, оба ONNX/PT, DPT, ViT, базы SQLite, Git bundle |
 | Восстанавливается скриптами | PyroVision, ViT, YOLOS, DPT |
