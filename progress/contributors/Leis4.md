@@ -42,5 +42,7 @@
 - 2026-11-27 | Leis4 | `4975415` | docs: add authors, contributing, model inventory and release notes
 - 2026-11-27 | Leis4 | `b55a99c` | fix(detector): cap product boxes at top-20 by confidence
 - 2026-11-27 | Leis4 | `f0852b1` | feat(ml): real fire/smoke detection, vegetation segmentation and GPU release
+- 2026-11-28 | Leis4 | `41cd954` | fix(mcp): launch local memory through wrapper after memory relocation
+- 2026-11-28 | Leis4 | `a254377` | docs: add research cache and sync Git progress
 - 2026-11-28 | Leis4 | `9dfdea2` | docs: correct Kardon archive size
 <!-- git-sync:end -->
