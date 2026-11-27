@@ -1,0 +1,5 @@
+# Optional developer memory (MCP/RAG). Not required to use the product UI.
+mcp>=2.3,<3
+sqlite-vec>=0.1.9
+numpy>=2.0
+requests>=2.32

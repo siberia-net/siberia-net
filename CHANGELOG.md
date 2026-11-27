@@ -1,0 +1,388 @@
+# Changelog
+
+Формат: Keep a Changelog. Версии проекта — смысловые, не semver-обещание.
+
+## [0.7.0] — 2026-11-27
+
+Итерация 07: реальная локализация огня/дыма, семантическая сегментация
+растительности, проверенный GPU-режим и переносимая установка.
+
+### Added
+
+- Детектор RetinaNet-ResNet50-FPN (torchvision, BSD-3-Clause), обучен на D-Fire
+  (CC0): 15 189 train / 2 032 val, 512 px, 10 эпох. Реальные bbox fire/smoke,
+  аннотированный кадр, таблица областей в UI/PDF/JSON.
+- Метрики на source-held-out PublicDataset (102 кадра, 39 fire-боксов):
+  smoke AP50 0.802, fire AP50 0.676; AP50:95 0.470/0.234; FPR@0.5 6.5%.
+  На очищенном test_mixed (660 кадров): 0.782/0.637, FPR@0.5 0.7%.
+- `vision/segmentation.py`: DPT-Large ADE20K (Apache-2.0) — маска растительности
+  и доля кадра; RGB-индексы сохранены.
+- `vision/runtime.py`: `ort.preload_dlls()`, CUDA/CPU-провайдеры,
+  `SIBERIA_DEVICE=cpu`, фактический runtime в UI/PDF.
+- GPU-режим `.venv-gpu` (`onnxruntime-gpu[cuda,cudnn]`), замеры CPU/GPU:
+  ViT 106.6→11.3 мс, детектор 290→39.5 мс, DPT 2809→271 мс, YOLOS 283→31 мс.
+- YOLOS-tiny ONNX: «Объекты» работают без torch/transformers на рантайме.
+- `scripts/prepare_dfire_det.py`, `train_dfire_detector.py`,
+  `train_dfire_retinanet.py`, `benchmark_runtime.py`, `export_yolos_onnx.py`,
+  `fetch_segmentation_model.py`, `audit_dfire.py`.
+- `pyproject.toml`, `.python-version`, `requirements-objects/gpu/memory/dev`,
+  `setup.sh`, `start.sh`, `start.bat`, `start.ps1`.
+- `docs/ML_EXPERIMENTS.md`, скриншоты 21–27.
+
+### Changed
+
+- `FrameAnalysis` допускает детекции от отдельного детектора при классификаторе
+  кадра; проверяются координаты боксов.
+- `analysis_key` включает SHA-256 детектора.
+- Лимитации и подписи UI обновлены: рамки — учебный детектор, не подтверждение.
+- `opencode.json` исключён из Git; добавлен `opencode.example.json`.
+- README/документация: CPU/GPU-режимы, установка, ML-эксперименты, ограничения.
+
+### Verified
+
+- `pytest`: 50 passed.
+- GPU: CUDAExecutionProvider для ViT, детектора, DPT, YOLOS на RTX 3050.
+- Скачивания в браузере: PDF (3 стр.), JSON с 3 детекциями, фото и аннотация.
+- Запуск из другого каталога и с кириллицей в пути.
+- `bash -n setup.sh start.sh` (Linux/macOS-скрипты не запускались).
+
+### Known issues
+
+- AP50 fire 0.68 на 39 боксах: широкий доверительный интервал.
+- Ночные блики дают ложные fire-рамки.
+- DPT не NDVI и не агродиагноз.
+- Linux/macOS не проверялись на реальном запуске.
+- GitHub remote отсутствует.
+
+## [0.6.0] — 2026-11-26
+
+## [0.6.0] — 2026-11-26
+
+Итерация 06: аудит данных, финальный UX, фактическая проверка скачивания,
+исправление ключа кеша и GPU-ready fallback.
+
+### Added
+
+- `scripts/audit_dfire.py`: exact/near-duplicate аудит, источники, cross-shard
+  утечки. Результат: 0 exact duplicates, 13 075 within-shard и 1 258
+  cross-shard near-duplicate пар (1034 между train-00000 и test-00001).
+- `vision/runtime.py`: CUDAExecutionProvider при наличии + CPU fallback.
+- Новый UX: 4 раздела (Обзор, Анализ, Объекты, Архив), человеческое заключение,
+  признаки, скрытые «Технические сведения», встроенные отчёты.
+- Скачивание аннотированного фото в «Объектах».
+- Скриншоты 15–20.
+
+### Changed
+
+- `analysis_key` включает версию логики, T калибровки, препроцессинг и обе
+  модели; старые записи читаются.
+- Отдельная страница «Отчёты» удалена; PDF/JSON — в результате и архиве.
+- Таблицы архива/обзора — человеческие колонки, без ID и fingerprint.
+- Lab: настройки свёрнуты, показываются количество и категории объектов.
+
+### Verified
+
+- `pytest`: 45 passed.
+- Playwright: PDF (2 стр., кириллица), JSON, CSV, фото и аннотированное фото
+  реально скачаны и проверены.
+- UI 1920×1080 и 1366×768, без горизонтального переполнения.
+- D-Fire audit подтверждает, что test-00001 не независим.
+
+### Known issues
+
+- Bbox fire/smoke — BLOCKED.
+- Независимого теста нет; метрики — smoke с утечкой.
+- GPU runtime не установлен; GPU-бенчмарк не заявлен.
+- Fire-only recall и multi-label FPR остаются.
+- GitHub remote отсутствует.
+
+## [0.5.0] — 2026-11-26
+
+Итерация 05: калибровка ViT, проверка multi-label и open-vocabulary детекции,
+Detection Lab в главном меню.
+
+### Added
+
+- `scripts/train_multilabel_fire_smoke.py`: MobileNetV3-Small multi-label
+  fire/smoke на D-Fire shards, class balancing, threshold tuning по validation
+  с ограничением FPR.
+- `scripts/evaluate_multilabel_fire_smoke.py`: независимый test-00001,
+  сравнение multi-label / ViT / baseline.
+- `scripts/calibrate_fire_smoke.py`: temperature scaling ViT.
+- `scripts/evaluate_fire_smoke_detector.py`: Grounding DINO tiny, AP@50/AP@50:95,
+  FP на none-кадрах.
+- Раздел «Обнаружение объектов» в главном меню (встроенный Detection Lab),
+  standalone `lab/app.py` сохранён.
+- README_SULTAN: итерация 05.
+
+### Changed
+
+- ViT вероятности temperature-scaled T=1.7; T хранится в registry.
+- `FireSmokeClassifier` отдаёт logits и temperature; PDF/UI без изменений дизайна.
+- Lab UI вынесен в `render(embedded)`; один код для standalone и встроенного.
+
+### Research
+
+- Multi-label: validation macro F1 0.907; test-00001 fire F1 0.842 (лучше ViT
+  0.794), но smoke FPR 0.775 и any-hazard FPR 0.90 → отклонено.
+- Temperature scaling: ECE 0.395→0.224, NLL 1.79→1.34, accuracy 0.475 без
+  изменений.
+- Grounding DINO: fire AP@50 0.159, smoke 0.673, FP 5/5, 6.5 с/кадр → bbox
+  fire/smoke остаётся BLOCKED.
+
+### Verified
+
+- `pytest`: 44 passed.
+- Calibration test-00001: ECE/NLL improved, accuracy unchanged.
+- Main menu 5 sections, 1920×1080 и 1366×768; скриншоты 13/14.
+- Detection Lab isolated: no DB/DefectReport/map writes.
+
+### Known issues
+
+- Bbox fire/smoke — BLOCKED.
+- Multi-label rejected (smoke FPR); fire recall ViT 0.675.
+- D-Fire shard distribution shift; smoke benchmarks.
+- No industrial validation/calibration.
+- GitHub remote absent; downloads not click-tested.
+
+## [0.4.0] — 2026-11-26
+
+Итерация 04: независимый 4-class fire/smoke, честное состояние `uncertain`,
+составная дедупликация и отдельная Detection Lab.
+
+### Added
+
+- `vision/fire_smoke.py`: ViT-B/16 ONNX (Apache-2.0), классы
+  none/fire/smoke/fire_and_smoke; модель из реестра, SHA-256, softmax.
+- `vision/aggregation.py`: решение по двум моделям, `uncertain` при
+  confidence < 0.50, margin < 0.10 или расхождении; `components.fire_smoke`,
+  `components.decision`.
+- `analysis_key` (baseline + fire/smoke + fingerprint + пороги) в `meta`;
+  dedupe требует совпадения ключа.
+- Категории контракта: fire, smoke, fire_and_smoke, uncertain.
+- UI: вероятности 4 классов, обе модели, версия/fingerprint, компоненты.
+- PDF: fire/smoke вероятности, модель огня/дыма, компоненты.
+- D-Fire 4-class smoke benchmark (80 изображений, CC0 upstream) и скрипты
+  `prepare_benchmark_fire_smoke.py`, `benchmark_fire_smoke.py`.
+- `lab/` — отдельное учебное приложение Detection Lab (YOLOS-tiny/small,
+  Apache-2.0): реальные COCO bbox, 6 категорий, сравнение tiny/small.
+- `requirements-lab.txt`, `requirements-benchmark.txt`.
+- Скриншоты 10–12 и тесты `test_fire_smoke.py`, `test_lab.py`; всего 44.
+
+### Research
+
+- Независимые 4-class модели: ViT macro F1 0.673/binary F1 0.931,
+  Swin 0.645/0.904, ConvNeXt 0.599/0.893, EfficientNet 0.261/0.547 на D-Fire test.
+- ViT лучше baseline на D-Fire binary (0.931 vs 0.864) и аэро (0.605 vs 0.481),
+  немного хуже на OpenFire (0.831 vs 0.844).
+- Bbox fire/smoke: разрешительных весов не найдено → BLOCKED; D-Fire разметка
+  доступна для будущего обучения.
+- Detection Lab: YOLOS-tiny ~260 мс CPU, 67 детекций на VisDrone-кадре;
+  YOLOS-small ~1.9 с.
+
+### Fixed
+
+- Дедупликация не учитывала вторую модель и её веса → составной `analysis_key`.
+- Бинарный wildfire больше не выдаётся за fire/smoke: отдельный компонент и
+  категория `uncertain`.
+- UI-подписи fire/smoke перенесены над изображением, чтобы результат был виден
+  без прокрутки.
+- Lab: ограничение top-N убирает визуальный шум при 60+ детекциях.
+
+### Verified
+
+- `pytest`: 44 passed.
+- Реальный fire-кадр: 4-class ViT fire_and_smoke 0.46, baseline wildfire 0.9555,
+  итоговая категория `uncertain`, uncertainty 0.57 (medium).
+- PDF 2 страницы с fire/smoke и моделью.
+- Lab: реальные bbox на VisDrone-кадре, 20 из 67 отображено.
+- Старые записи без новых полей читаются.
+
+### Known issues
+
+- Bbox fire/smoke — BLOCKED.
+- D-Fire benchmark: возможна утечка train/test; fire-only recall 0.25.
+- Нет независимой промышленной валидации и калибровки.
+- CSV/PDF/JSON скачивание не проверено кликом.
+- GitHub remote отсутствует.
+
+## [0.3.0] — 2026-11-26
+
+Итерация 03: multi-model ML-архитектура, реестр моделей, два воспроизводимых
+benchmark и честный вывод о domain shift. Baseline сохранён.
+
+### Added
+
+- `models/registry.json` + 7 карточек PyroVision (ONNX, Apache-2.0): RexNet
+  1.0x/1.3x/1.5x, MobileNetV3-Small/Large, ResNet-18/34; SHA-256 весов,
+  лицензии, происхождение данных, препроцессинг, статусы.
+- `vision/model_registry.py`: загрузка реестра, проверка SHA-256, доступные
+  модели, обновление benchmark-полей.
+- `vision/quality.py`: независимый компонент качества кадра.
+- `vision/uncertainty.py`: энтропия + отступ от порога + качество; явно
+  `calibrated=false`, не выдаётся за вероятность ошибки.
+- `vision/aggregation.py`: компоненты Quality / Classification / Vegetation /
+  Uncertainty → `FrameAnalysis` с `components` и `uncertainty`.
+- `vision/evaluation.py` и `scripts/benchmark_models.py`: accuracy, precision,
+  recall, F1, confusion matrix, FPR, Brier, ECE, latency, RAM, threshold
+  sensitivity; JSON + Markdown.
+- `scripts/prepare_benchmark.py` (OpenFire validation) и
+  `scripts/prepare_benchmark_aerial.py` (VanRakshak/VisDrone).
+- UI: выбор модели, версия/fingerprint, неопределённость, таблица компонентов.
+- PDF: версия/fingerprint модели, неопределённость, статусы компонентов.
+- `tests/test_registry.py`, `test_uncertainty.py`, `test_evaluation.py`; всего 40.
+
+### Changed
+
+- `WildfireClassifier` берёт модель из реестра; сессии кешируются по model_id.
+- `FrameAnalysis` получил `uncertainty` и `components`; `ModelInfo` — fingerprint
+  и architecture. Старые payload читаются с пустыми значениями.
+- Дедупликация: image sha256 + model_id + fingerprint весов + threshold.
+- `scripts/fetch_model.py` скачивает default/--model/--all с проверкой SHA-256.
+
+### Research
+
+- `pyronear/pyro-vision` архивирован (2024-04-12), `vision-rd` активен.
+- OpenFire validation (73: 33 fire / 40 no-fire): RexNet1.5x F1 0.923,
+  baseline 0.844.
+- Аэро (60: 30/30): RexNet1.5x F1 0.304, baseline 0.481, все модели близки к
+  случайному уровню → domain shift.
+- **Baseline сохранён**: прирост на OpenFire не переносится на аэроснимки;
+  ни одна модель не `VALIDATED` для аэро.
+
+### Fixed
+
+- Модель больше не выбирается жёстко: registry + UI + API.
+- Дедупликация не переиспользует результат после смены модели/весов.
+- Тест registry больше не зависит от конкретной выбранной модели.
+
+### Verified
+
+- `pytest`: 40 passed.
+- Runtime всех 7 моделей, SHA-256 совпадает с реестром.
+- Реальный fire-кадр baseline: 0.9555, uncertainty 0.209 (low).
+- UI: выбор модели, dedupe, компоненты; PDF с новыми полями.
+- Benchmark JSON/Markdown для двух наборов.
+
+### Known issues
+
+- Нет независимой промышленной валидации; аэро-набор — smoke.
+- Bbox fire/smoke — BLOCKED; огонь и дым не разделяются.
+- Калибровка вероятностей не подтверждена (ECE только на smoke).
+- CSV/PDF/JSON скачивание не проверено кликом.
+- GitHub remote отсутствует.
+
+## [0.2.0] — 2026-11-26
+
+Итерация 02: профессиональный интерфейс, карта, архив, отчёты и единая схема
+результата. Локализация fire/smoke остаётся BLOCKED по итогам проверки моделей.
+
+### Added
+
+- Дизайн-система SIBERIA / NET: палитра, IBM Plex Sans/Mono (OFL, локально),
+  собственные компоненты, четыре раздела (Обзор, Анализ, Архив, Отчёты).
+- Демонстрационная карта Folium: Esri World Imagery + OSM, 5 DEMO-маркеров,
+  статусы active/charging/failed/compromised, выбор прямоугольной области.
+- Архив: SQL-фильтры по категории/статусу, поиск, сортировка, CSV, просмотр
+  записи, PDF/JSON/оригинал.
+- Отчёты: выбор записи, предпросмотр, скачивание PDF.
+- `schemas.FrameAnalysis` — единый типизированный результат; `ModelInfo`,
+  `Detection`, сериализация, `to_defect_report()` только при реальных координатах.
+- `storage.py`: `payload_json` + индексируемые колонки, безопасная миграция,
+  backfill legacy-строк, `find_by_sha()` для дедупликации.
+- `reports/pdf.py`: A4-отчёт в идентичности SIBERIA / NET, кириллица, Consolas
+  для ID, 5 разделов, ограничения, без вымышленных координат.
+- Скриншоты интерфейса и PDF в `docs/screenshots/`.
+- Персональный инженерный журнал `README_SULTAN.md` и постоянное правило
+  `AGENTS.md` §13 (обновление после каждой итерации).
+- 10 новых тестов схемы, хранилища и карты (всего 30).
+
+### Changed
+
+- Прототип возвращает `FrameAnalysis`, а не словарь; UI/PDF читают его.
+- `report.py` заменён пакетом `reports/`.
+- `ui/pages/` переименован в `ui/sections/` (Streamlit делал лишний multipage).
+- Повторная загрузка того же кадра с тем же порогом переиспользует результат.
+- PDF: изображение 118 мм, компактнее; единая шапка/футер.
+
+### Fixed
+
+- **Критично:** `storage.py` вычислял корень как `E:\Projects`, из-за чего архив
+  писался в `E:\Projects\data\results.db` вне проекта. Теперь
+  `E:\Projects\siberia-net\data\results.db`; существующая БД перенесена.
+- Legacy-записи без `payload_json` восстанавливаются в `FrameAnalysis`.
+- Статус `partial` для записей без ML-модели; лицензия PyroVision — Apache-2.0.
+- Иконки Material в экспандерах больше не ломаются шрифтовым оверрайдом.
+- Счётчики обновляются сразу после анализа (`st.rerun`).
+
+### Research
+
+- Проверены 4 ONNX-детектора fire/smoke: все с AGPL-3.0 в метаданных,
+  качество неудовлетворительное → bbox BLOCKED (RESEARCH §9, D-015).
+- PyroVision RexNet1.0x остаётся рабочей моделью: fire 0.9555, лес 0.0000.
+
+### Verified
+
+- `pytest`: 30 passed.
+- Браузер 1920×1080 и 1366×768: Обзор, Анализ, Архив, Отчёты.
+- Реальный fire-кадр: 95.5%, сохранение, архив, PDF 183 КБ (2 страницы).
+- Дедупликация: повторный запуск вернул существующий `SBN-…` без нового inference.
+
+### Known issues
+
+- Bbox-детекция fire/smoke — BLOCKED; огонь и дым не разделяются.
+- Выбор области карты проверен частично (плагин + парсер bounds, без drag-теста).
+- CSV-экспорт сформирован, но скачивание не автоматизировано.
+- AGPL-риск детекторов; PyroVision — Apache-2.0.
+
+## [0.1.0] — 2026-11-26
+
+Первый bootstrap: инфраструктура памяти, MCP, документация и гражданский
+прототип офлайн-анализа.
+
+### Added
+
+- Локальная память `memory/`: SQLite WAL, FTS5 (BM25, русский), sqlite-vec,
+  Ollama `qwen3-embedding:0.6b` (1024), кеш эмбеддингов, деградация до FTS5.
+- Гибридный поиск: BM25 + KNN + путь/символ, Reciprocal Rank Fusion, топ-5 с
+  путями и диапазонами строк.
+- Инкрементальная индексация по sha256, удаление чанков удалённых файлов,
+  фильтр секретов (`.env`, токены, приватные ключи).
+- Чанкинг: Python `ast` (классы, методы, функции), Markdown-заголовки,
+  оконные чанки для остального.
+- Курируемая память: статусы PROPOSED…SUPERSEDED, дедупликация, checkpoint'ы,
+  правило «VERIFIED только с evidence».
+- MCP-сервер (`memory/server.py`) на `mcp 2.3`: 8 инструментов, stdio,
+  smoke-тест протокола.
+- Проектная конфигурация `opencode.json`; `opencode mcp list` → connected.
+- Прототип: классификатор wildfire PyroVision RexNet1.0x (Apache-2.0, ONNX CPU),
+  индексная оценка растительности (ExG/VARI/GLI, сетка 3×3, качество кадра),
+  хранение результатов, PDF-отчёт fpdf2 с кириллицей и ограничениями.
+- Streamlit-UI: загрузка, вероятность модели, порог, история, PDF.
+- Документация: `AGENTS.md`, `README.md`, `CHANGELOG.md`, 13 файлов в `docs/`.
+- Скрипты: `setup.ps1`, `fetch_model.py`, `fetch_sample.py`, `make_samples.py`,
+  `e2e_memory.py`, `mcp_smoke.py`.
+- 19 тестов: память, чанкинг, индексатор, секреты, растительность, пайплайн, PDF.
+
+### Changed
+
+- Модель из брифа заменена: `vanrakshak-forest-yolov8n` отклонена после
+  фактической проверки (огонь → `person`, AGPL в метаданных ONNX).
+- ONNX Runtime вместо ultralytics в runtime-зависимостях.
+
+### Verified
+
+- `pytest`: 19 passed.
+- Сквозной тест памяти: save → новый процесс → семантический поиск → read.
+- MCP: initialize, tools/list, save→search, code search, checkpoint.
+- Реальный fire-кадр: wildfire probability 0.9555; здоровый лес 0.0000.
+- UI в браузере: загрузка кадра и результат 95.5%.
+- PDF ~157 КБ с кириллицей и разделом ограничений.
+
+### Known issues
+
+- Bbox-детекция fire/smoke отсутствует (FR-07 BLOCKED).
+- PyroVision не локализует очаг; на не-fire кадре VisDrone дала 0.6286.
+- Автоматический checkpoint по compaction-hook не подключён (D-012).
+- GitHub remote/PR не созданы (нет URL/доступа).
+- Счётчики в UI обновляются со следующего взаимодействия.

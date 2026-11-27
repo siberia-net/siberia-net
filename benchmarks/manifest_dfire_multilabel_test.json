@@ -1,0 +1,575 @@
+{
+  "name": "dfire-test00001-multilabel",
+  "source": "https://huggingface.co/datasets/badsaarow/d-fire",
+  "license": "CC0-1.0 (upstream D-Fire); HF mirror does not declare a license",
+  "split": "test-00001 (independent from train/val test-00002)",
+  "created_at": "2026-11-26T18:48:29+00:00",
+  "counts": {
+    "none": 20,
+    "fire": 20,
+    "smoke": 20,
+    "fire_and_smoke": 20
+  },
+  "items": [
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09671.jpg",
+      "filename": "WEB09671.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB10220.jpg",
+      "filename": "WEB10220.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09778.jpg",
+      "filename": "WEB09778.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_PublicDataset01299.jpg",
+      "filename": "PublicDataset01299.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09896.jpg",
+      "filename": "WEB09896.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09802.jpg",
+      "filename": "WEB09802.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09638.jpg",
+      "filename": "WEB09638.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09801.jpg",
+      "filename": "WEB09801.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09729.jpg",
+      "filename": "WEB09729.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB10057.jpg",
+      "filename": "WEB10057.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09833.jpg",
+      "filename": "WEB09833.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09738.jpg",
+      "filename": "WEB09738.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09462.jpg",
+      "filename": "WEB09462.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09665.jpg",
+      "filename": "WEB09665.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09681.jpg",
+      "filename": "WEB09681.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09725.jpg",
+      "filename": "WEB09725.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB10157.jpg",
+      "filename": "WEB10157.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB10142.jpg",
+      "filename": "WEB10142.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09991.jpg",
+      "filename": "WEB09991.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/0_WEB09823.jpg",
+      "filename": "WEB09823.jpg",
+      "class4": 0,
+      "fire": 0,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_WEB10032.jpg",
+      "filename": "WEB10032.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01066.jpg",
+      "filename": "PublicDataset01066.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01065.jpg",
+      "filename": "PublicDataset01065.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01062.jpg",
+      "filename": "PublicDataset01062.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01059.jpg",
+      "filename": "PublicDataset01059.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01060.jpg",
+      "filename": "PublicDataset01060.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01086.jpg",
+      "filename": "PublicDataset01086.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01072.jpg",
+      "filename": "PublicDataset01072.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01055.jpg",
+      "filename": "PublicDataset01055.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01067.jpg",
+      "filename": "PublicDataset01067.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01080.jpg",
+      "filename": "PublicDataset01080.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01071.jpg",
+      "filename": "PublicDataset01071.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01329.jpg",
+      "filename": "PublicDataset01329.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01079.jpg",
+      "filename": "PublicDataset01079.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01070.jpg",
+      "filename": "PublicDataset01070.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01057.jpg",
+      "filename": "PublicDataset01057.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01063.jpg",
+      "filename": "PublicDataset01063.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01082.jpg",
+      "filename": "PublicDataset01082.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01061.jpg",
+      "filename": "PublicDataset01061.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/1_PublicDataset01058.jpg",
+      "filename": "PublicDataset01058.jpg",
+      "class4": 1,
+      "fire": 1,
+      "smoke": 0
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01180.jpg",
+      "filename": "PublicDataset01180.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08217.jpg",
+      "filename": "AoF08217.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08352.jpg",
+      "filename": "AoF08352.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08310.jpg",
+      "filename": "AoF08310.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08250.jpg",
+      "filename": "AoF08250.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08228.jpg",
+      "filename": "AoF08228.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08357.jpg",
+      "filename": "AoF08357.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01283.jpg",
+      "filename": "PublicDataset01283.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08167.jpg",
+      "filename": "AoF08167.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01257.jpg",
+      "filename": "PublicDataset01257.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08260.jpg",
+      "filename": "AoF08260.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01216.jpg",
+      "filename": "PublicDataset01216.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01205.jpg",
+      "filename": "PublicDataset01205.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08262.jpg",
+      "filename": "AoF08262.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01106.jpg",
+      "filename": "PublicDataset01106.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01256.jpg",
+      "filename": "PublicDataset01256.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08253.jpg",
+      "filename": "AoF08253.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01187.jpg",
+      "filename": "PublicDataset01187.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_PublicDataset01237.jpg",
+      "filename": "PublicDataset01237.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/2_AoF08212.jpg",
+      "filename": "AoF08212.jpg",
+      "class4": 2,
+      "fire": 0,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01076.jpg",
+      "filename": "PublicDataset01076.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01328.jpg",
+      "filename": "PublicDataset01328.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01090.jpg",
+      "filename": "PublicDataset01090.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01242.jpg",
+      "filename": "PublicDataset01242.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01093.jpg",
+      "filename": "PublicDataset01093.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01323.jpg",
+      "filename": "PublicDataset01323.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01085.jpg",
+      "filename": "PublicDataset01085.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01325.jpg",
+      "filename": "PublicDataset01325.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01091.jpg",
+      "filename": "PublicDataset01091.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01324.jpg",
+      "filename": "PublicDataset01324.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01321.jpg",
+      "filename": "PublicDataset01321.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01225.jpg",
+      "filename": "PublicDataset01225.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01084.jpg",
+      "filename": "PublicDataset01084.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01320.jpg",
+      "filename": "PublicDataset01320.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_AoF08191.jpg",
+      "filename": "AoF08191.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01217.jpg",
+      "filename": "PublicDataset01217.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01239.jpg",
+      "filename": "PublicDataset01239.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01077.jpg",
+      "filename": "PublicDataset01077.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01318.jpg",
+      "filename": "PublicDataset01318.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    },
+    {
+      "file": "data/benchmark/dfire_multilabel_test/3_PublicDataset01088.jpg",
+      "filename": "PublicDataset01088.jpg",
+      "class4": 3,
+      "fire": 1,
+      "smoke": 1
+    }
+  ]
+}

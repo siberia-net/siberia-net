@@ -1,0 +1,678 @@
+{
+  "name": "openfire-validation-smoke",
+  "source": "https://huggingface.co/datasets/pyronear/openfire",
+  "license": "Apache-2.0 (dataset card; images originate from web searches)",
+  "split": "validation",
+  "created_at": "2026-11-26T15:58:47+00:00",
+  "selection": "первые успешно скачанные изображения каждого класса в порядке row_idx; ровно по per_class на класс",
+  "per_class": 40,
+  "counts": {
+    "no_fire": 40,
+    "fire": 33
+  },
+  "caveats": [
+    "Это smoke benchmark, не промышленная валидация.",
+    "Модели PyroVision обучались на train-сплите OpenFire; validation мог использоваться при выборе модели.",
+    "Изображения взяты из веб-поиска, исходные права неоднозначны; файлы не коммитятся.",
+    "Бинарная метка wildfire не разделяет огонь и дым и не даёт локализации."
+  ],
+  "items": [
+    {
+      "row_idx": 0,
+      "label": 0,
+      "url": "http://il9.picdn.net/shutterstock/videos/4776980/thumb/1.jpg",
+      "file": "data/benchmark/openfire/val_0000.jpg",
+      "sha256": "51da7a57d79a8ab6008396c495e7f78d0dc6d3033d805eb23d29905f8bdf0cd0",
+      "width": 852,
+      "height": 480
+    },
+    {
+      "row_idx": 1,
+      "label": 0,
+      "url": "https://www.topozone.com/wp-content/uploads/2017/05/bigs-Petrified-Forest-National-Park-in-Navajo-and-Apache-counties-NE-AZ-Large.jpg",
+      "file": "data/benchmark/openfire/val_0001.jpg",
+      "sha256": "8fd028a0abd6798b81e46a22631d89ad0370341d00f4571c8da932559a92f729",
+      "width": 1745,
+      "height": 1080
+    },
+    {
+      "row_idx": 2,
+      "label": 0,
+      "url": "http://i.huffpost.com/gen/1913703/thumbs/o-DUBAI-FOG-900.jpg?1",
+      "file": "data/benchmark/openfire/val_0002.jpg",
+      "sha256": "32439f382f569cdb0a3ca5b63b37b3afa47473757a480f06e416883613b437d1",
+      "width": 900,
+      "height": 600
+    },
+    {
+      "row_idx": 4,
+      "label": 0,
+      "url": "https://s2.best-wallpaper.net/wallpaper/1280x1024/1501/Forest-winter-snow-pine-trees-sunset_1280x1024.jpg",
+      "file": "data/benchmark/openfire/val_0004.jpg",
+      "sha256": "ea9d6e6c5fb7a1ff8d4db77dd11ed21e5fe37d32048c30a33b8b87cb1af6649a",
+      "width": 1280,
+      "height": 1024
+    },
+    {
+      "row_idx": 5,
+      "label": 0,
+      "url": "https://c8.alamy.com/comp/2fe62ar/girl-walking-dog-on-dirt-road-in-forest-with-sun-flare-passing-between-2fe62ar.jpg",
+      "file": "data/benchmark/openfire/val_0005.jpg",
+      "sha256": "d3bc2257c30ec4d506cecf0797ab9d2011c2ba794899cd6a2f70f6c4ee50a9a9",
+      "width": 1000,
+      "height": 653
+    },
+    {
+      "row_idx": 6,
+      "label": 0,
+      "url": "https://www.ecmwf.int/sites/default/files/medialibrary/2017-03/Ivica-Brlic-clouds-over-body_of_water-650px.jpg",
+      "file": "data/benchmark/openfire/val_0006.jpg",
+      "sha256": "31f5fede277b5f976e57efe898d4513393021ef7070b8d0526320470a8798d0e",
+      "width": 650,
+      "height": 433
+    },
+    {
+      "row_idx": 8,
+      "label": 0,
+      "url": "https://ak2.picdn.net/shutterstock/videos/16556152/thumb/10.jpg?i10c=img.resize(height:160)",
+      "file": "data/benchmark/openfire/val_0008.jpg",
+      "sha256": "1c5dc4cfbc4e942dc8ec766dc634c68765f507b75bac65ada679227f66a6d425",
+      "width": 852,
+      "height": 480
+    },
+    {
+      "row_idx": 9,
+      "label": 0,
+      "url": "https://www.69dropsstudio.co.uk/wp-content/uploads/2019/01/forest-photography-1024x681.jpeg",
+      "file": "data/benchmark/openfire/val_0009.jpg",
+      "sha256": "0dfb7ac6eccf3f3bce43dedaeb04233d3cc354aaf07fcf4a57188ac8f565e718",
+      "width": 1024,
+      "height": 681
+    },
+    {
+      "row_idx": 10,
+      "label": 0,
+      "url": "https://benziepumping.com/wp-content/uploads/2020/04/Forest_HERO.jpg",
+      "file": "data/benchmark/openfire/val_0010.jpg",
+      "sha256": "0eca82ec156ba697874fa53382a9c184f6c43d0a6cecba023900427c7054083c",
+      "width": 6000,
+      "height": 1800
+    },
+    {
+      "row_idx": 14,
+      "label": 0,
+      "url": "https://thumbs.dreamstime.com/z/green-moss-sunset-forest-warm-light-sun-flare-trees-baltic-woods-tender-145843654.jpg",
+      "file": "data/benchmark/openfire/val_0014.jpg",
+      "sha256": "11f8c92bc36065ab0ba02e288ea7fc7621de0c9b2411063ed8eaf993147374e7",
+      "width": 1067,
+      "height": 1690
+    },
+    {
+      "row_idx": 15,
+      "label": 0,
+      "url": "https://thumbs.dreamstime.com/z/river-forest-sunrise-river-forest-sunrise-new-taipei-city-taiwan-156525468.jpg",
+      "file": "data/benchmark/openfire/val_0015.jpg",
+      "sha256": "c0de463aed25348de680ae032b6acf232b0fdd82c29cb4c0a2e01da5851614e4",
+      "width": 1600,
+      "height": 1157
+    },
+    {
+      "row_idx": 17,
+      "label": 0,
+      "url": "https://images.hdqwalls.com/download/forest-winter-snow-1080x2280.jpg",
+      "file": "data/benchmark/openfire/val_0017.jpg",
+      "sha256": "9dcafc264be34a963390ade74652d299ac9566f968ff01ef85e2dc1d1255e900",
+      "width": 1080,
+      "height": 2280
+    },
+    {
+      "row_idx": 18,
+      "label": 0,
+      "url": "https://ak.picdn.net/shutterstock/videos/7192477/thumb/1.jpg",
+      "file": "data/benchmark/openfire/val_0018.jpg",
+      "sha256": "d7962672f3b9e174429500a9faa2fc348948a37f74d6278f0fdd1174b56a453d",
+      "width": 852,
+      "height": 480
+    },
+    {
+      "row_idx": 19,
+      "label": 0,
+      "url": "https://ancientforestalliance.org/wp-content/uploads/2018/08/old-growth-temperate-rainforest-bc-canada.jpg",
+      "file": "data/benchmark/openfire/val_0019.jpg",
+      "sha256": "045499eecaeb38a4a13fafa187cec771699122d274170e859d7eb8c481c56319",
+      "width": 1500,
+      "height": 1000
+    },
+    {
+      "row_idx": 20,
+      "label": 0,
+      "url": "https://images.unsplash.com/photo-1511039725696-ad8d455ba317?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&w=1000&q=80",
+      "file": "data/benchmark/openfire/val_0020.jpg",
+      "sha256": "f029ebc7bca5b158c4a2056b38e0067a606bffc3d3f616222aa37e474bf80962",
+      "width": 1000,
+      "height": 1500
+    },
+    {
+      "row_idx": 21,
+      "label": 0,
+      "url": "https://d2gg9evh47fn9z.cloudfront.net/800px_COLOURBOX6602336.jpg",
+      "file": "data/benchmark/openfire/val_0021.jpg",
+      "sha256": "8b73f703075f12322cd529cf06c47d0e0a50e9f4da688b385b725e98f2bfdf67",
+      "width": 800,
+      "height": 533
+    },
+    {
+      "row_idx": 23,
+      "label": 0,
+      "url": "http://2.bp.blogspot.com/-0i89jrV7bGw/TsaPMErqlfI/AAAAAAAAuYA/HRCuot0yL_o/s1600/2061.jpg",
+      "file": "data/benchmark/openfire/val_0023.jpg",
+      "sha256": "8eb879f5c6cd5a4e5ddcbcf860b7fd5f6db8458722f52e9dd40ed8fbd6f96ab2",
+      "width": 800,
+      "height": 532
+    },
+    {
+      "row_idx": 24,
+      "label": 0,
+      "url": "https://media1.tenor.com/images/5884559a604f752837a50af2d9dd3fa1/tenor.gif?itemid=12499540",
+      "file": "data/benchmark/openfire/val_0024.jpg",
+      "sha256": "8a4245ebb02d314a7c955494fe1e0c1c6e1281333ebf46888589a3946d590ae3",
+      "width": 498,
+      "height": 243
+    },
+    {
+      "row_idx": 25,
+      "label": 0,
+      "url": "https://images.template.net/wp-content/uploads/2016/09/15070752/Shine-Clouds-Pattern.jpg",
+      "file": "data/benchmark/openfire/val_0025.jpg",
+      "sha256": "53449c61b42b9081bbc046c19fc46b877d09cc405b4ed640a9e010693de36d23",
+      "width": 600,
+      "height": 400
+    },
+    {
+      "row_idx": 26,
+      "label": 0,
+      "url": "https://live.staticflickr.com/7182/6854587567_e3e640c696_b.jpg",
+      "file": "data/benchmark/openfire/val_0026.jpg",
+      "sha256": "820b353b59b53181b341630ac20c65d898abc597320f4ccefd7378b1297eecc5",
+      "width": 1024,
+      "height": 919
+    },
+    {
+      "row_idx": 27,
+      "label": 0,
+      "url": "https://i.ebayimg.com/images/g/YwAAAOSwKQNh~TxQ/s-l500.jpg",
+      "file": "data/benchmark/openfire/val_0027.jpg",
+      "sha256": "70418517274aa2c9defde865d9e489752ffbb013104bccc538e331bc68292538",
+      "width": 500,
+      "height": 348
+    },
+    {
+      "row_idx": 28,
+      "label": 0,
+      "url": "https://scx2.b-cdn.net/gfx/news/hires/2018/pineforest.jpg",
+      "file": "data/benchmark/openfire/val_0028.jpg",
+      "sha256": "1a86803e331f0bf24b287444496b396db342d20dc9ce0fc9aee208a87293dadf",
+      "width": 1920,
+      "height": 1280
+    },
+    {
+      "row_idx": 29,
+      "label": 0,
+      "url": "https://wallup.net/wp-content/uploads/2016/01/310848-nature-landscape-Tyrol-winter-sunrise-cabin-mountain-pine_trees-snow-sky-forest.jpg",
+      "file": "data/benchmark/openfire/val_0029.jpg",
+      "sha256": "88099baef2a1ab3d1437ccd7561b5c80ea50f6454740bff6baa03a90d9cadfb8",
+      "width": 1366,
+      "height": 839
+    },
+    {
+      "row_idx": 30,
+      "label": 0,
+      "url": "https://i.pinimg.com/originals/51/f7/ce/51f7ce646cd86382d0d9d5dcdec11fba.jpg",
+      "file": "data/benchmark/openfire/val_0030.jpg",
+      "sha256": "6375f0f7133e8dbec0be1deaa577b8fc062407e5a49d564ad506fc6b3d17ee93",
+      "width": 900,
+      "height": 1600
+    },
+    {
+      "row_idx": 31,
+      "label": 0,
+      "url": "https://thumbs.dreamstime.com/b/sunrise-forest-28927008.jpg",
+      "file": "data/benchmark/openfire/val_0031.jpg",
+      "sha256": "0c92496168f7149bb4cef4c206fe7c6397e4270999a2fe5b04a1b322b14d0fde",
+      "width": 800,
+      "height": 534
+    },
+    {
+      "row_idx": 32,
+      "label": 0,
+      "url": "https://c8.alamy.com/comp/BR5KAK/agate-house-ruin-petrified-forest-national-park-arizona-BR5KAK.jpg",
+      "file": "data/benchmark/openfire/val_0032.jpg",
+      "sha256": "cc18644f0a9db03c0d5bced77f1d80cd441435079eedfeba02b9ef1c52ccc286",
+      "width": 1300,
+      "height": 956
+    },
+    {
+      "row_idx": 33,
+      "label": 0,
+      "url": "https://www.milouvision.com/wp-content/uploads/2013/03/Flickr-20130122132010-8405259717.jpg",
+      "file": "data/benchmark/openfire/val_0033.jpg",
+      "sha256": "7300f77b2637ed242b35c60945159ebf6baaa97ea64bb957066b01e816982bbc",
+      "width": 1024,
+      "height": 683
+    },
+    {
+      "row_idx": 34,
+      "label": 0,
+      "url": "https://i.pinimg.com/originals/fe/06/83/fe06839fe0e83dc1be173e24a0bd3080.jpg",
+      "file": "data/benchmark/openfire/val_0034.jpg",
+      "sha256": "db3c93dafcc8a318f2dc35b1c8daea097eb5bd753c05d26aaa880ad496d0ddc4",
+      "width": 800,
+      "height": 573
+    },
+    {
+      "row_idx": 35,
+      "label": 0,
+      "url": "http://biomesallaround.weebly.com/uploads/2/7/5/7/27574031/7647250.jpg?762",
+      "file": "data/benchmark/openfire/val_0035.jpg",
+      "sha256": "c6689c21fcbf3267053b2d076822fb76709409b5f7a6b563f3ccaa50f1c4783d",
+      "width": 762,
+      "height": 508
+    },
+    {
+      "row_idx": 38,
+      "label": 0,
+      "url": "https://cdn.pixabay.com/photo/2014/07/18/04/21/forest-396025_960_720.jpg",
+      "file": "data/benchmark/openfire/val_0038.jpg",
+      "sha256": "8f57ef03cfe35949865130dc0f7c04904a68662da27c1a2d180fa9e08f82ea92",
+      "width": 960,
+      "height": 607
+    },
+    {
+      "row_idx": 39,
+      "label": 0,
+      "url": "http://webneel.com/daily/sites/default/files/images/daily/07-2015/25-cirrus-clouds-by-porsteinn.jpg",
+      "file": "data/benchmark/openfire/val_0039.jpg",
+      "sha256": "d01b6d365c9a997db30b90b44d9c8ab908d3db532b2c905082167e9a4916019a",
+      "width": 1600,
+      "height": 1053
+    },
+    {
+      "row_idx": 42,
+      "label": 0,
+      "url": "https://thumbs.dreamstime.com/b/great-wall-china-great-wall-china-world-wonder-longest-wall-world-107478078.jpg",
+      "file": "data/benchmark/openfire/val_0042.jpg",
+      "sha256": "437e18282f68c1ee5f2a83527107e30b93e50fc5611d778babb985ee0cf80a96",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "row_idx": 44,
+      "label": 0,
+      "url": "https://2.bp.blogspot.com/-CHfFMt5sFwM/T8wjnxSwn_I/AAAAAAAAGt0/Oe1SXRAd1l8/s1600/forest%2Bwallpaper%2B10.jpg",
+      "file": "data/benchmark/openfire/val_0044.jpg",
+      "sha256": "7e3ef2509d284fb404e1fba3617de05292f75b2bd540194a80a1e3be085c67ed",
+      "width": 1600,
+      "height": 1371
+    },
+    {
+      "row_idx": 46,
+      "label": 0,
+      "url": "https://static.vecteezy.com/system/resources/thumbnails/008/962/570/original/rain-on-a-house-in-the-forest-in-october-free-video.jpg",
+      "file": "data/benchmark/openfire/val_0046.jpg",
+      "sha256": "48ddb0eaa6f382b25b646ba49f689350a57c2d70dc48c9ddfa0eb7a8d944da69",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "row_idx": 47,
+      "label": 0,
+      "url": "https://ak5.picdn.net/shutterstock/videos/31004935/thumb/1.jpg?i10c=img.resize(height:160)",
+      "file": "data/benchmark/openfire/val_0047.jpg",
+      "sha256": "dee9ebcddab9a054ca4a43d4fe8dddc0dd78182251414392f75cf75858f4e3f6",
+      "width": 910,
+      "height": 480
+    },
+    {
+      "row_idx": 48,
+      "label": 0,
+      "url": "https://thumbs.dreamstime.com/z/aerial-view-road-beautiful-autumn-forest-sunset-beautiful-landscape-empty-rural-road-trees-red-orange-126567828.jpg",
+      "file": "data/benchmark/openfire/val_0048.jpg",
+      "sha256": "0adad9a27bb9f55c4fa7fd37307621f3695aa26c39e56bd508152bcd1e993ded",
+      "width": 1600,
+      "height": 1156
+    },
+    {
+      "row_idx": 51,
+      "label": 0,
+      "url": "https://i.pinimg.com/originals/f1/80/cc/f180cc3cdb529c1c1e6e7b6a1e0fd5db.jpg",
+      "file": "data/benchmark/openfire/val_0051.jpg",
+      "sha256": "5a8f7b0462a704be3c4850c91e3553bc29d787f526bc4176aa0672e3a70012d4",
+      "width": 1330,
+      "height": 2048
+    },
+    {
+      "row_idx": 52,
+      "label": 0,
+      "url": "https://dm0qx8t0i9gc9.cloudfront.net/thumbnails/video/NIHmZbghlilb1qj7b/videoblocks-redwood-forest-foggy-sunset-scenery_bo4fxm_c8_thumbnail-1080_01.png",
+      "file": "data/benchmark/openfire/val_0052.jpg",
+      "sha256": "34ca082ab37dd81674076f82ec84542dbb6616c8b97dd7c046e2b938d7fe01b4",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "row_idx": 55,
+      "label": 0,
+      "url": "https://cdn.thinglink.me/api/image/650688757644656640/1240/10/scaletowidth",
+      "file": "data/benchmark/openfire/val_0055.jpg",
+      "sha256": "f10119f11ccab9946231199d64fe1b9788f4734af7dd131d03312048eef90dd7",
+      "width": 1240,
+      "height": 806
+    },
+    {
+      "row_idx": 56,
+      "label": 0,
+      "url": "https://c8.alamy.com/comp/E74GK9/amazing-tropical-rain-forest-landscape-with-lake-and-balancing-rocks-E74GK9.jpg",
+      "file": "data/benchmark/openfire/val_0056.jpg",
+      "sha256": "fc08c109aa5481602e04d7fa7fd4ffc8e4c31ac71629af70fb604cc56db81ce0",
+      "width": 1300,
+      "height": 955
+    },
+    {
+      "row_idx": 513,
+      "label": 1,
+      "url": "https://abcnews.go.com/images/International/RT_chile_forest_fire_1_jt_140413_18x13_1600.jpg",
+      "file": "data/benchmark/openfire/val_0513.jpg",
+      "sha256": "cc27a762653f5c0534ed72f4bf55341707f13eb4a3edb6f6ef60605418502638",
+      "width": 1600,
+      "height": 1157
+    },
+    {
+      "row_idx": 515,
+      "label": 1,
+      "url": "https://1.bp.blogspot.com/-w6-Sl34ZSBg/UI7MPDZvToI/AAAAAAAADGU/UZqlTVHXdkM/s1600/vapors.jpg",
+      "file": "data/benchmark/openfire/val_0515.jpg",
+      "sha256": "596a2e22a47a790f18a3aedf68e9d1f5101edc1bdf601cbcdd673bc23942620b",
+      "width": 1600,
+      "height": 723
+    },
+    {
+      "row_idx": 516,
+      "label": 1,
+      "url": "https://image.shutterstock.com/image-photo/smoke-fire-forest-600w-538325539.jpg",
+      "file": "data/benchmark/openfire/val_0516.jpg",
+      "sha256": "42e386a2fd357d75b5526fde518253c7f10f96690b9a8b001be39badde3a3f08",
+      "width": 600,
+      "height": 420
+    },
+    {
+      "row_idx": 518,
+      "label": 1,
+      "url": "https://d.ibtimes.co.uk/en/full/1392854/fire-clouds.jpg?w=1180&e=9bd84b460231c1e132b2fc345f73c68a",
+      "file": "data/benchmark/openfire/val_0518.jpg",
+      "sha256": "ae8dc291cf9bc832732ff3c6d5db451ec229fdb4629e3768b4656d97504aec8c",
+      "width": 1180,
+      "height": 786
+    },
+    {
+      "row_idx": 520,
+      "label": 1,
+      "url": "https://townsquare.media/site/118/files/2020/08/cinnabarFire823WEBlolo.jpg?w=1200&h=0&zc=1&s=0&a=t&q=89",
+      "file": "data/benchmark/openfire/val_0520.jpg",
+      "sha256": "4e7282681d8cd91d26558ab9ca2257a71a1927a5b565a9b9fec691267588c316",
+      "width": 1200,
+      "height": 792
+    },
+    {
+      "row_idx": 521,
+      "label": 1,
+      "url": "https://thumbs.dreamstime.com/z/forest-fire-smoke-surrounding-area-smoke-fire-forest-fire-smoke-surrounding-area-smoke-fire-171716520.jpg",
+      "file": "data/benchmark/openfire/val_0521.jpg",
+      "sha256": "e74b65325818bc2a0c2a790bafe9fb11995b022ed9195b8b311a1f33b306ef2b",
+      "width": 1600,
+      "height": 1157
+    },
+    {
+      "row_idx": 522,
+      "label": 1,
+      "url": "https://media.npr.org/assets/img/2018/08/06/gettyimages-1011177452_wide-832a3d0a478d168f68f2dfb6156adafb5bca03bd.jpg?s=6",
+      "file": "data/benchmark/openfire/val_0522.jpg",
+      "sha256": "b857ee3e29e4a1145a45863f40a56f20849b28b66e75a324ce909b658a61e7df",
+      "width": 948,
+      "height": 533
+    },
+    {
+      "row_idx": 523,
+      "label": 1,
+      "url": "https://ktla.com/wp-content/uploads/sites/4/2019/08/gettyimages-1157004983.jpg?w=1280",
+      "file": "data/benchmark/openfire/val_0523.jpg",
+      "sha256": "47cd18dc547bcf3179829d8ba66b5f894bb5f28f74a45a5f8667680f4ca9a399",
+      "width": 1280,
+      "height": 832
+    },
+    {
+      "row_idx": 524,
+      "label": 1,
+      "url": "https://img.apmcdn.org/7d7a72aa11e33f954aca1f87083585b31efddc71/widescreen/f1d0e4-20150707-canadafires.jpg",
+      "file": "data/benchmark/openfire/val_0524.jpg",
+      "sha256": "4191769f61b1875efb06f07e198774b50c91e27bb21189a31cd6e15e555ca63b",
+      "width": 1000,
+      "height": 562
+    },
+    {
+      "row_idx": 525,
+      "label": 1,
+      "url": "http://insideniagaralive.ca/wp-content/uploads/2011/07/another_vantage_point.jpg",
+      "file": "data/benchmark/openfire/val_0525.jpg",
+      "sha256": "e2dc744da97eac624eed556a4adb1f2010fd426ea51efd0056cff21bb5ed8b97",
+      "width": 1000,
+      "height": 666
+    },
+    {
+      "row_idx": 528,
+      "label": 1,
+      "url": "http://stateofthenation.co/wp-content/uploads/2020/08/california-wildfires-01-gty-jef-200819_1597867663547_hpMain_16x9_992-1.jpg",
+      "file": "data/benchmark/openfire/val_0528.jpg",
+      "sha256": "92946c2b70bda291e096fab119614fc3f776b5465523749e7e50d4e60f688175",
+      "width": 992,
+      "height": 558
+    },
+    {
+      "row_idx": 529,
+      "label": 1,
+      "url": "https://www.northerndailyleader.com.au/images/transform/v1/crop/frm/3FRrb3AuBjKJGNhBeTSDxy/07766a4e-a18c-4f0d-8a51-0568c2b04929.jpg/r0_0_6016_3850_w1200_h678_fmax.jpg",
+      "file": "data/benchmark/openfire/val_0529.jpg",
+      "sha256": "34d8f1c144b3a5484327de09b99172d6c729b82eec31c9487ee2fe80d0b18c9e",
+      "width": 1059,
+      "height": 678
+    },
+    {
+      "row_idx": 530,
+      "label": 1,
+      "url": "https://s.abcnews.com/images/US/dixie-fire-01-ap-jc-210817_1629224613369_sl_3x2_1600.jpg",
+      "file": "data/benchmark/openfire/val_0530.jpg",
+      "sha256": "72d1405b68db24dc8f1c05de95cd18e44e395f634f85c8b25de04aaf048b8964",
+      "width": 1600,
+      "height": 1064
+    },
+    {
+      "row_idx": 531,
+      "label": 1,
+      "url": "https://media.npr.org/assets/img/2020/01/01/gettyimages-1191100167_wide-130d26cd8e5afc9da5953398ce3bfafa42528f49.jpg?s=1400",
+      "file": "data/benchmark/openfire/val_0531.jpg",
+      "sha256": "d04aba10e57c4e128b80afdaecd063d202c0af687c92a737459b724763fab4b7",
+      "width": 1400,
+      "height": 786
+    },
+    {
+      "row_idx": 533,
+      "label": 1,
+      "url": "https://bloximages.chicago2.vip.townnews.com/tucson.com/content/tncms/assets/v3/editorial/d/f7/df7a377d-bd4e-5165-baed-9308f27af02b/54e51461d88e7.image.jpg",
+      "file": "data/benchmark/openfire/val_0533.jpg",
+      "sha256": "aa8fb9e04b08015d6686a68af16b637a3883c59149320fa0e5cc6c194de95031",
+      "width": 620,
+      "height": 395
+    },
+    {
+      "row_idx": 536,
+      "label": 1,
+      "url": "https://video.cgtn.com/news/2020-08-17/Rare-fire-tornado-spotted-in-California-wildfire-T1zA7cRl4Y/video/e96bb5dd65e445ddbf757cf358fee981/e96bb5dd65e445ddbf757cf358fee981-1280.jpg",
+      "file": "data/benchmark/openfire/val_0536.jpg",
+      "sha256": "57c4bca256282153a0e1a757549ff278ead53e9317a20517e134a62c84aec59a",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 537,
+      "label": 1,
+      "url": "https://media1.s-nbcnews.com/j/newscms/2014_20/445896/140515-calif-fire-jms-1938_2e65dbd28c8ebe10ff3a63ee96a61cea.fit-760w.jpg",
+      "file": "data/benchmark/openfire/val_0537.jpg",
+      "sha256": "1121be141e43c96b3e6acd8ef6ee87623306f7f7afa7078d2eecd4bc1af14a29",
+      "width": 760,
+      "height": 507
+    },
+    {
+      "row_idx": 538,
+      "label": 1,
+      "url": "https://ctif.org/sites/default/files/styles/cover_image_slider_teaser/public/news_images/2018-04/Skogbrann-har-brutt-ut-soer-paa-Tenerife_large.jpg?itok=hMFAouHv",
+      "file": "data/benchmark/openfire/val_0538.jpg",
+      "sha256": "21cdd0fe5928f18a2e3b8e197a2bff2ff04e81e851a6d503669e777fd7a05c68",
+      "width": 1024,
+      "height": 576
+    },
+    {
+      "row_idx": 539,
+      "label": 1,
+      "url": "https://media.npr.org/assets/img/2020/01/01/gettyimages-1191093992-93463b2ba657799ea9451ed8bb05bb73c3ee1deb.jpg",
+      "file": "data/benchmark/openfire/val_0539.jpg",
+      "sha256": "333b0678b087bf9641fc9569ba4641066ae4508ceeafd3aedeb331a86b1e9245",
+      "width": 4121,
+      "height": 3086
+    },
+    {
+      "row_idx": 540,
+      "label": 1,
+      "url": "https://s.abcnews.com/images/US/california-fire-coffey-park-after-epa-jt-171010_4x3_992.jpg",
+      "file": "data/benchmark/openfire/val_0540.jpg",
+      "sha256": "e5460f1d19194e643731b6b10f6bfeacb52aa6bf05b87181c6c0ba1c2e0dc229",
+      "width": 992,
+      "height": 744
+    },
+    {
+      "row_idx": 541,
+      "label": 1,
+      "url": "https://inteng-storage.s3.amazonaws.com/img/iea/3oOpxygbOW/sizes/header-california-satellite_md.jpg",
+      "file": "data/benchmark/openfire/val_0541.jpg",
+      "sha256": "33d208fa90f7ef48159c3e47a8e5abd4b43eb3fdb33950a835e920af65ba0602",
+      "width": 864,
+      "height": 486
+    },
+    {
+      "row_idx": 544,
+      "label": 1,
+      "url": "https://media-cldnry.s-nbcnews.com/image/upload/t_fit-760w,f_auto,q_auto:best/newscms/2021_28/3490763/210713-beckwourth-complex-wildfire-se-1137a.jpg",
+      "file": "data/benchmark/openfire/val_0544.jpg",
+      "sha256": "f5c3f642dd553d2e7d80a01de39399acc3bfe3b04f4da2f0a929ced6fdb1e6df",
+      "width": 760,
+      "height": 506
+    },
+    {
+      "row_idx": 545,
+      "label": 1,
+      "url": "https://get.wallhere.com/photo/sunlight-landscape-sunset-nature-sky-smoke-sunrise-evening-morning-volcano-ash-horizon-atmosphere-Chile-dusk-eruptions-Calbuco-Volcano-cloud-dawn-atmosphere-of-earth-afterglow-meteorological-phenomenon-cumulus-133616.jpg",
+      "file": "data/benchmark/openfire/val_0545.jpg",
+      "sha256": "99c0a0d6eae782695e24cc76793963a3436f555e732b891d79a9092de4a50fb9",
+      "width": 2048,
+      "height": 1234
+    },
+    {
+      "row_idx": 547,
+      "label": 1,
+      "url": "https://4.bp.blogspot.com/-oJqr8Hw7Gb4/WIB8XoqtkCI/AAAAAAAAg3o/r_L366CEeM4qJj6r_OORVT429IjLdlbRACLcB/s640/Untitled.jpg",
+      "file": "data/benchmark/openfire/val_0547.jpg",
+      "sha256": "31606ca9a5b7a52ce89c1efa3fb96f55f63ba79f8be59fea2dfcc19ceb655425",
+      "width": 639,
+      "height": 433
+    },
+    {
+      "row_idx": 548,
+      "label": 1,
+      "url": "https://thumbs.dreamstime.com/z/forest-field-fire-heavy-smoke-flame-spreading-all-over-nature-enviroment-danger-127529275.jpg",
+      "file": "data/benchmark/openfire/val_0548.jpg",
+      "sha256": "5570f446e1ec780cea9477ed816910b8883e72865b05a62ef90803b61dabcaa0",
+      "width": 1600,
+      "height": 990
+    },
+    {
+      "row_idx": 549,
+      "label": 1,
+      "url": "https://wallup.net/wp-content/uploads/2018/09/25/608545-volcano-explosion-smoke-grass-clouds.jpg",
+      "file": "data/benchmark/openfire/val_0549.jpg",
+      "sha256": "bba87066f7b6ba878fd95f7fb1cc9961f86553454f643cb7a09df6743a4540fa",
+      "width": 4272,
+      "height": 2848
+    },
+    {
+      "row_idx": 550,
+      "label": 1,
+      "url": "https://i.ytimg.com/vi/lg5D6C8JYp4/maxresdefault.jpg",
+      "file": "data/benchmark/openfire/val_0550.jpg",
+      "sha256": "968ff89f8b07b14baef0d9bc2397b62feb710497cb78444ab30c5586d7fff374",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 552,
+      "label": 1,
+      "url": "https://i.ytimg.com/vi/YVyL9V-QGq8/maxresdefault.jpg",
+      "file": "data/benchmark/openfire/val_0552.jpg",
+      "sha256": "86cf090680486d0a2012fcd8b686b6776e7c7aad7b9725403781a469666d04a1",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "row_idx": 553,
+      "label": 1,
+      "url": "https://images.thequint.com/thequint/2021-04/404663b9-0ae2-45e9-aefa-8e2aab09812c/DSC_7923.JPG?auto=format%2Ccompress",
+      "file": "data/benchmark/openfire/val_0553.jpg",
+      "sha256": "a554b8a859ee167366e607ae8ab45b450a348d568160c5d556fad89afac7e08b",
+      "width": 1200,
+      "height": 801
+    },
+    {
+      "row_idx": 554,
+      "label": 1,
+      "url": "https://www.westerncity.com/sites/main/files/imagecache/lightbox/main-images/5a__wildfires.jpg",
+      "file": "data/benchmark/openfire/val_0554.jpg",
+      "sha256": "584551d032a49dcec98fa0a8f561de569e0c5e8e1292faa1a29ce1edc51d1f91",
+      "width": 1200,
+      "height": 755
+    },
+    {
+      "row_idx": 555,
+      "label": 1,
+      "url": "https://s.hdnux.com/photos/75/14/37/16041922/19/rawImage.jpg",
+      "file": "data/benchmark/openfire/val_0555.jpg",
+      "sha256": "0fd5eb1725c3a7f8cf24bea478c0ffd9afb625409c09b4b3f5a5e916689f65be",
+      "width": 2048,
+      "height": 1364
+    },
+    {
+      "row_idx": 556,
+      "label": 1,
+      "url": "https://live.staticflickr.com/6165/6187443061_a8947870c4.jpg",
+      "file": "data/benchmark/openfire/val_0556.jpg",
+      "sha256": "177ede4605fcf3bca7f92ed889effd82629ac317497e16f26598a27440e55999",
+      "width": 500,
+      "height": 375
+    },
+    {
+      "row_idx": 557,
+      "label": 1,
+      "url": "http://www.sott.net/image/s16/320956/full/13108721_568958523309037_25584.jpg",
+      "file": "data/benchmark/openfire/val_0557.jpg",
+      "sha256": "a351230f332283fdb4524dfc70428331d1371e30ab9103d3afd2d7a65abb07c3",
+      "width": 1080,
+      "height": 1262
+    }
+  ]
+}

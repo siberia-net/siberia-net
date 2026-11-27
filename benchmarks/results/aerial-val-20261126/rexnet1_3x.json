@@ -1,0 +1,512 @@
+{
+  "model": {
+    "model_id": "pyronear/rexnet1_3x",
+    "architecture": "rexnet1_3x",
+    "version": "ab8513cb18d0",
+    "fingerprint": "5332bcb6bdf9d5296b5604488478b6104316e3aac0d1da96adae6ff13cd36050",
+    "license": "Apache-2.0",
+    "path": ".\\models\\pyro_rexnet1_3x.onnx",
+    "size_mb": 22.5,
+    "input": "384x256",
+    "task": "binary classification (wildfire / clear)",
+    "threshold": 0.5,
+    "localization": false,
+    "runtime": "onnxruntime-cpu"
+  },
+  "dataset": {
+    "name": "vanrakshak-aerial-smoke",
+    "source": "https://huggingface.co/datasets/sanjeevafk/vanrakshak-forest-aerial-thermal",
+    "license": "Apache-2.0 (dataset card; negatives include VisDrone scenes)",
+    "split": "validation fire + train no-fire",
+    "counts": {
+      "no_fire": 30,
+      "fire": 30
+    },
+    "caveats": [
+      "Smoke benchmark, не промышленная валидация.",
+      "Положительные кадры — аэроснимки с GT fire; отрицательные — сцены VisDrone без fire.",
+      "Датасет Apache-2.0 по карточке, но происхождение части изображений (VisDrone) имеет отдельные условия.",
+      "Бинарная метка не разделяет огонь/дым и не даёт локализации."
+    ]
+  },
+  "runtime": {
+    "load_ms": 108.8,
+    "latency_mean_ms": 31.79,
+    "latency_p95_ms": 35.19,
+    "model_size_mb": 22.5,
+    "ram_before_mb": 71.6,
+    "ram_after_load_mb": 100.2,
+    "ram_after_inference_mb": 163.6,
+    "ram_delta_mb": 92.1,
+    "vram_mb": null,
+    "provider": "CPUExecutionProvider"
+  },
+  "metrics": {
+    "threshold": 0.5,
+    "n": 60,
+    "positives": 30,
+    "negatives": 30,
+    "confusion": {
+      "tn": 15,
+      "fp": 15,
+      "fn": 15,
+      "tp": 15
+    },
+    "accuracy": 0.5,
+    "accuracy_ci95": [
+      0.3773,
+      0.6227
+    ],
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "false_positive_rate": 0.5,
+    "specificity": 0.5,
+    "brier": 0.2902,
+    "ece": 0.3089,
+    "threshold_sensitivity": {
+      "0.3": {
+        "accuracy": 0.5167,
+        "precision": 0.5116,
+        "recall": 0.7333,
+        "f1": 0.6027
+      },
+      "0.5": {
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1": 0.5
+      },
+      "0.7": {
+        "accuracy": 0.5833,
+        "precision": 0.619,
+        "recall": 0.4333,
+        "f1": 0.5098
+      }
+    }
+  },
+  "per_image": [
+    {
+      "row_idx": 1500,
+      "label": 0,
+      "probability": 0.865,
+      "predicted": 1,
+      "latency_ms": 30.12
+    },
+    {
+      "row_idx": 1501,
+      "label": 0,
+      "probability": 0.6551,
+      "predicted": 1,
+      "latency_ms": 33.8
+    },
+    {
+      "row_idx": 1502,
+      "label": 0,
+      "probability": 0.6656,
+      "predicted": 1,
+      "latency_ms": 34.63
+    },
+    {
+      "row_idx": 1503,
+      "label": 0,
+      "probability": 0.9619,
+      "predicted": 1,
+      "latency_ms": 34.05
+    },
+    {
+      "row_idx": 1504,
+      "label": 0,
+      "probability": 0.1906,
+      "predicted": 0,
+      "latency_ms": 28.84
+    },
+    {
+      "row_idx": 1505,
+      "label": 0,
+      "probability": 0.0736,
+      "predicted": 0,
+      "latency_ms": 28.13
+    },
+    {
+      "row_idx": 1506,
+      "label": 0,
+      "probability": 0.1075,
+      "predicted": 0,
+      "latency_ms": 27.51
+    },
+    {
+      "row_idx": 1507,
+      "label": 0,
+      "probability": 0.4495,
+      "predicted": 0,
+      "latency_ms": 30.02
+    },
+    {
+      "row_idx": 1508,
+      "label": 0,
+      "probability": 0.3058,
+      "predicted": 0,
+      "latency_ms": 27.72
+    },
+    {
+      "row_idx": 1509,
+      "label": 0,
+      "probability": 0.4615,
+      "predicted": 0,
+      "latency_ms": 28.79
+    },
+    {
+      "row_idx": 1510,
+      "label": 0,
+      "probability": 0.4952,
+      "predicted": 0,
+      "latency_ms": 28.57
+    },
+    {
+      "row_idx": 1511,
+      "label": 0,
+      "probability": 0.9724,
+      "predicted": 1,
+      "latency_ms": 27.34
+    },
+    {
+      "row_idx": 1512,
+      "label": 0,
+      "probability": 0.576,
+      "predicted": 1,
+      "latency_ms": 27.65
+    },
+    {
+      "row_idx": 1513,
+      "label": 0,
+      "probability": 0.5577,
+      "predicted": 1,
+      "latency_ms": 25.88
+    },
+    {
+      "row_idx": 1514,
+      "label": 0,
+      "probability": 0.6049,
+      "predicted": 1,
+      "latency_ms": 26.42
+    },
+    {
+      "row_idx": 1515,
+      "label": 0,
+      "probability": 0.2526,
+      "predicted": 0,
+      "latency_ms": 27.53
+    },
+    {
+      "row_idx": 1516,
+      "label": 0,
+      "probability": 0.0442,
+      "predicted": 0,
+      "latency_ms": 26.81
+    },
+    {
+      "row_idx": 1517,
+      "label": 0,
+      "probability": 0.0389,
+      "predicted": 0,
+      "latency_ms": 29.13
+    },
+    {
+      "row_idx": 1518,
+      "label": 0,
+      "probability": 0.0988,
+      "predicted": 0,
+      "latency_ms": 27.41
+    },
+    {
+      "row_idx": 1519,
+      "label": 0,
+      "probability": 0.1074,
+      "predicted": 0,
+      "latency_ms": 28.79
+    },
+    {
+      "row_idx": 1520,
+      "label": 0,
+      "probability": 0.8006,
+      "predicted": 1,
+      "latency_ms": 33.42
+    },
+    {
+      "row_idx": 1521,
+      "label": 0,
+      "probability": 0.8486,
+      "predicted": 1,
+      "latency_ms": 34.46
+    },
+    {
+      "row_idx": 1522,
+      "label": 0,
+      "probability": 0.8125,
+      "predicted": 1,
+      "latency_ms": 34.76
+    },
+    {
+      "row_idx": 1523,
+      "label": 0,
+      "probability": 0.7465,
+      "predicted": 1,
+      "latency_ms": 36.21
+    },
+    {
+      "row_idx": 1524,
+      "label": 0,
+      "probability": 0.3042,
+      "predicted": 0,
+      "latency_ms": 33.45
+    },
+    {
+      "row_idx": 1525,
+      "label": 0,
+      "probability": 0.0518,
+      "predicted": 0,
+      "latency_ms": 34.01
+    },
+    {
+      "row_idx": 1526,
+      "label": 0,
+      "probability": 0.4707,
+      "predicted": 0,
+      "latency_ms": 32.64
+    },
+    {
+      "row_idx": 1527,
+      "label": 0,
+      "probability": 0.6353,
+      "predicted": 1,
+      "latency_ms": 30.78
+    },
+    {
+      "row_idx": 1528,
+      "label": 0,
+      "probability": 0.7833,
+      "predicted": 1,
+      "latency_ms": 33.45
+    },
+    {
+      "row_idx": 1529,
+      "label": 0,
+      "probability": 0.5164,
+      "predicted": 1,
+      "latency_ms": 34.12
+    },
+    {
+      "row_idx": 0,
+      "label": 1,
+      "probability": 0.8345,
+      "predicted": 1,
+      "latency_ms": 33.14
+    },
+    {
+      "row_idx": 6,
+      "label": 1,
+      "probability": 0.3193,
+      "predicted": 0,
+      "latency_ms": 34.41
+    },
+    {
+      "row_idx": 8,
+      "label": 1,
+      "probability": 0.2212,
+      "predicted": 0,
+      "latency_ms": 30.61
+    },
+    {
+      "row_idx": 9,
+      "label": 1,
+      "probability": 0.8882,
+      "predicted": 1,
+      "latency_ms": 32.81
+    },
+    {
+      "row_idx": 10,
+      "label": 1,
+      "probability": 0.8716,
+      "predicted": 1,
+      "latency_ms": 33.23
+    },
+    {
+      "row_idx": 13,
+      "label": 1,
+      "probability": 0.9418,
+      "predicted": 1,
+      "latency_ms": 30.86
+    },
+    {
+      "row_idx": 15,
+      "label": 1,
+      "probability": 0.234,
+      "predicted": 0,
+      "latency_ms": 35.19
+    },
+    {
+      "row_idx": 16,
+      "label": 1,
+      "probability": 0.3533,
+      "predicted": 0,
+      "latency_ms": 35.02
+    },
+    {
+      "row_idx": 18,
+      "label": 1,
+      "probability": 0.2569,
+      "predicted": 0,
+      "latency_ms": 30.49
+    },
+    {
+      "row_idx": 20,
+      "label": 1,
+      "probability": 0.2495,
+      "predicted": 0,
+      "latency_ms": 35.22
+    },
+    {
+      "row_idx": 22,
+      "label": 1,
+      "probability": 0.4702,
+      "predicted": 0,
+      "latency_ms": 31.49
+    },
+    {
+      "row_idx": 24,
+      "label": 1,
+      "probability": 0.2746,
+      "predicted": 0,
+      "latency_ms": 32.06
+    },
+    {
+      "row_idx": 25,
+      "label": 1,
+      "probability": 0.9265,
+      "predicted": 1,
+      "latency_ms": 32.22
+    },
+    {
+      "row_idx": 26,
+      "label": 1,
+      "probability": 0.8526,
+      "predicted": 1,
+      "latency_ms": 34.42
+    },
+    {
+      "row_idx": 27,
+      "label": 1,
+      "probability": 0.4829,
+      "predicted": 0,
+      "latency_ms": 34.21
+    },
+    {
+      "row_idx": 28,
+      "label": 1,
+      "probability": 0.2772,
+      "predicted": 0,
+      "latency_ms": 33.38
+    },
+    {
+      "row_idx": 30,
+      "label": 1,
+      "probability": 0.5277,
+      "predicted": 1,
+      "latency_ms": 33.55
+    },
+    {
+      "row_idx": 32,
+      "label": 1,
+      "probability": 0.8855,
+      "predicted": 1,
+      "latency_ms": 33.2
+    },
+    {
+      "row_idx": 35,
+      "label": 1,
+      "probability": 0.9234,
+      "predicted": 1,
+      "latency_ms": 33.67
+    },
+    {
+      "row_idx": 36,
+      "label": 1,
+      "probability": 0.5688,
+      "predicted": 1,
+      "latency_ms": 33.42
+    },
+    {
+      "row_idx": 38,
+      "label": 1,
+      "probability": 0.3121,
+      "predicted": 0,
+      "latency_ms": 31.46
+    },
+    {
+      "row_idx": 39,
+      "label": 1,
+      "probability": 0.3237,
+      "predicted": 0,
+      "latency_ms": 33.8
+    },
+    {
+      "row_idx": 42,
+      "label": 1,
+      "probability": 0.9076,
+      "predicted": 1,
+      "latency_ms": 33.25
+    },
+    {
+      "row_idx": 43,
+      "label": 1,
+      "probability": 0.8273,
+      "predicted": 1,
+      "latency_ms": 35.27
+    },
+    {
+      "row_idx": 53,
+      "label": 1,
+      "probability": 0.9562,
+      "predicted": 1,
+      "latency_ms": 32.3
+    },
+    {
+      "row_idx": 54,
+      "label": 1,
+      "probability": 0.2794,
+      "predicted": 0,
+      "latency_ms": 30.96
+    },
+    {
+      "row_idx": 55,
+      "label": 1,
+      "probability": 0.862,
+      "predicted": 1,
+      "latency_ms": 32.92
+    },
+    {
+      "row_idx": 58,
+      "label": 1,
+      "probability": 0.3142,
+      "predicted": 0,
+      "latency_ms": 33.34
+    },
+    {
+      "row_idx": 61,
+      "label": 1,
+      "probability": 0.2867,
+      "predicted": 0,
+      "latency_ms": 32.99
+    },
+    {
+      "row_idx": 62,
+      "label": 1,
+      "probability": 0.7788,
+      "predicted": 1,
+      "latency_ms": 32.26
+    }
+  ],
+  "run_id": "aerial-val-20261126",
+  "evaluated_at": "2026-11-26T16:01:47+00:00"
+}

@@ -1,0 +1,67 @@
+﻿{
+  "run_id": "dfire-detector-20261126-215439",
+  "git_commit": "d6bb401",
+  "created_at": "2026-11-26T21:54:39+00:00",
+  "model": "fasterrcnn_mobilenet_v3_large_fpn (COCO init, BSD-3-Clause torchvision)",
+  "dataset": "D-Fire CC0; source-held-out test_public (PublicDataset)",
+  "config": {
+    "epochs": 20,
+    "batch_size": 4,
+    "lr": 0.005,
+    "min_size": 512,
+    "max_size": 512,
+    "workers": 0,
+    "seed": 42,
+    "limit": 0,
+    "out": "models/fire_smoke_fasterrcnn.onnx",
+    "smoke": false,
+    "eval_only": true,
+    "device": "cuda"
+  },
+  "versions": {
+    "torch": "2.9.1+cu130",
+    "torchvision": "0.24.1+cu130",
+    "python": "3.14.7"
+  },
+  "history": [],
+  "best_val_loss": 0.3855,
+  "metrics": {
+    "test_mixed": {
+      "AP50": {
+        "smoke": 0.0794,
+        "fire": 0.0262
+      },
+      "AP50_95": {
+        "smoke": 0.042,
+        "fire": 0.0112
+      },
+      "gt_boxes": {
+        "smoke": 328,
+        "fire": 94
+      },
+      "FPR@0.3": 0.4218,
+      "FPR@0.5": 0.3228,
+      "negative_images": 889,
+      "latency_ms_per_image": 11.59
+    },
+    "test_public": {
+      "AP50": {
+        "smoke": 0.1792,
+        "fire": 0.0319
+      },
+      "AP50_95": {
+        "smoke": 0.0903,
+        "fire": 0.0129
+      },
+      "gt_boxes": {
+        "smoke": 219,
+        "fire": 87
+      },
+      "FPR@0.3": 0.4194,
+      "FPR@0.5": 0.3226,
+      "negative_images": 31,
+      "latency_ms_per_image": 11.96
+    }
+  },
+  "onnx_bytes": 76061362
+}

@@ -1,0 +1,101 @@
+{
+  "label": "gpu",
+  "created_at": "2026-11-27T00:47:52+00:00",
+  "image": "data/dfire_det/images/test_public/PublicDataset01092.jpg",
+  "image_size": [
+    480,
+    360
+  ],
+  "system": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.14.7",
+    "cpu": "Intel64 Family 6 Model 167 Stepping 1, GenuineIntel",
+    "ort": "1.32.0",
+    "ort_providers": [
+      "TensorrtExecutionProvider",
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "torch": null,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 3050"
+  },
+  "components": {
+    "baseline": {
+      "model_id": "pyronear/rexnet1_0x",
+      "providers": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ],
+      "repeats": 5,
+      "mean_ms": 10.0,
+      "median_ms": 9.8,
+      "min_ms": 9.5,
+      "max_ms": 11.0,
+      "rss_delta_mb": 3.1,
+      "gpu_used_mb": 1761,
+      "gpu_delta_mb": 32
+    },
+    "vit_fire_smoke": {
+      "model_id": "shawnmichael/vit-base-fire-smoke-detection-v6",
+      "providers": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ],
+      "repeats": 5,
+      "mean_ms": 11.3,
+      "median_ms": 11.3,
+      "min_ms": 11.0,
+      "max_ms": 11.8,
+      "rss_delta_mb": 2.0,
+      "gpu_used_mb": 2213,
+      "gpu_delta_mb": 0
+    },
+    "dfire_detector": {
+      "model_id": "siberia-net/dfire-retinanet-resnet50",
+      "providers": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ],
+      "repeats": 5,
+      "mean_ms": 39.5,
+      "median_ms": 37.2,
+      "min_ms": 36.5,
+      "max_ms": 49.7,
+      "rss_delta_mb": 10.4,
+      "gpu_used_mb": 2751,
+      "gpu_delta_mb": 256
+    },
+    "vegetation_segmentation": {
+      "model_id": "Intel/dpt-large-ade",
+      "providers": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ],
+      "repeats": 2,
+      "mean_ms": 271.5,
+      "median_ms": 271.5,
+      "min_ms": 271.1,
+      "max_ms": 271.9,
+      "rss_delta_mb": 0.7,
+      "gpu_used_mb": 4819,
+      "gpu_delta_mb": 0
+    },
+    "yolos_objects": {
+      "model_id": "hustvl/yolos-tiny",
+      "runtime": "onnxruntime-cuda",
+      "providers": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ],
+      "repeats": 2,
+      "mean_ms": 31.4,
+      "median_ms": 31.4,
+      "min_ms": 30.4,
+      "max_ms": 32.4,
+      "rss_delta_mb": 4.0,
+      "gpu_used_mb": 5095,
+      "gpu_delta_mb": 128
+    }
+  }
+}

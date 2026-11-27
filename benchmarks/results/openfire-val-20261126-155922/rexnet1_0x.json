@@ -1,0 +1,603 @@
+{
+  "model": {
+    "model_id": "pyronear/rexnet1_0x",
+    "architecture": "rexnet1_0x",
+    "version": "983c33f0b1aa",
+    "fingerprint": "6c1e38fdb8d2dea16a53eeb789d5e503992b2d04a9c1338f895ddd7b697750a9",
+    "license": "Apache-2.0",
+    "path": ".\\models\\pyro_rexnet1_0x.onnx",
+    "size_mb": 13.45,
+    "input": "384x256",
+    "task": "binary classification (wildfire / clear)",
+    "threshold": 0.5,
+    "localization": false,
+    "runtime": "onnxruntime-cpu"
+  },
+  "dataset": {
+    "name": "openfire-validation-smoke",
+    "source": "https://huggingface.co/datasets/pyronear/openfire",
+    "license": "Apache-2.0 (dataset card; images originate from web searches)",
+    "split": "validation",
+    "counts": {
+      "no_fire": 40,
+      "fire": 33
+    },
+    "caveats": [
+      "Это smoke benchmark, не промышленная валидация.",
+      "Модели PyroVision обучались на train-сплите OpenFire; validation мог использоваться при выборе модели.",
+      "Изображения взяты из веб-поиска, исходные права неоднозначны; файлы не коммитятся.",
+      "Бинарная метка wildfire не разделяет огонь и дым и не даёт локализации."
+    ]
+  },
+  "runtime": {
+    "load_ms": 231.6,
+    "latency_mean_ms": 39.22,
+    "latency_p95_ms": 80.11,
+    "model_size_mb": 13.45,
+    "ram_before_mb": 38.4,
+    "ram_after_load_mb": 88.8,
+    "ram_after_inference_mb": 155.5,
+    "ram_delta_mb": 117.1,
+    "vram_mb": null,
+    "provider": "CPUExecutionProvider"
+  },
+  "metrics": {
+    "threshold": 0.5,
+    "n": 73,
+    "positives": 33,
+    "negatives": 40,
+    "confusion": {
+      "tn": 36,
+      "fp": 4,
+      "fn": 6,
+      "tp": 27
+    },
+    "accuracy": 0.863,
+    "accuracy_ci95": [
+      0.7659,
+      0.9239
+    ],
+    "precision": 0.871,
+    "recall": 0.8182,
+    "f1": 0.8438,
+    "false_positive_rate": 0.1,
+    "specificity": 0.9,
+    "brier": 0.0917,
+    "ece": 0.0693,
+    "threshold_sensitivity": {
+      "0.3": {
+        "accuracy": 0.863,
+        "precision": 0.8286,
+        "recall": 0.8788,
+        "f1": 0.8529
+      },
+      "0.5": {
+        "accuracy": 0.863,
+        "precision": 0.871,
+        "recall": 0.8182,
+        "f1": 0.8438
+      },
+      "0.7": {
+        "accuracy": 0.8493,
+        "precision": 0.9231,
+        "recall": 0.7273,
+        "f1": 0.8136
+      }
+    }
+  },
+  "per_image": [
+    {
+      "row_idx": 0,
+      "label": 0,
+      "probability": 0.0,
+      "predicted": 0,
+      "latency_ms": 25.03
+    },
+    {
+      "row_idx": 1,
+      "label": 0,
+      "probability": 0.3021,
+      "predicted": 0,
+      "latency_ms": 43.22
+    },
+    {
+      "row_idx": 2,
+      "label": 0,
+      "probability": 0.0006,
+      "predicted": 0,
+      "latency_ms": 38.95
+    },
+    {
+      "row_idx": 4,
+      "label": 0,
+      "probability": 0.0083,
+      "predicted": 0,
+      "latency_ms": 38.42
+    },
+    {
+      "row_idx": 5,
+      "label": 0,
+      "probability": 0.0014,
+      "predicted": 0,
+      "latency_ms": 33.04
+    },
+    {
+      "row_idx": 6,
+      "label": 0,
+      "probability": 0.1933,
+      "predicted": 0,
+      "latency_ms": 24.21
+    },
+    {
+      "row_idx": 8,
+      "label": 0,
+      "probability": 0.6254,
+      "predicted": 1,
+      "latency_ms": 26.28
+    },
+    {
+      "row_idx": 9,
+      "label": 0,
+      "probability": 0.0,
+      "predicted": 0,
+      "latency_ms": 36.6
+    },
+    {
+      "row_idx": 10,
+      "label": 0,
+      "probability": 0.0221,
+      "predicted": 0,
+      "latency_ms": 249.65
+    },
+    {
+      "row_idx": 14,
+      "label": 0,
+      "probability": 0.0109,
+      "predicted": 0,
+      "latency_ms": 80.11
+    },
+    {
+      "row_idx": 15,
+      "label": 0,
+      "probability": 0.0015,
+      "predicted": 0,
+      "latency_ms": 46.1
+    },
+    {
+      "row_idx": 17,
+      "label": 0,
+      "probability": 0.0132,
+      "predicted": 0,
+      "latency_ms": 95.49
+    },
+    {
+      "row_idx": 18,
+      "label": 0,
+      "probability": 0.0516,
+      "predicted": 0,
+      "latency_ms": 31.89
+    },
+    {
+      "row_idx": 19,
+      "label": 0,
+      "probability": 0.0,
+      "predicted": 0,
+      "latency_ms": 54.22
+    },
+    {
+      "row_idx": 20,
+      "label": 0,
+      "probability": 0.0002,
+      "predicted": 0,
+      "latency_ms": 55.29
+    },
+    {
+      "row_idx": 21,
+      "label": 0,
+      "probability": 0.8572,
+      "predicted": 1,
+      "latency_ms": 34.51
+    },
+    {
+      "row_idx": 23,
+      "label": 0,
+      "probability": 0.0184,
+      "predicted": 0,
+      "latency_ms": 26.55
+    },
+    {
+      "row_idx": 24,
+      "label": 0,
+      "probability": 0.0485,
+      "predicted": 0,
+      "latency_ms": 18.95
+    },
+    {
+      "row_idx": 25,
+      "label": 0,
+      "probability": 0.0002,
+      "predicted": 0,
+      "latency_ms": 24.42
+    },
+    {
+      "row_idx": 26,
+      "label": 0,
+      "probability": 0.0545,
+      "predicted": 0,
+      "latency_ms": 30.03
+    },
+    {
+      "row_idx": 27,
+      "label": 0,
+      "probability": 0.1013,
+      "predicted": 0,
+      "latency_ms": 38.86
+    },
+    {
+      "row_idx": 28,
+      "label": 0,
+      "probability": 0.004,
+      "predicted": 0,
+      "latency_ms": 46.65
+    },
+    {
+      "row_idx": 29,
+      "label": 0,
+      "probability": 0.0002,
+      "predicted": 0,
+      "latency_ms": 31.12
+    },
+    {
+      "row_idx": 30,
+      "label": 0,
+      "probability": 0.0011,
+      "predicted": 0,
+      "latency_ms": 37.32
+    },
+    {
+      "row_idx": 31,
+      "label": 0,
+      "probability": 0.0001,
+      "predicted": 0,
+      "latency_ms": 25.79
+    },
+    {
+      "row_idx": 32,
+      "label": 0,
+      "probability": 0.0444,
+      "predicted": 0,
+      "latency_ms": 40.73
+    },
+    {
+      "row_idx": 33,
+      "label": 0,
+      "probability": 0.0152,
+      "predicted": 0,
+      "latency_ms": 35.72
+    },
+    {
+      "row_idx": 34,
+      "label": 0,
+      "probability": 0.0008,
+      "predicted": 0,
+      "latency_ms": 23.8
+    },
+    {
+      "row_idx": 35,
+      "label": 0,
+      "probability": 0.7217,
+      "predicted": 1,
+      "latency_ms": 23.39
+    },
+    {
+      "row_idx": 38,
+      "label": 0,
+      "probability": 0.0,
+      "predicted": 0,
+      "latency_ms": 32.95
+    },
+    {
+      "row_idx": 39,
+      "label": 0,
+      "probability": 0.2583,
+      "predicted": 0,
+      "latency_ms": 38.6
+    },
+    {
+      "row_idx": 42,
+      "label": 0,
+      "probability": 0.3613,
+      "predicted": 0,
+      "latency_ms": 27.2
+    },
+    {
+      "row_idx": 44,
+      "label": 0,
+      "probability": 0.0002,
+      "predicted": 0,
+      "latency_ms": 44.33
+    },
+    {
+      "row_idx": 46,
+      "label": 0,
+      "probability": 0.5952,
+      "predicted": 1,
+      "latency_ms": 39.41
+    },
+    {
+      "row_idx": 47,
+      "label": 0,
+      "probability": 0.0254,
+      "predicted": 0,
+      "latency_ms": 27.43
+    },
+    {
+      "row_idx": 48,
+      "label": 0,
+      "probability": 0.2317,
+      "predicted": 0,
+      "latency_ms": 42.62
+    },
+    {
+      "row_idx": 51,
+      "label": 0,
+      "probability": 0.0,
+      "predicted": 0,
+      "latency_ms": 49.98
+    },
+    {
+      "row_idx": 52,
+      "label": 0,
+      "probability": 0.0,
+      "predicted": 0,
+      "latency_ms": 40.31
+    },
+    {
+      "row_idx": 55,
+      "label": 0,
+      "probability": 0.0,
+      "predicted": 0,
+      "latency_ms": 34.8
+    },
+    {
+      "row_idx": 56,
+      "label": 0,
+      "probability": 0.0,
+      "predicted": 0,
+      "latency_ms": 35.44
+    },
+    {
+      "row_idx": 513,
+      "label": 1,
+      "probability": 0.683,
+      "predicted": 1,
+      "latency_ms": 38.63
+    },
+    {
+      "row_idx": 515,
+      "label": 1,
+      "probability": 0.3737,
+      "predicted": 0,
+      "latency_ms": 32.53
+    },
+    {
+      "row_idx": 516,
+      "label": 1,
+      "probability": 0.0501,
+      "predicted": 0,
+      "latency_ms": 28.26
+    },
+    {
+      "row_idx": 518,
+      "label": 1,
+      "probability": 0.6944,
+      "predicted": 1,
+      "latency_ms": 37.44
+    },
+    {
+      "row_idx": 520,
+      "label": 1,
+      "probability": 0.2609,
+      "predicted": 0,
+      "latency_ms": 30.7
+    },
+    {
+      "row_idx": 521,
+      "label": 1,
+      "probability": 1.0,
+      "predicted": 1,
+      "latency_ms": 36.98
+    },
+    {
+      "row_idx": 522,
+      "label": 1,
+      "probability": 0.9544,
+      "predicted": 1,
+      "latency_ms": 24.39
+    },
+    {
+      "row_idx": 523,
+      "label": 1,
+      "probability": 1.0,
+      "predicted": 1,
+      "latency_ms": 30.87
+    },
+    {
+      "row_idx": 524,
+      "label": 1,
+      "probability": 0.9998,
+      "predicted": 1,
+      "latency_ms": 24.69
+    },
+    {
+      "row_idx": 525,
+      "label": 1,
+      "probability": 1.0,
+      "predicted": 1,
+      "latency_ms": 25.94
+    },
+    {
+      "row_idx": 528,
+      "label": 1,
+      "probability": 1.0,
+      "predicted": 1,
+      "latency_ms": 25.69
+    },
+    {
+      "row_idx": 529,
+      "label": 1,
+      "probability": 0.6349,
+      "predicted": 1,
+      "latency_ms": 25.41
+    },
+    {
+      "row_idx": 530,
+      "label": 1,
+      "probability": 0.9985,
+      "predicted": 1,
+      "latency_ms": 36.52
+    },
+    {
+      "row_idx": 531,
+      "label": 1,
+      "probability": 0.9925,
+      "predicted": 1,
+      "latency_ms": 31.02
+    },
+    {
+      "row_idx": 533,
+      "label": 1,
+      "probability": 0.9999,
+      "predicted": 1,
+      "latency_ms": 21.32
+    },
+    {
+      "row_idx": 536,
+      "label": 1,
+      "probability": 0.9648,
+      "predicted": 1,
+      "latency_ms": 27.61
+    },
+    {
+      "row_idx": 537,
+      "label": 1,
+      "probability": 0.9973,
+      "predicted": 1,
+      "latency_ms": 22.61
+    },
+    {
+      "row_idx": 538,
+      "label": 1,
+      "probability": 0.9998,
+      "predicted": 1,
+      "latency_ms": 24.9
+    },
+    {
+      "row_idx": 539,
+      "label": 1,
+      "probability": 0.9982,
+      "predicted": 1,
+      "latency_ms": 127.39
+    },
+    {
+      "row_idx": 540,
+      "label": 1,
+      "probability": 0.7915,
+      "predicted": 1,
+      "latency_ms": 26.26
+    },
+    {
+      "row_idx": 541,
+      "label": 1,
+      "probability": 0.9757,
+      "predicted": 1,
+      "latency_ms": 21.73
+    },
+    {
+      "row_idx": 544,
+      "label": 1,
+      "probability": 0.9929,
+      "predicted": 1,
+      "latency_ms": 23.18
+    },
+    {
+      "row_idx": 545,
+      "label": 1,
+      "probability": 0.1949,
+      "predicted": 0,
+      "latency_ms": 42.18
+    },
+    {
+      "row_idx": 547,
+      "label": 1,
+      "probability": 0.999,
+      "predicted": 1,
+      "latency_ms": 21.38
+    },
+    {
+      "row_idx": 548,
+      "label": 1,
+      "probability": 0.9996,
+      "predicted": 1,
+      "latency_ms": 32.98
+    },
+    {
+      "row_idx": 549,
+      "label": 1,
+      "probability": 0.7796,
+      "predicted": 1,
+      "latency_ms": 113.67
+    },
+    {
+      "row_idx": 550,
+      "label": 1,
+      "probability": 0.9993,
+      "predicted": 1,
+      "latency_ms": 25.57
+    },
+    {
+      "row_idx": 552,
+      "label": 1,
+      "probability": 0.8632,
+      "predicted": 1,
+      "latency_ms": 25.8
+    },
+    {
+      "row_idx": 553,
+      "label": 1,
+      "probability": 0.9944,
+      "predicted": 1,
+      "latency_ms": 28.43
+    },
+    {
+      "row_idx": 554,
+      "label": 1,
+      "probability": 0.9997,
+      "predicted": 1,
+      "latency_ms": 29.01
+    },
+    {
+      "row_idx": 555,
+      "label": 1,
+      "probability": 1.0,
+      "predicted": 1,
+      "latency_ms": 39.68
+    },
+    {
+      "row_idx": 556,
+      "label": 1,
+      "probability": 0.0006,
+      "predicted": 0,
+      "latency_ms": 22.73
+    },
+    {
+      "row_idx": 557,
+      "label": 1,
+      "probability": 0.3975,
+      "predicted": 0,
+      "latency_ms": 28.46
+    }
+  ],
+  "run_id": "openfire-val-20261126-155922",
+  "evaluated_at": "2026-11-26T15:59:25+00:00"
+}

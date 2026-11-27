@@ -1,0 +1,101 @@
+{
+  "run_id": "dfire-multilabel-eval-20261126-184829",
+  "manifest": "benchmarks/manifest_dfire_multilabel_test.json",
+  "dataset": "dfire-test00001-multilabel",
+  "counts": {
+    "none": 20,
+    "fire": 20,
+    "smoke": 20,
+    "fire_and_smoke": 20
+  },
+  "thresholds": {
+    "fire": 0.40000000000000013,
+    "smoke": 0.45000000000000007
+  },
+  "multilabel": {
+    "metrics": {
+      "fire": {
+        "precision": 0.8889,
+        "recall": 0.8,
+        "f1": 0.8421,
+        "fpr": 0.1,
+        "tp": 32,
+        "fp": 4,
+        "fn": 8,
+        "tn": 36
+      },
+      "smoke": {
+        "precision": 0.4364,
+        "recall": 0.6,
+        "f1": 0.5053,
+        "fpr": 0.775,
+        "tp": 24,
+        "fp": 31,
+        "fn": 16,
+        "tn": 9
+      },
+      "macro_f1": 0.6737,
+      "exact_match": 0.325,
+      "hamming": 0.3688,
+      "any_hazard": {
+        "precision": 0.7097,
+        "recall": 0.7333,
+        "f1": 0.7213,
+        "fpr": 0.9
+      },
+      "ece_fire": 0.1171,
+      "ece_smoke": 0.4817
+    },
+    "latency_mean_ms": 6.27,
+    "latency_p95_ms": 13.85,
+    "model_bytes": 6089249,
+    "uncertain_share": 0.05
+  },
+  "vit": {
+    "fire": {
+      "precision": 0.9643,
+      "recall": 0.675,
+      "f1": 0.7941,
+      "fpr": 0.025,
+      "tp": 27,
+      "fp": 1,
+      "fn": 13,
+      "tn": 39
+    },
+    "smoke": {
+      "precision": 0.6364,
+      "recall": 0.525,
+      "f1": 0.5753,
+      "fpr": 0.3,
+      "tp": 21,
+      "fp": 12,
+      "fn": 19,
+      "tn": 28
+    },
+    "macro_f1": 0.6847,
+    "exact_match": 0.475,
+    "hamming": 0.2812,
+    "any_hazard": {
+      "precision": 0.9706,
+      "recall": 0.55,
+      "f1": 0.7021,
+      "fpr": 0.05
+    },
+    "ece_fire": 0.1538,
+    "ece_smoke": 0.3039,
+    "latency_mean_ms": 127.0,
+    "latency_p95_ms": 189.6
+  },
+  "baseline_binary": {
+    "accuracy": 0.7,
+    "precision": 0.95,
+    "recall": 0.6333,
+    "f1": 0.76,
+    "fpr": 0.1
+  },
+  "notes": [
+    "test-00001 independent from train/val test-00002",
+    "thresholds tuned on validation test-00002, not on this test",
+    "multi-label: fire and smoke are independent labels"
+  ]
+}

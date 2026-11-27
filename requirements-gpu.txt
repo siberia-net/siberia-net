@@ -1,0 +1,5 @@
+# Optional GPU runtime (Windows/Linux, NVIDIA).
+# Устанавливается В ОТДЕЛЬНОЕ окружение .venv-gpu: пакет onnxruntime-gpu
+# заменяет onnxruntime и не должен сосуществовать с CPU-сборкой.
+# Требуется драйвер NVIDIA; CUDA 13 runtime и cuDNN 9 ставятся extras-зависимостями.
+onnxruntime-gpu[cuda,cudnn]>=1.32

@@ -1,0 +1,664 @@
+# Сеть Сибирь — вклад Султана Галеева
+
+Персональный инженерный журнал моей части проекта. Читатель — сооснователь,
+которому нужно быстро понять, что разработано, как это устроено и в каком
+состоянии находится.
+
+Разработка ведётся под моим руководством с использованием OpenCode и DeepSeek:
+я ставлю задачи, принимаю архитектурные решения и проверяю результат; AI-агент
+пишет код, документацию и тесты. Зона партнёра (`swarm/`, `security/`,
+управление БПЛА) в этот репозиторий не входит и здесь не приписывается мне.
+
+## Зона ответственности
+
+- `vision/` — офлайн-анализ изображений: wildfire-классификатор, растительность,
+  пайплайн результата.
+- `ui/` — интерфейс оператора: обзор, анализ, архив, отчёты.
+- `reports/` — PDF-отчётность.
+- `schemas.py`, `storage.py` — контракт результата и его хранение.
+- `memory/` — локальная память разработки (SQLite + FTS5 + векторы), MCP-сервер.
+- `docs/`, `scripts/`, `tests/` — инженерная документация и воспроизводимость.
+- Границы: только гражданский офлайн-анализ кадров. Нет управления БПЛА, роевой
+  логики, телеметрии и трекинга людей/транспорта.
+
+## Текущее состояние
+
+- Версия: **0.7.0**.
+- Ветка: `feat/bootstrap-memory-prototype`; remote не создан, push не выполнялся.
+- Последний коммит итерации 06: `d6bb401`; коммиты итерации 07 — `git log -1`.
+- Тесты: **50 passed**.
+- UI: 4 раздела — Обзор, Анализ, Объекты, Архив; отчёты встроены.
+- ML: PyroVision baseline + ViT 4-class (T=1.7) + RetinaNet-детектор fire/smoke.
+- Детектор: AP50 smoke 0.80 / fire 0.68 на held-out PublicDataset; FPR@0.5 6.5%.
+- Сегментация растительности: DPT-Large ADE20K (опционально), CPU 2.8 с / GPU 0.27 с.
+- GPU: CUDA 13 на RTX 3050, ускорение 1.8-10.4x в зависимости от модели.
+- D-Fire audit: шарды не независимы (1258 cross-shard near-duplicates).
+- Скачивание PDF/JSON/CSV/аннотации проверено в браузере.
+
+## Что реализовано
+
+| Компонент | Что сделано | Статус |
+|---|---|---|
+| Память разработки | SQLite WAL, FTS5 BM25, sqlite-vec, Ollama `qwen3-embedding:0.6b` (1024), RRF, инкрементальная индексация, фильтр секретов, дедупликация, checkpoint'ы, статусы | VERIFIED |
+| MCP | 8 инструментов, stdio, проектный `opencode.json`, `✓ siberia connected` | VERIFIED |
+| Контракт результата | `FrameAnalysis`, `ModelInfo`, `Detection`, сериализация, `to_defect_report()` только при реальных координатах | VERIFIED |
+| Хранение анализов | `payload_json` + индексируемые колонки, безопасная миграция legacy-строк | VERIFIED |
+| Wildfire-модель | PyroVision RexNet1.0x (Apache-2.0, ONNX CPU), вероятность по кадру | VERIFIED_RUNTIME, не VALIDATED |
+| 4-class fire/smoke | ViT-B/16 ONNX (Apache-2.0): none/fire/smoke/both; `uncertain`; T=1.7 | VERIFIED |
+| Калибровка вероятностей | temperature scaling ViT; ECE 0.395→0.224 на test | VERIFIED |
+| Multi-label эксперимент | MobileNetV3 fire/smoke; fire F1 0.842, smoke FPR 0.775 | REJECTED |
+| Open-vocabulary детекция | Grounding DINO; fire AP50 0.159, FP 5/5 | REJECTED |
+| Model Registry | 8 ONNX-моделей, SHA-256 весов, лицензии, происхождение, статусы, карточки | VERIFIED |
+| Качество / неопределённость | sharpness/contrast/exposure; энтропия + margin + качество, `calibrated=false` | VERIFIED |
+| Агрегация компонентов | Quality/Classification/Vegetation/Uncertainty → `FrameAnalysis.components` | VERIFIED |
+| Benchmark | OpenFire 73, аэро 60, D-Fire 4-class 80; P/R/F1/CM/FPR/Brier/ECE/latency/RAM | VERIFIED (smoke) |
+| Растительность | ExG/VARI/GLI, сетка 3×3, доля низкого тонуса | VERIFIED |
+| UI SIBERIA / NET | 4 раздела: Обзор, Анализ, Объекты, Архив; человеческие формулировки; техдетали скрыты | VERIFIED |
+| Скачивание | PDF/JSON/CSV/аннотация проверены реальным download в браузере | VERIFIED |
+| Кеш анализа | analysis_key: модели, веса, пороги, T, препроцессинг, версия логики | VERIFIED |
+| Аудит данных | D-Fire: 1258 cross-shard near-dup, шарды не независимы | VERIFIED |
+| GPU | CUDA-провайдер + CPU fallback; GPU runtime не установлен | PARTIAL |
+| DEMO-карта | Esri + OSM, 5 маркеров, статусы, заряд, легенда | VERIFIED |
+| Выбор области карты | прямоугольник Draw, парсер bounds | PARTIAL: drag не автоматизирован |
+| Архив | поиск, фильтры, сортировка, детали, CSV | VERIFIED; скачивание проверено |
+| Отчёты | PDF в карточке результата и архиве | VERIFIED |
+| Дедупликация | image sha256 + baseline/fs модели + fingerprint весов + пороги (`analysis_key`) | VERIFIED |
+| Detection Lab | отдельное приложение: YOLOS-tiny/small (Apache-2.0), реальные COCO bbox | VERIFIED |
+| Bbox fire/smoke | RetinaNet на D-Fire: AP50 0.68/0.80, FPR@0.5 6.5% | VERIFIED (учебная модель) |
+| GPU | `.venv-gpu`, CUDA 13 + cuDNN, `preload_dlls`, замер CPU/GPU | VERIFIED |
+| Сегментация растительности | DPT-Large ADE20K: маска + доля кадра | VERIFIED |
+| Установка и переносимость | `setup.ps1`/`setup.sh`, `start.*`, относительные пути | VERIFIED (Windows) |
+| GitHub remote / PR | нужен URL и доступ | BLOCKED |
+| Автоматический checkpoint | compaction-hook отложен | PLANNED |
+
+## Архитектура моей части
+
+```text
+Изображение
+  │
+  ▼
+ui/sections/analysis.py  (загрузка, порог, запуск)
+  │
+  ▼
+vision/pipeline.py
+  ├─ vision/classifier.py   PyroVision ONNX → p(wildfire)
+  ├─ vision/fire_smoke.py   ViT ONNX → none/fire/smoke/both
+  ├─ vision/vegetation.py   ExG / VARI / GLI + quality
+  ▼
+schemas.FrameAnalysis       единый контракт результата
+  │
+  ├─ storage.py → data/results.db
+  │     payload_json + analysis_key
+  │
+  ├─ reports/pdf.py → data/reports/<ID>.pdf
+  │
+  └─ ui/sections/{overview,analysis,archive}.py + lab/app.py
+        карта DEMO, таблицы, фильтры, PDF
+
+Параллельно:
+memory/  ← MCP stdio ← OpenCode
+  SQLite + FTS5 + sqlite-vec + Ollama, RRF, checkpoint'ы
+```
+
+Движение данных: UI не вызывает ONNX напрямую и не собирает PDF. Он передаёт
+файл в `pipeline`, получает `FrameAnalysis`, сохраняет его через `storage`,
+а отчёт строит `reports`. Это разделяет ML, хранение, бизнес-правила и
+отображение.
+
+Инварианты:
+
+- классификация не выдаётся за детекцию: при `model.task="classification"`
+  `localization="none"` и `detections=[]`;
+- координаты не выдумываются: без `lat/lon` контракт `DefectReport` не
+  создаётся;
+- `payload_json` — источник истины для чтения, колонки — только для фильтров;
+- повторный кадр с тем же порогом не создаёт новую запись.
+
+Multi-model слой:
+
+```text
+models/registry.json (8 моделей, SHA-256, лицензии)
+        │
+        ▼
+vision/model_registry.py ──► classifier.py + fire_smoke.py
+        │                       │
+        │                       ├─ quality.py      (качество кадра)
+        │                       ├─ uncertainty.py  (энтропия + margin + качество)
+        │                       └─ vegetation.py   (ExG/VARI/GLI)
+        ▼
+vision/aggregation.py ──► FrameAnalysis
+        │                   components, uncertainty, model fingerprint
+        ├─ storage.py       (payload_json, dedupe по модели/весам/порогу)
+        ├─ reports/pdf.py
+        └─ ui/sections/*
+```
+
+Компоненты не каскадируются: классификатор не отбрасывает кадр, а даёт
+вероятность; качество и растительность считаются всегда. Benchmark живёт
+отдельно: `vision/evaluation.py` + `scripts/benchmark_models.py`, результаты —
+`benchmarks/results/`.
+
+## Используемые технологии
+
+| Технология | Зачем используется |
+|---|---|
+| Python 3.14 + `uv` | среда и воспроизводимая установка зависимостей |
+| SQLite + FTS5 | локальная память и полнотекстовый поиск с BM25 |
+| sqlite-vec | векторный KNN без отдельного сервера |
+| Ollama `qwen3-embedding:0.6b` | локальные эмбеддинги, 1024 измерения |
+| MCP SDK 2.3 | интеграция памяти с OpenCode через stdio |
+| ONNX Runtime | CPU/GPU-inference PyroVision, детектора и сегментации без PyTorch |
+| PyroVision RexNet1.0x | baseline бинарной классификации wildfire (Apache-2.0) |
+| ViT-B/16 fire/smoke | 4-class none/fire/smoke/both (Apache-2.0, ONNX) |
+| YOLOS-tiny (ONNX) | раздел «Объекты», COCO bbox (Apache-2.0) |
+| RetinaNet-ResNet50-FPN | учебный детектор fire/smoke на D-Fire (BSD-3-Clause) |
+| DPT-Large ADE20K | семантическая маска растительности (Apache-2.0, ONNX) |
+| CUDA 13 + cuDNN 9 | GPU-inference через onnxruntime-gpu, `preload_dlls` |
+| Model Registry (JSON) | версии, SHA-256 весов, лицензии и статусы моделей |
+| ONNX Runtime + SHA-256 | проверка весов перед inference, кеш сессий |
+| Brier / ECE | оценка калибровки вероятностей в benchmark |
+| Streamlit | быстрый локальный UI с нативной темой |
+| Folium + streamlit-folium | карта, слои, маркеры, выбор области |
+| fpdf2 | PDF A4 с кириллицей |
+| IBM Plex Sans/Mono (OFL) | типографика интерфейса и PDF, локально |
+| Git | история, ветки, воспроизводимость решений |
+
+## Основные файлы
+
+| Файл | За что отвечает |
+|---|---|
+| `AGENTS.md` | правила работы агента, границы, протокол отчётов, журнал вклада |
+| `schemas.py` | контракт брифа и `FrameAnalysis` — единственная схема результата |
+| `storage.py` | сохранение/чтение/фильтры анализов, миграция, дедупликация |
+| `opencode.json` | MCP-сервер `siberia` только для проекта |
+| `.streamlit/config.toml` | тема, палитра, локальные шрифты, static serving |
+| `memory/db.py` | схема SQLite, FTS5-триггеры, vec0, метрики |
+| `memory/embeddings.py` | Ollama `/api/embed`, нормализация, кеш, деградация |
+| `memory/chunking.py` | Python `ast`, Markdown-заголовки, оконные чанки |
+| `memory/indexer.py` | инкрементальная индексация, фильтр секретов |
+| `memory/search.py` | BM25 + KNN + путь/символ, RRF |
+| `memory/api.py` | save/read/status/checkpoint, защита VERIFIED |
+| `memory/server.py` | MCP-сервер, 8 инструментов |
+| `memory/cli.py` | те же операции из терминала |
+| `vision/classifier.py` | выбор baseline из реестра, ONNX, sigmoid, fingerprint |
+| `vision/fire_smoke.py` | ViT 4-class fire/smoke (ONNX, temperature scaling) |
+| `vision/runtime.py` | CUDA/CPU провайдер ONNX с fallback |
+| `vision/model_registry.py` | реестр, SHA-256 весов, задачи, benchmark-поля |
+| `vision/quality.py` | качество кадра: резкость, контраст, экспозиция |
+| `vision/uncertainty.py` | эвристика неопределённости (энтропия + margin + качество) |
+| `vision/aggregation.py` | сборка компонентов в `FrameAnalysis` |
+| `vision/evaluation.py` | метрики, ECE, latency, RAM для benchmark |
+| `vision/vegetation.py` | индексы растительности и качество кадра |
+| `vision/pipeline.py` | кадр → выбранная модель → компоненты → storage |
+| `vision/detector.py` | экспериментальный YOLO; pipeline его не использует |
+| `vision/annotate.py` | рисование реальных bbox (на будущее) |
+| `models/registry.json` | 7 моделей: лицензии, SHA-256, статусы, benchmark |
+| `models/model_cards/` | карточки моделей с ограничениями и метриками |
+| `benchmarks/` | манифесты, README, JSON/Markdown результаты |
+| `lab/detector.py` | YOLOS COCO-детектор для учебного модуля |
+| `lab/app.py` | отдельное Streamlit-приложение Detection Lab |
+| `lab/README.md` | назначение, модели, ограничения лаборатории |
+| `ui/app.py` | тема, шапка, навигация, роутинг разделов |
+| `ui/theme.py` | палитра и точечная настройка нативных виджетов |
+| `ui/components.py` | KPI, бейджи, карточка анализа, PDF/JSON |
+| `ui/mapview.py` | Folium-карта, слои, DEMO-маркеры, Draw |
+| `ui/demo.py` | пять синтетических состояний |
+| `ui/sections/overview.py` | карта, DEMO-панель, последние результаты |
+| `ui/sections/analysis.py` | загрузка, inference, результат, дедупликация |
+| `ui/sections/archive.py` | поиск, фильтр, просмотр записи, CSV |
+| `ui/static/fonts/` | IBM Plex Sans/Mono + OFL |
+| `reports/pdf.py` | PDF в идентичности SIBERIA / NET |
+| `scripts/fetch_model.py` | загрузка default/--model/--all с SHA-256 |
+| `scripts/prepare_benchmark.py` | OpenFire validation smoke-выборка |
+| `scripts/prepare_benchmark_aerial.py` | аэро smoke-выборка (fire + VisDrone) |
+| `scripts/benchmark_models.py` | сравнение бинарных моделей, summary/registry |
+| `scripts/prepare_benchmark_fire_smoke.py` | D-Fire 4-class smoke-выборка |
+| `scripts/benchmark_fire_smoke.py` | сравнение 4-class ViT/ConvNeXt/Swin/EffNet |
+| `scripts/train_multilabel_fire_smoke.py` | обучение MobileNetV3 multi-label на D-Fire |
+| `scripts/evaluate_multilabel_fire_smoke.py` | независимый test-00001 vs ViT/baseline |
+| `scripts/calibrate_fire_smoke.py` | temperature scaling ViT |
+| `scripts/evaluate_fire_smoke_detector.py` | Grounding DINO AP@50/50:95 |
+| `scripts/audit_dfire.py` | дубликаты, near-duplicates, источники шардов |
+| `scripts/fetch_sample.py` | один Apache-2.0 validation-кадр |
+| `scripts/make_samples.py` | синтетические фикстуры |
+| `scripts/seed_memory.py` | воспроизводимое наполнение памяти |
+| `scripts/e2e_memory.py` | сквозной тест памяти через перезапуск |
+| `scripts/mcp_smoke.py` | проверка MCP-протокола |
+| `scripts/setup.ps1` | установка и первичная проверка |
+| `tests/` | 44 теста: память, индексатор, схема, storage, карта, pipeline, registry, uncertainty, evaluation, fire_smoke, lab |
+| `docs/` | концепция, требования, архитектура, ADR, research, handoff |
+| `docs/screenshots/` | реальные скриншоты UI и PDF |
+
+## История разработки
+
+### Итерация 01 — фундамент проекта
+
+**Дата:** 2026-11-26.
+**Коммиты:** `1d85f7d` (scaffold, `.gitignore`), `2698656` (память, RAG, MCP,
+прототип, документация, 50 файлов, +5923 строки), `08872c1` (статусы проверок,
+seed-скрипт).
+
+**Что добавлено:**
+
+- исследование OpenCode v2.3.0, Ollama, 5 готовых memory-MCP и модели из брифа;
+- память: SQLite + FTS5 + sqlite-vec + Ollama, RRF, инкрементальная индексация,
+  дедупликация, статусы, checkpoint'ы, фильтр секретов;
+- MCP-сервер на 8 инструментов, подключённый только к проекту;
+- прототип: загрузка кадра, wildfire-вероятность, растительность, SQLite,
+  PDF, Streamlit;
+- документация: `AGENTS.md`, `README.md`, `CHANGELOG.md`, 13 файлов в `docs/`;
+- скрипты воспроизведения и 19 тестов.
+
+**Технологии:** Python 3.14, uv, SQLite/FTS5, sqlite-vec, Ollama
+`qwen3-embedding:0.6b`, MCP 2.3, ONNX Runtime, PyroVision, Streamlit, fpdf2.
+
+**Инженерные решения:** D-001 (свой MCP вместо готового), D-003 (эмбеддинги
+Ollama 1024), D-004 (только fire/smoke), D-006 (`ast` вместо Tree-sitter),
+D-007 (ONNX вместо ultralytics), D-013 (модель брифа считать AGPL).
+
+**Найденные проблемы:** рекомендованная брифом YOLO-модель на реальном
+fire-кадре выдаёт `person 0.838` и `fire ≈ 1.8e-7`; в метаданных ONNX —
+AGPL-3.0 при заявленной Apache-2.0. Модель отклонена, выбрана PyroVision
+RexNet1.0x (Apache-2.0).
+
+**Проверки:** 19 тестов; e2e памяти через перезапуск; MCP smoke; UI в браузере
+(95.5% wildfire); PDF ~157 КБ; анализ 76 мс, поиск 45 мс.
+
+### Итерация 02 — развитие продукта
+
+**Дата:** 2026-11-26.
+**Коммиты:** `f76829b` (typed `FrameAnalysis`, storage-миграция, PDF),
+`972e6ea` (UI SIBERIA / NET, карта, архив, отчёты), `ab72dc3` (research,
+скриншоты, документация), `c38f7f2` (синхронизация handoff). Итого 54 файла,
++2697/−729 строк.
+
+**Что добавлено:**
+
+- единый `FrameAnalysis` вместо словарей; `ModelInfo`, `Detection`;
+- `payload_json` + индексируемые колонки, безопасная миграция legacy-строк;
+- дизайн-система SIBERIA / NET и четыре раздела;
+- DEMO-карта Esri/OSM с 5 маркерами и статусами;
+- архив с поиском, фильтрами, сортировкой, CSV и деталями;
+- отчёты с предпросмотром и PDF;
+- дедупликация повторного анализа по sha256 + порогу;
+- локальные IBM Plex Sans/Mono (OFL);
+- 10 новых тестов (всего 30), скриншоты 1920/1366 и PDF;
+- постоянный протокол инженерных отчётов в `AGENTS.md` §12.
+
+**Изменения архитектуры:** `report.py` заменён пакетом `reports/`; `ui/app.py`
+разделён на `theme/components/mapview/sections`; `ui/pages` переименован в
+`ui/sections`, чтобы Streamlit не включал автоматическую multipage-навигацию;
+pipeline больше не вызывает bbox-адаптер.
+
+**Новые технологии:** Streamlit `theme.fontFaces`, Folium +
+streamlit-folium, локальные OFL-шрифты, `payload_json` как слой чтения.
+
+**Исправленные ошибки:**
+
+- `storage.py` писал архив в `E:\Projects\data\results.db` вне проекта —
+  исправлено на `E:\Projects\siberia-net\data\results.db`, БД перенесена;
+- legacy-строки не попадали в статистику — добавлен backfill в `payload_json`;
+- `ui/pages/` включал лишний сайдбар — переименовано в `ui/sections/`;
+- CSS-оверрайд ломал иконки Material — шрифт исключён из правила;
+- повторный анализ создавал дубли — добавлена дедупликация;
+- счётчики обновлялись со второго взаимодействия — `st.rerun()`.
+
+**Проверки:** 30 тестов; браузер 1920×1080 и 1366×768; реальный fire 95.5%;
+PDF 183 КБ / 2 страницы; повторный запуск без дубля; 5 уникальных анализов;
+MCP search находит решения итерации.
+
+**Ограничение:** проверены 4 ONNX-детектора fire/smoke — у всех AGPL-3.0 в
+метаданных и/или непригодное качество. Локализация очага остаётся BLOCKED;
+рамки не имитируются.
+
+### Итерация 03 — Multi-Model ML Architecture
+
+**Дата:** 2026-11-26.
+**Коммиты:** `24550a5` (реестр, multi-model pipeline, uncertainty, dedupe),
+`facfa97` (два benchmark, 7 моделей, baseline selection); коммит этого журнала —
+`git log -1`.
+
+**Исследование.**
+
+- `pyronear/pyro-vision` архивирован 2024-04-12; `pyronear/vision-rd` активен
+  (2026-11-24), но готовых новых ONNX-классификаторов не даёт.
+- 7 моделей PyroVision (ONNX, Apache-2.0): RexNet 1.0x/1.3x/1.5x,
+  MobileNetV3-Small/Large, ResNet-18/34. Веса проверяются по SHA-256.
+- OpenFire: 7143 train / 792 validation, веб-происхождение, бинарная метка.
+- Два smoke-набора: OpenFire validation (73: 33 fire / 40 no-fire) и аэро
+  VanRakshak + VisDrone negatives (60: 30/30).
+
+**Что реализовано.**
+
+- `models/registry.json` + 7 карточек: лицензии, версии, SHA-256, input,
+  preprocessing, ограничения, статусы, benchmark.
+- `vision/model_registry.py`: проверка весов, доступные модели, обновление
+  benchmark-полей.
+- `vision/classifier.py`: выбор модели по `model_id`, fingerprint весов,
+  кеширование сессий, latency в результате.
+- `vision/quality.py`, `uncertainty.py`, `aggregation.py`: независимые
+  компоненты и `FrameAnalysis.components`/`uncertainty`.
+- Dedupe: image sha256 + model_id + fingerprint весов + threshold; старые
+  записи без fingerprint не переиспользуются.
+- UI: выбор модели, версия/fingerprint, неопределённость, таблица компонентов.
+- PDF: версия/fingerprint, неопределённость, статусы компонентов.
+- Benchmark: `vision/evaluation.py`, подготовка двух наборов, JSON/Markdown
+  отчёты, accuracy/P/R/F1/CM/FPR/Brier/ECE/latency/RAM.
+- 10 новых тестов (всего 40).
+
+**Результаты экспериментов.**
+
+| Датасет | Лидер | F1 | Baseline RexNet1.0x |
+|---|---|---:|---:|
+| OpenFire validation (73) | RexNet1.5x | 0.923 | 0.844 |
+| Аэро (60) | RexNet1.3x | 0.500 | 0.481 |
+
+На аэро **все модели близки к случайному уровню**: RexNet1.5x — 0.304,
+baseline — 0.481. Это domain shift: прирост на OpenFire не переносится на
+аэроснимки. Baseline **сохранён**, ни одна модель не `VALIDATED` для аэро.
+Классификация трактуется как слабый сигнал, требуется ручная проверка.
+
+**Исправленные ошибки.**
+
+- Первый выбор по OpenFire заменил baseline на RexNet1.5x; аэро-benchmark
+  показал деградацию — выбор пересмотрен.
+- UI падал на `ModelInfo.architecture`; поле добавлено, тест и повторный запуск
+  прошли.
+- Первая подготовка датасета шла последовательно и зависала на мёртвых URL;
+  переписана на параллельную загрузку с таймаутом 8 с.
+
+**Проверки.**
+
+- `pytest`: **40 passed**.
+- Runtime всех 7 моделей, SHA-256 совпадает с реестром.
+- Реальный fire-кадр baseline: 0.9555, uncertainty 0.209 (low).
+- UI: выбор модели, dedupe, компоненты; PDF с новыми полями.
+- Benchmark JSON/Markdown для двух наборов.
+
+**Ограничения.**
+
+- Оба набора — smoke, не промышленная валидация; аэро-набор не независимый.
+- Нет калибровки вероятностей на независимом test-сплите.
+- Bbox fire/smoke — BLOCKED; огонь и дым не разделяются.
+- Лицензии исходных изображений аэро-набора неоднозначны.
+
+**Следующий шаг.** Независимый аэро-набор 150+ изображений и калибровка (ECE)
+на test-сплите; менять default-модель только при подтверждённом приросте.
+
+### Итерация 04 — Computer Vision Quality
+
+**Дата:** 2026-11-26.
+**Коммиты:** `0d4b994` (4-class fire/smoke, contract, UI/PDF), `e9c3633`
+(Detection Lab); коммит этого журнала — `git log -1`.
+
+**Что реализовано.**
+
+- Независимый ViT-B/16 4-class (Apache-2.0): none/fire/smoke/fire_and_smoke,
+  экспорт в ONNX (343 МБ, parity 2.4e-7).
+- Категория `uncertain` при confidence < 0.50, margin < 0.10 или расхождении
+  с PyroVision baseline; `status` и component statuses разделены.
+- `analysis_key` (baseline + fire/smoke + fingerprints + пороги) для dedupe.
+- UI/PDF: вероятности 4 классов, обе модели, версия/fingerprint, компоненты.
+- D-Fire 4-class smoke benchmark (80 изображений) + скрипты.
+- Detection Lab: отдельное приложение YOLOS-tiny/small (Apache-2.0) с реальными
+  COCO bbox; 6 категорий; без БД/карты/трекинга/лиц.
+- 4 новых теста (всего 44).
+
+**Исследованные модели.** ViT-B/16, Swin-T, ConvNeXt-T, EfficientNet-B2
+(shawnmichael/*, Apache-2.0). ViT лучший: macro F1 0.673, binary F1 0.931 на
+D-Fire test. Baseline PyroVision оставлен как отдельный компонент.
+
+**Результаты.**
+
+| Проверка | Значение |
+|---|---|
+| D-Fire 4-class accuracy / macro F1 | 0.700 / 0.673 |
+| D-Fire binary F1 (ViT / baseline) | 0.931 / 0.864 |
+| OpenFire binary F1 (ViT / baseline) | 0.831 / 0.844 |
+| Аэро binary F1 (ViT / baseline) | 0.605 / 0.481 |
+| fire-only recall | 0.25 (ограничение) |
+| Реальный fire-кадр | `uncertain`: ViT both 0.46, baseline 0.9555 |
+| Lab YOLOS-tiny | 260 мс, 67 детекций, RAM Δ 45 МБ |
+
+**Исправленные ошибки.**
+
+- Dedupe не учитывал вторую модель → `analysis_key`.
+- Бинарный wildfire мог трактоваться как fire/smoke → отдельный компонент и
+  `uncertain`.
+- Подписи fire/smoke были ниже изображения → перенесены наверх.
+- Lab рисовал 60+ подписей → top-N (20 по умолчанию).
+
+**Ограничения.**
+
+- D-Fire: возможна утечка train/test; fire-only recall 0.25.
+- Нет независимой промышленной валидации и калибровки.
+- Bbox fire/smoke — BLOCKED: разрешительного детектора нет.
+- Detection Lab — не benchmark, сравнение на одном кадре.
+- CSV/PDF/JSON скачивание не проверено кликом.
+
+**Следующий шаг.** Независимый 4-class набор (fire-only/smoke-only/both/none) и
+ECE на test; отдельно — fire-only recall.
+
+### Итерация 05 — Advanced Computer Vision
+
+**Дата:** 2026-11-26.
+**Коммит:** `3153d72` (калибровка, multi-label, Grounding DINO, lab в меню);
+коммит этого журнала — `git log -1`.
+
+**Что реализовано.**
+
+- Temperature scaling ViT T=1.7: ECE test 0.395→0.224, NLL 1.79→1.34,
+  accuracy 0.475 не изменилась. T в registry, применяется в runtime.
+- Multi-label MobileNetV3-Small (fire/smoke) обучен на D-Fire test-00000+00002,
+  балансировка классов, пороги по validation с FPR ≤ 0.15.
+- Независимая оценка на test-00001 (80 изображений) и сравнение с ViT/baseline.
+- Grounding DINO tiny (Apache-2.0) проверен на fire/smoke bbox (AP@50/50:95,
+  FP на none-кадрах).
+- Detection Lab встроен в главное меню как «Обнаружение объектов»; standalone
+  сохранён.
+- 44 теста; скриншоты 13–14.
+
+**Исследованные модели.**
+
+| Модель | Задача | Результат | Решение |
+|---|---|---|---|
+| MobileNetV3 multi-label (наша) | fire/smoke | fire F1 0.842, smoke F1 0.505, FPR 0.90 | отклонена |
+| ViT 4-class + T=1.7 | fire/smoke | ECE 0.224, accuracy 0.475 | оставлена |
+| Grounding DINO tiny | fire/smoke bbox | fire AP50 0.159, smoke 0.673, FP 5/5 | отклонена |
+| YOLOS tiny/small | COCO bbox | реальные рамки, 260 мс / 1.9 с | Lab |
+
+**Почему multi-label отклонён.** На validation macro F1 0.907 (fire 0.912,
+smoke 0.901), но на независимом test-00001 smoke FPR 0.775 и any-hazard FPR
+0.90. Это хуже ViT (FPR 0.05). Fire F1 0.842 лучше ViT 0.794, но общий продукт
+не может платить таким уровнем ложных дымовых тревог.
+
+**Почему bbox не подключён.** Grounding DINO fire AP50 0.159 и FP 5/5 — низкое
+качество; smoke AP50 0.673, но ложные срабатывания. Рамки не рисуются,
+локализация остаётся BLOCKED.
+
+**Исправленные/уточнённые вещи.**
+
+- Вероятности ViT откалиброваны; `uncertain` стал консервативнее.
+- Multi-label порог не подбирался на test: только validation.
+- Lab UI вынесен в `render(embedded)`, один код для standalone и меню.
+- В меню 5 разделов; проверено 1920×1080 и 1366×768.
+
+**Ограничения.** Нет пригодного fire/smoke-детектора; D-Fire shard shift;
+промышленной валидации/калибровки нет; fire-only recall ViT 0.675.
+
+**Следующий шаг.** Независимый 4-class набор и обучение permissive-детектора
+(YOLOX) на D-Fire; сравнить mAP@50:95 и FPR.
+
+### Итерация 06 — Model Quality & Product UX
+
+**Дата:** 2026-11-26.
+**Коммит:** `7770711` (UX, кеш, аудит данных, runtime); коммит этого журнала —
+`git log -1`.
+
+**Что сделано.**
+
+- UI упрощён до 4 разделов: Обзор, Анализ, Объекты, Архив; отчёты встроены.
+- Человеческое заключение («Нужна дополнительная проверка»), признаки огня/дыма,
+  предупреждения; ID/SHA/fingerprint/компоненты — только в «Технических сведениях».
+- Objects: настройки свёрнуты, показываются количество и категории объектов,
+  добавлено скачивание аннотированного фото.
+- `analysis_key` включает версию логики, модели, SHA-256 весов, пороги, T=1.7 и
+  JSON препроцессинга; тест на чувствительность ключа.
+- `vision/runtime.py`: CUDAExecutionProvider при наличии + CPU fallback.
+- `scripts/audit_dfire.py`: проверка дубликатов/источников/утечек.
+- 45 тестов.
+
+**Аудит данных.** 4306 изображений: 0 exact duplicates; 13 075 near-duplicate пар
+внутри шардов (AoF-серии); 1 258 cross-shard пар, из них 1034 между train-00000
+и test-00001; источники шардов разные (AoF / WEB / PublicDataset). Вывод:
+test-00001 не независим, прежние метрики — smoke с загрязнением.
+
+**Проверка скачивания.** Playwright реально скачал PDF (2 стр., кириллица),
+JSON, CSV (кириллический заголовок), исходное фото и аннотированное фото.
+Файлы открываются, данные корректны.
+
+**GPU.** RTX 3050 8 GB и драйвер есть; torch/ORT — CPU-сборки. Код запрашивает
+CUDA, если провайдер доступен, иначе CPU. CUDA-пакеты не устанавливались,
+GPU-бенчмарк не заявлен.
+
+**Модели.** Новых моделей не подключено: multi-label и Grounding DINO остаются
+отклонёнными. Классификация — ViT + baseline; bbox fire/smoke BLOCKED.
+
+**Ограничения.** Нет независимого теста; fire-only recall низкий; multi-label
+FPR; GPU не проверен; remote отсутствует.
+
+**Следующий шаг.** Source-held-out набор без near-duplicates и обучение
+permissive fire/smoke детектора (YOLOX) на D-Fire.
+
+### Итерация 07 — ML Quality & Portable Release
+
+**Дата:** 2026-11-27.
+**Коммиты:** см. `git log -1` (код и документация итерации 07).
+
+**Что сделано.**
+
+- Обучен детектор огня/дыма RetinaNet-ResNet50-FPN (torchvision, BSD-3-Clause)
+  на D-Fire (CC0): 15 189 train, 2 032 val, 512 px, 10 эпох, RTX 3050.
+- Реальная локализация: bbox fire/smoke в результате, PDF, JSON, архиве и UI;
+  аннотированный кадр скачивается.
+- Честные метрики на source-held-out PublicDataset (102 кадра, 70 smoke/39 fire
+  боксов): AP50 smoke 0.802, fire 0.676; AP50:95 0.470/0.234; FPR@0.5 6.5%.
+  На очищенном test_mixed (660 кадров): AP50 0.782/0.637, FPR@0.5 0.7%.
+- FasterRCNN-MobileNetV3 обучен как альтернатива (2 483 кадра, AP50 0.688/0.506),
+  но ONNX-экспорт сломан → оставлен негативным экспериментом; продукт на RetinaNet.
+- Семантическая сегментация растительности DPT-Large ADE20K (Apache-2.0):
+  маска tree/grass/plant/flower/palm, доля кадра; 40.3% против 43.4% RGB-оценки
+  на тестовом аэроснимке.
+- YOLOS-tiny экспортирован в ONNX: «Объекты» работают без torch/transformers.
+- GPU-режим: `.venv-gpu` с `onnxruntime-gpu[cuda,cudnn]`, `ort.preload_dlls()`.
+  Замеры: ViT 106.6→11.3 мс (9.4x), детектор 290→39.5 мс (7.4x),
+  DPT 2809→271 мс (10.4x), YOLOS 283→31 мс (9.0x), baseline 18.1→10.0 мс.
+- Переносимость: код на `pathlib`, `SIBERIA_RESULTS_DB`/`SIBERIA_MEMORY_DB`,
+  запуск из другого каталога и с кириллицей проверен; `opencode.json` исключён
+  из Git, добавлен `opencode.example.json`.
+- Установка: `scripts/setup.ps1` (CPU/GPU/objects/memory/dev), `setup.sh`,
+  `start.bat`, `start.ps1`, `start.sh`, `pyproject.toml`, `.python-version`,
+  раздельные requirements.
+- 50 тестов; проверены реальные скачивания PDF (3 стр.), JSON (3 детекции),
+  исходного и аннотированного фото.
+
+**Данные.** D-Fire (CC0): официальный train + 3 test-шарда; near-duplicates
+удалены из holdout (775 из 1435), поэтому метрики не завышены утечкой.
+Публичный датасет не содержит промышленной валидации — только учебную.
+
+**Ограничения.** AP50 fire 0.68 на 39 боксах имеет широкий доверительный
+интервал; ночные блики дают ложные «огонь»-рамки; сегментация DPT не является
+NDVI и не определяет болезни растений; Linux/macOS-скрипты не запускались;
+GPU проверен только на RTX 3050.
+
+**Следующий шаг.** Расширить source-held-out набор (несколько независимых
+источников), добавить ночные/дымные негативы и повторить обучение; отдельно
+проверить калибровку confidence детектора.
+
+### Итерация 08 — GitHub Migration & Release
+
+**Дата:** 2026-11-27.
+**GitHub:** [Leis4](https://github.com/Leis4) · организация
+[siberia-net](https://github.com/siberia-net).
+**Репозиторий:** https://github.com/siberia-net/siberia-net (private).
+
+**Что сделано.**
+
+- История из 21 коммита перенесена без переписывания: авторы, даты и сообщения
+  сохранены; все коммиты связаны с профилем Leis4.
+- Создан приватный репозиторий организации `siberia-net`; remote `origin`
+  настроен, feature-ветка и `main` отправлены.
+- Подготовлен и смержен Pull Request `feat/bootstrap-memory-prototype → main`
+  обычным Merge Commit (история не squash-нута). `main` — default branch.
+- Тег `v0.7.0` и приватный GitHub Release с Release Notes; уникальные веса
+  RetinaNet (ONNX + PT), YOLOS ONNX и чекпоинт FasterRCNN приложены как assets.
+- Инвентаризация весов: размеры, SHA-256, лицензии, способ восстановления —
+  `docs/MODEL_INVENTORY.md`.
+- Добавлены `AUTHORS.md`, `CONTRIBUTING.md`, раздел Founders & Authors в README,
+  CI-workflow (только тесты, без обучения) и `docs/RELEASE_v0.7.0.md`.
+- Локальный Git настроен на `Sultan Galeev` + GitHub noreply для будущих
+  коммитов; история не переписана.
+- Резервная копия: Git bundle, SQLite-базы и веса в `E:\Backups\siberia-net`.
+
+**Совместная разработка.** Workflow: `main` + `feat/*` + `fix/*`, изменения в
+`main` через PR с Merge Commit. Приглашение партнёра в организацию ограничено
+scope текущего токена (`repo`, `workflow`, `gist` без `admin:org`); при
+необходимости партнёр добавляется владельцем организации вручную.
+
+**Установка.** `scripts/setup.ps1` (CPU/GPU), `.\start.ps1`; Linux/macOS —
+`setup.sh`/`start.sh` (не проверялись запуском). Инструкции — README и
+`CONTRIBUTING.md`.
+
+**Ссылка на релиз:** https://github.com/siberia-net/siberia-net/releases/tag/v0.7.0
+
+## Как запустить
+
+```powershell
+cd E:\Projects\siberia-net
+
+uv venv --python 3.14 .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+
+ollama pull qwen3-embedding:0.6b
+.venv\Scripts\python.exe scripts\fetch_model.py --all
+uv pip install --python .venv\Scripts\python.exe -r requirements-benchmark.txt
+.venv\Scripts\python.exe scripts\export_fire_smoke.py
+
+.venv\Scripts\python.exe -m memory.cli init
+.venv\Scripts\python.exe -m memory.cli index
+
+.venv\Scripts\streamlit.exe run ui\app.py
+
+# учебная лаборатория (отдельные зависимости)
+uv pip install --python .venv\Scripts\python.exe -r requirements-lab.txt
+.venv\Scripts\streamlit.exe run lab\app.py
+```
+
+Проверки и benchmark:
+
+```powershell
+.venv\Scripts\python.exe -m pytest
+.venv\Scripts\python.exe scripts\e2e_memory.py
+.venv\Scripts\python.exe scripts\mcp_smoke.py
+.venv\Scripts\python.exe scripts\benchmark_models.py
+.venv\Scripts\python.exe scripts\benchmark_fire_smoke.py
+```
+
+MCP проверяется через `opencode mcp list` (должно быть `✓ siberia connected`).
+
+## Что осталось
+
+1. **Качество детектора ограничено.** AP50 fire 0.68 на 39 боксах; нужен
+   больший source-held-out набор и ночные негативы.
+2. **Независимый тест всё ещё мал.** PublicDataset — 102 кадра; D-Fire шарды
+   имеют 1258 cross-shard near-duplicates.
+3. **Fire-only recall / multi-label FPR** не решены.
+4. **GPU проверен на одной карте** (RTX 3050); другие GPU не тестировались.
+5. **Detection Lab** — учебный модуль, не benchmark; COCO GT-метрик нет.
+6. **Юридическое решение по AGPL/Ultralytics** до распространения.
+7. **Remote GitHub/PR** — нет URL и доступа; push не выполнялся.
+8. **Compaction-hook** не подключён.
+9. **Демо-видео/презентация** — после стабилизации модели.
+
+Новые итерации добавляются в конец этого раздела; сводные разделы выше
+обновляются, история не удаляется.

@@ -1,4 +1,4 @@
-# --- secrets & private data ---
+﻿# --- secrets & private data ---
 .env
 .env.*
 !.env.example
@@ -17,6 +17,7 @@ auth.json
 *.db-shm
 .memory/
 .venv/
+.venv-*/
 venv/
 
 # --- models, datasets, media (kept on shared drive) ---
@@ -26,11 +27,16 @@ venv/
 *.mp4
 *.avi
 *.mov
-models/
+models/*
+!models/registry.json
+!models/README.md
+!models/model_cards/
+!models/model_cards/**
 datasets/
 data/
 *.pdf
 !docs/**/*.pdf
+
 
 # --- python ---
 __pycache__/
@@ -42,6 +48,10 @@ __pycache__/
 dist/
 build/
 
+# --- agent tooling ---
+.agents/
+.claude/
+
 # --- editors / os ---
 .idea/
 .vscode/
@@ -51,4 +61,9 @@ desktop.ini
 
 # --- tooling ---
 node_modules/
-.streamlit/
+.playwright-mcp/
+.streamlit/*
+!.streamlit/config.toml
+
+# --- machine-specific dev config ---
+opencode.json

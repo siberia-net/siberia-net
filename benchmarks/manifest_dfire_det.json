@@ -1,0 +1,59 @@
+{
+  "name": "dfire-detector-2class",
+  "source": "https://huggingface.co/datasets/badsaarow/d-fire",
+  "upstream": "https://github.com/gaia-solutions-on-demand/DFireDataset",
+  "license": "CC0-1.0 (upstream D-Fire)",
+  "classes": [
+    "smoke",
+    "fire"
+  ],
+  "label_format": "YOLO class cx cy w h, class 0=smoke, 1=fire",
+  "splits": {
+    "train": "official train split (parquet, AoF + WEB), 88%",
+    "val": "те же источники, детерминированные 12%",
+    "test_mixed": "test-00001 без near-duplicates с train",
+    "test_public": "только PublicDataset из test-00001 (held-out источник)"
+  },
+  "dedup": {
+    "method": "SHA-256 + dHash 64-bit, Hamming <= 5",
+    "dropped_from_holdout": {
+      "near": 775
+    },
+    "kept": 660
+  },
+  "stats": {
+    "train": {
+      "images": 15189,
+      "with_boxes": 8284,
+      "boxes": {
+        "fire": 10412,
+        "smoke": 8423
+      }
+    },
+    "val": {
+      "images": 2032,
+      "with_boxes": 1104,
+      "boxes": {
+        "smoke": 1127,
+        "fire": 1402
+      }
+    },
+    "test_mixed": {
+      "images": 660,
+      "with_boxes": 82,
+      "boxes": {
+        "smoke": 77,
+        "fire": 44
+      }
+    },
+    "test_public": {
+      "images": 102,
+      "with_boxes": 71,
+      "boxes": {
+        "fire": 39,
+        "smoke": 70
+      }
+    }
+  },
+  "prepared_at": "2026-11-26T22:14:04+00:00"
+}

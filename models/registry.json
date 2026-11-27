@@ -1,0 +1,752 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-26",
+  "default_model_id": "pyronear/rexnet1_0x",
+  "task": "binary_image_classification",
+  "models": [
+    {
+      "model_id": "pyronear/rexnet1_0x",
+      "architecture": "rexnet1_0x",
+      "version": "983c33f0b1aa",
+      "task": "binary_image_classification",
+      "source_url": "https://huggingface.co/pyronear/rexnet1_0x",
+      "weights_url": "https://huggingface.co/pyronear/rexnet1_0x/resolve/main/model.onnx",
+      "weights_file": "models/pyro_rexnet1_0x.onnx",
+      "weights_sha256": "6c1e38fdb8d2dea16a53eeb789d5e503992b2d04a9c1338f895ddd7b697750a9",
+      "source_revision": "983c33f0b1aacde134e934e91550e6bd8651b31c",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "PyroVision OpenFire: 7143 train / 792 validation, web-sourced wildfire images; binary is_wildfire label",
+      "dataset_url": "https://huggingface.co/datasets/pyronear/openfire",
+      "input_format": "RGB image; resize to WxH; ImageNet normalization; NCHW float32",
+      "input_shape": [
+        1,
+        3,
+        256,
+        384
+      ],
+      "preprocessing": {
+        "resize": [
+          384,
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "single logit -> sigmoid wildfire probability",
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "binary wildfire/clear; fire and smoke are not separated",
+        "no localization; cannot produce bounding boxes",
+        "trained on web-sourced OpenFire images, not aerial drone footage",
+        "validation split is not an independent test; model selection may have used it"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "benchmark_results": {
+        "openfire": {
+          "run_id": "openfire-val-20261126-155922",
+          "path": "benchmarks/results/openfire-val-20261126-155922/rexnet1_0x.json",
+          "dataset": "openfire-validation-smoke",
+          "n": 73,
+          "threshold": 0.5,
+          "accuracy": 0.863,
+          "precision": 0.871,
+          "recall": 0.8182,
+          "f1": 0.8438,
+          "fpr": 0.1,
+          "brier": 0.0917,
+          "ece": 0.0693,
+          "latency_mean_ms": 39.22,
+          "latency_p95_ms": 80.11,
+          "ram_delta_mb": 117.1,
+          "model_size_mb": 13.45,
+          "evaluated_at": "2026-11-26T15:59:25+00:00"
+        },
+        "aerial": {
+          "run_id": "aerial-val-20261126",
+          "path": "benchmarks/results/aerial-val-20261126/rexnet1_0x.json",
+          "dataset": "vanrakshak-aerial-smoke",
+          "n": 60,
+          "threshold": 0.5,
+          "accuracy": 0.5333,
+          "precision": 0.5417,
+          "recall": 0.4333,
+          "f1": 0.4815,
+          "fpr": 0.3667,
+          "brier": 0.329,
+          "ece": 0.3239,
+          "latency_mean_ms": 28.27,
+          "latency_p95_ms": 35.14,
+          "ram_delta_mb": 111.5,
+          "model_size_mb": 13.45,
+          "evaluated_at": "2026-11-26T16:01:45+00:00"
+        },
+        "selection_basis": "aerial primary (product domain); openfire secondary",
+        "industrial_validation": false
+      },
+      "size_bytes": 14102483,
+      "selected": true,
+      "selection_note": "Baseline сохранён: на аэроснимках (основной домен продукта) все модели близки к случайному уровню (F1 0.23–0.50); прирост rexnet1_5x на OpenFire validation (F1 0.923) не переносится на аэроснимки. Ни одна модель не VALIDATED для аэро; классификация — слабый сигнал, требуется ручная проверка."
+    },
+    {
+      "model_id": "pyronear/rexnet1_3x",
+      "architecture": "rexnet1_3x",
+      "version": "ab8513cb18d0",
+      "task": "binary_image_classification",
+      "source_url": "https://huggingface.co/pyronear/rexnet1_3x",
+      "weights_url": "https://huggingface.co/pyronear/rexnet1_3x/resolve/main/model.onnx",
+      "weights_file": "models/pyro_rexnet1_3x.onnx",
+      "weights_sha256": "5332bcb6bdf9d5296b5604488478b6104316e3aac0d1da96adae6ff13cd36050",
+      "source_revision": "ab8513cb18d0d2b0acc5d58a3b3a6ec31ac99934",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "PyroVision OpenFire: 7143 train / 792 validation, web-sourced wildfire images; binary is_wildfire label",
+      "dataset_url": "https://huggingface.co/datasets/pyronear/openfire",
+      "input_format": "RGB image; resize to WxH; ImageNet normalization; NCHW float32",
+      "input_shape": [
+        1,
+        3,
+        256,
+        384
+      ],
+      "preprocessing": {
+        "resize": [
+          384,
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "single logit -> sigmoid wildfire probability",
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "binary wildfire/clear; fire and smoke are not separated",
+        "no localization; cannot produce bounding boxes",
+        "trained on web-sourced OpenFire images, not aerial drone footage",
+        "validation split is not an independent test; model selection may have used it"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "benchmark_results": {
+        "openfire": {
+          "run_id": "openfire-val-20261126-155922",
+          "path": "benchmarks/results/openfire-val-20261126-155922/rexnet1_3x.json",
+          "dataset": "openfire-validation-smoke",
+          "n": 73,
+          "threshold": 0.5,
+          "accuracy": 0.8904,
+          "precision": 0.9032,
+          "recall": 0.8485,
+          "f1": 0.875,
+          "fpr": 0.075,
+          "brier": 0.0772,
+          "ece": 0.0542,
+          "latency_mean_ms": 40.47,
+          "latency_p95_ms": 60.72,
+          "ram_delta_mb": 100.8,
+          "model_size_mb": 22.5,
+          "evaluated_at": "2026-11-26T15:59:28+00:00"
+        },
+        "aerial": {
+          "run_id": "aerial-val-20261126",
+          "path": "benchmarks/results/aerial-val-20261126/rexnet1_3x.json",
+          "dataset": "vanrakshak-aerial-smoke",
+          "n": 60,
+          "threshold": 0.5,
+          "accuracy": 0.5,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "fpr": 0.5,
+          "brier": 0.2902,
+          "ece": 0.3089,
+          "latency_mean_ms": 31.79,
+          "latency_p95_ms": 35.19,
+          "ram_delta_mb": 92.1,
+          "model_size_mb": 22.5,
+          "evaluated_at": "2026-11-26T16:01:47+00:00"
+        },
+        "selection_basis": "aerial primary (product domain); openfire secondary",
+        "industrial_validation": false
+      },
+      "size_bytes": 23588871,
+      "selected": false
+    },
+    {
+      "model_id": "pyronear/rexnet1_5x",
+      "architecture": "rexnet1_5x",
+      "version": "0b1d1e5d5c31",
+      "task": "binary_image_classification",
+      "source_url": "https://huggingface.co/pyronear/rexnet1_5x",
+      "weights_url": "https://huggingface.co/pyronear/rexnet1_5x/resolve/main/model.onnx",
+      "weights_file": "models/pyro_rexnet1_5x.onnx",
+      "weights_sha256": "fe1c9cb11a7ae87efe7ca1627c14b21a7d23c49bfb6885f4a4a26175ad1b9755",
+      "source_revision": "0b1d1e5d5c314d582d715601cb63f9c389f6ae5f",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "PyroVision OpenFire: 7143 train / 792 validation, web-sourced wildfire images; binary is_wildfire label",
+      "dataset_url": "https://huggingface.co/datasets/pyronear/openfire",
+      "input_format": "RGB image; resize to WxH; ImageNet normalization; NCHW float32",
+      "input_shape": [
+        1,
+        3,
+        256,
+        384
+      ],
+      "preprocessing": {
+        "resize": [
+          384,
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "single logit -> sigmoid wildfire probability",
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "binary wildfire/clear; fire and smoke are not separated",
+        "no localization; cannot produce bounding boxes",
+        "trained on web-sourced OpenFire images, not aerial drone footage",
+        "validation split is not an independent test; model selection may have used it"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "benchmark_results": {
+        "openfire": {
+          "run_id": "openfire-val-20261126-155922",
+          "path": "benchmarks/results/openfire-val-20261126-155922/rexnet1_5x.json",
+          "dataset": "openfire-validation-smoke",
+          "n": 73,
+          "threshold": 0.5,
+          "accuracy": 0.9315,
+          "precision": 0.9375,
+          "recall": 0.9091,
+          "f1": 0.9231,
+          "fpr": 0.05,
+          "brier": 0.0582,
+          "ece": 0.0649,
+          "latency_mean_ms": 40.54,
+          "latency_p95_ms": 52.29,
+          "ram_delta_mb": 134.1,
+          "model_size_mb": 29.79,
+          "evaluated_at": "2026-11-26T15:59:32+00:00"
+        },
+        "aerial": {
+          "run_id": "aerial-val-20261126",
+          "path": "benchmarks/results/aerial-val-20261126/rexnet1_5x.json",
+          "dataset": "vanrakshak-aerial-smoke",
+          "n": 60,
+          "threshold": 0.5,
+          "accuracy": 0.4667,
+          "precision": 0.4375,
+          "recall": 0.2333,
+          "f1": 0.3043,
+          "fpr": 0.3,
+          "brier": 0.4075,
+          "ece": 0.4042,
+          "latency_mean_ms": 34.51,
+          "latency_p95_ms": 37.79,
+          "ram_delta_mb": 125.9,
+          "model_size_mb": 29.79,
+          "evaluated_at": "2026-11-26T16:01:49+00:00"
+        },
+        "selection_basis": "aerial primary (product domain); openfire secondary",
+        "industrial_validation": false
+      },
+      "size_bytes": 31238572,
+      "selected": false
+    },
+    {
+      "model_id": "pyronear/mobilenet_v3_small",
+      "architecture": "mobilenet_v3_small",
+      "version": "a6a0b39ca1f5",
+      "task": "binary_image_classification",
+      "source_url": "https://huggingface.co/pyronear/mobilenet_v3_small",
+      "weights_url": "https://huggingface.co/pyronear/mobilenet_v3_small/resolve/main/model.onnx",
+      "weights_file": "models/pyro_mobilenet_v3_small.onnx",
+      "weights_sha256": "8fd451f919499e30e879eda19bfd2b249ceec77e4f1c02f7b022730e365ae897",
+      "source_revision": "a6a0b39ca1f5b0a247eb0a2e83f06cd95fc03674",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "PyroVision OpenFire: 7143 train / 792 validation, web-sourced wildfire images; binary is_wildfire label",
+      "dataset_url": "https://huggingface.co/datasets/pyronear/openfire",
+      "input_format": "RGB image; resize to WxH; ImageNet normalization; NCHW float32",
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "preprocessing": {
+        "resize": [
+          224,
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "single logit -> sigmoid wildfire probability",
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "binary wildfire/clear; fire and smoke are not separated",
+        "no localization; cannot produce bounding boxes",
+        "trained on web-sourced OpenFire images, not aerial drone footage",
+        "validation split is not an independent test; model selection may have used it"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "benchmark_results": {
+        "openfire": {
+          "run_id": "openfire-val-20261126-155922",
+          "path": "benchmarks/results/openfire-val-20261126-155922/mobilenet_v3_small.json",
+          "dataset": "openfire-validation-smoke",
+          "n": 73,
+          "threshold": 0.5,
+          "accuracy": 0.9041,
+          "precision": 0.9333,
+          "recall": 0.8485,
+          "f1": 0.8889,
+          "fpr": 0.05,
+          "brier": 0.0874,
+          "ece": 0.1107,
+          "latency_mean_ms": 16.43,
+          "latency_p95_ms": 28.47,
+          "ram_delta_mb": 18.7,
+          "model_size_mb": 5.79,
+          "evaluated_at": "2026-11-26T15:59:33+00:00"
+        },
+        "aerial": {
+          "run_id": "aerial-val-20261126",
+          "path": "benchmarks/results/aerial-val-20261126/mobilenet_v3_small.json",
+          "dataset": "vanrakshak-aerial-smoke",
+          "n": 60,
+          "threshold": 0.5,
+          "accuracy": 0.5167,
+          "precision": 0.5294,
+          "recall": 0.3,
+          "f1": 0.383,
+          "fpr": 0.2667,
+          "brier": 0.4014,
+          "ece": 0.3735,
+          "latency_mean_ms": 10.06,
+          "latency_p95_ms": 13.13,
+          "ram_delta_mb": 18.5,
+          "model_size_mb": 5.79,
+          "evaluated_at": "2026-11-26T16:01:50+00:00"
+        },
+        "selection_basis": "aerial primary (product domain); openfire secondary",
+        "industrial_validation": false
+      },
+      "size_bytes": 6068953,
+      "selected": false
+    },
+    {
+      "model_id": "pyronear/mobilenet_v3_large",
+      "architecture": "mobilenet_v3_large",
+      "version": "978a0ff4419d",
+      "task": "binary_image_classification",
+      "source_url": "https://huggingface.co/pyronear/mobilenet_v3_large",
+      "weights_url": "https://huggingface.co/pyronear/mobilenet_v3_large/resolve/main/model.onnx",
+      "weights_file": "models/pyro_mobilenet_v3_large.onnx",
+      "weights_sha256": "f42407787d3a0be75886b52b90075e58806894156d770f686cd407d931030075",
+      "source_revision": "978a0ff4419da465d71361a700e0dd0290cac291",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "PyroVision OpenFire: 7143 train / 792 validation, web-sourced wildfire images; binary is_wildfire label",
+      "dataset_url": "https://huggingface.co/datasets/pyronear/openfire",
+      "input_format": "RGB image; resize to WxH; ImageNet normalization; NCHW float32",
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "preprocessing": {
+        "resize": [
+          224,
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "single logit -> sigmoid wildfire probability",
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "binary wildfire/clear; fire and smoke are not separated",
+        "no localization; cannot produce bounding boxes",
+        "trained on web-sourced OpenFire images, not aerial drone footage",
+        "validation split is not an independent test; model selection may have used it"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "benchmark_results": {
+        "openfire": {
+          "run_id": "openfire-val-20261126-155922",
+          "path": "benchmarks/results/openfire-val-20261126-155922/mobilenet_v3_large.json",
+          "dataset": "openfire-validation-smoke",
+          "n": 73,
+          "threshold": 0.5,
+          "accuracy": 0.863,
+          "precision": 0.871,
+          "recall": 0.8182,
+          "f1": 0.8438,
+          "fpr": 0.1,
+          "brier": 0.1055,
+          "ece": 0.1021,
+          "latency_mean_ms": 18.02,
+          "latency_p95_ms": 30.17,
+          "ram_delta_mb": 32.2,
+          "model_size_mb": 16.01,
+          "evaluated_at": "2026-11-26T15:59:34+00:00"
+        },
+        "aerial": {
+          "run_id": "aerial-val-20261126",
+          "path": "benchmarks/results/aerial-val-20261126/mobilenet_v3_large.json",
+          "dataset": "vanrakshak-aerial-smoke",
+          "n": 60,
+          "threshold": 0.5,
+          "accuracy": 0.5,
+          "precision": 0.5,
+          "recall": 0.2333,
+          "f1": 0.3182,
+          "fpr": 0.2333,
+          "brier": 0.42,
+          "ece": 0.3901,
+          "latency_mean_ms": 11.7,
+          "latency_p95_ms": 14.22,
+          "ram_delta_mb": 32.7,
+          "model_size_mb": 16.01,
+          "evaluated_at": "2026-11-26T16:01:51+00:00"
+        },
+        "selection_basis": "aerial primary (product domain); openfire secondary",
+        "industrial_validation": false
+      },
+      "size_bytes": 16784738,
+      "selected": false
+    },
+    {
+      "model_id": "pyronear/resnet18",
+      "architecture": "resnet18",
+      "version": "a7e4a197a7b5",
+      "task": "binary_image_classification",
+      "source_url": "https://huggingface.co/pyronear/resnet18",
+      "weights_url": "https://huggingface.co/pyronear/resnet18/resolve/main/model.onnx",
+      "weights_file": "models/pyro_resnet18.onnx",
+      "weights_sha256": "45c7829db12e0267c3adcf25dea5e2cc436f2d38d0ad6a832ed5f5f05165d61f",
+      "source_revision": "a7e4a197a7b582d89ddc1883ab30e39882e3fec1",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "PyroVision OpenFire: 7143 train / 792 validation, web-sourced wildfire images; binary is_wildfire label",
+      "dataset_url": "https://huggingface.co/datasets/pyronear/openfire",
+      "input_format": "RGB image; resize to WxH; ImageNet normalization; NCHW float32",
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "preprocessing": {
+        "resize": [
+          224,
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "single logit -> sigmoid wildfire probability",
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "binary wildfire/clear; fire and smoke are not separated",
+        "no localization; cannot produce bounding boxes",
+        "trained on web-sourced OpenFire images, not aerial drone footage",
+        "validation split is not an independent test; model selection may have used it"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "benchmark_results": {
+        "openfire": {
+          "run_id": "openfire-val-20261126-155922",
+          "path": "benchmarks/results/openfire-val-20261126-155922/resnet18.json",
+          "dataset": "openfire-validation-smoke",
+          "n": 73,
+          "threshold": 0.5,
+          "accuracy": 0.9041,
+          "precision": 0.9062,
+          "recall": 0.8788,
+          "f1": 0.8923,
+          "fpr": 0.075,
+          "brier": 0.0759,
+          "ece": 0.0769,
+          "latency_mean_ms": 24.26,
+          "latency_p95_ms": 34.83,
+          "ram_delta_mb": 55.8,
+          "model_size_mb": 42.62,
+          "evaluated_at": "2026-11-26T15:59:37+00:00"
+        },
+        "aerial": {
+          "run_id": "aerial-val-20261126",
+          "path": "benchmarks/results/aerial-val-20261126/resnet18.json",
+          "dataset": "vanrakshak-aerial-smoke",
+          "n": 60,
+          "threshold": 0.5,
+          "accuracy": 0.4167,
+          "precision": 0.3529,
+          "recall": 0.2,
+          "f1": 0.2553,
+          "fpr": 0.3667,
+          "brier": 0.4237,
+          "ece": 0.4621,
+          "latency_mean_ms": 19.28,
+          "latency_p95_ms": 22.0,
+          "ram_delta_mb": 54.3,
+          "model_size_mb": 42.62,
+          "evaluated_at": "2026-11-26T16:01:52+00:00"
+        },
+        "selection_basis": "aerial primary (product domain); openfire secondary",
+        "industrial_validation": false
+      },
+      "size_bytes": 44695254,
+      "selected": false
+    },
+    {
+      "model_id": "pyronear/resnet34",
+      "architecture": "resnet34",
+      "version": "1f22eff410ee",
+      "task": "binary_image_classification",
+      "source_url": "https://huggingface.co/pyronear/resnet34",
+      "weights_url": "https://huggingface.co/pyronear/resnet34/resolve/main/model.onnx",
+      "weights_file": "models/pyro_resnet34.onnx",
+      "weights_sha256": "be4f02c3bb75cd4b5b1cb99b4f87a61c9290d4554e5ac4acab213f7fba49b918",
+      "source_revision": "1f22eff410ee84f6af51100df5835435707b2686",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "PyroVision OpenFire: 7143 train / 792 validation, web-sourced wildfire images; binary is_wildfire label",
+      "dataset_url": "https://huggingface.co/datasets/pyronear/openfire",
+      "input_format": "RGB image; resize to WxH; ImageNet normalization; NCHW float32",
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "preprocessing": {
+        "resize": [
+          224,
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "single logit -> sigmoid wildfire probability",
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "binary wildfire/clear; fire and smoke are not separated",
+        "no localization; cannot produce bounding boxes",
+        "trained on web-sourced OpenFire images, not aerial drone footage",
+        "validation split is not an independent test; model selection may have used it"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "benchmark_results": {
+        "openfire": {
+          "run_id": "openfire-val-20261126-155922",
+          "path": "benchmarks/results/openfire-val-20261126-155922/resnet34.json",
+          "dataset": "openfire-validation-smoke",
+          "n": 73,
+          "threshold": 0.5,
+          "accuracy": 0.8904,
+          "precision": 0.9032,
+          "recall": 0.8485,
+          "f1": 0.875,
+          "fpr": 0.075,
+          "brier": 0.0867,
+          "ece": 0.0624,
+          "latency_mean_ms": 33.93,
+          "latency_p95_ms": 44.62,
+          "ram_delta_mb": 99.7,
+          "model_size_mb": 81.17,
+          "evaluated_at": "2026-11-26T15:59:39+00:00"
+        },
+        "aerial": {
+          "run_id": "aerial-val-20261126",
+          "path": "benchmarks/results/aerial-val-20261126/resnet34.json",
+          "dataset": "vanrakshak-aerial-smoke",
+          "n": 60,
+          "threshold": 0.5,
+          "accuracy": 0.3333,
+          "precision": 0.2727,
+          "recall": 0.2,
+          "f1": 0.2308,
+          "fpr": 0.5333,
+          "brier": 0.4308,
+          "ece": 0.4589,
+          "latency_mean_ms": 28.38,
+          "latency_p95_ms": 33.17,
+          "ram_delta_mb": 97.8,
+          "model_size_mb": 81.17,
+          "evaluated_at": "2026-11-26T16:01:54+00:00"
+        },
+        "selection_basis": "aerial primary (product domain); openfire secondary",
+        "industrial_validation": false
+      },
+      "size_bytes": 85117956,
+      "selected": false
+    },
+    {
+      "model_id": "shawnmichael/vit-base-fire-smoke-detection-v6",
+      "architecture": "vit_base_patch16_224",
+      "version": "v6",
+      "task": "fire_smoke_classification",
+      "source_url": "https://huggingface.co/shawnmichael/vit-base-fire-smoke-detection-v6",
+      "weights_url": "https://huggingface.co/shawnmichael/vit-base-fire-smoke-detection-v6/resolve/main/model.safetensors",
+      "weights_file": "models/vit_fire_smoke.onnx",
+      "weights_sha256": "953d91859af487bc514788746e5d88d65f929596bff49091f82211439639c61a",
+      "source_revision": "4e402d7a35c0d45e0f873a8bb1dc7e105f13e621",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_provenance": "Model card does not name the dataset ('None dataset'); model family targets D-Fire-like fire/smoke; D-Fire upstream is CC0",
+      "dataset_url": "https://github.com/gaia-solutions-on-demand/DFireDataset",
+      "input_format": "RGB; resize shortest side 224, center crop 224, normalize mean/std 0.5",
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "preprocessing": {
+        "resize": [
+          224,
+          224
+        ],
+        "mean": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "std": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "interpolation": "bilinear"
+      },
+      "output_format": "4 logits -> softmax: none, fire, smoke, fire_and_smoke",
+      "classes": [
+        "none",
+        "fire",
+        "smoke",
+        "fire_and_smoke"
+      ],
+      "runtime": "onnxruntime CPUExecutionProvider",
+      "limitations": [
+        "model card does not document training data or metrics",
+        "4-class smoke benchmark: accuracy 0.700, macro F1 0.673 on 80 D-Fire test images; possible train/test leakage",
+        "binary any-hazard F1 0.931 on D-Fire, but aerial recall is modest (0.433)",
+        "classifier only; no localization"
+      ],
+      "verification_status": "VERIFIED_RUNTIME",
+      "size_bytes": 343312836,
+      "benchmark_results": {
+        "dfire_4class": {
+          "run_id": "dfire-4class-20261126-174057",
+          "accuracy": 0.7,
+          "macro_f1": 0.6731,
+          "binary_f1": 0.931,
+          "binary_fpr": 0.1,
+          "ece": 0.1029,
+          "latency_p95_ms": 183.53,
+          "ram_delta_mb": 395.3
+        },
+        "openfire_binary": {
+          "n": 73,
+          "accuracy": 0.8493,
+          "f1": 0.8308,
+          "false_positive_rate": 0.125
+        },
+        "aerial_binary": {
+          "n": 60,
+          "accuracy": 0.7167,
+          "precision": 1.0,
+          "recall": 0.4333,
+          "f1": 0.6047,
+          "false_positive_rate": 0.0
+        },
+        "industrial_validation": false
+      },
+      "selected": false,
+      "calibration": {
+        "temperature": 1.7,
+        "method": "temperature scaling",
+        "fit_split": "D-Fire test-00002 (200 images, 50/class)",
+        "eval_split": "D-Fire test-00001 (80 images, 20/class)",
+        "ece_before": 0.3954,
+        "ece_after": 0.2235
+      }
+    }
+  ],
+  "selected_model_id": "pyronear/rexnet1_0x",
+  "benchmark_run_id": "aerial-val-20261126",
+  "selection_note": "Baseline сохранён: на аэроснимках (основной домен продукта) все модели близки к случайному уровню (F1 0.23–0.50); прирост rexnet1_5x на OpenFire validation (F1 0.923) не переносится на аэроснимки. Ни одна модель не VALIDATED для аэро; классификация — слабый сигнал, требуется ручная проверка.",
+  "benchmark_run_ids": {
+    "openfire": "openfire-val-20261126-155922",
+    "aerial": "aerial-val-20261126"
+  },
+  "default_fire_smoke_model_id": "shawnmichael/vit-base-fire-smoke-detection-v6"
+}
