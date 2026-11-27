@@ -1,0 +1,19 @@
+﻿{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["development_tools/instructions/*.md"],
+  "mcp": {
+    "servers": {
+      "siberia": {
+        "type": "local",
+        "command": ["<PROJECT>/.venv/Scripts/python.exe", "-m", "memory.server"],
+        "cwd": "<PROJECT>",
+        "environment": {
+          "PYTHONPATH": "<PROJECT>/development_tools",
+          "SIBERIA_MEMORY_DB": "<PROJECT>/development_tools/local/siberia.db"
+        },
+        "timeout": { "startup": 20000, "catalog": 20000 },
+        "codemode": true
+      }
+    }
+  }
+}

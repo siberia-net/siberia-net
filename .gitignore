@@ -67,3 +67,11 @@ node_modules/
 
 # --- machine-specific dev config ---
 opencode.json
+
+# --- development tools local data ---
+development_tools/local/
+development_tools/**/__pycache__/
+
+# --- user distribution ---
+dist/
+Siberia-Net-Windows.zip

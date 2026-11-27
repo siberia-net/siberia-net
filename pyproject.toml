@@ -1,6 +1,6 @@
 [project]
 name = "siberia-net"
-version = "0.7.0"
+version = "0.8.0"
 description = "SIBERIA / NET — local civilian environmental image analysis"
 requires-python = ">=3.12,<3.15"
 dependencies = [
