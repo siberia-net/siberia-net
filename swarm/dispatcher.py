@@ -1,0 +1,34 @@
+import numpy as np
+from scipy.optimize import linear_sum_assignment
+from shapely.geometry import Point, Polygon
+
+def generate_grid(polygon_coords: list[tuple[float, float]], step: float = 0.01) -> list[tuple[float, float]]:
+    poly = Polygon(polygon_coords)
+    min_x, min_y, max_x, max_y = poly.bounds
+    xs = np.arange(min_x, max_x + step, step)
+    ys = np.arange(min_y, max_y + step, step)
+
+    points = []
+    for i, x in enumerate(xs):
+        col_ys = ys if i % 2 == 0 else ys[::-1]
+        for y in col_ys:
+            if poly.contains(Point(float(x), float(y))):
+                points.append((round(float(x), 6), round(float(y), 6)))
+    return points
+
+def assign_routes(drones: list, waypoints: list[tuple[float, float]]) -> None:
+    active = [d for d in drones if d.status == 'active']
+    if not active or not waypoints: return
+
+    for d in active:
+        d.route = []
+    
+    chunks = [c for c in np.array_split(np.array(waypoints), len(active)) if len(c) > 0]
+    centroids = np.array([c.mean(axis = 0) for c in chunks])
+    drone_pos = np.array([[d.x, d.y] for d in active])
+
+    cost_matrix = np.linalg.norm(drone_pos[:, None, :] - centroids[None, :, :], axis = 2)
+    row_ind, col_ind = linear_sum_assignment(cost_matrix)
+
+    for r, c in zip(row_ind, col_ind):
+        active[r].route = [(float(pt[0]), float(pt[1])) for pt in chunks[c]]
