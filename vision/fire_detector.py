@@ -127,7 +127,8 @@ class FireSmokeDetector:
                 )
             )
         detections.sort(key=lambda d: d.confidence, reverse=True)
-        return detections
+        # Не засоряем кадр и отчёт: максимум 20 самых уверенных областей.
+        return detections[:20]
 
 
 def load_fire_detector() -> tuple[FireSmokeDetector | None, str | None]:
