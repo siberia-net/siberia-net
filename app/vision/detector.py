@@ -29,7 +29,7 @@ class ModelUnavailable(RuntimeError):
 
 
 def default_model_path() -> Path:
-    env = os.environ.get("SIBERIA_MODEL_PATH")
+    env = os.environ.get("KARDON_MODEL_PATH") or os.environ.get("SIBERIA_MODEL_PATH")
     if env:
         return Path(env)
     return Path(__file__).resolve().parents[2] / "models" / "best.onnx"

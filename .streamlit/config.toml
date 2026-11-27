@@ -1,16 +1,16 @@
 [theme]
 base = "dark"
-primaryColor = "#91AA83"
-backgroundColor = "#15191C"
-secondaryBackgroundColor = "#1D2327"
-textColor = "#E4E7E5"
+primaryColor = "#8FB3D9"
+backgroundColor = "#101315"
+secondaryBackgroundColor = "#171C20"
+textColor = "#E7EAE9"
 font = "IBM Plex Sans, Segoe UI, sans-serif"
 codeFont = "IBM Plex Mono, Consolas, monospace"
-baseFontSize = 14
+baseFontSize = 15
 baseRadius = "small"
-borderColor = "#343D41"
+borderColor = "#2B353A"
 showWidgetBorder = true
-metricValueFontSize = "1.55rem"
+metricValueFontSize = "1.5rem"
 metricValueFontWeight = 500
 
 [[theme.fontFaces]]

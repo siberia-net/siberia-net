@@ -55,7 +55,11 @@ class WildfireClassifier:
         self.threshold = float(
             threshold
             if threshold is not None
-            else __import__("os").environ.get("SIBERIA_WILDFIRE_THRESHOLD", DEFAULT_THRESHOLD)
+            else (
+                __import__("os").environ.get("KARDON_WILDFIRE_THRESHOLD")
+                or __import__("os").environ.get("SIBERIA_WILDFIRE_THRESHOLD")
+                or DEFAULT_THRESHOLD
+            )
         )
         self.fingerprint = ""
         if not self.model_path.exists():

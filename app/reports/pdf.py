@@ -1,4 +1,4 @@
-"""PDF-отчёт SIBERIA / NET (fpdf2, кириллица, единая визуальная идентичность)."""
+"""PDF-отчёт KARDON (fpdf2, кириллица, единая визуальная идентичность)."""
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ class _ReportPDF(FPDF):
         self.set_y(-13)
         self.set_font("Mono", size=7)
         self.set_text_color(*MUTED)
-        self.cell(120, 4, "SIBERIA / NET · ENVIRONMENTAL INTELLIGENCE", align="L")
+        self.cell(120, 4, "KARDON · АНАЛИЗ ИЗОБРАЖЕНИЙ", align="L")
         self.cell(0, 4, f"{self.page_no()} / {{nb}}", align="R")
         self.set_y(-8.5)
         self.set_font("Sans", size=6.5)
@@ -129,7 +129,7 @@ def build_report(
     analysis: FrameAnalysis | dict,
     out_path: str | Path,
     *,
-    title: str = "Отчёт гражданского анализа изображения",
+    title: str = "Отчёт об анализе изображения",
 ) -> str:
     item = analysis if isinstance(analysis, FrameAnalysis) else FrameAnalysis.from_dict(analysis)
     sans = _first(SANS_CANDIDATES)
@@ -152,7 +152,7 @@ def build_report(
     # Шапка
     pdf.set_font("Mono", "B", 10)
     pdf.set_text_color(*INK)
-    pdf.cell(0, 5, "SIBERIA / NET", new_x="LEFT", new_y="NEXT")
+    pdf.cell(0, 5, "KARDON", new_x="LEFT", new_y="NEXT")
     pdf.set_font("Sans", size=7)
     pdf.set_text_color(*MUTED)
     pdf.cell(0, 4, "ENVIRONMENTAL INTELLIGENCE", new_x="LEFT", new_y="NEXT")

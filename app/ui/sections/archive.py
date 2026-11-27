@@ -28,7 +28,7 @@ SORT_OPTIONS = {
 
 
 def render() -> None:
-    components.section("01", "Поиск", "сохранённые анализы")
+    components.section("01", "Поиск", "по сохранённым анализам")
     c1, c2, c3 = st.columns([2, 1.2, 1.2])
     search = c1.text_input("Фото или источник", "")
     category = c2.selectbox(
@@ -54,7 +54,7 @@ def render() -> None:
     st.dataframe(
         df,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "Уверенность": st.column_config.ProgressColumn(
                 "Уверенность", min_value=0, max_value=100, format="%.0f%%"
@@ -65,7 +65,7 @@ def render() -> None:
     st.download_button(
         "Скачать таблицу CSV",
         data=df.to_csv(index=False).encode("utf-8-sig"),
-        file_name="siberia-net-archive.csv",
+        file_name="KARDON-archive.csv",
         mime="text/csv",
         key="archive_csv",
     )

@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-ZIP = DIST / "Siberia-Net-Windows.zip"
+ZIP = DIST / "Kardon-Windows.zip"
 
 INCLUDE_DIRS = ["app"]
 INCLUDE_FILES = [
@@ -31,9 +31,9 @@ MODEL_FILES = [
     "models/yolos_tiny.json",
 ]
 
-README_TXT = """SIBERIA / NET - Windows
+README_TXT = """KARDON - Windows
 
-1. Распакуйте архив в папку, например C:\\SiberiaNet.
+1. Распакуйте архив в папку, например C:\\Kardon.
 2. Запустите START.bat.
 3. При первом запуске нужен интернет: установятся зависимости и публичные веса.
 4. Браузер откроется автоматически; повторный запуск быстрее.

@@ -13,6 +13,6 @@ if not exist ".venv\Scripts\streamlit.exe" (
 )
 set "VENV=.venv"
 if exist ".venv-gpu\Scripts\streamlit.exe" set "VENV=.venv-gpu"
-echo Starting SIBERIA / NET...
+echo Starting KARDON...
 start "" http://127.0.0.1:8501
 "%VENV%\Scripts\streamlit.exe" run app\ui\app.py --server.port 8501 --server.headless true --browser.gatherUsageStats false

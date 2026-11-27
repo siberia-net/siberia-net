@@ -32,7 +32,7 @@ class DetectorUnavailable(RuntimeError):
 
 
 def default_model_path() -> Path:
-    env = os.environ.get("SIBERIA_FIRE_DETECTOR")
+    env = os.environ.get("KARDON_FIRE_DETECTOR") or os.environ.get("SIBERIA_FIRE_DETECTOR")
     if env:
         return Path(env)
     return DEFAULT_RETINA if DEFAULT_RETINA.exists() else DEFAULT_FRCNN

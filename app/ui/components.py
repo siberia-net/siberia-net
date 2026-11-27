@@ -1,4 +1,4 @@
-"""Общие компоненты интерфейса SIBERIA / NET."""
+"""Общие компоненты интерфейса Kardon."""
 
 from __future__ import annotations
 
@@ -9,22 +9,32 @@ import streamlit as st
 
 from reports import build_report
 from schemas import FrameAnalysis
-from ui.theme import CATEGORY_RU, CATEGORY_TONE, STATUS_RU, STATUS_TONE
+from ui.theme import (
+    APP_NAME,
+    APP_VERSION,
+    CATEGORY_RU,
+    CATEGORY_TONE,
+    STATUS_RU,
+    STATUS_TONE,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT_DIR = ROOT / "data" / "reports"
 
 VERDICT = {
-    "fire": ("Обнаружен огонь", "На фотографии есть признаки открытого огня."),
-    "smoke": ("Обнаружен дым", "На фотографии есть признаки дыма."),
-    "fire_and_smoke": ("Обнаружены огонь и дым", "На фотографии есть признаки огня и дыма."),
-    "wildfire": ("Обнаружен сигнал wildfire", "Модель видит вероятный очаг/дым."),
-    "clear": ("Признаков огня и дыма не найдено", "Это не гарантирует отсутствие очага."),
+    "fire": ("Обнаружен огонь", "Модель видит признаки открытого огня на кадре."),
+    "smoke": ("Обнаружен дым", "Модель видит признаки дыма на кадре."),
+    "fire_and_smoke": ("Обнаружены огонь и дым", "На кадре есть признаки огня и дыма."),
+    "wildfire": ("Похоже на пожар", "Модель оценивает риск пожара как высокий."),
+    "clear": (
+        "Огонь и дым не обнаружены",
+        "Вероятность низкая; это не исключает очаг за пределами кадра.",
+    ),
     "uncertain": (
         "Нужна дополнительная проверка",
-        "Модели расходятся или уверенность низкая. Результат нельзя считать заключением.",
+        "Модели не пришли к однозначному выводу. Проверьте фотографию вручную.",
     ),
-    "unavailable": ("Анализ не выполнен", "ML-модель недоступна; показаны только индексы."),
+    "unavailable": ("Результат недоступен", "ML-модель не загружена; показана только индексная оценка."),
 }
 VERDICT_TONE = {
     "fire": "red",
@@ -39,15 +49,15 @@ VERDICT_TONE = {
 
 def header() -> None:
     st.markdown(
-        """
-<div class="sn-header">
-  <div>
-    <div class="sn-wordmark">SIBERIA <em>/</em> NET</div>
-    <div class="sn-sub">Environmental Intelligence</div>
+        f"""
+<div class="kd-header">
+  <div class="kd-brand">
+    <span class="kd-wordmark">{APP_NAME}</span>
+    <span class="kd-sub">Анализ изображений</span>
   </div>
-  <div class="sn-chips">
-    <span class="sn-chip ok">ЛОКАЛЬНО</span>
-    <span class="sn-chip warn">ДЕМО-КАРТА</span>
+  <div class="kd-header-meta">
+    <i class="kd-dot green"></i><span>Локально</span>
+    <span>·</span><span>v{APP_VERSION}</span>
   </div>
 </div>
 """,
@@ -57,10 +67,10 @@ def header() -> None:
 
 def footer() -> None:
     st.markdown(
-        """
-<div class="sn-footer">
-  <span>SIBERIA / NET · Environmental Intelligence</span>
-  <span>локальный гражданский анализ · без управления БПЛА</span>
+        f"""
+<div class="kd-footer">
+  <span>{APP_NAME} · анализ фотографий без отправки данных</span>
+  <span>Изображения обрабатываются на этом компьютере</span>
 </div>
 """,
         unsafe_allow_html=True,
@@ -68,20 +78,20 @@ def footer() -> None:
 
 
 def section(index: str, name: str, note: str | None = None) -> None:
+    _ = index
     note_html = f'<span class="note">{note}</span>' if note else ""
     st.markdown(
-        f'<div class="sn-section"><span class="idx">{index}</span>'
-        f'<span class="name">{name}</span>{note_html}</div>',
+        f'<div class="kd-section"><span class="name">{name}</span>{note_html}</div>',
         unsafe_allow_html=True,
     )
 
 
 def badge(text: str, tone: str = "gray") -> str:
-    return f'<span class="sn-badge {tone}">{text}</span>'
+    return f'<span class="kd-badge {tone}">{text}</span>'
 
 
 def empty(text: str) -> None:
-    st.markdown(f'<div class="sn-empty">{text}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kd-empty">{text}</div>', unsafe_allow_html=True)
 
 
 def category_badge(item: FrameAnalysis) -> str:
@@ -110,8 +120,8 @@ def table_rows(items: list[FrameAnalysis]) -> list[dict]:
                 "Дата": item.created_at.replace("T", " ")[:16],
                 "Фото": Path(item.image_path).name,
                 "Заключение": CATEGORY_RU.get(item.category, item.category),
-                "Уверенность": round((item.confidence or 0) * 100, 0),
-                "Проверка": "нужна" if item.category == "uncertain" else "не требуется",
+                "Уверенность": f"{(item.confidence or 0) * 100:.0f}%",
+                "Проверка": "Нужна" if item.category == "uncertain" else "Не требуется",
             }
         )
     return rows
@@ -125,12 +135,12 @@ def pdf_bytes(item: FrameAnalysis) -> bytes:
     return path.read_bytes()
 
 
-def _zoom_dialog(path: str, caption: str) -> None:
+def _zoom_dialog(path: str, caption: str, alt: str) -> None:
     @st.dialog(caption, width="large")
     def _show() -> None:
-        st.image(path, use_container_width=True)
+        st.image(path, width="stretch", alt=alt)
 
-    if st.button("Увеличить", key=f"zoom_{caption}_{Path(path).name}"):
+    if st.button("Открыть", key=f"zoom_{caption}_{Path(path).name}"):
         _show()
 
 
@@ -146,69 +156,75 @@ def image_pair(item: FrameAnalysis, key: str) -> None:
     result = _resolve(item.annotation_path)
     left, right = st.columns(2)
     with left:
-        st.caption("ОРИГИНАЛ")
+        st.caption("Оригинал")
         if original.exists():
-            st.image(str(original), use_container_width=True)
-            _zoom_dialog(str(original), f"Оригинал · {original.name}")
+            st.image(str(original), width="stretch", alt=f"Исходная фотография {original.name}")
+            _zoom_dialog(str(original), f"Оригинал · {original.name}", "Исходная фотография")
     with right:
-        st.caption("РЕЗУЛЬТАТ")
+        st.caption("Результат")
         if result and result.exists():
-            st.image(str(result), use_container_width=True)
-            _zoom_dialog(str(result), f"Результат · {result.name}")
-        elif original.exists():
-            st.image(str(original), use_container_width=True)
-            st.markdown(
-                f'<div class="sn-meta">{badge("БЕЗ РАМОК", "gray")} '
-                "детектор не нашёл областей огня или дыма; это не доказывает их отсутствие.</div>",
-                unsafe_allow_html=True,
+            st.image(
+                str(result),
+                width="stretch",
+                alt="Фотография с рамками найденных областей огня и дыма",
             )
+            _zoom_dialog(
+                str(result),
+                f"Результат · {result.name}",
+                "Фотография с рамками найденных областей",
+            )
+        elif original.exists():
+            st.image(str(original), width="stretch", alt="Фотография без найденных областей")
+            st.caption("Рамки не найдены. Это не доказывает отсутствие очага.")
     _ = key
 
 
 def _prob_bar(label: str, value: float, tone: str) -> str:
     return (
-        f'<div class="sn-prob"><span>{label}</span>'
-        f'<div class="sn-prob-track"><i class="{tone}" style="width:{max(0.0, min(1.0, value)) * 100:.0f}%"></i></div>'
+        f'<div class="kd-prob"><span>{label}</span>'
+        f'<div class="kd-prob-track"><i class="{tone}" '
+        f'style="width:{max(0.0, min(1.0, value)) * 100:.0f}%"></i></div>'
         f'<b>{value * 100:.0f}%</b></div>'
     )
 
 
 def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> None:
-    title, subtitle = VERDICT.get(item.category, (CATEGORY_RU.get(item.category, "Результат"), ""))
+    title, subtitle = VERDICT.get(
+        item.category, (CATEGORY_RU.get(item.category, "Результат"), "")
+    )
     tone = VERDICT_TONE.get(item.category, "gray")
     st.markdown(
-        f'<div class="sn-verdict {tone}"><div class="sn-verdict-title">{title}</div>'
-        f'<div class="sn-verdict-sub">{subtitle}</div>'
-        f'<div class="sn-verdict-meta">Уверенность модели: {confidence_text(item)} · '
-        f'{Path(item.image_path).name}</div></div>',
+        f'<div class="kd-verdict {tone}"><div class="kd-verdict-title">{title}</div>'
+        f'<div class="kd-verdict-sub">{subtitle}</div>'
+        f'<div class="kd-verdict-meta">Уверенность {confidence_text(item)} · '
+        f"{Path(item.image_path).name}</div></div>",
         unsafe_allow_html=True,
     )
     if item.category == "uncertain":
         st.warning(
-            "Модели не пришли к однозначному выводу. Проверьте фотографию вручную; "
-            "автоматический результат не является заключением."
+            "Автоматический вывод неоднозначен. Проверьте фотографию вручную; "
+            "результат не является заключением."
         )
 
     fire_smoke = (item.components or {}).get("fire_smoke") or {}
     if fire_smoke.get("status") == "ok":
         probs = fire_smoke.get("probabilities") or {}
-        st.markdown("**Обнаруженные признаки**")
         st.markdown(
             _prob_bar("Огонь", float(probs.get("fire", 0)), "red")
             + _prob_bar("Дым", float(probs.get("smoke", 0)), "amber")
             + _prob_bar("Огонь и дым", float(probs.get("fire_and_smoke", 0)), "red")
-            + _prob_bar("Чисто", float(probs.get("none", 0)), "green"),
+            + _prob_bar("Без признаков", float(probs.get("none", 0)), "green"),
             unsafe_allow_html=True,
         )
         if item.detections:
             st.caption(
-                "Вероятности относятся ко всему кадру. Рамки на результате — "
-                "отдельный учебный детектор; он показывает, где модель видит огонь или дым."
+                "Вероятности относятся ко всему кадру. Рамки строит отдельный детектор; "
+                "они не меняют заключение."
             )
         else:
             st.caption(
-                "Вероятности относятся ко всему кадру. Модель не указывает, где именно "
-                "находится очаг."
+                "Вероятности относятся ко всему кадру. Детектор не нашёл областей огня "
+                "или дыма; это не исключает очаг вне кадра."
             )
 
     image_pair(item, key)
@@ -220,23 +236,20 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
         summary = " · ".join(
             f"{'огонь' if name == 'fire' else 'дым'}: {n}" for name, n in counts.items()
         )
-        st.markdown(f"**Найденные области** — {summary}")
+        st.markdown(f"**Найденные области** · {summary}")
         st.dataframe(
             [
                 {
-                    "класс": "огонь" if det.class_name == "fire" else "дым",
-                    "уверенность": f"{det.confidence:.0%}",
-                    "область": f"{det.x1:.0f},{det.y1:.0f} → {det.x2:.0f},{det.y2:.0f}",
+                    "Класс": "Огонь" if det.class_name == "fire" else "Дым",
+                    "Уверенность": f"{det.confidence:.0%}",
+                    "Область": f"{det.x1:.0f},{det.y1:.0f} → {det.x2:.0f},{det.y2:.0f}",
                 }
                 for det in item.detections[:10]
             ],
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
-        st.caption(
-            "Это не подтверждение пожара: учебный детектор может ошибаться, "
-            "особенно на дыме и слабом освещении."
-        )
+        st.caption("Рамки учебного детектора; возможны ошибки на бликах и слабом освещении.")
 
     veg = item.vegetation or {}
     with st.expander("Растительность и качество кадра", expanded=False):
@@ -249,7 +262,12 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
             if mask:
                 mask_file = Path(mask) if Path(mask).is_absolute() else ROOT / mask
                 if mask_file.exists():
-                    st.image(str(mask_file), caption="Маска растительности (RGB-индекс ExG)", width="stretch")
+                    st.image(
+                        str(mask_file),
+                        caption="Маска растительности по RGB-индексу ExG",
+                        width="stretch",
+                        alt="Маска растительности по индексу ExG",
+                    )
                     st.caption(veg.get("mask_note", ""))
             semantic = veg.get("semantic") or {}
             if semantic.get("vegetation_fraction") is not None:
@@ -263,49 +281,49 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
                     if smask_file.exists():
                         st.image(
                             str(smask_file),
-                            caption="Маска растительности (DPT-Large, ADE20K)",
+                            caption="Маска растительности DPT-Large (ADE20K)",
                             width="stretch",
+                            alt="Семантическая маска растительности DPT-Large",
                         )
                 classes = semantic.get("vegetation_classes") or {}
                 if classes:
                     st.caption(
                         "Классы: "
-                        + " · ".join(
-                            f"{name} {value:.0%}" for name, value in classes.items()
-                        )
+                        + " · ".join(f"{name} {value:.0%}" for name, value in classes.items())
                     )
                 st.caption(semantic.get("note", ""))
             st.caption(veg.get("disclaimer", ""))
         else:
             st.caption("Индексная оценка недоступна.")
 
-    with st.expander("Ограничения и что важно знать", expanded=not compact):
+    with st.expander("Ограничения", expanded=not compact):
         for text in item.limitations:
             st.markdown(f"- {text}")
         for text in item.warnings:
             st.caption(f"! {text}")
 
-    b1, b2, b3, b4 = st.columns([1.2, 1, 1, 1.3])
+    first = st.columns(2)
+    second = st.columns(2)
     try:
-        b1.download_button(
-            "Скачать отчёт PDF",
+        first[0].download_button(
+            "Скачать PDF",
             data=pdf_bytes(item),
-            file_name=f"SIBERIA-NET-{item.analysis_id}.pdf",
+            file_name=f"KARDON-{item.analysis_id}.pdf",
             mime="application/pdf",
             key=f"dl_pdf_{key}_{item.analysis_id}",
             type="primary",
         )
     except Exception as exc:
-        b1.caption(f"PDF не сформирован: {exc}")
-    b2.download_button(
+        first[0].caption(f"PDF не сформирован: {exc}")
+    first[1].download_button(
         "Скачать JSON",
         data=json.dumps(item.to_dict(), ensure_ascii=False, indent=2).encode("utf-8"),
-        file_name=f"SIBERIA-NET-{item.analysis_id}.json",
+        file_name=f"KARDON-{item.analysis_id}.json",
         mime="application/json",
         key=f"dl_json_{key}_{item.analysis_id}",
     )
     if Path(item.image_path).exists():
-        b3.download_button(
+        second[0].download_button(
             "Скачать фото",
             data=Path(item.image_path).read_bytes(),
             file_name=Path(item.image_path).name,
@@ -314,10 +332,10 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
         )
     annotation_file = _resolve(item.annotation_path)
     if annotation_file and annotation_file.exists():
-        b4.download_button(
+        second[1].download_button(
             "Скачать результат",
             data=annotation_file.read_bytes(),
-            file_name=f"SIBERIA-NET-{item.analysis_id}-result.jpg",
+            file_name=f"KARDON-{item.analysis_id}-result.jpg",
             mime="image/jpeg",
             key=f"dl_ann_{key}_{item.analysis_id}",
         )
@@ -338,8 +356,8 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
             st.dataframe(
                 [
                     {
-                        "компонент": name,
-                        "статус": (components.get(name) or {}).get("status", "—"),
+                        "Компонент": name,
+                        "Статус": (components.get(name) or {}).get("status", "—"),
                     }
                     for name in (
                         "quality",
@@ -352,6 +370,6 @@ def analysis_detail(item: FrameAnalysis, key: str, *, compact: bool = False) -> 
                     )
                 ],
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
         st.code(json.dumps(item.to_dict(), ensure_ascii=False, indent=2)[:4000])
