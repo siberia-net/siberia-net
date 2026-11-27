@@ -25,9 +25,10 @@ class AnomalyDetector:
             return True
         if speed > self.max_speed * 1.5 + 1e-6:
             return True
-        if curr.status == 'active' and (dbat > 1e-6 or dbat < -(self.max_drain * 1.5 + 1e-6)):
-            return True
-        if curr.status == 'charging' and dbat > self.max_charge * 1.2 + 1e-6:
+        if prev.status == 'active' and curr.status == 'active':
+            if dbat > 1e-6 or dbat < -(self.max_drain * 1.5 + 1e-6):
+                return True
+        if (prev.status == 'charging' or curr.status == 'charging') and dbat > self.max_charge * 1.2 + 1e-6:
             return True
         return False
 
@@ -43,7 +44,12 @@ class AnomalyDetector:
 
         if self._violates_physics(prev, state, speed, dbat):
             return True
-        if self._model is not None and int(self._model.predict([[speed, dbat]])[0]) == -1:
+        if (
+            self._model is not None
+            and prev.status == 'active'
+            and state.status == 'active'
+            and int(self._model.predict([[speed, dbat]])[0]) == -1
+        ):
             return True
 
         self._last_state[state.drone_id] = state

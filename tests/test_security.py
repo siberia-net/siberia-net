@@ -87,3 +87,35 @@ def test_audit_log_detects_history_tampering():
 
     log.entries[0]['data']['x'] = 99.0
     assert log.verify_chain() is False
+
+def test_engine_auto_isolates_spoofed_drone_and_logs_audit():
+    zone = [(0.00, 0.00), (0.04, 0.00), (0.04, 0.06), (0.00, 0.06)]
+    engine = SwarmEngine(base_x=0.0, base_y=0.0, n_drones=3, speed=0.005)
+    engine.start_mission(zone, step=0.01)
+
+    engine.step()
+    remaining_before = sum(len(d.route) for d in engine.drones)
+    engine.drones[0].x += 2.0
+
+    states = engine.step()
+    assert states[0].status == 'compromised'
+    assert engine.drones[0].route == []
+    active = [d for d in engine.drones if d.status == 'active']
+    assert len(active) == 2
+    assert sum(len(d.route) for d in active) >= remaining_before - 2
+    assert engine.audit.verify_chain() is True
+    assert any(e['event'] == 'anomaly_detected' for e in engine.audit.entries)
+
+
+def test_engine_blocks_hijacked_command_via_geofence_and_rebalances():
+    zone = [(0.00, 0.00), (0.04, 0.00), (0.04, 0.06), (0.00, 0.06)]
+    engine = SwarmEngine(base_x=0.0, base_y=0.0, n_drones=2, speed=0.005)
+    total = engine.start_mission(zone, step=0.01)
+
+    hijacked = engine.auth.sign('UNIT-01', 1, 5.0, 5.0)
+    assert engine.send_command(hijacked) is False
+    assert engine.drones[0].status == 'charging'
+    assert engine.drones[0].route == []
+    assert len(engine.drones[1].route) == total
+    assert engine.audit.verify_chain() is True
+    assert any(e['event'] == 'command_rejected' for e in engine.audit.entries)
