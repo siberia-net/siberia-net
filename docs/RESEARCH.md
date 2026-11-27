@@ -15,7 +15,7 @@
   (`https://opencode.ai/docs/build/plugins/server/`). РџР»Р°РіРёРЅ РЅРµ РїРѕРґРєР»СЋС‡С‘РЅ (D-012).
 - РџСЂРѕРІРµСЂРєР°: `opencode mcp list` в†’ `вњ“ siberia connected`; РёРЅСЃС‚СЂСѓРјРµРЅС‚С‹ РІС‹Р·РІР°РЅС‹
   Р°РіРµРЅС‚РѕРј С‡РµСЂРµР· Code Mode (save в†’ search в†’ status).
-- Р“Р»РѕР±Р°Р»СЊРЅР°СЏ РєРѕРЅС„РёРіСѓСЂР°С†РёСЏ `C:\Users\Sultan\.config\opencode\opencode.json` **РЅРµ
+- Р“Р»РѕР±Р°Р»СЊРЅР°СЏ РєРѕРЅС„РёРіСѓСЂР°С†РёСЏ глобальная конфигурация OpenCode **РЅРµ
   РёР·РјРµРЅСЏР»Р°СЃСЊ**.
 
 РСЃС‚РѕС‡РЅРёРєРё: `https://opencode.ai/docs/`, `/docs/mcp-servers/`, `/docs/plugins/`,

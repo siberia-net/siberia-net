@@ -9,7 +9,7 @@
 - Remote: **нет**, push не выполнялся.
 - Версия: **0.7.0**.
 - Память: `.memory/siberia.db`; счётчики — `python -m memory.cli status`.
-- Журнал вклада: `README_SULTAN.md` (AGENTS §13).
+- Журнал разработки: `docs/DEVELOPMENT_LOG.md` (AGENTS §13).
 - UI: 4 раздела — Обзор, Анализ, Объекты, Архив; отчёты встроены.
 - ML: PyroVision baseline + ViT 4-class (T=1.7) + RetinaNet fire/smoke.
 - Сегментация растительности: DPT-Large ADE20K (опционально).

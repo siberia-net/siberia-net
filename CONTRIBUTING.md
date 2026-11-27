@@ -1,7 +1,7 @@
 # Contributing
 
-Проект частный (private). Работают два соучредителя; изменения в `main` — через
-Pull Request. Без корпоративной бюрократии: маленькие проверяемые изменения.
+Приватный технический репозиторий. Изменения в `main` — через Pull Request.
+Небольшие проверяемые изменения предпочтительнее крупных рефакторингов.
 
 ## Установка
 
@@ -14,7 +14,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Gpu
 .\start.ps1 -Gpu
 
-# Linux/macOS (скрипты есть, реальный запуск в этом репозитории не проверялся)
+# Linux/macOS (синтаксис проверен, запуск не тестировался)
 ./setup.sh --objects
 ./start.sh
 ```
@@ -27,34 +27,30 @@ ML-разработка и обучение — отдельное окруже�
 - `main` — проверенная версия, default branch.
 - `feat/<feature>` — новая функциональность.
 - `fix/<bug>` — исправления.
-- Изменения в `main` — только через PR с обычным Merge Commit (историю не
-  squash-ить).
+- Изменения в `main` — через PR с обычным Merge Commit (без squash).
 - Перед PR: `pytest`, ручная проверка затронутого сценария.
 
 ## Коммиты
 
 Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `perf:`.
-Сообщение — по существу изменения, без «update files».
+Сообщение — по существу изменения.
 
-Авторство:
-
-- Sultan Galeev `<74178792+Leis4@users.noreply.github.com>`;
-- партнёр — под своей GitHub-идентичностью;
-- не менять чужое авторство и даты; не создавать фиктивные коммиты.
+Авторство: каждый участник коммитит под своей GitHub-идентичностью; авторство
+и даты чужих коммитов не изменяются; фиктивные коммиты не создаются.
 
 ## Проверка
 
 ```powershell
-.venv\Scripts\python.exe -m pytest -q          # 50 тестов без весов
-.venv\Scripts\streamlit.exe run ui\app.py      # ручная проверка UI
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\streamlit.exe run ui\app.py
 ```
 
-CI (`.github/workflows/ci.yml`) запускает только тесты на Linux; обучение
-моделей в CI не выполняется.
+CI (`.github/workflows/ci.yml`) запускает только тесты; обучение моделей в CI
+не выполняется.
 
 ## Веса и данные
 
-- Веса и датасеты **не коммитятся** (`.gitignore`).
+- Веса и датасеты не коммитятся (`.gitignore`).
 - Публичные модели восстанавливаются скриптами `scripts/fetch_model.py`,
   `export_fire_smoke.py`, `export_yolos_onnx.py`,
   `fetch_segmentation_model.py`.
@@ -68,4 +64,4 @@ CI (`.github/workflows/ci.yml`) запускает только тесты на 
 
 Публичного хостинга нет: Streamlit требует постоянно работающий Python-backend,
 GitHub Pages его не предоставляет. Для интернет-демо нужен внешний сервер
-(VPS с Python 3.14 и 2–4 ГБ RAM); расходы и провайдер согласуются отдельно.
+(VPS с Python 3.14 и 2–4 ГБ RAM); провайдер и расходы согласуются отдельно.
