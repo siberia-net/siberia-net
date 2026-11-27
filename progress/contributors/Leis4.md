@@ -22,6 +22,8 @@
 - 2026-11-26 | Leis4 | `08872c1` | docs: record verification results and add memory seed script
 - 2026-11-26 | Leis4 | `2698656` | feat: project memory, hybrid RAG, MCP and civilian vision prototype
 - 2026-11-26 | Leis4 | `1d85f7d` | chore: initialize repository with ignore rules
+- 2026-11-27 | Leis4 | `9452f4d` | docs: Kardon redesign, design system and shared Git progress
+- 2026-11-27 | Leis4 | `ec0602e` | feat(ui): rebrand to Kardon and redesign product interface
 - 2026-11-27 | Leis4 | `4781ed1` | docs: record v0.8.0 release and Windows archive
 - 2026-11-27 | Leis4 | `5cbf5a7` | Merge pull request #4: project structure and Windows distribution | committer: GitHub
 - 2026-11-27 | Leis4 | `87be7f4` | docs: split user/developer/internal docs and add project progress
