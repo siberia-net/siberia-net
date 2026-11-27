@@ -8,7 +8,8 @@
 - Версия: **0.8.0**.
 - Репозиторий: https://github.com/siberia-net/siberia-net (private).
 - Ветка разработки: `refactor/project-structure` → `main` через PR.
-- Релиз: https://github.com/siberia-net/siberia-net/releases
+- Релиз: https://github.com/siberia-net/siberia-net/releases/tag/v0.8.0
+- Пользовательский ZIP: `Siberia-Net-Windows.zip` (~455 МБ) в релизе
 
 ## Что работает
 

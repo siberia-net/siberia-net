@@ -25,7 +25,7 @@ AI-агент пишет код, документацию и тесты, инж�
 - Версия: **0.8.0**.
 - Ветка `main` (default), приватный репозиторий
   https://github.com/siberia-net/siberia-net; remote `origin` настроен.
-- Тег `v0.7.0`; коммиты итераций — `git log --oneline`.
+- Теги: `v0.7.0`, `v0.8.0`; релиз: https://github.com/siberia-net/siberia-net/releases/tag/v0.8.0
 - Тесты: **50 passed**.
 - UI: 4 раздела — Обзор, Анализ, Объекты, Архив; отчёты встроены.
 - ML: PyroVision baseline + ViT 4-class (T=1.7) + RetinaNet-детектор fire/smoke.
