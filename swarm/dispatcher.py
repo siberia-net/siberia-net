@@ -12,7 +12,7 @@ def generate_grid(polygon_coords: list[tuple[float, float]], step: float = 0.01)
     for i, x in enumerate(xs):
         col_ys = ys if i % 2 == 0 else ys[::-1]
         for y in col_ys:
-            if poly.contains(Point(float(x), float(y))):
+            if poly.covers(Point(float(x), float(y))):
                 points.append((round(float(x), 6), round(float(y), 6)))
     return points
 
