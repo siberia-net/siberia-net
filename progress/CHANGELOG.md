@@ -2,6 +2,32 @@
 
 Формат: Keep a Changelog. Версии проекта — смысловые, не semver-обещание.
 
+## [0.9.0] — 2026-11-27
+
+Итерация 10: ребрендинг Kardon, redesign и anti-slop аудит.
+
+### Added
+
+- Бренд Kardon в UI, PDF, установщике и пользовательском ZIP.
+- `development_tools/design/DESIGN.md`, UI-skill, аудит Impeccable/axe.
+- `progress/contributors/`, `progress/activity/`, `sync_progress.py`.
+- Совместимость env: `KARDON_*` с fallback на `SIBERIA_*`.
+
+### Changed
+
+- Новый визуальный стиль: стальной акцент, текстовые вкладки, компактные
+  секции, читаемая типографика, удалены декоративные badges.
+- Overview сфокусирован на последних анализах; демо-карта скрыта.
+- PDF и имена экспортов — KARDON.
+- Пользовательский архив: `Kardon-Windows.zip`.
+
+### Verified
+
+- `pytest`: 50 passed.
+- Impeccable: 31 → 0 замечаний на обзоре.
+- axe: critical `image-alt` и serious `color-contrast` устранены.
+- 1920/1440/1280/390 без горизонтального overflow.
+
 ## [0.8.0] — 2026-11-27
 
 Итерация 09: реорганизация проекта, единый запуск, пользовательский дистрибутив.

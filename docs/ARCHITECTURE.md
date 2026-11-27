@@ -1,4 +1,4 @@
-# Архитектура
+# Архитектура Kardon
 
 ## 1. Структура
 
@@ -69,7 +69,7 @@ tests/           pytest
 
 `app/vision/runtime.py` выбирает `CUDAExecutionProvider` при наличии
 `onnxruntime-gpu`, иначе CPU; на Windows вызывает `ort.preload_dlls()`.
-`SIBERIA_DEVICE=cpu` принудительно включает CPU. Модели загружаются лениво.
+`KARDON_DEVICE=cpu (SIBERIA_DEVICE поддерживается)` принудительно включает CPU. Модели загружаются лениво.
 
 ## 5. Хранение
 

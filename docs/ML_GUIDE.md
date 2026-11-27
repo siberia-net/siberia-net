@@ -1,4 +1,4 @@
-# ML-руководство
+# ML-руководство Kardon
 
 Практическое руководство для разработчика: где лежат модели и веса, как устроен
 пайплайн, как обучить или оценить модель и повторить эксперименты.
@@ -28,7 +28,7 @@
 CUDA-сборка torch и CPU-сборка onnxruntime не ставятся в одно окружение:
 для GPU используется `.venv-gpu` с `onnxruntime-gpu[cuda,cudnn]`.
 `app/vision/runtime.py` сам подхватывает DLL из pip-пакетов `nvidia-*`;
-`SIBERIA_DEVICE=cpu` принудительно отключает GPU.
+`KARDON_DEVICE=cpu (SIBERIA_DEVICE поддерживается)` принудительно отключает GPU.
 
 ## 1. Классификация wildfire (PyroVision)
 

@@ -22,7 +22,7 @@ AI-агент пишет код, документацию и тесты, инж�
 
 ## Текущее состояние
 
-- Версия: **0.8.0**.
+- Версия: **0.9.0** (Kardon).
 - Ветка `main` (default), приватный репозиторий
   https://github.com/siberia-net/siberia-net; remote `origin` настроен.
 - Теги: `v0.7.0`, `v0.8.0`; релиз: https://github.com/siberia-net/siberia-net/releases/tag/v0.8.0
@@ -635,6 +635,34 @@ GitHub-аккаунта.
 пользовательский ZIP; GPU проверен на RTX 3050.
 
 **Релиз.** `v0.8.0`, `Siberia-Net-Windows.zip`.
+
+
+### Итерация 10 — Kardon, anti-slop и новый интерфейс
+
+**Дата:** 2026-11-27.
+**Ветка:** `feat/kardon-redesign`.
+**Репозиторий:** https://github.com/siberia-net/siberia-net (private).
+
+**Что сделано.**
+
+- Ребрендинг Kardon: интерфейс, PDF, экспорты, `START.bat`, пользовательский ZIP
+  `Kardon-Windows.zip`; старые env `SIBERIA_*` поддерживаются как fallback.
+- Аудит Impeccable и axe на реальном приложении: 31 анти-паттерн до, 0 на обзоре
+  после; axe critical `image-alt` и serious `color-contrast` устранены.
+- Новый визуальный стиль: стальной акцент, текстовые вкладки, компактные секции,
+  минимальный текст 12 px, без декоративных badges и псевдо-панели наблюдения.
+- Обзор сфокусирован на последних анализах, демо-карта скрыта.
+- Новые реальные скриншоты 1600×1100 в `docs/assets/`.
+- `progress/contributors/`, `progress/activity/`, идемпотентный
+  `sync_progress.py`; журналы строятся по Git SHA без LLM.
+- `development_tools/design/DESIGN.md` и skill `ui-design`.
+
+**Проверки.** `pytest` 50 passed; 1920/1440/1280/390 без overflow; анализ, рамки,
+сегментация, объекты, архив, PDF; Impeccable 0; axe без critical/serious
+(остаётся minor `presentation-role-conflict` внутри Streamlit).
+
+**Ограничения.** Linux/macOS не проверялись; DPT не входит в ZIP; детектор
+остаётся учебным.
 
 ## Как запустить
 
