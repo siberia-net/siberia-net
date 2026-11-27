@@ -260,6 +260,51 @@ tests/                45 тестов
 - Секреты, `.env`, ключи не индексируются и исключены из Git.
 - Память не читает другие проекты.
 
+## Архитектура
+
+```text
+Фото → vision/pipeline.py
+  ├─ PyroVision (wildfire, кадр)
+  ├─ ViT 4-class (none/fire/smoke/both, T=1.7)
+  ├─ RetinaNet (bbox fire/smoke, D-Fire)
+  ├─ DPT-Large (маска растительности, опционально)
+  └─ ExG/VARI/GLI + quality
+        ↓
+  FrameAnalysis → SQLite / UI / PDF / JSON / архив
+```
+
+Подробно: `docs/ARCHITECTURE.md`.
+
+## Технологии
+
+| Слой | Технологии |
+|---|---|
+| Runtime | Python 3.14, ONNX Runtime (CPU/CUDA), Streamlit |
+| ML | PyTorch/torchvision (обучение), ONNX (inference) |
+| Данные | SQLite, FTS5, sqlite-vec, pandas |
+| Отчёты | fpdf2, JSON, CSV |
+| Карта | Folium / streamlit-folium |
+| Память разработки | MCP, Ollama embeddings (опционально) |
+
+## Обучение моделей
+
+```powershell
+python scripts\prepare_dfire_det.py --download --download-train
+.venv-ml\Scripts\python.exe scripts\train_dfire_retinanet.py --epochs 10 --batch-size 4 --size 512
+.venv-ml\Scripts\python.exe scripts\train_dfire_detector.py --eval-only --skip-export
+```
+
+Метрики, сплиты и воспроизводимость: `docs/ML_EXPERIMENTS.md`,
+`docs/MODEL_INVENTORY.md`.
+
+## Ограничения
+
+- Детектор fire/smoke учебный: AP50 fire 0.676 на 39 боксах held-out набора;
+  ночные блики дают ложные срабатывания.
+- DPT-сегментация не является NDVI и не определяет болезни/урожайность.
+- Linux/macOS-скрипты не проверялись запуском; GPU проверен на RTX 3050.
+- Нет видео, управления БПЛА, роевой логики и трекинга людей/транспорта.
+
 ## Документация
 
 - `docs/CONCEPT.md` — что было в брифе;
