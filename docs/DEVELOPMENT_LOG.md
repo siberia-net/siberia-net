@@ -25,7 +25,7 @@ AI-агент пишет код, документацию и тесты, инж�
 - Версия: **0.9.0** (Kardon).
 - Ветка `main` (default), приватный репозиторий
   https://github.com/siberia-net/siberia-net; remote `origin` настроен.
-- Теги: `v0.7.0`, `v0.8.0`; релиз: https://github.com/siberia-net/siberia-net/releases/tag/v0.8.0
+- Теги: `v0.7.0`, `v0.8.0`; новый релиз: https://github.com/siberia-net/siberia-net/releases/tag/v0.9.0
 - Тесты: **50 passed**.
 - UI: 4 раздела — Обзор, Анализ, Объекты, Архив; отчёты встроены.
 - ML: PyroVision baseline + ViT 4-class (T=1.7) + RetinaNet-детектор fire/smoke.

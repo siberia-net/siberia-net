@@ -8,7 +8,7 @@
 - Продукт: **Kardon**, версия **0.9.0**.
 - Репозиторий: https://github.com/siberia-net/siberia-net (private).
 - Ветка: `feat/kardon-redesign` → `main` через PR.
-- Предыдущий релиз: v0.8.0; новый — v0.9.0 после проверки.
+- Предыдущий релиз: v0.8.0; новый — v0.9.0 (Kardon-Windows.zip).
 
 ## Что работает
 
