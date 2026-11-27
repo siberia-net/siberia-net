@@ -66,11 +66,4 @@ Linux/macOS: `./setup.sh --objects`, `./start.sh` (синтаксис прове
 - `README.md` — установка и обзор.
 - `docs/ARCHITECTURE.md`, `docs/RESEARCH.md`, `docs/ML_EXPERIMENTS.md`.
 - `docs/MODEL_INVENTORY.md` — веса, SHA-256, восстановление.
-- `README_SULTAN.md` — история вклада.
-
-## Авторы
-
-Sultan Galeev ([@Leis4](https://github.com/Leis4)) — co-founder, ML/CV,
-архитектура, AI-assisted development. Партнёр-соучредитель —
-[@superbelka228](https://github.com/superbelka228); зона `swarm/`/`security/`
-в этот репозиторий не входит. Подробно — `AUTHORS.md`.
+- `docs/DEVELOPMENT_LOG.md` — журнал итераций.

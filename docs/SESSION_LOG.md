@@ -301,3 +301,20 @@ GPU только RTX 3050.
 **Артефакты.** `benchmarks/results/dfire-retinanet-*.json`,
 `dfire-detector-*.json`, `runtime-cpu/gpu-*.json`, `models/*.json`,
 `docs/screenshots/21-27`.
+
+## 2026-11-27 — Нейтральное оформление репозитория
+
+**Цель.** Убрать персональные формулировки и оставить техническую документацию.
+
+- `README_SULTAN.md` переименован в `docs/DEVELOPMENT_LOG.md`; история итераций
+  сохранена, персональные разделы и статусы удалены.
+- Удалён `AUTHORS.md`; из README убран раздел Founders & Authors, из
+  CONTRIBUTING — упоминания ролей.
+- `AGENTS.md`: §13 переведён в нейтральный DEVELOPMENT LOG, §14 оставлен только
+  как правило корректного авторства коммитов; метка `[FOUNDER]` заменена на
+  `[OWNER]`.
+- Исторические `docs/TEAM.md`, `docs/CONCEPT.md`, `docs/VISION.md`,
+  `docs/DECISIONS.md`, `docs/ROADMAP.md` приведены к техническим формулировкам.
+- Release notes обновлены; код и ML-функциональность не менялись.
+- Проверка: `pytest` 50 passed; поиск персональных упоминаний не находит
+  избыточных ссылок.

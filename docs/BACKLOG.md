@@ -31,7 +31,7 @@
 | B-016 | Подключить автоматический checkpoint через compaction-hook | P1 | PROPOSED | D-012; нужен TS-плагин и проверка |
 | B-017 | Пакетная обработка папки из UI | P1 | PROPOSED | CLI уже умеет |
 | B-018 | Валидация классификатора на 30+ кадрах, precision/recall | P1 | PROPOSED | нужен размеченный набор |
-| B-019 | Юридическое заключение по AGPL/Ultralytics | P1 | BLOCKED | зависит от основателей |
+| B-019 | Юридическое заключение по AGPL/Ultralytics | P1 | BLOCKED | зависит от владельца проекта |
 | B-020 | Детектор с локализацией fire/smoke (bbox) | P1 | BLOCKED | 4 кандидата отклонены (RESEARCH §9) |
 | B-021 | Хранить порог и метку источника в записи анализа | P2 | VERIFIED | `ModelInfo.threshold`, `source_id` |
 | B-022 | CSV/JSON-экспорт истории | P2 | IMPLEMENTED | CSV-кнопка и JSON на карточке; скачивание не автоматизировано |
