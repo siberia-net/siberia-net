@@ -22,8 +22,13 @@ def test_registry_loads_all_models() -> None:
         assert model["task"] in ("binary_image_classification", "fire_smoke_classification")
         assert model["weights_license"] == "Apache-2.0"
         assert len(model["weights_sha256"]) == 64
-    assert len(model_registry.available_models(task="binary_image_classification")) >= 7
-    assert len(model_registry.available_models(task="fire_smoke_classification")) == 1
+    classifiers = [m for m in registry["models"] if m["task"] == "binary_image_classification"]
+    assert len(classifiers) >= 7
+    # available_models зависит от скачанных весов; в CI весов нет.
+    available = model_registry.available_models(task="binary_image_classification")
+    assert all(model_registry.weights_present(m) for m in available)
+    fire_smoke = [m for m in registry["models"] if m["task"] == "fire_smoke_classification"]
+    assert len(fire_smoke) == 1
 
 
 def test_unknown_model_raises() -> None:

@@ -41,9 +41,13 @@ def test_analysis_key_is_configuration_sensitive() -> None:
     base = analysis_config_key(threshold=0.5, use_fire_smoke=True)
     assert len(base) == 64
     assert base != analysis_config_key(threshold=0.7, use_fire_smoke=True)
-    assert base != analysis_config_key(threshold=0.5, use_fire_smoke=False)
     assert base != analysis_config_key(
         threshold=0.5, use_fire_smoke=True, model_id="pyronear/resnet18"
     )
     # ключ детерминирован
     assert base == analysis_config_key(threshold=0.5, use_fire_smoke=True)
+    registry = model_registry.load_registry()
+    entry = model_registry.get_model(registry["default_fire_smoke_model_id"])
+    if not model_registry.weights_present(entry):
+        pytest.skip("fire/smoke weights not downloaded")
+    assert base != analysis_config_key(threshold=0.5, use_fire_smoke=False)
