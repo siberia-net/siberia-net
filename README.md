@@ -9,6 +9,24 @@ MCP-сервер для OpenCode.
 > телеметрии и трекинга людей/транспорта. Исходная концепция диспетчера дронов
 > зафиксирована в `docs/CONCEPT.md` как бриф и **не реализована**.
 
+## Founders & Authors
+
+**Sultan Galeev** ([@Leis4](https://github.com/Leis4)) — Co-founder.
+Machine Learning / Computer Vision · Software Architecture · AI-assisted Development.
+
+Фактический вклад: архитектура `vision/` и `ui/`, классификация огня и дыма,
+локализация fire/smoke, семантическая сегментация растительности, независимый
+учебный анализ объектов, обучение и оценка нейросетей, CPU/GPU-оптимизация,
+интерфейс и отчётность, SQLite/RAG/MCP, инженерная документация и переносимость.
+
+Код разработан под руководством Султана с использованием AI-инструментов
+(OpenCode, DeepSeek); инженерные решения и проверка результатов — на авторе.
+Подробная история вклада — [README_SULTAN.md](README_SULTAN.md), роли —
+[AUTHORS.md](AUTHORS.md).
+
+**Партнёр-соучредитель:** [@superbelka228](https://github.com/superbelka228).
+Зона `swarm/` и `security/` в этот репозиторий не входит (см. `docs/TEAM.md`).
+
 ## Статус
 
 | Блок | Состояние |

@@ -575,6 +575,42 @@ GPU проверен только на RTX 3050.
 источников), добавить ночные/дымные негативы и повторить обучение; отдельно
 проверить калибровку confidence детектора.
 
+### Итерация 08 — GitHub Migration & Release
+
+**Дата:** 2026-11-27.
+**GitHub:** [Leis4](https://github.com/Leis4) · организация
+[siberia-net](https://github.com/siberia-net).
+**Репозиторий:** https://github.com/siberia-net/siberia-net (private).
+
+**Что сделано.**
+
+- История из 21 коммита перенесена без переписывания: авторы, даты и сообщения
+  сохранены; все коммиты связаны с профилем Leis4.
+- Создан приватный репозиторий организации `siberia-net`; remote `origin`
+  настроен, feature-ветка и `main` отправлены.
+- Подготовлен и смержен Pull Request `feat/bootstrap-memory-prototype → main`
+  обычным Merge Commit (история не squash-нута). `main` — default branch.
+- Тег `v0.7.0` и приватный GitHub Release с Release Notes; уникальные веса
+  RetinaNet (ONNX + PT), YOLOS ONNX и чекпоинт FasterRCNN приложены как assets.
+- Инвентаризация весов: размеры, SHA-256, лицензии, способ восстановления —
+  `docs/MODEL_INVENTORY.md`.
+- Добавлены `AUTHORS.md`, `CONTRIBUTING.md`, раздел Founders & Authors в README,
+  CI-workflow (только тесты, без обучения) и `docs/RELEASE_v0.7.0.md`.
+- Локальный Git настроен на `Sultan Galeev` + GitHub noreply для будущих
+  коммитов; история не переписана.
+- Резервная копия: Git bundle, SQLite-базы и веса в `E:\Backups\siberia-net`.
+
+**Совместная разработка.** Workflow: `main` + `feat/*` + `fix/*`, изменения в
+`main` через PR с Merge Commit. Приглашение партнёра в организацию ограничено
+scope текущего токена (`repo`, `workflow`, `gist` без `admin:org`); при
+необходимости партнёр добавляется владельцем организации вручную.
+
+**Установка.** `scripts/setup.ps1` (CPU/GPU), `.\start.ps1`; Linux/macOS —
+`setup.sh`/`start.sh` (не проверялись запуском). Инструкции — README и
+`CONTRIBUTING.md`.
+
+**Ссылка на релиз:** https://github.com/siberia-net/siberia-net/releases/tag/v0.7.0
+
 ## Как запустить
 
 ```powershell
