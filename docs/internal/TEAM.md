@@ -4,22 +4,22 @@
 
 | Зона | Папки | Задачи |
 |---|---|---|
-| Ядро анализа | `vision/`, `ui/` | модели, интерфейс, PDF, демо |
+| Ядро анализа | `app/vision/`, `app/ui/` | модели, интерфейс, PDF, демо |
 | Внешняя зона (не в репозитории) | `swarm/`, `security/` | симулятор, раздача точек, HMAC/IsolationForest, pymavlink |
 
 ## 2. Что реализовано в этом репозитории
 
 | Компонент | Подтверждение |
 |---|---|
-| Офлайн-анализ изображений, детектор, сегментация, UI, отчёты | `vision/`, `ui/`, `reports/`, Git |
-| Локальная память, RAG, MCP | `memory/`, `docs/SESSION_LOG.md` |
-| AI-assisted разработка (OpenCode, DeepSeek) | `docs/SESSION_LOG.md`, Git |
+| Офлайн-анализ изображений, детектор, сегментация, UI, отчёты | `app/vision/`, `app/ui/`, `app/reports/`, Git |
+| Локальная память, RAG, MCP | `memory/`, `progress/logs/2026-11.md` |
+| AI-assisted разработка (OpenCode, DeepSeek) | `progress/logs/2026-11.md`, Git |
 
 `swarm/` и `security/` в этом репозитории отсутствуют и не дублируются.
 
 ## 3. Границы ответственности
 
-- `vision/`, `ui/`, `memory/`, `scripts/`, `docs/` — зона этого репозитория.
+- `app/vision/`, `app/ui/`, `development_tools/memory/`, `ml/`, `tools/`, `docs/` — зона этого репозитория.
 - `swarm/`, `security/` — не создавать и не дублировать; интеграция только по
   отдельному решению.
 - `schemas.py` — общий контракт; менять поля `Command`, `DroneState`,
@@ -28,7 +28,7 @@
 
 ## 4. Процесс
 
-1. Задача берётся из `docs/BACKLOG.md` (статус `APPROVED`/`IN_PROGRESS`).
+1. Задача берётся из `progress/TASKS.md` (статус `APPROVED`/`IN_PROGRESS`).
 2. Работа в feature-ветке.
 3. Перед PR: тесты, обновление документа, checkpoint.
 4. PR проверяется вторым участником.

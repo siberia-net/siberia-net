@@ -2,6 +2,38 @@
 
 Формат: Keep a Changelog. Версии проекта — смысловые, не semver-обещание.
 
+## [0.8.0] — 2026-11-27
+
+Итерация 09: реорганизация проекта, единый запуск, пользовательский дистрибутив.
+
+### Added
+
+- Структура `app/`, `ml/`, `tools/`, `development_tools/`, `progress/`.
+- `START.bat` для Windows: подготовка окружения, публичные веса, запуск браузера.
+- `tools/build_user_zip.py` и `Siberia-Net-Windows.zip` с уникальными весами.
+- `docs/USER_GUIDE.md`, `docs/ML_GUIDE.md`, `docs/assets/`.
+- `progress/`: статус, задачи, changelog, решения, логи.
+- `development_tools/`: инструкции, память, MCP, START_DEV.bat.
+
+### Changed
+
+- `app/vision/`, `app/ui/`, `app/reports/`, `app/lab/` перенесены в `app/`.
+- Скрипты разделены на `ml/` и `tools/`.
+- Требования перенесены в `requirements/`.
+- Память разработки: `development_tools/local/siberia.db`.
+- README сокращён до пользовательской документации.
+
+### Verified
+
+- `pytest`: 50 passed.
+- START.bat и запуск из чистого каталога.
+- Классификация, рамки, сегментация, объекты, архив, PDF.
+- RAG: старые записи и поиск после переноса БД.
+
+### Known issues
+
+- См. `progress/STATUS.md`.
+
 ## [0.7.0] — 2026-11-27
 
 Итерация 07: реальная локализация огня/дыма, семантическая сегментация
@@ -15,19 +47,19 @@
 - Метрики на source-held-out PublicDataset (102 кадра, 39 fire-боксов):
   smoke AP50 0.802, fire AP50 0.676; AP50:95 0.470/0.234; FPR@0.5 6.5%.
   На очищенном test_mixed (660 кадров): 0.782/0.637, FPR@0.5 0.7%.
-- `vision/segmentation.py`: DPT-Large ADE20K (Apache-2.0) — маска растительности
+- `app/vision/segmentation.py`: DPT-Large ADE20K (Apache-2.0) — маска растительности
   и доля кадра; RGB-индексы сохранены.
-- `vision/runtime.py`: `ort.preload_dlls()`, CUDA/CPU-провайдеры,
+- `app/vision/runtime.py`: `ort.preload_dlls()`, CUDA/CPU-провайдеры,
   `SIBERIA_DEVICE=cpu`, фактический runtime в UI/PDF.
 - GPU-режим `.venv-gpu` (`onnxruntime-gpu[cuda,cudnn]`), замеры CPU/GPU:
   ViT 106.6→11.3 мс, детектор 290→39.5 мс, DPT 2809→271 мс, YOLOS 283→31 мс.
 - YOLOS-tiny ONNX: «Объекты» работают без torch/transformers на рантайме.
-- `scripts/prepare_dfire_det.py`, `train_dfire_detector.py`,
+- `ml/prepare_dfire_det.py`, `train_dfire_detector.py`,
   `train_dfire_retinanet.py`, `benchmark_runtime.py`, `export_yolos_onnx.py`,
   `fetch_segmentation_model.py`, `audit_dfire.py`.
 - `pyproject.toml`, `.python-version`, `requirements-objects/gpu/memory/dev`,
   `setup.sh`, `start.sh`, `start.bat`, `start.ps1`.
-- `docs/ML_EXPERIMENTS.md`, скриншоты 21–27.
+- `docs/ML_GUIDE.md`, скриншоты 21–27.
 
 ### Changed
 
@@ -63,10 +95,10 @@
 
 ### Added
 
-- `scripts/audit_dfire.py`: exact/near-duplicate аудит, источники, cross-shard
+- `ml/audit_dfire.py`: exact/near-duplicate аудит, источники, cross-shard
   утечки. Результат: 0 exact duplicates, 13 075 within-shard и 1 258
   cross-shard near-duplicate пар (1034 между train-00000 и test-00001).
-- `vision/runtime.py`: CUDAExecutionProvider при наличии + CPU fallback.
+- `app/vision/runtime.py`: CUDAExecutionProvider при наличии + CPU fallback.
 - Новый UX: 4 раздела (Обзор, Анализ, Объекты, Архив), человеческое заключение,
   признаки, скрытые «Технические сведения», встроенные отчёты.
 - Скачивание аннотированного фото в «Объектах».
@@ -103,16 +135,16 @@ Detection Lab в главном меню.
 
 ### Added
 
-- `scripts/train_multilabel_fire_smoke.py`: MobileNetV3-Small multi-label
+- `ml/train_multilabel_fire_smoke.py`: MobileNetV3-Small multi-label
   fire/smoke на D-Fire shards, class balancing, threshold tuning по validation
   с ограничением FPR.
-- `scripts/evaluate_multilabel_fire_smoke.py`: независимый test-00001,
+- `ml/evaluate_multilabel_fire_smoke.py`: независимый test-00001,
   сравнение multi-label / ViT / baseline.
-- `scripts/calibrate_fire_smoke.py`: temperature scaling ViT.
-- `scripts/evaluate_fire_smoke_detector.py`: Grounding DINO tiny, AP@50/AP@50:95,
+- `ml/calibrate_fire_smoke.py`: temperature scaling ViT.
+- `ml/evaluate_fire_smoke_detector.py`: Grounding DINO tiny, AP@50/AP@50:95,
   FP на none-кадрах.
 - Раздел «Обнаружение объектов» в главном меню (встроенный Detection Lab),
-  standalone `lab/app.py` сохранён.
+  standalone `app/lab/app.py` сохранён.
 - Журнал разработки: итерация 05.
 
 ### Changed
@@ -152,9 +184,9 @@ Detection Lab в главном меню.
 
 ### Added
 
-- `vision/fire_smoke.py`: ViT-B/16 ONNX (Apache-2.0), классы
+- `app/vision/fire_smoke.py`: ViT-B/16 ONNX (Apache-2.0), классы
   none/fire/smoke/fire_and_smoke; модель из реестра, SHA-256, softmax.
-- `vision/aggregation.py`: решение по двум моделям, `uncertain` при
+- `app/vision/aggregation.py`: решение по двум моделям, `uncertain` при
   confidence < 0.50, margin < 0.10 или расхождении; `components.fire_smoke`,
   `components.decision`.
 - `analysis_key` (baseline + fire/smoke + fingerprint + пороги) в `meta`;
@@ -164,9 +196,9 @@ Detection Lab в главном меню.
 - PDF: fire/smoke вероятности, модель огня/дыма, компоненты.
 - D-Fire 4-class smoke benchmark (80 изображений, CC0 upstream) и скрипты
   `prepare_benchmark_fire_smoke.py`, `benchmark_fire_smoke.py`.
-- `lab/` — отдельное учебное приложение Detection Lab (YOLOS-tiny/small,
+- `app/lab/` — отдельное учебное приложение Detection Lab (YOLOS-tiny/small,
   Apache-2.0): реальные COCO bbox, 6 категорий, сравнение tiny/small.
-- `requirements-lab.txt`, `requirements-benchmark.txt`.
+- `requirements/requirements-lab.txt`, `requirements/requirements-benchmark.txt`.
 - Скриншоты 10–12 и тесты `test_fire_smoke.py`, `test_lab.py`; всего 44.
 
 ### Research
@@ -216,18 +248,18 @@ benchmark и честный вывод о domain shift. Baseline сохранё�
 - `models/registry.json` + 7 карточек PyroVision (ONNX, Apache-2.0): RexNet
   1.0x/1.3x/1.5x, MobileNetV3-Small/Large, ResNet-18/34; SHA-256 весов,
   лицензии, происхождение данных, препроцессинг, статусы.
-- `vision/model_registry.py`: загрузка реестра, проверка SHA-256, доступные
+- `app/vision/model_registry.py`: загрузка реестра, проверка SHA-256, доступные
   модели, обновление benchmark-полей.
-- `vision/quality.py`: независимый компонент качества кадра.
-- `vision/uncertainty.py`: энтропия + отступ от порога + качество; явно
+- `app/vision/quality.py`: независимый компонент качества кадра.
+- `app/vision/uncertainty.py`: энтропия + отступ от порога + качество; явно
   `calibrated=false`, не выдаётся за вероятность ошибки.
-- `vision/aggregation.py`: компоненты Quality / Classification / Vegetation /
+- `app/vision/aggregation.py`: компоненты Quality / Classification / Vegetation /
   Uncertainty → `FrameAnalysis` с `components` и `uncertainty`.
-- `vision/evaluation.py` и `scripts/benchmark_models.py`: accuracy, precision,
+- `app/vision/evaluation.py` и `ml/benchmark_models.py`: accuracy, precision,
   recall, F1, confusion matrix, FPR, Brier, ECE, latency, RAM, threshold
   sensitivity; JSON + Markdown.
-- `scripts/prepare_benchmark.py` (OpenFire validation) и
-  `scripts/prepare_benchmark_aerial.py` (VanRakshak/VisDrone).
+- `ml/prepare_benchmark.py` (OpenFire validation) и
+  `ml/prepare_benchmark_aerial.py` (VanRakshak/VisDrone).
 - UI: выбор модели, версия/fingerprint, неопределённость, таблица компонентов.
 - PDF: версия/fingerprint модели, неопределённость, статусы компонентов.
 - `tests/test_registry.py`, `test_uncertainty.py`, `test_evaluation.py`; всего 40.
@@ -238,7 +270,7 @@ benchmark и честный вывод о domain shift. Baseline сохранё�
 - `FrameAnalysis` получил `uncertainty` и `components`; `ModelInfo` — fingerprint
   и architecture. Старые payload читаются с пустыми значениями.
 - Дедупликация: image sha256 + model_id + fingerprint весов + threshold.
-- `scripts/fetch_model.py` скачивает default/--model/--all с проверкой SHA-256.
+- `tools/fetch_model.py` скачивает default/--model/--all с проверкой SHA-256.
 
 ### Research
 
@@ -290,7 +322,7 @@ benchmark и честный вывод о domain shift. Baseline сохранё�
   `Detection`, сериализация, `to_defect_report()` только при реальных координатах.
 - `storage.py`: `payload_json` + индексируемые колонки, безопасная миграция,
   backfill legacy-строк, `find_by_sha()` для дедупликации.
-- `reports/pdf.py`: A4-отчёт в идентичности SIBERIA / NET, кириллица, Consolas
+- `app/reports/pdf.py`: A4-отчёт в идентичности SIBERIA / NET, кириллица, Consolas
   для ID, 5 разделов, ограничения, без вымышленных координат.
 - Скриншоты интерфейса и PDF в `docs/screenshots/`.
 - Журнал разработки `docs/DEVELOPMENT_LOG.md` и постоянное правило
@@ -300,8 +332,8 @@ benchmark и честный вывод о domain shift. Baseline сохранё�
 ### Changed
 
 - Прототип возвращает `FrameAnalysis`, а не словарь; UI/PDF читают его.
-- `report.py` заменён пакетом `reports/`.
-- `ui/pages/` переименован в `ui/sections/` (Streamlit делал лишний multipage).
+- `report.py` заменён пакетом `app/reports/`.
+- `app/ui/pages/` переименован в `app/ui/sections/` (Streamlit делал лишний multipage).
 - Повторная загрузка того же кадра с тем же порогом переиспользует результат.
 - PDF: изображение 118 мм, компактнее; единая шапка/футер.
 
@@ -360,7 +392,7 @@ benchmark и честный вывод о domain shift. Baseline сохранё�
   хранение результатов, PDF-отчёт fpdf2 с кириллицей и ограничениями.
 - Streamlit-UI: загрузка, вероятность модели, порог, история, PDF.
 - Документация: `AGENTS.md`, `README.md`, `CHANGELOG.md`, 13 файлов в `docs/`.
-- Скрипты: `setup.ps1`, `fetch_model.py`, `fetch_sample.py`, `make_samples.py`,
+- Скрипты: `tools/setup.ps1`, `fetch_model.py`, `fetch_sample.py`, `make_samples.py`,
   `e2e_memory.py`, `mcp_smoke.py`.
 - 19 тестов: память, чанкинг, индексатор, секреты, растительность, пайплайн, PDF.
 

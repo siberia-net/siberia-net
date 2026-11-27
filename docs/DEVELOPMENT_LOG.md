@@ -10,19 +10,19 @@ AI-агент пишет код, документацию и тесты, инж�
 
 ## Границы проекта
 
-- `vision/` — офлайн-анализ изображений: wildfire-классификатор, детектор
+- `app/vision/` — офлайн-анализ изображений: wildfire-классификатор, детектор
   fire/smoke, растительность, пайплайн результата.
-- `ui/` — интерфейс: обзор, анализ, объекты, архив.
-- `reports/` — PDF-отчётность.
+- `app/ui/` — интерфейс: обзор, анализ, объекты, архив.
+- `app/reports/` — PDF-отчётность.
 - `schemas.py`, `storage.py` — контракт результата и его хранение.
 - `memory/` — локальная память разработки (SQLite + FTS5 + векторы), MCP-сервер.
-- `docs/`, `scripts/`, `tests/` — инженерная документация и воспроизводимость.
+- `ml/`, `tools/`, `development_tools/`, `docs/`, `tests/` — эксперименты, установка, память, документация.
 - Только гражданский офлайн-анализ кадров: нет управления БПЛА, роевой логики,
   телеметрии и трекинга людей/транспорта.
 
 ## Текущее состояние
 
-- Версия: **0.7.0**.
+- Версия: **0.8.0**.
 - Ветка `main` (default), приватный репозиторий
   https://github.com/siberia-net/siberia-net; remote `origin` настроен.
 - Тег `v0.7.0`; коммиты итераций — `git log --oneline`.
@@ -67,7 +67,7 @@ AI-агент пишет код, документацию и тесты, инж�
 | Bbox fire/smoke | RetinaNet на D-Fire: AP50 0.68/0.80, FPR@0.5 6.5% | VERIFIED (учебная модель) |
 | GPU | `.venv-gpu`, CUDA 13 + cuDNN, `preload_dlls`, замер CPU/GPU | VERIFIED |
 | Сегментация растительности | DPT-Large ADE20K: маска + доля кадра | VERIFIED |
-| Установка и переносимость | `setup.ps1`/`setup.sh`, `start.*`, относительные пути | VERIFIED (Windows) |
+| Установка и переносимость | `tools/setup.ps1`/`setup.sh`, `start.*`, относительные пути | VERIFIED (Windows) |
 | GitHub remote / PR | нужен URL и доступ | BLOCKED |
 | Автоматический checkpoint | compaction-hook отложен | PLANNED |
 
@@ -77,22 +77,22 @@ AI-агент пишет код, документацию и тесты, инж�
 Изображение
   │
   ▼
-ui/sections/analysis.py  (загрузка, порог, запуск)
+app/ui/sections/analysis.py  (загрузка, порог, запуск)
   │
   ▼
-vision/pipeline.py
-  ├─ vision/classifier.py   PyroVision ONNX → p(wildfire)
-  ├─ vision/fire_smoke.py   ViT ONNX → none/fire/smoke/both
-  ├─ vision/vegetation.py   ExG / VARI / GLI + quality
+app/vision/pipeline.py
+  ├─ app/vision/classifier.py   PyroVision ONNX → p(wildfire)
+  ├─ app/vision/fire_smoke.py   ViT ONNX → none/fire/smoke/both
+  ├─ app/vision/vegetation.py   ExG / VARI / GLI + quality
   ▼
 schemas.FrameAnalysis       единый контракт результата
   │
   ├─ storage.py → data/results.db
   │     payload_json + analysis_key
   │
-  ├─ reports/pdf.py → data/reports/<ID>.pdf
+  ├─ app/reports/pdf.py → data/app/reports/<ID>.pdf
   │
-  └─ ui/sections/{overview,analysis,archive}.py + lab/app.py
+  └─ app/ui/sections/{overview,analysis,archive}.py + app/lab/app.py
         карта DEMO, таблицы, фильтры, PDF
 
 Параллельно:
@@ -120,22 +120,22 @@ Multi-model слой:
 models/registry.json (8 моделей, SHA-256, лицензии)
         │
         ▼
-vision/model_registry.py ──► classifier.py + fire_smoke.py
+app/vision/model_registry.py ──► classifier.py + fire_smoke.py
         │                       │
         │                       ├─ quality.py      (качество кадра)
         │                       ├─ uncertainty.py  (энтропия + margin + качество)
         │                       └─ vegetation.py   (ExG/VARI/GLI)
         ▼
-vision/aggregation.py ──► FrameAnalysis
+app/vision/aggregation.py ──► FrameAnalysis
         │                   components, uncertainty, model fingerprint
         ├─ storage.py       (payload_json, dedupe по модели/весам/порогу)
-        ├─ reports/pdf.py
-        └─ ui/sections/*
+        ├─ app/reports/pdf.py
+        └─ app/ui/sections/*
 ```
 
 Компоненты не каскадируются: классификатор не отбрасывает кадр, а даёт
 вероятность; качество и растительность считаются всегда. Benchmark живёт
-отдельно: `vision/evaluation.py` + `scripts/benchmark_models.py`, результаты —
+отдельно: `app/vision/evaluation.py` + `ml/benchmark_models.py`, результаты —
 `benchmarks/results/`.
 
 ## Используемые технологии
@@ -180,51 +180,51 @@ vision/aggregation.py ──► FrameAnalysis
 | `memory/api.py` | save/read/status/checkpoint, защита VERIFIED |
 | `memory/server.py` | MCP-сервер, 8 инструментов |
 | `memory/cli.py` | те же операции из терминала |
-| `vision/classifier.py` | выбор baseline из реестра, ONNX, sigmoid, fingerprint |
-| `vision/fire_smoke.py` | ViT 4-class fire/smoke (ONNX, temperature scaling) |
-| `vision/runtime.py` | CUDA/CPU провайдер ONNX с fallback |
-| `vision/model_registry.py` | реестр, SHA-256 весов, задачи, benchmark-поля |
-| `vision/quality.py` | качество кадра: резкость, контраст, экспозиция |
-| `vision/uncertainty.py` | эвристика неопределённости (энтропия + margin + качество) |
-| `vision/aggregation.py` | сборка компонентов в `FrameAnalysis` |
-| `vision/evaluation.py` | метрики, ECE, latency, RAM для benchmark |
-| `vision/vegetation.py` | индексы растительности и качество кадра |
-| `vision/pipeline.py` | кадр → выбранная модель → компоненты → storage |
-| `vision/detector.py` | экспериментальный YOLO; pipeline его не использует |
-| `vision/annotate.py` | рисование реальных bbox (на будущее) |
+| `app/vision/classifier.py` | выбор baseline из реестра, ONNX, sigmoid, fingerprint |
+| `app/vision/fire_smoke.py` | ViT 4-class fire/smoke (ONNX, temperature scaling) |
+| `app/vision/runtime.py` | CUDA/CPU провайдер ONNX с fallback |
+| `app/vision/model_registry.py` | реестр, SHA-256 весов, задачи, benchmark-поля |
+| `app/vision/quality.py` | качество кадра: резкость, контраст, экспозиция |
+| `app/vision/uncertainty.py` | эвристика неопределённости (энтропия + margin + качество) |
+| `app/vision/aggregation.py` | сборка компонентов в `FrameAnalysis` |
+| `app/vision/evaluation.py` | метрики, ECE, latency, RAM для benchmark |
+| `app/vision/vegetation.py` | индексы растительности и качество кадра |
+| `app/vision/pipeline.py` | кадр → выбранная модель → компоненты → storage |
+| `app/vision/detector.py` | экспериментальный YOLO; pipeline его не использует |
+| `app/vision/annotate.py` | рисование реальных bbox (на будущее) |
 | `models/registry.json` | 7 моделей: лицензии, SHA-256, статусы, benchmark |
 | `models/model_cards/` | карточки моделей с ограничениями и метриками |
 | `benchmarks/` | манифесты, README, JSON/Markdown результаты |
-| `lab/detector.py` | YOLOS COCO-детектор для учебного модуля |
-| `lab/app.py` | отдельное Streamlit-приложение Detection Lab |
-| `lab/README.md` | назначение, модели, ограничения лаборатории |
-| `ui/app.py` | тема, шапка, навигация, роутинг разделов |
-| `ui/theme.py` | палитра и точечная настройка нативных виджетов |
-| `ui/components.py` | KPI, бейджи, карточка анализа, PDF/JSON |
-| `ui/mapview.py` | Folium-карта, слои, DEMO-маркеры, Draw |
-| `ui/demo.py` | пять синтетических состояний |
-| `ui/sections/overview.py` | карта, DEMO-панель, последние результаты |
-| `ui/sections/analysis.py` | загрузка, inference, результат, дедупликация |
-| `ui/sections/archive.py` | поиск, фильтр, просмотр записи, CSV |
-| `ui/static/fonts/` | IBM Plex Sans/Mono + OFL |
-| `reports/pdf.py` | PDF в идентичности SIBERIA / NET |
-| `scripts/fetch_model.py` | загрузка default/--model/--all с SHA-256 |
-| `scripts/prepare_benchmark.py` | OpenFire validation smoke-выборка |
-| `scripts/prepare_benchmark_aerial.py` | аэро smoke-выборка (fire + VisDrone) |
-| `scripts/benchmark_models.py` | сравнение бинарных моделей, summary/registry |
-| `scripts/prepare_benchmark_fire_smoke.py` | D-Fire 4-class smoke-выборка |
-| `scripts/benchmark_fire_smoke.py` | сравнение 4-class ViT/ConvNeXt/Swin/EffNet |
-| `scripts/train_multilabel_fire_smoke.py` | обучение MobileNetV3 multi-label на D-Fire |
-| `scripts/evaluate_multilabel_fire_smoke.py` | независимый test-00001 vs ViT/baseline |
-| `scripts/calibrate_fire_smoke.py` | temperature scaling ViT |
-| `scripts/evaluate_fire_smoke_detector.py` | Grounding DINO AP@50/50:95 |
-| `scripts/audit_dfire.py` | дубликаты, near-duplicates, источники шардов |
-| `scripts/fetch_sample.py` | один Apache-2.0 validation-кадр |
-| `scripts/make_samples.py` | синтетические фикстуры |
-| `scripts/seed_memory.py` | воспроизводимое наполнение памяти |
-| `scripts/e2e_memory.py` | сквозной тест памяти через перезапуск |
-| `scripts/mcp_smoke.py` | проверка MCP-протокола |
-| `scripts/setup.ps1` | установка и первичная проверка |
+| `app/lab/detector.py` | YOLOS COCO-детектор для учебного модуля |
+| `app/lab/app.py` | отдельное Streamlit-приложение Detection Lab |
+| `app/lab/README.md` | назначение, модели, ограничения лаборатории |
+| `app/ui/app.py` | тема, шапка, навигация, роутинг разделов |
+| `app/ui/theme.py` | палитра и точечная настройка нативных виджетов |
+| `app/ui/components.py` | KPI, бейджи, карточка анализа, PDF/JSON |
+| `app/ui/mapview.py` | Folium-карта, слои, DEMO-маркеры, Draw |
+| `app/ui/demo.py` | пять синтетических состояний |
+| `app/ui/sections/overview.py` | карта, DEMO-панель, последние результаты |
+| `app/ui/sections/analysis.py` | загрузка, inference, результат, дедупликация |
+| `app/ui/sections/archive.py` | поиск, фильтр, просмотр записи, CSV |
+| `app/ui/static/fonts/` | IBM Plex Sans/Mono + OFL |
+| `app/reports/pdf.py` | PDF в идентичности SIBERIA / NET |
+| `tools/fetch_model.py` | загрузка default/--model/--all с SHA-256 |
+| `ml/prepare_benchmark.py` | OpenFire validation smoke-выборка |
+| `ml/prepare_benchmark_aerial.py` | аэро smoke-выборка (fire + VisDrone) |
+| `ml/benchmark_models.py` | сравнение бинарных моделей, summary/registry |
+| `ml/prepare_benchmark_fire_smoke.py` | D-Fire 4-class smoke-выборка |
+| `ml/benchmark_fire_smoke.py` | сравнение 4-class ViT/ConvNeXt/Swin/EffNet |
+| `ml/train_multilabel_fire_smoke.py` | обучение MobileNetV3 multi-label на D-Fire |
+| `ml/evaluate_multilabel_fire_smoke.py` | независимый test-00001 vs ViT/baseline |
+| `ml/calibrate_fire_smoke.py` | temperature scaling ViT |
+| `ml/evaluate_fire_smoke_detector.py` | Grounding DINO AP@50/50:95 |
+| `ml/audit_dfire.py` | дубликаты, near-duplicates, источники шардов |
+| `tools/fetch_sample.py` | один Apache-2.0 validation-кадр |
+| `tools/make_samples.py` | синтетические фикстуры |
+| `development_tools/scripts/seed_memory.py` | воспроизводимое наполнение памяти |
+| `development_tools/scripts/e2e_memory.py` | сквозной тест памяти через перезапуск |
+| `development_tools/scripts/mcp_smoke.py` | проверка MCP-протокола |
+| `tools/setup.ps1` | установка и первичная проверка |
 | `tests/` | 44 теста: память, индексатор, схема, storage, карта, pipeline, registry, uncertainty, evaluation, fire_smoke, lab |
 | `docs/` | концепция, требования, архитектура, ADR, research, handoff |
 | `docs/screenshots/` | реальные скриншоты UI и PDF |
@@ -285,9 +285,9 @@ RexNet1.0x (Apache-2.0).
 - 10 новых тестов (всего 30), скриншоты 1920/1366 и PDF;
 - постоянный протокол инженерных отчётов в `AGENTS.md` §12.
 
-**Изменения архитектуры:** `report.py` заменён пакетом `reports/`; `ui/app.py`
-разделён на `theme/components/mapview/sections`; `ui/pages` переименован в
-`ui/sections`, чтобы Streamlit не включал автоматическую multipage-навигацию;
+**Изменения архитектуры:** `report.py` заменён пакетом `app/reports/`; `app/ui/app.py`
+разделён на `theme/components/mapview/sections`; `app/ui/pages` переименован в
+`app/ui/sections`, чтобы Streamlit не включал автоматическую multipage-навигацию;
 pipeline больше не вызывает bbox-адаптер.
 
 **Новые технологии:** Streamlit `theme.fontFaces`, Folium +
@@ -298,7 +298,7 @@ streamlit-folium, локальные OFL-шрифты, `payload_json` как с�
 - `storage.py` писал архив в `E:\Projects\data\results.db` вне проекта —
   исправлено на `E:\Projects\siberia-net\data\results.db`, БД перенесена;
 - legacy-строки не попадали в статистику — добавлен backfill в `payload_json`;
-- `ui/pages/` включал лишний сайдбар — переименовано в `ui/sections/`;
+- `app/ui/pages/` включал лишний сайдбар — переименовано в `app/ui/sections/`;
 - CSS-оверрайд ломал иконки Material — шрифт исключён из правила;
 - повторный анализ создавал дубли — добавлена дедупликация;
 - счётчики обновлялись со второго взаимодействия — `st.rerun()`.
@@ -332,17 +332,17 @@ MCP search находит решения итерации.
 
 - `models/registry.json` + 7 карточек: лицензии, версии, SHA-256, input,
   preprocessing, ограничения, статусы, benchmark.
-- `vision/model_registry.py`: проверка весов, доступные модели, обновление
+- `app/vision/model_registry.py`: проверка весов, доступные модели, обновление
   benchmark-полей.
-- `vision/classifier.py`: выбор модели по `model_id`, fingerprint весов,
+- `app/vision/classifier.py`: выбор модели по `model_id`, fingerprint весов,
   кеширование сессий, latency в результате.
-- `vision/quality.py`, `uncertainty.py`, `aggregation.py`: независимые
+- `app/vision/quality.py`, `uncertainty.py`, `aggregation.py`: независимые
   компоненты и `FrameAnalysis.components`/`uncertainty`.
 - Dedupe: image sha256 + model_id + fingerprint весов + threshold; старые
   записи без fingerprint не переиспользуются.
 - UI: выбор модели, версия/fingerprint, неопределённость, таблица компонентов.
 - PDF: версия/fingerprint, неопределённость, статусы компонентов.
-- Benchmark: `vision/evaluation.py`, подготовка двух наборов, JSON/Markdown
+- Benchmark: `app/vision/evaluation.py`, подготовка двух наборов, JSON/Markdown
   отчёты, accuracy/P/R/F1/CM/FPR/Brier/ECE/latency/RAM.
 - 10 новых тестов (всего 40).
 
@@ -504,8 +504,8 @@ smoke 0.901), но на независимом test-00001 smoke FPR 0.775 и any
   добавлено скачивание аннотированного фото.
 - `analysis_key` включает версию логики, модели, SHA-256 весов, пороги, T=1.7 и
   JSON препроцессинга; тест на чувствительность ключа.
-- `vision/runtime.py`: CUDAExecutionProvider при наличии + CPU fallback.
-- `scripts/audit_dfire.py`: проверка дубликатов/источников/утечек.
+- `app/vision/runtime.py`: CUDAExecutionProvider при наличии + CPU fallback.
+- `ml/audit_dfire.py`: проверка дубликатов/источников/утечек.
 - 45 тестов.
 
 **Аудит данных.** 4306 изображений: 0 exact duplicates; 13 075 near-duplicate пар
@@ -556,7 +556,7 @@ permissive fire/smoke детектора (YOLOX) на D-Fire.
 - Переносимость: код на `pathlib`, `SIBERIA_RESULTS_DB`/`SIBERIA_MEMORY_DB`,
   запуск из другого каталога и с кириллицей проверен; `opencode.json` исключён
   из Git, добавлен `opencode.example.json`.
-- Установка: `scripts/setup.ps1` (CPU/GPU/objects/memory/dev), `setup.sh`,
+- Установка: `tools/setup.ps1` (CPU/GPU/objects/memory/dev), `setup.sh`,
   `start.bat`, `start.ps1`, `start.sh`, `pyproject.toml`, `.python-version`,
   раздельные requirements.
 - 50 тестов; проверены реальные скачивания PDF (3 стр.), JSON (3 детекции),
@@ -594,7 +594,7 @@ GPU проверен только на RTX 3050.
 - Инвентаризация весов: размеры, SHA-256, лицензии, способ восстановления —
   `docs/MODEL_INVENTORY.md`.
 - Добавлены `CONTRIBUTING.md`, CI-workflow (только тесты, без обучения) и
-  `docs/RELEASE_v0.7.0.md`.
+  `docs/releases/v0.7.0.md`.
 - Резервная копия: Git bundle, SQLite-базы и веса в `E:\Backups\siberia-net`.
 - Оформление репозитория приведено к нейтральному техническому виду: удалён
   `AUTHORS.md`, журнал перенесён в `docs/DEVELOPMENT_LOG.md`, персональные
@@ -604,9 +604,37 @@ GPU проверен только на RTX 3050.
 Commit. Ограничения доступа к организации определяются текущими правами
 GitHub-аккаунта.
 
-**Установка.** `scripts/setup.ps1` (CPU/GPU), `.\start.ps1`; Linux/macOS —
+**Установка.** `tools/setup.ps1` (CPU/GPU), `.\start.ps1`; Linux/macOS —
 `setup.sh`/`start.sh` (не проверялись запуском). Инструкции — README и
 `CONTRIBUTING.md`.
+
+
+### Итерация 09 — структура, документация и дистрибутив
+
+**Дата:** 2026-11-27.
+**Репозиторий:** https://github.com/siberia-net/siberia-net (private).
+
+**Что сделано.**
+
+- Код перенесён в `app/` (`ui`, `vision`, `reports`, `lab`, `schemas.py`,
+  `storage.py`); обучение и экспорт — в `ml/`; установка и веса — в `tools/`.
+- Память, MCP и инструкции — в `development_tools/`; база памяти перенесена в
+  `development_tools/local/siberia.db`; индексация обновлена.
+- Общий прогресс — `progress/` (STATUS, TASKS, CHANGELOG, DECISIONS, logs).
+- Документация разделена: README, `docs/USER_GUIDE.md`,
+  `docs/ARCHITECTURE.md`, `docs/ML_GUIDE.md`, `docs/internal/`.
+- Добавлены `START.bat` (установка, веса, запуск) и `START_DEV.bat`
+  (OpenCode); сборка пользовательского ZIP — `tools/build_user_zip.py`.
+- Скриншоты вынесены в `docs/assets/`; README сокращён.
+- Требования перенесены в `requirements/`.
+
+**Проверки.** `pytest` 50 passed; запуск приложения из нового каталога; анализ
+фото, рамки, сегментация, объекты, архив, PDF; RAG после переноса БД.
+
+**Ограничения.** Linux/macOS не проверялись запуском; DPT (~1.3 ГБ) не входит в
+пользовательский ZIP; GPU проверен на RTX 3050.
+
+**Релиз.** `v0.8.0`, `Siberia-Net-Windows.zip`.
 
 ## Как запустить
 
@@ -614,20 +642,20 @@ GitHub-аккаунта.
 cd E:\Projects\siberia-net
 
 uv venv --python 3.14 .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+uv pip install --python .venv\Scripts\python.exe -r requirements/requirements.txt
 
 ollama pull qwen3-embedding:0.6b
-.venv\Scripts\python.exe scripts\fetch_model.py --all
-uv pip install --python .venv\Scripts\python.exe -r requirements-benchmark.txt
-.venv\Scripts\python.exe scripts\export_fire_smoke.py
+.venv\Scripts\python.exe tools\fetch_model.py --all
+uv pip install --python .venv\Scripts\python.exe -r requirements/requirements-benchmark.txt
+.venv\Scripts\python.exe ml\export_fire_smoke.py
 
 .venv\Scripts\python.exe -m memory.cli init
 .venv\Scripts\python.exe -m memory.cli index
 
-.venv\Scripts\streamlit.exe run ui\app.py
+.venv\Scripts\streamlit.exe run app/ui/app.py
 
 # учебная лаборатория (отдельные зависимости)
-uv pip install --python .venv\Scripts\python.exe -r requirements-lab.txt
+uv pip install --python .venv\Scripts\python.exe -r requirements/requirements-lab.txt
 .venv\Scripts\streamlit.exe run lab\app.py
 ```
 
@@ -635,10 +663,10 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-lab.txt
 
 ```powershell
 .venv\Scripts\python.exe -m pytest
-.venv\Scripts\python.exe scripts\e2e_memory.py
-.venv\Scripts\python.exe scripts\mcp_smoke.py
-.venv\Scripts\python.exe scripts\benchmark_models.py
-.venv\Scripts\python.exe scripts\benchmark_fire_smoke.py
+.venv\Scripts\python.exe development_tools/scripts\e2e_memory.py
+.venv\Scripts\python.exe development_tools/scripts\mcp_smoke.py
+.venv\Scripts\python.exe ml\benchmark_models.py
+.venv\Scripts\python.exe ml\benchmark_fire_smoke.py
 ```
 
 MCP проверяется через `opencode mcp list` (должно быть `✓ siberia connected`).

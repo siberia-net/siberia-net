@@ -1,29 +1,40 @@
-# ML-эксперименты: воспроизводимость
+# ML-руководство
 
-Документ описывает, как второй разработчик может повторить учебные эксперименты
-на независимых гражданских данных. Все команды выполняются из корня репозитория.
-Тяжёлые веса и датасеты не коммитятся.
+Практическое руководство для разработчика: где лежат модели и веса, как устроен
+пайплайн, как обучить или оценить модель и повторить эксперименты.
+
+Начните с `app/vision/pipeline.py`: функция `analyze_image()` вызывает
+классификатор, детектор, сегментацию и растительные индексы, затем агрегирует
+результат в `FrameAnalysis`. Модели загружаются лениво через
+`app/vision/model_registry.py` и `app/vision/runtime.py`.
+
+## 0. Быстрый маршрут
+
+1. `tools/setup.ps1 -Objects -Dev` — окружение, публичные веса, тесты.
+2. `docs/MODEL_INVENTORY.md` — какие веса есть, их SHA-256 и лицензии.
+3. `app/vision/` — inference; `ml/` — обучение и экспорт.
+4. `benchmarks/results/` — метрики и конфиги экспериментов.
 
 ## Окружения
 
 | Задача | Окружение | Файл зависимостей |
 |---|---|---|
-| Продукт (CPU) | `.venv` | `requirements.txt` |
-| Продукт (GPU) | `.venv-gpu` | `requirements-gpu.txt` (отдельно!) |
-| Экспорт ViT/YOLOS/DPT | `.venv-ml` | `requirements-objects.txt`, `requirements-benchmark.txt` |
-| Обучение детектора | `.venv-ml` (torch CUDA) | `requirements-benchmark.txt` |
-| Память/MCP | `.venv` + extra | `requirements-memory.txt` |
+| Продукт (CPU) | `.venv` | `requirements/requirements.txt` |
+| Продукт (GPU) | `.venv-gpu` | `requirements/requirements-gpu.txt` (отдельно!) |
+| Экспорт ViT/YOLOS/DPT | `.venv-ml` | `requirements/requirements-objects.txt`, `requirements/requirements-benchmark.txt` |
+| Обучение детектора | `.venv-ml` (torch CUDA) | `requirements/requirements-benchmark.txt` |
+| Память/MCP | `.venv` + extra | `requirements/requirements-memory.txt` |
 
 CUDA-сборка torch и CPU-сборка onnxruntime не ставятся в одно окружение:
 для GPU используется `.venv-gpu` с `onnxruntime-gpu[cuda,cudnn]`.
-`vision/runtime.py` сам подхватывает DLL из pip-пакетов `nvidia-*`;
+`app/vision/runtime.py` сам подхватывает DLL из pip-пакетов `nvidia-*`;
 `SIBERIA_DEVICE=cpu` принудительно отключает GPU.
 
 ## 1. Классификация wildfire (PyroVision)
 
 ```powershell
-.venv\Scripts\python.exe scripts\fetch_model.py --all
-.venv\Scripts\python.exe scripts\benchmark_models.py --manifest benchmarks\manifest_openfire_val_smoke.json
+.venv\Scripts\python.exe tools\fetch_model.py --all
+.venv\Scripts\python.exe ml\benchmark_models.py --manifest benchmarks\manifest_openfire_val_smoke.json
 ```
 
 Данные: PyroVision OpenFire (Apache-2.0), веб-кадры. Метрики — accuracy,
@@ -32,9 +43,9 @@ precision/recall, F1, latency, размер. Результаты: `benchmarks/r
 ## 2. 4-class fire/smoke (ViT)
 
 ```powershell
-.venv\Scripts\python.exe scripts\export_fire_smoke.py    # ONNX из safetensors
-.venv\Scripts\python.exe scripts\benchmark_fire_smoke.py
-.venv\Scripts\python.exe scripts\calibrate_fire_smoke.py
+.venv\Scripts\python.exe ml\export_fire_smoke.py    # ONNX из safetensors
+.venv\Scripts\python.exe ml\benchmark_fire_smoke.py
+.venv\Scripts\python.exe ml\calibrate_fire_smoke.py
 ```
 
 Данные: D-Fire (CC0) через зеркало `badsaarow/d-fire`. Важно: шарды D-Fire
@@ -44,7 +55,7 @@ precision/recall, F1, latency, размер. Результаты: `benchmarks/r
 ## 3. Аудит данных D-Fire
 
 ```powershell
-.venv\Scripts\python.exe scripts\audit_dfire.py
+.venv\Scripts\python.exe ml\audit_dfire.py
 ```
 
 Считает точные дубликаты, near-duplicates (dHash, Hamming ≤ 5), источники
@@ -55,7 +66,7 @@ precision/recall, F1, latency, размер. Результаты: `benchmarks/r
 Подготовка данных (скачивает 3 parquet-шарда, ~615 МБ):
 
 ```powershell
-.venv\Scripts\python.exe scripts\prepare_dfire_det.py --download
+.venv\Scripts\python.exe ml\prepare_dfire_det.py --download
 ```
 
 Сплиты фиксированы в `benchmarks/manifest_dfire_det.json`:
@@ -68,13 +79,13 @@ precision/recall, F1, latency, размер. Результаты: `benchmarks/r
 Обучение (GPU). Основная модель — RetinaNet:
 
 ```powershell
-.venv-ml\Scripts\python.exe scripts\train_dfire_retinanet.py --epochs 10 --batch-size 4 --size 512
+.venv-ml\Scripts\python.exe ml\train_dfire_retinanet.py --epochs 10 --batch-size 4 --size 512
 ```
 
 FasterRCNN (негативный эксперимент; ONNX-экспорт в torch 2.9.1 сломан):
 
 ```powershell
-.venv-ml\Scripts\python.exe scripts\train_dfire_detector.py --epochs 20 --batch-size 4 --workers 0
+.venv-ml\Scripts\python.exe ml\train_dfire_detector.py --epochs 20 --batch-size 4 --workers 0
 ```
 
 RetinaNet сохраняет `models/fire_smoke_retinanet.pt` и `.onnx`, пишет
@@ -90,7 +101,7 @@ torchvision (BSD-3-Clause), данные — D-Fire (CC0).
 ## 5. Семантическая сегментация растительности (DPT-Large, ADE20K)
 
 ```powershell
-.venv-ml\Scripts\python.exe scripts\fetch_segmentation_model.py
+.venv-ml\Scripts\python.exe ml\fetch_segmentation_model.py
 ```
 
 Скачивает `Intel/dpt-large-ade` (Apache-2.0), экспортирует ONNX.
@@ -100,8 +111,8 @@ torchvision (BSD-3-Clause), данные — D-Fire (CC0).
 ## 6. Сравнение CPU/GPU
 
 ```powershell
-.venv\Scripts\python.exe     scripts\benchmark_runtime.py --label cpu
-.venv-gpu\Scripts\python.exe scripts\benchmark_runtime.py --label gpu
+.venv\Scripts\python.exe     ml\benchmark_runtime.py --label cpu
+.venv-gpu\Scripts\python.exe ml\benchmark_runtime.py --label gpu
 ```
 
 Скрипт пишет фактический провайдер сессии, mean/median latency, RSS и
@@ -110,7 +121,7 @@ torchvision (BSD-3-Clause), данные — D-Fire (CC0).
 ## 7. Объекты (YOLOS-tiny, COCO)
 
 ```powershell
-.venv\Scripts\python.exe scripts\export_yolos_onnx.py
+.venv\Scripts\python.exe ml\export_yolos_onnx.py
 ```
 
 Экспорт `hustvl/yolos-tiny` (Apache-2.0) в ONNX; продукт работает на

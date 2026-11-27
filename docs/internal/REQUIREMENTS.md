@@ -11,13 +11,13 @@
 | ID | Требование | Источник | Статус | Проверка |
 |---|---|---|---|---|
 | FR-01 | Загрузка разрешённых изображений (jpg/jpeg/png/webp/bmp/tif) | [OWNER] | VERIFIED | `vision.pipeline.analyze_image` на 8 кадрах |
-| FR-02 | Предобработка: EXIF-поворот, RGB, ограничение размера | [OWNER] | VERIFIED | `vision/pipeline.py`, `vision/vegetation.py` |
+| FR-02 | Предобработка: EXIF-поворот, RGB, ограничение размера | [OWNER] | VERIFIED | `app/vision/pipeline.py`, `app/vision/vegetation.py` |
 | FR-03 | Отображение результатов и уверенности модели | [OWNER] | VERIFIED | UI в браузере: загрузка → 95.5% wildfire |
 | FR-04 | Хранение результатов анализа в SQLite | [OWNER] | VERIFIED | `data/results.db`, 5 уникальных записей |
-| FR-05 | PDF-отчёт с временем, кадром, уверенностью, ограничениями | [BRIEF] | VERIFIED | `data/reports/*.pdf` (183 КБ, 2 стр.) |
+| FR-05 | PDF-отчёт с временем, кадром, уверенностью, ограничениями | [BRIEF] | VERIFIED | `data/app/reports/*.pdf` (183 КБ, 2 стр.) |
 | FR-06 | Фиксация ограничений модели в каждом результате и отчёте | [OWNER] | VERIFIED | поле `limitations` + раздел 4 PDF |
 | FR-07 | Детекция fire/smoke с локализацией (bbox) | [BRIEF] | BLOCKED | модель брифа даёт `person` на огне; нужна валидная модель |
-| FR-08 | Индексная оценка растительности (ExG/VARI/GLI, сетка 3×3) | [PROPOSAL] | VERIFIED | `vision/vegetation.py`, синтетические и реальные кадры |
+| FR-08 | Индексная оценка растительности (ExG/VARI/GLI, сетка 3×3) | [PROPOSAL] | VERIFIED | `app/vision/vegetation.py`, синтетические и реальные кадры |
 | FR-09 | Исключение классов person/vehicle/timber_truck/elephant | [OWNER] | VERIFIED | `tests/test_pipeline.py`, константа `ALLOWED_CLASSES` |
 | FR-10 | Детерминированный результат без сети (кроме локальной Ollama) | [OWNER] | VERIFIED | анализ работает офлайн |
 | FR-31 | ML-вероятность wildfire по кадру (классификация) | [PROPOSAL] | VERIFIED | PyroVision: fire 0.9555, лес 0.0000, 76 мс |
@@ -46,10 +46,10 @@
 
 | ID | Требование | Источник | Статус | Проверка |
 |---|---|---|---|---|
-| FR-26 | Локальный MCP-сервер с 7 обязательными инструментами | [OWNER] | VERIFIED | `scripts/mcp_smoke.py` |
+| FR-26 | Локальный MCP-сервер с 7 обязательными инструментами | [OWNER] | VERIFIED | `development_tools/scripts/mcp_smoke.py` |
 | FR-27 | Подключение только к этому проекту | [OWNER] | VERIFIED | `opencode mcp list` → `✓ siberia connected` |
 | FR-28 | Агент находит решение/источник/код и сохраняет результат | [OWNER] | VERIFIED | MCP smoke: save→search→code search |
-| FR-29 | Восстановление после перезапуска процесса | [OWNER] | VERIFIED | `scripts/e2e_memory.py` (3 процесса) |
+| FR-29 | Восстановление после перезапуска процесса | [OWNER] | VERIFIED | `development_tools/scripts/e2e_memory.py` (3 процесса) |
 | FR-30 | Checkpoint перед сжатием контекста | [OWNER] | IMPLEMENTED | документированный hook есть; плагин не подключён (D-012) |
 
 ### 1.4. Интерфейс, архив и отчётность (итерация 02)
@@ -65,7 +65,7 @@
 | FR-38 | Никаких вымышленных bbox и координат | [OWNER] | VERIFIED | нет detections; lat/lon только вручную |
 | FR-39 | Повторный анализ того же кадра не создаёт дубль | [OWNER] | VERIFIED | браузер: «использован существующий результат» |
 | FR-40 | Отсутствие горизонтального переполнения на 1920×1080 и 1366×768 | [OWNER] | VERIFIED | скриншоты в `docs/screenshots/` |
-| FR-41 | Локальные шрифты IBM Plex Sans/Mono (OFL), без CDN | [OWNER] | VERIFIED | `ui/static/fonts/`, визуальная проверка |
+| FR-41 | Локальные шрифты IBM Plex Sans/Mono (OFL), без CDN | [OWNER] | VERIFIED | `app/ui/static/fonts/`, визуальная проверка |
 | FR-42 | Интерфейс обновляется сразу после сохранения результата | [OWNER] | VERIFIED | `st.rerun()` + свежие SQL-запросы |
 | FR-43 | PDF в визуальной идентичности SIBERIA / NET | [OWNER] | VERIFIED | 2 страницы, см. screenshots 08–09 |
 | FR-44 | Экспорт CSV отфильтрованного архива | [OWNER] | IMPLEMENTED | кнопка сформирована; скачивание не автоматизировано |
@@ -78,9 +78,9 @@
 | FR-46 | 7 ONNX-классификаторов с проверкой весов | [OWNER] | VERIFIED | runtime-прогон всех 7, hashes |
 | FR-47 | Выбор модели без замены baseline без измеримой пользы | [OWNER] | VERIFIED | два benchmark, baseline сохранён |
 | FR-48 | Воспроизводимый benchmark с accuracy/P/R/F1/CM/FPR/временем/RAM | [OWNER] | VERIFIED | `benchmarks/results/*`, 2 набора |
-| FR-49 | Оценка неопределённости (эвристика, не калибровка) | [PROPOSAL] | VERIFIED | `vision/uncertainty.py`, UI/PDF |
-| FR-50 | Независимый компонент качества кадра | [PROPOSAL] | VERIFIED | `vision/quality.py`, тесты |
-| FR-51 | Агрегация компонентов в `FrameAnalysis.components` | [OWNER] | VERIFIED | `vision/aggregation.py`, UI/PDF |
+| FR-49 | Оценка неопределённости (эвристика, не калибровка) | [PROPOSAL] | VERIFIED | `app/vision/uncertainty.py`, UI/PDF |
+| FR-50 | Независимый компонент качества кадра | [PROPOSAL] | VERIFIED | `app/vision/quality.py`, тесты |
+| FR-51 | Агрегация компонентов в `FrameAnalysis.components` | [OWNER] | VERIFIED | `app/vision/aggregation.py`, UI/PDF |
 | FR-52 | Дедупликация по image+model+fingerprint+threshold | [OWNER] | VERIFIED | `tests/test_storage.py` |
 | FR-53 | UI: выбор модели, версия/fingerprint, неопределённость, компоненты | [OWNER] | VERIFIED | браузер, скриншот |
 | FR-54 | Никаких вымышленных bbox/координат | [OWNER] | VERIFIED | detections пусты, локализация none |
@@ -101,7 +101,7 @@
 | FR-64 | D-Fire 4-class smoke benchmark с реальными метриками | [OWNER] | VERIFIED | 80 изображений, JSON/MD |
 | FR-65 | Обоснованное улучшение: ViT на D-Fire/аэро, baseline сохранён | [OWNER] | VERIFIED | RESEARCH §11 |
 | FR-66 | Bbox fire/smoke | [BRIEF] | BLOCKED | нет permissive-детектора |
-| FR-67 | Отдельный Detection Lab с реальными COCO bbox | [OWNER] | VERIFIED | `lab/`, скриншот 11 |
+| FR-67 | Отдельный Detection Lab с реальными COCO bbox | [OWNER] | VERIFIED | `app/lab/`, скриншот 11 |
 | FR-68 | Lab: person/car/truck/bus/motorcycle/bicycle, без лиц/трекинга/гео | [OWNER] | VERIFIED | `tests/test_lab.py`, UI |
 | FR-69 | Lab не связан с DefectReport/БД/картой | [OWNER] | VERIFIED | архитектура, код |
 | FR-70 | Совместимость старых записей без новых полей | [OWNER] | VERIFIED | 44 теста, архив |
@@ -144,9 +144,9 @@
 | FR-92 | CPU/GPU-режимы без конфликта пакетов | [OWNER] | VERIFIED | `.venv` / `.venv-gpu`, providers CUDA |
 | FR-93 | Фактическое ускорение GPU | [OWNER] | VERIFIED | 1.8–10.4×, `runtime-*.json` |
 | FR-94 | Переносимость путей и запуск из другого каталога | [OWNER] | VERIFIED | Windows, кириллица, C:\ |
-| FR-95 | Установка одной командой | [OWNER] | VERIFIED | `setup.ps1`, скриншоты |
+| FR-95 | Установка одной командой | [OWNER] | VERIFIED | `tools/setup.ps1`, скриншоты |
 | FR-96 | YOLOS без torch на рантайме | [OWNER] | VERIFIED | ONNX, 50 объектов |
-| FR-97 | Воспроизводимость ML-экспериментов | [OWNER] | VERIFIED | `docs/ML_EXPERIMENTS.md`, манифесты |
+| FR-97 | Воспроизводимость ML-экспериментов | [OWNER] | VERIFIED | `docs/ML_GUIDE.md`, манифесты |
 | FR-98 | Linux/macOS-запуск | [OWNER] | PARTIAL | скрипты есть, не запускались |
 
 ## 2. Нефункциональные требования
@@ -155,7 +155,7 @@
 |---|---|---|---|
 | NFR-01 | Только локальные вычисления, без платных API | VERIFIED | Ollama + ONNX CPU |
 | NFR-02 | Windows 11, Python 3.12+ | VERIFIED | Python 3.14.7, venv |
-| NFR-03 | Воспроизводимость окружения | VERIFIED | `requirements.txt`, `scripts/setup.ps1` |
+| NFR-03 | Воспроизводимость окружения | VERIFIED | `requirements/requirements.txt`, `tools/setup.ps1` |
 | NFR-04 | Отсутствие секретов в Git | VERIFIED | скан staged-файлов: только тестовые фикстуры |
 | NFR-05 | Понятный небольшой код, без тяжёлого frontend | VERIFIED | ~1.9k строк Python |
 | NFR-06 | Анализ кадра на CPU ≤ 5 с | VERIFIED | 76 мс полный пайплайн, 25 мс модель |

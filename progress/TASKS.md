@@ -15,14 +15,14 @@
 | B-005 | Фильтр секретов при индексации | P0 | VERIFIED | `secret_blocks=1`, ключ не в БД |
 | B-006 | Дедупликация записей и checkpoint'ов | P0 | VERIFIED | тесты, e2e |
 | B-007 | VERIFIED только с evidence | P0 | VERIFIED | тест |
-| B-008 | MCP-сервер (8 инструментов) | P0 | VERIFIED | `scripts/mcp_smoke.py` |
+| B-008 | MCP-сервер (8 инструментов) | P0 | VERIFIED | `development_tools/scripts/mcp_smoke.py` |
 | B-009 | Подключение MCP к OpenCode | P0 | VERIFIED | `opencode mcp list` → connected |
 | B-010 | Прототип анализа + PDF | P0 | VERIFIED | UI, PDF 157 КБ |
 | B-011 | Проверка модели из брифа | P0 | VERIFIED | RESEARCH §5, модель отклонена |
 | B-012 | Замена модели на Apache-2.0 классификатор | P0 | VERIFIED | PyroVision, 0.9555 на fire |
 | B-013 | UI-проверка в браузере | P0 | VERIFIED | скриншот, 95.5% wildfire |
 | B-014 | Git-репозиторий и feature-ветка | P0 | VERIFIED | commit, branch |
-| B-015 | Скрипты воспроизведения окружения | P1 | VERIFIED | `scripts/setup.ps1` |
+| B-015 | Скрипты воспроизведения окружения | P1 | VERIFIED | `tools/setup.ps1` |
 
 ## Следующие задачи
 
@@ -57,9 +57,9 @@
 |---|---|---|---|---|
 | B-041 | Model Registry с SHA-256, лицензиями и статусами | P0 | VERIFIED | `models/registry.json`, тесты |
 | B-042 | 7 ONNX-классификаторов PyroVision | P0 | VERIFIED | runtime-прогон всех |
-| B-043 | Компонент качества кадра | P1 | VERIFIED | `vision/quality.py` |
-| B-044 | Эвристика неопределённости | P1 | VERIFIED | `vision/uncertainty.py`, UI/PDF |
-| B-045 | Агрегация компонентов без каскадных ошибок | P0 | VERIFIED | `vision/aggregation.py` |
+| B-043 | Компонент качества кадра | P1 | VERIFIED | `app/vision/quality.py` |
+| B-044 | Эвристика неопределённости | P1 | VERIFIED | `app/vision/uncertainty.py`, UI/PDF |
+| B-045 | Агрегация компонентов без каскадных ошибок | P0 | VERIFIED | `app/vision/aggregation.py` |
 | B-046 | Два smoke benchmark (OpenFire + аэро) | P0 | VERIFIED | 73 + 60 изображений |
 | B-047 | Сохранение baseline из-за domain shift | P0 | VERIFIED | RESEARCH §10 |
 | B-048 | Дедупликация по image+model+fingerprint+threshold | P0 | VERIFIED | тест storage |
