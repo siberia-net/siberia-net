@@ -1,4 +1,4 @@
-"""Обзор: карта, демонстрационные состояния, последние результаты."""
+"""Обзор: быстрый старт и последние анализы."""
 
 from __future__ import annotations
 
@@ -6,74 +6,50 @@ import pandas as pd
 import streamlit as st
 
 import storage
-from ui import components, demo, mapview
-from ui.theme import CATEGORY_RU, STATUS_RU
+from ui import components, mapview
 from vision.classifier import default_model_path
 
 
 def render() -> None:
     stats = storage.stats()
+    items = storage.query(limit=8)
     model_ok = default_model_path().exists()
     uncertain = stats["by_category"].get("uncertain", 0)
-    st.markdown(
-        f'<div class="sn-summary">В архиве <b>{stats["analyses"]}</b> анализов · '
-        f'<b>{uncertain}</b> требуют проверки · '
-        f'{"ML-модель доступна" if model_ok else "ML-модель недоступна"}</div>',
-        unsafe_allow_html=True,
+
+    if not model_ok:
+        st.warning("ML-модель не загружена. Доступна только индексная оценка растительности.")
+
+    components.section(
+        "01",
+        "Последние анализы",
+        f"сохранено: {stats['analyses']} · требуют проверки: {uncertain}",
     )
 
-    components.section("01", "Карта наблюдений", "демонстрационные данные")
-    left, right = st.columns([2.35, 1], gap="medium")
+    left, right = st.columns([4, 1])
     with left:
-        result = mapview.render_map("overview_map", height=430)
         st.markdown(
-            '<div class="sn-legend">'
-            '<span><i class="sn-dot green"></i> активен</span>'
-            '<span><i class="sn-dot amber"></i> зарядка</span>'
-            '<span><i class="sn-dot red"></i> отказ / компрометация</span>'
-            '<span class="sn-badge amber">ДЕМО</span>'
-            "</div>",
+            '<div class="kd-summary">Загрузите фотографию, чтобы получить заключение, '
+            "рамки огня и дыма и отчёт.</div>",
             unsafe_allow_html=True,
         )
-        bounds = mapview.selection_bounds(result)
-        if bounds:
-            lat1, lon1, lat2, lon2 = bounds
-            st.caption(
-                f"Выбранная область: {lat1:.3f}…{lat2:.3f} N, {lon1:.3f}…{lon2:.3f} E. "
-                "Это просмотр материалов, не маршрут."
-            )
-        else:
-            st.caption("Прямоугольником можно выбрать область просмотра. Маршруты не задаются.")
     with right:
-        demo.panel()
-
-    components.section("02", "Последние результаты", "реальный анализ")
-    items = storage.query(limit=6)
-    if not items:
-        components.empty("Пока нет анализов. Откройте раздел «Анализ» и загрузите фотографию.")
-        if st.button("Перейти к анализу", type="primary"):
+        if st.button("Новый анализ", type="primary", width="stretch"):
             st.session_state["nav"] = "Анализ"
             st.rerun()
-        return
 
-    df = pd.DataFrame(components.table_rows(items))
-    st.dataframe(
-        df,
-        hide_index=True,
-        use_container_width=True,
-        column_config={
-            "Уверенность": st.column_config.ProgressColumn(
-                "Уверенность", min_value=0, max_value=100, format="%.0f%%"
-            ),
-            "Дата": st.column_config.TextColumn("Дата", width="small"),
-            "Фото": st.column_config.TextColumn("Фото", width="medium"),
-        },
-    )
-    if st.button("Открыть архив"):
-        st.session_state["nav"] = "Архив"
-        st.rerun()
-    last = items[0]
-    st.caption(
-        f"Последний анализ: {CATEGORY_RU.get(last.category)} · "
-        f"{STATUS_RU.get(last.status)} · {last.created_at.replace('T', ' ')[:16]}"
-    )
+    if not items:
+        components.empty(
+            "<b>Пока нет анализов.</b> Откройте раздел «Анализ» и загрузите фотографию."
+        )
+    else:
+        df = pd.DataFrame(components.table_rows(items)).set_index("Дата")
+        st.table(df)
+        if st.button("Открыть архив"):
+            st.session_state["nav"] = "Архив"
+            st.rerun()
+
+    with st.expander("Демо-карта", expanded=False):
+        st.caption("Иллюстрация карты. Не используется в анализе фотографий и не является наблюдением.")
+        if st.checkbox("Показать карту", key="show_demo_map"):
+            mapview.render_map("overview_map", height=380)
+            st.caption("Подложка карты загружается из интернета. Метки демонстрационные.")

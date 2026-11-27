@@ -1,7 +1,7 @@
 [project]
-name = "siberia-net"
-version = "0.8.0"
-description = "SIBERIA / NET — local civilian environmental image analysis"
+name = "kardon"
+version = "0.9.0"
+description = "Kardon — local civilian image analysis"
 requires-python = ">=3.12,<3.15"
 dependencies = [
   "streamlit>=1.50",

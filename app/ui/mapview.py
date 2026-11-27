@@ -66,8 +66,8 @@ def build_map() -> folium.Map:
             (
                 f"<div style='font-family:monospace;font-size:11px;min-width:160px'>"
                 f"<b>{marker['id']}</b> · {marker['area']}<br>"
-                f"состояние: {label}<br>заряд: {marker['battery']}%<br>"
-                f"<span style='color:#8a8f8f'>DEMO · синтетические данные</span></div>"
+                f"Метка: {label}<br>"
+                f"<span style='color:#8a8f8f'>DEMO · иллюстрация</span></div>"
             ),
             max_width=240,
         )

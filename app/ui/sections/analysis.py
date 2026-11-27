@@ -1,4 +1,4 @@
-"""Анализ фотографии: загрузка, inference, результат, отчёт."""
+"""Анализ фотографии: загрузка, вывод моделей и отчёт."""
 
 from __future__ import annotations
 
@@ -78,9 +78,9 @@ def _run(
 
 
 def render() -> None:
-    components.section("01", "Фотография", "jpg · png · webp · tif")
+    components.section("01", "Фотография", "JPG · PNG · WebP · TIFF")
     files = st.file_uploader(
-        "Загрузите фотографию",
+        "Фотография",
         type=["jpg", "jpeg", "png", "webp", "bmp", "tif", "tiff"],
         accept_multiple_files=True,
         key="analysis_uploader",
@@ -108,18 +108,18 @@ def render() -> None:
     segmentation_available = (ROOT / "models" / "dpt_large_ade20k.onnx").exists()
     use_fire_detector = detector_available
     use_semantic_vegetation = False
-    with st.expander("Дополнительные настройки", expanded=False):
+    with st.expander("Параметры анализа", expanded=False):
         if models:
             by_id = {m["model_id"]: m for m in models}
             ids = list(by_id)
             default_index = ids.index(default_id) if default_id in ids else 0
             model_id = st.selectbox(
-                "Основная модель",
+                "Модель",
                 ids,
                 index=default_index,
                 format_func=lambda x: f"{by_id[x]['architecture']}",
             )
-        threshold = st.slider("Порог для wildfire-модели", 0.05, 0.95, 0.50, 0.05)
+        threshold = st.slider("Порог пожарной модели", 0.05, 0.95, 0.50, 0.05)
         use_fire_smoke = st.checkbox(
             "Различать огонь и дым",
             value=fs_available,
@@ -127,7 +127,7 @@ def render() -> None:
             help="Независимая 4-class модель. При неуверенности результат будет «нужна проверка».",
         )
         use_fire_detector = st.checkbox(
-            "Показывать рамки огня и дыма",
+            "Рамки огня и дыма",
             value=detector_available,
             disabled=not detector_available,
             help=(
@@ -136,7 +136,7 @@ def render() -> None:
             ),
         )
         use_semantic_vegetation = st.checkbox(
-            "Подробная маска растительности",
+            "Семантическая маска растительности",
             value=False,
             disabled=not segmentation_available,
             help=(
@@ -144,8 +144,8 @@ def render() -> None:
                 "результат — доля растительности, не NDVI и не диагноз."
             ),
         )
-        reuse = st.checkbox("Не анализировать повторно тот же кадр", value=True)
-        source_id = st.text_input("Метка источника", "offline-frame")
+        reuse = st.checkbox("Не анализировать повторно", value=True)
+        source_id = st.text_input("Источник", "offline-frame")
 
     if st.button("Проанализировать", type="primary", disabled=not files):
         _run(
@@ -159,16 +159,15 @@ def render() -> None:
             use_semantic_vegetation,
         )
     st.caption(
-        "Анализ выполняется локально. Модель оценивает кадр целиком; рамки, если включены, "
-        "строит отдельный учебный детектор. При низкой уверенности результат требует "
-        "ручной проверки."
+        "Анализ выполняется на этом компьютере. Классификатор оценивает кадр целиком, "
+        "рамки строит отдельный детектор. При низкой уверенности нужна ручная проверка."
     )
 
     if files and not st.session_state.get("analysis_results"):
         previews = st.columns(min(4, len(files)))
         for index, uploaded in enumerate(files[:4]):
             with previews[index]:
-                st.image(uploaded, caption=uploaded.name, use_container_width=True)
+                st.image(uploaded, caption=uploaded.name, width="stretch", alt=f"Фотография {uploaded.name}")
 
     for note in st.session_state.get("analysis_notes") or []:
         st.caption(note)
@@ -177,14 +176,14 @@ def render() -> None:
 
     raw = st.session_state.get("analysis_results") or []
     if not raw:
-        components.section("02", "Результат", "ожидание анализа")
-        components.empty("Загрузите фотографию и нажмите «Проанализировать».")
+        components.section("02", "Результат", "файлы не загружены")
+        components.empty("<b>Загрузите фотографию</b> и нажмите «Проанализировать». Поддерживаются JPG, PNG, WebP и TIFF.")
         return
 
-    components.section("02", "Результат", f"{len(raw)} фото")
+    components.section("02", "Результат", f"файлов: {len(raw)}")
     for index, item in enumerate(raw):
         analysis = FrameAnalysis.from_dict(item)
-        with st.container(border=True):
+        with st.container():
             components.analysis_detail(analysis, key=f"run_{index}")
         st.write("")
 
@@ -195,4 +194,4 @@ def render() -> None:
         st.session_state.pop("analysis_notes", None)
         reset_model_cache()
         st.rerun()
-    b2.caption("Результаты сохранены в архиве. Отчёт PDF доступен в карточке результата.")
+    b2.caption("Результаты сохранены в архиве. PDF и JSON доступны в карточке результата.")

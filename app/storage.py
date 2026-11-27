@@ -21,7 +21,11 @@ from schemas import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DB = Path(os.environ.get("SIBERIA_RESULTS_DB", ROOT / "data" / "results.db"))
+DEFAULT_DB = Path(
+    os.environ.get("KARDON_RESULTS_DB")
+    or os.environ.get("SIBERIA_RESULTS_DB")
+    or ROOT / "data" / "results.db"
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS analyses (

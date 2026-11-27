@@ -4,7 +4,7 @@
 CUDAExecutionProvider; иначе — CPUExecutionProvider. Модели не загружаются
 одновременно: каждая сессия создаётся лениво.
 
-GPU можно принудительно отключить: SIBERIA_DEVICE=cpu.
+GPU можно принудительно отключить: KARDON_DEVICE=cpu (старое SIBERIA_DEVICE поддерживается).
 """
 
 from __future__ import annotations
@@ -32,7 +32,8 @@ def _preload_gpu_dlls() -> None:
 
 
 def onnx_providers() -> list[str]:
-    if os.environ.get("SIBERIA_DEVICE", "").lower() == "cpu":
+    device = os.environ.get("KARDON_DEVICE") or os.environ.get("SIBERIA_DEVICE", "")
+    if device.lower() == "cpu":
         return ["CPUExecutionProvider"]
     try:
         import onnxruntime as ort

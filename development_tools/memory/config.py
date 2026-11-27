@@ -13,7 +13,11 @@ def _path(env: str, default: Path) -> Path:
     return Path(raw).expanduser() if raw else default
 
 
-DB_PATH = _path("SIBERIA_MEMORY_DB", ROOT / "development_tools" / "local" / "siberia.db")
+DB_PATH = Path(
+    os.environ.get("KARDON_MEMORY_DB")
+    or os.environ.get("SIBERIA_MEMORY_DB")
+    or ROOT / "development_tools" / "local" / "siberia.db"
+)
 
 OLLAMA_URL = os.environ.get("SIBERIA_OLLAMA_URL", "http://127.0.0.1:11434")
 EMBED_MODEL = os.environ.get("SIBERIA_EMBED_MODEL", "qwen3-embedding:0.6b")

@@ -1,4 +1,4 @@
-"""SIBERIA / NET — точка входа Streamlit."""
+"""KARDON — точка входа Streamlit."""
 
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ PAGES = {
 
 def main() -> None:
     st.set_page_config(
-        page_title="SIBERIA / NET",
-        page_icon=str(ROOT / "ui" / "static" / "favicon.svg"),
+        page_title="KARDON",
+        page_icon=str(APP / "ui" / "static" / "favicon.svg"),
         layout="wide",
         initial_sidebar_state="collapsed",
     )

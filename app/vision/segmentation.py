@@ -37,7 +37,7 @@ class SegmentationUnavailable(RuntimeError):
 
 
 def default_model_path() -> Path:
-    env = os.environ.get("SIBERIA_SEGMENTATION_MODEL")
+    env = os.environ.get("KARDON_SEGMENTATION_MODEL") or os.environ.get("SIBERIA_SEGMENTATION_MODEL")
     return Path(env) if env else DEFAULT_PATH
 
 

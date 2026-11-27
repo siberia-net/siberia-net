@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SIBERIA / NET - install (Linux/macOS). Tested syntax only; Windows is the primary target.
+# KARDON - install (Linux/macOS). Tested syntax only; Windows is the primary target.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

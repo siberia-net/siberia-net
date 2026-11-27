@@ -1,4 +1,4 @@
-"""SIBERIA / NET · Detection Lab — отдельный учебный модуль.
+"""KARDON · Объекты — отдельный модуль анализа обычных фотографий.
 
 Standalone: streamlit run lab/app.py
 Embedded: вызывается из ui/app.py как раздел «Обнаружение объектов».
@@ -66,18 +66,18 @@ def _render_run(label: str, detector, path: Path, image, max_objects: int = 20) 
         st.caption(summary)
     left, right = st.columns(2)
     with left:
-        st.caption("ОРИГИНАЛ")
-        st.image(image, use_container_width=True)
+        st.caption("Оригинал")
+        st.image(image, width="stretch", alt=f"Исходная фотография {path.name}")
     with right:
-        st.caption("РЕЗУЛЬТАТ")
-        st.image(annotated, use_container_width=True)
+        st.caption("Результат")
+        st.image(annotated, width="stretch", alt="Фотография с рамками найденных объектов")
     if visible:
         st.dataframe(
             [
                 {
-                    "класс": d.class_name,
-                    "уверенность": f"{d.confidence:.0%}",
-                    "область": f"{d.x1:.0f},{d.y1:.0f} → {d.x2:.0f},{d.y2:.0f}",
+                    "Класс": d.class_name,
+                    "Уверенность": f"{d.confidence:.0%}",
+                    "Область": f"{d.x1:.0f},{d.y1:.0f} → {d.x2:.0f},{d.y2:.0f}",
                 }
                 for d in visible
             ],
@@ -87,7 +87,7 @@ def _render_run(label: str, detector, path: Path, image, max_objects: int = 20) 
         st.download_button(
             "Скачать размеченное фото",
             data=out.read_bytes(),
-            file_name=f"SIBERIA-NET-objects-{path.stem}.jpg",
+            file_name=f"KARDON-objects-{path.stem}.jpg",
             mime="image/jpeg",
             key=f"dl_lab_{detector.model_key}_{path.stem}",
         )
@@ -106,12 +106,12 @@ def render(standalone: bool = False) -> None:
     if standalone:
         st.markdown(
             """
-<div class="sn-header">
-  <div>
-    <div class="sn-wordmark">SIBERIA <em>/</em> NET · DETECTION LAB</div>
-    <div class="sn-sub">учебный модуль компьютерного зрения · COCO · только наземные фото</div>
+<div class="kd-header">
+  <div class="kd-brand">
+    <span class="kd-wordmark">KARDON</span>
+    <span class="kd-sub">Объекты · COCO</span>
   </div>
-  <div class="sn-chips"><span class="sn-chip ok">LOCAL</span><span class="sn-chip">NO TRACKING</span><span class="sn-chip warn">LAB</span></div>
+  <div class="kd-header-meta"><i class="kd-dot green"></i><span>Локально</span></div>
 </div>
 """,
             unsafe_allow_html=True,
@@ -124,17 +124,17 @@ def render(standalone: bool = False) -> None:
         "Результаты не попадают в архив, DefectReport или карту."
     )
 
-    with st.expander("Настройки", expanded=False):
+    with st.expander("Параметры", expanded=False):
         c1, c2, c3, c4 = st.columns([1.3, 1, 1, 1])
         model_key = c1.selectbox(
             "Модель", list(MODELS), format_func=lambda x: f"{x} · {MODELS[x]}"
         )
-        threshold = c2.slider("Порог уверенности", 0.05, 0.95, 0.50, 0.05)
-        max_objects = c3.slider("Показать объектов", 5, 60, 20, 5)
-        compare = c4.checkbox("Сравнить tiny и small", value=False)
+        threshold = c2.slider("Порог", 0.05, 0.95, 0.50, 0.05)
+        max_objects = c3.slider("Объектов на экране", 5, 60, 20, 5)
+        compare = c4.checkbox("Сравнить две модели", value=False)
 
     uploaded = st.file_uploader(
-        "Фотография (jpg/png/webp)",
+        "Фотография",
         type=["jpg", "jpeg", "png", "webp", "bmp"],
         accept_multiple_files=False,
         key="lab_uploader",
@@ -184,9 +184,9 @@ def render(standalone: bool = False) -> None:
     if standalone:
         st.markdown(
             """
-<div class="sn-footer">
-  <span>SIBERIA / NET · Detection Lab</span>
-  <span>учебный модуль · без трекинга, лиц и геолокации</span>
+<div class="kd-footer">
+  <span>KARDON · Объекты</span>
+  <span>Без трекинга, распознавания лиц и геолокации</span>
 </div>
 """,
             unsafe_allow_html=True,
@@ -194,7 +194,7 @@ def render(standalone: bool = False) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="SIBERIA / NET · Detection Lab", layout="wide")
+    st.set_page_config(page_title="KARDON · Объекты", layout="wide")
     theme.inject()
     render(standalone=True)
 

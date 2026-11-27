@@ -327,4 +327,8 @@ def available_suffixes() -> set[str]:
 def results_db_path() -> str:
     import os
 
-    return os.environ.get("SIBERIA_RESULTS_DB", str(storage.DEFAULT_DB))
+    return (
+        os.environ.get("KARDON_RESULTS_DB")
+        or os.environ.get("SIBERIA_RESULTS_DB")
+        or str(storage.DEFAULT_DB)
+    )
