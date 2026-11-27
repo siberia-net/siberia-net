@@ -11,7 +11,9 @@ OpenCode, Ollama или MCP.
 | `instructions/` | правила проекта, экономия токенов, карта проекта |
 | `opencode/` | шаблон конфигурации OpenCode |
 | `local/` | SQLite-память, usage, личные файлы (вне Git) |
-| `scripts/` | e2e, smoke и seed для памяти |
+| `design/` | DESIGN.md — правила интерфейса |
+| `skills/ui-design/` | skill для задач UI |
+| `scripts/` | e2e, smoke, seed, sync_progress |
 
 ## Запуск
 
@@ -37,6 +39,12 @@ OpenCode, Ollama или MCP.
 2. `progress/STATUS.md` и `progress/TASKS.md`.
 3. Последний checkpoint: `memory.cli status`.
 4. Поиск: `memory.cli search "<тема>"` или MCP `project_memory_search`.
+
+## Прогресс и Git
+
+`.venv\Scripts\python.exe development_tools\scripts\sync_progress.py` обновляет
+`progress/activity` и `progress/contributors` по Git SHA; повторный запуск не
+создаёт дубликаты. Последний HEAD хранится в локальной SQLite.
 
 ## Расход токенов
 

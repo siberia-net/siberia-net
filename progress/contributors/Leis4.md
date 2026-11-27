@@ -22,6 +22,10 @@
 - 2026-11-26 | Leis4 | `08872c1` | docs: record verification results and add memory seed script
 - 2026-11-26 | Leis4 | `2698656` | feat: project memory, hybrid RAG, MCP and civilian vision prototype
 - 2026-11-26 | Leis4 | `1d85f7d` | chore: initialize repository with ignore rules
+- 2026-11-27 | Leis4 | `c59f3a5` | docs: record Kardon release archive checksum
+- 2026-11-27 | Leis4 | `d16e122` | Merge pull request #7: Kardon redesign | committer: GitHub
+- 2026-11-27 | Leis4 | `765ead4` | docs: point to v0.9.0 release and Kardon archive
+- 2026-11-27 | Leis4 | `e2f14fd` | chore(progress): sync Git activity and contributor logs
 - 2026-11-27 | Leis4 | `9452f4d` | docs: Kardon redesign, design system and shared Git progress
 - 2026-11-27 | Leis4 | `ec0602e` | feat(ui): rebrand to Kardon and redesign product interface
 - 2026-11-27 | Leis4 | `4781ed1` | docs: record v0.8.0 release and Windows archive
@@ -38,4 +42,5 @@
 - 2026-11-27 | Leis4 | `4975415` | docs: add authors, contributing, model inventory and release notes
 - 2026-11-27 | Leis4 | `b55a99c` | fix(detector): cap product boxes at top-20 by confidence
 - 2026-11-27 | Leis4 | `f0852b1` | feat(ml): real fire/smoke detection, vegetation segmentation and GPU release
+- 2026-11-28 | Leis4 | `9dfdea2` | docs: correct Kardon archive size
 <!-- git-sync:end -->
