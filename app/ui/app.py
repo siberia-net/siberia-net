@@ -15,11 +15,12 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from ui import components, theme  # noqa: E402
-from ui.sections import analysis, archive, overview  # noqa: E402
+from ui.sections import analysis, archive, overview, swarm   # noqa: E402
 from lab.app import render as render_objects  # noqa: E402
 
 PAGES = {
     "Обзор": overview.render,
+    "Рой": swarm.render,
     "Анализ": analysis.render,
     "Объекты": lambda: render_objects(standalone=False),
     "Архив": archive.render,
