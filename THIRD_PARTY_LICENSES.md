@@ -39,6 +39,6 @@ The built frontend is in `web/static`; npm sources and the lockfile are in
 | Font | License |
 |---|---|
 | IBM Plex Sans / IBM Plex Mono | SIL Open Font License 1.1 |
-| Prata | SIL Open Font License 1.1 |
+| Golos Text | SIL Open Font License 1.1 |
 
 Subset WOFF2 files and the OFL text are in `web/static/fonts/`.

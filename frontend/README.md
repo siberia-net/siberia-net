@@ -34,7 +34,8 @@ xcopy /e /i /q dist ..\web\static
 - `src/components/LandingPage.tsx` — сцены и реальные значения.
 - `src/components/AnalyzerPage.tsx` — загрузка, demo, архив.
 - `src/components/ResultView.tsx` — результат, вероятности, PDF/JSON.
-- `src/styles.css` — единственный источник визуальных токенов web.
+- `src/styles.css` — базовые токены; `src/styles-v2.css` — Golos Text, слои,
+  новый анализ и адаптивность.
 - `public/fonts` — субсетные WOFF2 (OFL).
 
 ## Правила

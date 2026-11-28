@@ -10,6 +10,7 @@ const SceneCanvas = lazy(() =>
   import("./components/SceneCanvas").then((module) => ({ default: module.SceneCanvas })),
 );
 import { useGraphicsQuality } from "./lib/quality";
+import type { LayerMode } from "./lib/layers";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,8 +26,10 @@ export default function App() {
   );
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneEnabled, setSceneEnabled] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [activeLayer, setActiveLayer] = useState<LayerMode>("frames");
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
-  const { setting, setSetting, level, webgl, onSlowFrame } = useGraphicsQuality();
+  const { level, webgl, onSlowFrame } = useGraphicsQuality();
   const progress = useRef(0);
   const veil = useRef<HTMLDivElement>(null);
   const lastPointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight * 0.6 });
@@ -52,6 +55,10 @@ export default function App() {
     window.addEventListener("pointerdown", track, { passive: true });
     return () => window.removeEventListener("pointerdown", track);
   }, []);
+
+  useEffect(() => {
+    setSceneReady(false);
+  }, [path, reduced, wide, level]);
 
   useEffect(() => {
     if (path !== "/" || reduced || !wide || level === "low") return;
@@ -97,7 +104,7 @@ export default function App() {
           duration: 1.05,
         })
         .from(
-          ".hero-serif, .hero-bottom, .hero-meta, .scroll-cue",
+          ".hero-lead, .hero-actions, .hero-visual",
           { y: 18, stagger: 0.06, duration: 0.75 },
           0.3,
         );
@@ -140,20 +147,13 @@ export default function App() {
         );
       });
 
-      gsap.from(".pipeline-step", {
-        y: 18,
+      gsap.from(".method-steps > div", {
+        y: 20,
         opacity: 0,
-        stagger: 0.09,
+        stagger: 0.08,
         duration: 0.65,
         ease: "power3.out",
-        scrollTrigger: { trigger: ".pipeline", start: "top 76%" },
-      });
-
-      gsap.to(".marquee-track", {
-        xPercent: -50,
-        duration: 26,
-        ease: "none",
-        repeat: -1,
+        scrollTrigger: { trigger: ".method-steps", start: "top 78%" },
       });
 
       ScrollTrigger.create({
@@ -230,7 +230,7 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href={isLanding ? "#matter" : "#result-panel"}>
+      <a className="skip-link" href={isLanding ? "#top" : "#result-panel"}>
         Перейти к содержимому
       </a>
       {isLanding && !(sceneEnabled && wide && !reduced && !sceneFailed && level !== "low") && (
@@ -248,20 +248,22 @@ export default function App() {
             onSlowFrame={onSlowFrame}
             onFailure={() => setSceneFailed(true)}
             paused={false}
+            active={activeLayer}
+            onReady={() => setSceneReady(true)}
           />
         </Suspense>
       )}
-      <Header
-        mode={isLanding ? "landing" : "analyzer"}
-        onNavigate={navigate}
-        quality={setting}
-        onQuality={setSetting}
-      />
+      <Header mode={isLanding ? "landing" : "analyzer"} onNavigate={navigate} />
       {isLanding ? (
-        <LandingPage onOpenAnalyzer={() => navigate("/app")} />
+        <LandingPage
+          onOpenAnalyzer={() => navigate("/app")}
+          active={activeLayer}
+          onLayer={setActiveLayer}
+          sceneLive={sceneEnabled && wide && !reduced && !sceneFailed && level !== "low" && sceneReady}
+        />
       ) : (
         <div className="analyzer">
-          <AnalyzerPage onNavigate={navigate} />
+          <AnalyzerPage />
         </div>
       )}
       <div className="veil" ref={veil} aria-hidden="true" />

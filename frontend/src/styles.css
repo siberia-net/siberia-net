@@ -28,13 +28,6 @@
   font-weight: 500;
   font-display: swap;
 }
-@font-face {
-  font-family: "Prata";
-  src: url("/fonts/Prata-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
 
 
 :root {
@@ -51,7 +44,7 @@
   --clay: #c26f52;
   --steel: #93a9b3;
   --sans: "Plex", "Segoe UI", system-ui, sans-serif;
-  --serif: "Prata", Georgia, "Times New Roman", serif;
+  --serif: "Golos", "Plex", "Segoe UI", system-ui, sans-serif;
   --mono: "Plex Mono", "Consolas", monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
