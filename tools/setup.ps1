@@ -4,6 +4,7 @@
     [switch]$Objects,
     [switch]$Memory,
     [switch]$Dev,
+    [switch]$Web,
     [switch]$Segmentation,
     [switch]$SkipModels,
     [switch]$SkipTests
@@ -25,7 +26,7 @@ function Ensure-Uv {
 Ensure-Uv
 $venv = if ($Gpu) { ".venv-gpu" } else { ".venv" }
 $python = Join-Path $venv "Scripts\python.exe"
-$req = "requirements\requirements.txt"
+$req = if ($Web) { "requirements\requirements-analyzer.txt" } else { "requirements\requirements.txt" }
 
 Write-Host "== Окружение ==" -ForegroundColor Cyan
 if (-not (Test-Path $python)) { uv venv --python 3.14 $venv }
@@ -33,7 +34,10 @@ uv pip install --python $python -r $req
 
 if ($Gpu) {
     Write-Host "== GPU runtime ==" -ForegroundColor Cyan
-    uv pip uninstall --python $python onnxruntime 2>$null
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    uv pip uninstall --python $python onnxruntime *> $null
+    $ErrorActionPreference = $previous
     uv pip install --python $python -r requirements\requirements-gpu.txt
 }
 if ($Objects) { uv pip install --python $python -r requirements\requirements-objects.txt }
@@ -42,7 +46,11 @@ if ($Dev) { uv pip install --python $python -r requirements\requirements-dev.txt
 
 if (-not $SkipModels) {
     Write-Host "== Модели ==" -ForegroundColor Cyan
-    & $python tools\fetch_model.py --all
+    if ($Web) {
+        & $python tools\fetch_model.py --model pyronear/rexnet1_0x
+    } else {
+        & $python tools\fetch_model.py --all
+    }
     if ($Objects) {
         & $python ml\export_fire_smoke.py
         & $python ml\export_yolos_onnx.py
@@ -51,20 +59,28 @@ if (-not $SkipModels) {
         Write-Host "== Сегментация растительности (~1.3 ГБ) ==" -ForegroundColor Cyan
         & $python ml\fetch_segmentation_model.py
     }
-    $required = @(
-        "models\vit_fire_smoke.onnx",
-        "models\yolos_tiny.onnx",
-        "models\fire_smoke_retinanet.onnx"
-    )
+    $required = if ($Web) {
+        @(
+            "models\pyro_rexnet1_0x.onnx",
+            "models\vit_fire_smoke.onnx",
+            "models\fire_smoke_retinanet.onnx"
+        )
+    } else {
+        @(
+            "models\vit_fire_smoke.onnx",
+            "models\yolos_tiny.onnx",
+            "models\fire_smoke_retinanet.onnx"
+        )
+    }
     foreach ($f in $required) {
         if (-not (Test-Path $f) -and -not $UserMode) {
-            Write-Host "Missing weight: $f (run setup with -Objects to export)" -ForegroundColor Yellow
+            Write-Host "Missing weight: $f" -ForegroundColor Yellow
         }
     }
 }
 
 Write-Host "== Демо-кадры и каталоги ==" -ForegroundColor Cyan
-& $python tools\make_samples.py
+if (-not $Web) { & $python tools\make_samples.py }
 foreach ($d in @("data\uploads", "data\annotated", "data\masks", "data\reports")) {
     New-Item -ItemType Directory -Force $d | Out-Null
 }
@@ -75,5 +91,10 @@ if ($Dev -and -not $SkipTests) {
 
 $streamlit = Join-Path $venv "Scripts\streamlit.exe"
 Write-Host ""
-Write-Host "Готово. Запуск: START.bat" -ForegroundColor Green
-Write-Host "Альтернатива: $streamlit run app\ui\app.py" -ForegroundColor DarkGray
+if ($Web) {
+    Write-Host "Готово. Запуск: START.bat (Living Matter)" -ForegroundColor Green
+    Write-Host "Напрямую: uvicorn web.server:app --host 127.0.0.1 --port 8000" -ForegroundColor DarkGray
+} else {
+    Write-Host "Готово. Запуск: START_STATION.bat (Streamlit)" -ForegroundColor Green
+    Write-Host "Напрямую: $streamlit run app\ui\app.py" -ForegroundColor DarkGray
+}

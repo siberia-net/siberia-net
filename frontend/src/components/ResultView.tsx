@@ -1,0 +1,302 @@
+import { useState } from "react";
+import type { Analysis } from "../lib/api";
+import { CATEGORY_RU, STATUS_RU, confidenceTone, percent, shortDate } from "../lib/format";
+import { CompareSlider } from "./CompareSlider";
+
+type Components = {
+  classification?: { probability?: number; threshold?: number; model_id?: string };
+  fire_smoke?: {
+    probabilities?: Record<string, number>;
+    confidence?: number;
+    model_id?: string;
+    license?: string;
+  };
+  localization?: {
+    boxes?: number;
+    model_id?: string;
+    metrics?: { test_public?: { AP50?: Record<string, number> } };
+  };
+  quality?: { score?: number; status?: string };
+  vegetation?: { vegetation_fraction?: number; semantic_fraction?: number | null };
+  uncertainty?: { score?: number; level?: string };
+  decision?: { uncertain?: boolean; rule?: string };
+};
+
+const PROBABILITY_LABELS: Record<string, string> = {
+  none: "Без признаков",
+  fire: "Огонь",
+  smoke: "Дым",
+  fire_and_smoke: "Огонь и дым",
+};
+
+function resultTitle(category: string): string {
+  if (category === "fire_and_smoke") return "Огонь и дым";
+  return CATEGORY_RU[category] || category;
+}
+
+function Media({ analysis }: { analysis: Analysis }) {
+  const [mode, setMode] = useState<"compare" | "original" | "mask">(
+    analysis.annotation_url ? "compare" : "original",
+  );
+  const hasMask = Boolean(analysis.mask_url);
+
+  return (
+    <div className="result-media">
+      {analysis.annotation_url && mode === "compare" ? (
+        <CompareSlider
+          before={analysis.image_url || ""}
+          after={analysis.annotation_url}
+          altBefore="Исходный кадр"
+          altAfter="Кадр с рамками найденных областей"
+          beforeLabel="Кадр"
+          afterLabel="Рамки"
+          initial={48}
+        />
+      ) : (
+        <div className="compare">
+          <div className="compare-media">
+            <img
+              src={mode === "mask" && analysis.mask_url ? analysis.mask_url : analysis.image_url}
+              alt={
+                mode === "mask"
+                  ? "Маска растительности по RGB-индексам"
+                  : "Исходный кадр без аннотации"
+              }
+              loading="lazy"
+            />
+          </div>
+        </div>
+      )}
+      <div className="result-tabs" role="tablist" aria-label="Просмотр кадра">
+        {analysis.annotation_url && (
+          <button
+            role="tab"
+            aria-selected={mode === "compare"}
+            className={mode === "compare" ? "is-active" : ""}
+            onClick={() => setMode("compare")}
+          >
+            Сравнение
+          </button>
+        )}
+        <button
+          role="tab"
+          aria-selected={mode === "original"}
+          className={mode === "original" ? "is-active" : ""}
+          onClick={() => setMode("original")}
+        >
+          Оригинал
+        </button>
+        {hasMask && (
+          <button
+            role="tab"
+            aria-selected={mode === "mask"}
+            className={mode === "mask" ? "is-active" : ""}
+            onClick={() => setMode("mask")}
+          >
+            Маска растительности
+          </button>
+        )}
+        {!analysis.annotation_url && (
+          <span className="mono muted" style={{ alignSelf: "center" }}>
+            Рамок нет
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ResultView({ analysis }: { analysis: Analysis }) {
+  const [copied, setCopied] = useState(false);
+  const components = (analysis.components || {}) as Components;
+  const probabilities = components.fire_smoke?.probabilities || {};
+  const probabilityEntries = Object.entries(probabilities);
+  const detections = analysis.detections || [];
+  const qualityScore = components.quality?.score;
+  const vegetationFraction = components.vegetation?.vegetation_fraction;
+  const uncertainty = components.uncertainty;
+  const decision = components.decision;
+  const ap50 = components.localization?.metrics?.test_public?.AP50;
+
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(analysis.analysis_id);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <article aria-live="polite">
+      <header className="result-head">
+        <div>
+          <div className="mono result-kicker">
+            Результат · {shortDate(analysis.created_at)}
+          </div>
+          <h1 style={{ color: confidenceTone(analysis.category) }}>{resultTitle(analysis.category)}</h1>
+          <div className="result-sub">
+            <span>
+              Статус: <b>{STATUS_RU[analysis.status] || analysis.status}</b>
+            </span>
+            <span>
+              Кадр: <b>{analysis.width} × {analysis.height}</b>
+            </span>
+            <span>
+              Источник: <b>{analysis.source_id || "загрузка"}</b>
+            </span>
+          </div>
+        </div>
+        <div className="result-score">
+          <b style={{ color: confidenceTone(analysis.category) }}>
+            {percent(analysis.confidence, 1)}
+          </b>
+          <span>confidence</span>
+        </div>
+      </header>
+
+      <Media analysis={analysis} />
+
+      <dl className="result-grid">
+        <div className="fact">
+          <dt>Модель кадра</dt>
+          <dd>
+            {analysis.model.model_id || "—"}
+            <small>{analysis.model.runtime || "локальный runtime"}</small>
+          </dd>
+        </div>
+        <div className="fact">
+          <dt>Качество изображения</dt>
+          <dd>
+            {percent(qualityScore, 0)}
+            <small>{components.quality?.status || "эвристика резкости и контраста"}</small>
+          </dd>
+        </div>
+        <div className="fact">
+          <dt>Растительность</dt>
+          <dd>
+            {percent(vegetationFraction, 1)}
+            <small>RGB-индексы, не NDVI и не агродиагноз</small>
+          </dd>
+        </div>
+      </dl>
+
+      {probabilityEntries.length > 0 && (
+        <section className="detail-block" aria-labelledby="probabilities-title">
+          <div className="detail-head">
+            <h2 id="probabilities-title">Распределение fire/smoke</h2>
+            <span>{components.fire_smoke?.model_id || "4-class ViT"}</span>
+          </div>
+          <div className="prob-list">
+            {probabilityEntries.map(([key, value]) => (
+              <div className="prob" key={key}>
+                <span className="muted">{PROBABILITY_LABELS[key] || key}</span>
+                <span className="bar">
+                  <i style={{ width: `${Math.max(1, value * 100)}%` }} />
+                </span>
+                <span className="num">{percent(value, 1)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="detail-block" aria-labelledby="detections-title">
+        <div className="detail-head">
+          <h2 id="detections-title">Найденные области</h2>
+          <span>{detections.length ? `${detections.length} рамки` : "рамок нет"}</span>
+        </div>
+        {detections.length === 0 ? (
+          <p className="muted" style={{ fontSize: 12, margin: 0 }}>
+            Отсутствие рамки не доказывает отсутствие пожара: классификатор оценивает
+            кадр целиком, а локальный детектор имеет ограничения.
+          </p>
+        ) : (
+          <div className="det-list">
+            {detections.map((detection, index) => (
+              <div className="det" key={`${detection.class_name}-${index}`}>
+                <span>
+                  <b>{CATEGORY_RU[detection.class_name] || detection.class_name}</b> ·{" "}
+                  {Math.round(detection.x1)}, {Math.round(detection.y1)} →{" "}
+                  {Math.round(detection.x2)}, {Math.round(detection.y2)}
+                </span>
+                <span>{percent(detection.confidence, 1)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="detail-block" aria-labelledby="uncertainty-title">
+        <div className="detail-head">
+          <h2 id="uncertainty-title">Неопределённость и решение</h2>
+          <span>{components.decision?.uncertain ? "нужна проверка" : "решение модели"}</span>
+        </div>
+        <div className="prob-list">
+          <div className="prob">
+            <span className="muted">Оценка неопределённости</span>
+            <span className="bar">
+              <i
+                style={{
+                  width: `${Math.max(1, (uncertainty?.score ?? 0) * 100)}%`,
+                  background: "var(--steel)",
+                }}
+              />
+            </span>
+            <span className="num">
+              {percent(uncertainty?.score, 0)} / {uncertainty?.level || "—"}
+            </span>
+          </div>
+          {ap50 && (
+            <div className="det" style={{ marginTop: 8 }}>
+              <span>
+                Детектор · AP50 public: fire {ap50.fire?.toFixed(2) ?? "—"}, smoke{" "}
+                {ap50.smoke?.toFixed(2) ?? "—"}
+              </span>
+              <span>учебная модель</span>
+            </div>
+          )}
+        </div>
+        {decision?.rule && (
+          <p className="muted" style={{ fontSize: 11, lineHeight: 1.55, marginBottom: 0 }}>
+            {decision.rule}
+          </p>
+        )}
+      </section>
+
+      <section className="detail-block">
+        <div className="detail-head">
+          <h2>Ограничения</h2>
+          <span>{analysis.warnings.length + analysis.limitations.length} замечаний</span>
+        </div>
+        <ul className="warnings">
+          {[...analysis.warnings, ...analysis.limitations].slice(0, 8).map((warning, index) => (
+            <li key={index}>{warning}</li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="result-actions">
+        {analysis.pdf_url && (
+          <a className="btn btn-primary" href={analysis.pdf_url} download>
+            Скачать PDF
+          </a>
+        )}
+        {analysis.json_url && (
+          <a className="btn" href={analysis.json_url} download>
+            JSON
+          </a>
+        )}
+        <button className="btn" onClick={copyId}>
+          {copied ? "ID скопирован" : "Скопировать ID"}
+        </button>
+      </div>
+
+      <div className="result-source">
+        {analysis.analysis_id} · sha256 {analysis.image_sha256.slice(0, 24)} ·{" "}
+        {analysis.model.license || "license unknown"} · изображение не отправлялось в облако
+      </div>
+    </article>
+  );
+}

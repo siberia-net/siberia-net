@@ -1,0 +1,8 @@
+fastapi>=0.115
+uvicorn>=0.34
+python-multipart>=0.0.20
+pillow>=11
+numpy>=2.0
+onnxruntime>=1.22
+fpdf2>=2.8
+requests>=2.32
