@@ -138,12 +138,12 @@ function LivingCore({
     ringUniforms.uTime.value = t;
     ringUniforms.uOpacity.value = Math.min(1, p * 3.5) * 0.48 * Math.max(0.3, presence);
 
-    const targetX = desktop ? 1.45 + Math.sin(p * Math.PI) * 0.3 : 0;
-    const targetY = (desktop ? 1.02 : -0.32) - p * 0.25;
+    const targetX = desktop ? 1.3 + Math.sin(p * Math.PI) * 0.3 : 0;
+    const targetY = (desktop ? 1.16 : -0.32) - p * 0.25;
     group.current.visible = p < 0.2;
     group.current.position.x += (targetX - group.current.position.x) * 0.035;
     group.current.position.y += (targetY - group.current.position.y) * 0.035;
-    const targetScale = (desktop ? 0.56 : 0.82) * (1 - p * 0.12) + breathe;
+    const targetScale = (desktop ? 0.58 : 0.82) * (1 - p * 0.12) + breathe;
     group.current.scale.setScalar(targetScale);
     group.current.rotation.y += delta * (reduced ? 0 : 0.1);
     group.current.rotation.x +=

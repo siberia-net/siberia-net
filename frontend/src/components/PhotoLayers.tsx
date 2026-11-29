@@ -45,7 +45,10 @@ export function PhotoLayers({ active, progress, handoff, onHandoff, onReady }: P
 
   const { size, camera } = useThree();
   const geometry = useMemo(() => new THREE.PlaneGeometry(WIDTH, HEIGHT), []);
-  const borderGeometry = useMemo(() => new THREE.PlaneGeometry(WIDTH + 0.12, HEIGHT + 0.12), []);
+  const borderGeometry = useMemo(
+    () => new THREE.PlaneGeometry(WIDTH + 0.045, HEIGHT + 0.045),
+    [],
+  );
   const sweepUniforms = useMemo(
     () => ({ uSweep: { value: -0.2 }, uIntensity: { value: 0 } }),
     [],
@@ -114,8 +117,8 @@ export function PhotoLayers({ active, progress, handoff, onHandoff, onReady }: P
     }
     const separation = 1 - flat;
 
-    const framesTarget = mode === "frames" ? 1 : reveal > 0.06 ? 0.3 : 0;
-    const maskTarget = mode === "vegetation" ? 0.93 : reveal > 0.06 ? 0.18 : 0;
+    const framesTarget = mode === "frames" ? 1 : mode === "vegetation" ? 0.12 : reveal > 0.06 ? 0.3 : 0;
+    const maskTarget = mode === "vegetation" ? 0.95 : mode === "frames" ? 0.16 : reveal > 0.06 ? 0.22 : 0;
     const lerp = 0.08;
 
     if (baseMaterial.current) baseMaterial.current.opacity += (fade - baseMaterial.current.opacity) * lerp;
@@ -126,33 +129,42 @@ export function PhotoLayers({ active, progress, handoff, onHandoff, onReady }: P
       maskMaterial.current.opacity += (maskTarget * fade - maskMaterial.current.opacity) * lerp;
     }
     if (framesBorder.current) {
-      const target = (mode === "frames" ? 0.42 : 0.2) * fade;
+      const target = (mode === "frames" ? 0.6 : reveal > 0.06 ? 0.32 : 0.2) * fade;
       framesBorder.current.opacity += (target - framesBorder.current.opacity) * lerp;
     }
     if (maskBorder.current) {
-      const target = (mode === "vegetation" ? 0.42 : 0.18) * fade;
+      const target = (mode === "vegetation" ? 0.6 : reveal > 0.06 ? 0.3 : 0.18) * fade;
       maskBorder.current.opacity += (target - maskBorder.current.opacity) * lerp;
     }
     if (baseBorder.current) {
-      const target = 0.38 * fade;
+      const target = (mode === "original" ? 0.52 : 0.38) * fade;
       baseBorder.current.opacity += (target - baseBorder.current.opacity) * lerp;
     }
 
+    const framesDepth =
+      mode === "frames" ? 0.46 : mode === "vegetation" ? 0.12 : -0.06;
+    const maskDepth =
+      mode === "vegetation" ? 0.52 : mode === "frames" ? 0.16 : -0.12;
+
     if (framesLayer.current) {
-      framesLayer.current.position.z = (0.04 + reveal * 0.34) * separation;
+      framesLayer.current.position.z =
+        (framesDepth + reveal * (mode === "frames" ? 0.12 : mode === "vegetation" ? 0.3 : 0)) *
+        separation;
       framesLayer.current.position.x = reveal * 0.13 * separation;
       framesLayer.current.position.y = reveal * 0.07 * separation;
       framesLayer.current.rotation.z = reveal * 0.018 * separation;
     }
     if (maskLayer.current) {
-      maskLayer.current.position.z = (0.08 + reveal * 0.68) * separation;
+      maskLayer.current.position.z =
+        (maskDepth + reveal * (mode === "vegetation" ? 0.16 : mode === "frames" ? 0.62 : 0)) *
+        separation;
       maskLayer.current.position.x = reveal * 0.27 * separation;
       maskLayer.current.position.y = reveal * 0.14 * separation;
       maskLayer.current.rotation.z = reveal * 0.035 * separation;
     }
 
     sweepUniforms.uSweep.value = -0.2 + reveal * 1.4;
-    sweepUniforms.uIntensity.value = Math.sin(reveal * Math.PI) * 0.32 * separation;
+    sweepUniforms.uIntensity.value = Math.sin(reveal * Math.PI) * 0.46 * separation;
 
     const halfHeight = Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360) * camera.position.z;
     const halfWidth = halfHeight * (size.width / size.height);

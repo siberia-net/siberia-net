@@ -17,7 +17,10 @@ export function DemoStack({ active, sceneLive = false }: Props) {
           src={DEMO_IMAGES.original}
           alt="Демонстрационный кадр лесного пожара с дымом"
           loading="eager"
+          fetchPriority="high"
           decoding="async"
+          width={1280}
+          height={960}
         />
         {active !== "original" && (
           <img
@@ -25,7 +28,10 @@ export function DemoStack({ active, sceneLive = false }: Props) {
             src={DEMO_IMAGES.frames}
             alt="Тот же кадр с рамкой дыма, найденной детектором"
             loading="eager"
+            fetchPriority="high"
             decoding="async"
+            width={1280}
+            height={960}
           />
         )}
         {active === "vegetation" && (
@@ -35,6 +41,8 @@ export function DemoStack({ active, sceneLive = false }: Props) {
             alt="Слой растительности по RGB-индексам для того же кадра"
             loading="eager"
             decoding="async"
+            width={1280}
+            height={960}
           />
         )}
       </div>

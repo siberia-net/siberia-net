@@ -1,6 +1,7 @@
 import { SplitLetters } from "./SplitLetters";
 import { CompareSlider } from "./CompareSlider";
 import { DemoStack } from "./DemoStack";
+import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
 import { DEMO, DEMO_IMAGES, type LayerMode } from "../lib/layers";
 import { percent } from "../lib/format";
@@ -21,6 +22,7 @@ export function LandingPage({
   handoffComplete,
 }: Props) {
   const open = () => onOpenAnalyzer();
+  const floating = sceneLive && !handoffComplete;
   const classifier = percent(DEMO.confidence, 1);
   const detector = percent(Math.max(...DEMO.detections.map((item) => item.confidence)), 1);
 
@@ -39,16 +41,21 @@ export function LandingPage({
             <button className="btn btn-primary" onClick={open}>
               Анализировать фото <span aria-hidden="true">↗</span>
             </button>
-            <LayerToggle
-              value={active}
-              onChange={onLayer}
-              label="Слои демонстрационного снимка"
-            />
           </div>
         </div>
 
         <div className={`hero-visual ${sceneLive ? "is-live" : ""}`}>
           <DemoStack active={active} sceneLive={sceneLive} />
+          {sceneLive && <div className="hero-layer-spacer" aria-hidden="true" />}
+          {!(sceneLive && handoffComplete) && (
+            <div className={`hero-layer ${floating ? "is-floating" : ""}`}>
+              <LayerToggle
+                value={active}
+                onChange={onLayer}
+                label="Слои демонстрационного снимка"
+              />
+            </div>
+          )}
         </div>
       </section>
 
@@ -56,17 +63,18 @@ export function LandingPage({
         className={`example shell ${sceneLive && !handoffComplete ? "is-handoff" : ""}`}
         id="example"
       >
-        <div className="section-head reveal">
-          <h2 className="display display-lg">Пример анализа</h2>
+        <div className="section-head">
+          <h2 className="display display-lg">Раскрытие снимка</h2>
           <p>
-            Один реальный локальный прогон. Снимок, рамки и слой растительности
-            взяты из одного результата KARDON.
+            Один реальный локальный прогон: оригинал, рамки и слой растительности
+            из одного результата. Прокрутите — плоскости разойдутся в глубину и
+            сойдутся в сравнение.
           </p>
         </div>
 
         <div className="example-grid">
           <div
-            className={`example-media reveal-clip ${sceneLive && !handoffComplete ? "is-handoff" : ""}`}
+            className={`example-media ${sceneLive && !handoffComplete ? "is-handoff" : ""}`}
           >
             {active === "vegetation" ? (
               <figure className="layer-figure">
@@ -91,7 +99,7 @@ export function LandingPage({
             <LayerToggle value={active} onChange={onLayer} label="Слои примера" />
           </div>
 
-          <div className="example-copy reveal">
+          <div className="example-copy">
             <p>
               Классификатор смотрит на весь кадр и отвечает, есть ли на нём
               признаки. Детектор работает отдельно и показывает, где именно он
@@ -121,16 +129,19 @@ export function LandingPage({
         </div>
       </section>
 
+      <Gallery />
+
       <section className="method shell" id="method">
-        <div className="section-head reveal">
-          <h2 className="display display-lg">Как работает анализ</h2>
+        <div className="section-head">
+          <h2 className="display display-lg">Как работает</h2>
           <p>
-            Локальный пайплайн: снимок проходит через модели, результат
-            сохраняется на компьютере и открывается в интерфейсе.
+            Снимок проходит через локальные модели, результат сохраняется на
+            компьютере и открывается в интерфейсе. Без облака и без отправки
+            изображения.
           </p>
         </div>
 
-        <div className="method-steps reveal">
+        <div className="method-steps">
           <div>
             <span className="step-mark" aria-hidden="true" />
             <h3>Снимок</h3>
@@ -138,7 +149,7 @@ export function LandingPage({
           </div>
           <div>
             <span className="step-mark" aria-hidden="true" />
-            <h3>Модели</h3>
+            <h3>Анализ</h3>
             <p>Сцена, огонь и дым, рамки и индексная растительность.</p>
           </div>
           <div>
@@ -148,7 +159,7 @@ export function LandingPage({
           </div>
         </div>
 
-        <details className="technical reveal" id="technical">
+        <details className="technical" id="technical">
           <summary>Технические детали</summary>
           <div>
             <p>
@@ -162,18 +173,24 @@ export function LandingPage({
             </p>
           </div>
         </details>
+
+        <div className="method-cta">
+          <p>
+            Снимок не покидает компьютер. PDF и JSON сохраняются локально.
+          </p>
+          <button className="btn btn-primary" onClick={open}>
+            Открыть анализатор <span aria-hidden="true">↗</span>
+          </button>
+        </div>
       </section>
 
-      <footer className="footer-v2 shell reveal">
+      <footer className="footer-v2 shell">
         <span>
           <span className="brand-word">KARDON</span>
           <br />
           гражданский анализ изображений
         </span>
         <span>Локально · без облака · PDF / JSON</span>
-        <button className="btn btn-primary" onClick={open}>
-          Открыть анализатор <span aria-hidden="true">↗</span>
-        </button>
       </footer>
     </main>
   );

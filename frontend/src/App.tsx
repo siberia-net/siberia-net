@@ -145,7 +145,7 @@ export default function App() {
           duration: 1.05,
         })
         .from(
-          ".hero-lead, .hero-actions, .hero-visual",
+          ".hero-lead, .hero-actions",
           { y: 18, stagger: 0.06, duration: 0.75 },
           0.3,
         );
@@ -159,42 +159,6 @@ export default function App() {
           end: "bottom top",
           scrub: true,
         },
-      });
-
-      gsap.utils.toArray<HTMLElement>(".reveal").forEach((element) => {
-        gsap.fromTo(
-          element,
-          { opacity: 0, y: 26 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            scrollTrigger: { trigger: element, start: "top 84%" },
-          },
-        );
-      });
-
-      gsap.utils.toArray<HTMLElement>(".reveal-clip").forEach((element) => {
-        gsap.fromTo(
-          element,
-          { clipPath: "inset(0 0 100% 0)" },
-          {
-            clipPath: "inset(0 0 0% 0)",
-            duration: 1.1,
-            ease: "power3.inOut",
-            scrollTrigger: { trigger: element, start: "top 82%" },
-          },
-        );
-      });
-
-      gsap.from(".method-steps > div", {
-        y: 20,
-        opacity: 0,
-        stagger: 0.08,
-        duration: 0.65,
-        ease: "power3.out",
-        scrollTrigger: { trigger: ".method-steps", start: "top 78%" },
       });
 
       ScrollTrigger.create({
