@@ -10,7 +10,7 @@
 [![ONNX](https://img.shields.io/badge/ONNX-Runtime-005CED?style=flat-square&logo=onnx&logoColor=white)](app/vision)
 [![Vite](https://img.shields.io/badge/Vite-built-646CFF?style=flat-square&logo=vite&logoColor=white)](frontend)
 [![Offline](https://img.shields.io/badge/offline-first-9b9488?style=flat-square)](docs/ARCHITECTURE.md)
-[![Release](https://img.shields.io/badge/release-v1.1.0-d08a3e?style=flat-square)](https://github.com/siberia-net/siberia-net/releases)
+[![App](https://img.shields.io/badge/app-1.1.0-d08a3e?style=flat-square)](frontend/package.json)
 
 [Запуск](#запуск) · [Скриншоты](#четыре-акта) · [Фоторяд](#три-кадра--три-результата) · [Возможности](#что-внутри) · [Проверки](#проверки) · [Документация](#документация)
 
@@ -68,13 +68,6 @@ START.bat
 `http://127.0.0.1:8000`. `START.bat` проверяет зависимости и разрешённые веса,
 при необходимости доустанавливает их и открывает браузер. Node.js, Git,
 OpenCode, MCP и Ollama пользователю не нужны.
-
-Существующая станция с миссиями и swarm-симуляцией остаётся отдельной и не
-подключена к Living Matter:
-
-```powershell
-START_STATION.bat
-```
 
 ## Что внутри
 
@@ -152,9 +145,8 @@ npm run build
 xcopy /e /i /q dist ..\web\static
 ```
 
-Дизайн — [DESIGN.md](development_tools/design/DESIGN.md), движение —
-[MOTION.md](development_tools/design/MOTION.md). Проверки: `pytest`, Playwright
-E2E, Impeccable, axe, Lighthouse.
+Дизайн — [DESIGN.md](development_tools/design/DESIGN.md). Проверки: `pytest`,
+Playwright E2E, Impeccable, axe, Lighthouse.
 
 </details>
 
