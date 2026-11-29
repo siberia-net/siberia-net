@@ -153,6 +153,7 @@ Playwright E2E, Impeccable, axe, Lighthouse.
 ## Документация
 
 - [Презентация: четыре акта и проверки](docs/PRESENTATION.md)
+- [Веб-интерфейс: запуск и сценарии](docs/WEB_GUIDE.md)
 - [Руководство пользователя](docs/USER_GUIDE.md)
 - [Архитектура](docs/ARCHITECTURE.md)
 - [ML и данные](docs/ML_GUIDE.md)

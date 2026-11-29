@@ -7,8 +7,8 @@
 
 - Продукт: **Kardon**, версия **1.1.0**.
 - Репозиторий: https://github.com/siberia-net/siberia-net (private).
-- Ветка: `feat/living-matter-review` → `main` через PR #9.
-- Предыдущий релиз: v0.8.0; текущий — v1.1.0 (Kardon-Windows.zip).
+- Ветка: `main`; PR #9 merged 2026-11-29 (`2e4d30e`).
+- Версия приложения: 1.1.0; последний GitHub Release: v0.9.0.
 
 ## Что работает
 
