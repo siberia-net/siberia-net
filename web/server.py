@@ -28,6 +28,7 @@ for candidate in (str(APP), str(ROOT)):
 
 import storage  # noqa: E402
 from vision.pipeline import ALLOWED_SUFFIXES, analyze_image  # noqa: E402
+from web.swarm_api import router as swarm_router  # noqa: E402
 
 APP_VERSION = "1.1.0"
 STATIC = ROOT / "web" / "static"
@@ -70,6 +71,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(swarm_router)
 
 def _resolve(value: str | Path | None) -> Path | None:
     if not value:
