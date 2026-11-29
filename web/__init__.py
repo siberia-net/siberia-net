@@ -1,0 +1,1 @@
+"""KARDON web host."""

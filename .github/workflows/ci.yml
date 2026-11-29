@@ -21,7 +21,7 @@ jobs:
       - name: Install product dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements/requirements.txt -r requirements/requirements-memory.txt pytest
+          pip install -r requirements/requirements.txt -r requirements/requirements-analyzer.txt -r requirements/requirements-memory.txt pytest
           if [ -f requirements/requirements-swarm.txt ]; then pip install -r requirements/requirements-swarm.txt; fi
       - name: Run tests (no model weights, no training)
         run: python -m pytest -q
