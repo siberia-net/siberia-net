@@ -27,10 +27,14 @@ export default function App() {
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneEnabled, setSceneEnabled] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
+  const [handoffComplete, setHandoffComplete] = useState(false);
   const [activeLayer, setActiveLayer] = useState<LayerMode>("frames");
-  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
+  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 1200px)").matches);
   const { level, webgl, onSlowFrame } = useGraphicsQuality();
   const progress = useRef(0);
+  const handoff = useRef<{ left: number; top: number; width: number; height: number } | null>(
+    null,
+  );
   const veil = useRef<HTMLDivElement>(null);
   const lastPointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight * 0.6 });
   const transitioning = useRef(false);
@@ -39,7 +43,7 @@ export default function App() {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setReduced(media.matches);
     media.addEventListener("change", update);
-    const layout = window.matchMedia("(min-width: 821px)");
+    const layout = window.matchMedia("(min-width: 1200px)");
     const updateLayout = () => setWide(layout.matches);
     layout.addEventListener("change", updateLayout);
     return () => {
@@ -58,7 +62,44 @@ export default function App() {
 
   useEffect(() => {
     setSceneReady(false);
+    setSceneFailed(false);
+    setHandoffComplete(false);
   }, [path, reduced, wide, level]);
+
+  useEffect(() => {
+    if (path !== "/") {
+      handoff.current = null;
+      return;
+    }
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const element = document.querySelector(".example-media");
+      if (!element) {
+        handoff.current = null;
+        return;
+      }
+      const rect = element.getBoundingClientRect();
+      handoff.current = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      };
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      handoff.current = null;
+    };
+  }, [path]);
 
   useEffect(() => {
     if (path !== "/" || reduced || !wide || level === "low") return;
@@ -249,6 +290,8 @@ export default function App() {
             onFailure={() => setSceneFailed(true)}
             paused={false}
             active={activeLayer}
+            handoff={handoff}
+            onHandoff={setHandoffComplete}
             onReady={() => setSceneReady(true)}
           />
         </Suspense>
@@ -260,6 +303,7 @@ export default function App() {
           active={activeLayer}
           onLayer={setActiveLayer}
           sceneLive={sceneEnabled && wide && !reduced && !sceneFailed && level !== "low" && sceneReady}
+          handoffComplete={handoffComplete}
         />
       ) : (
         <div className="analyzer">

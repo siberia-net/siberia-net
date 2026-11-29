@@ -39,6 +39,7 @@ PublicDataset01276. В примере показаны две разные ве�
 ![Пример анализа](docs/assets/living-matter-example.webp)
 
 [Демонстрация, 32 секунды](docs/assets/living-matter-demo.webm) ·
+[переход слоёв, 10 секунд](docs/assets/living-matter-handoff.webm) ·
 [мобильная версия](docs/assets/living-matter-mobile.webp)
 
 ## Возможности
@@ -61,6 +62,10 @@ PublicDataset01276. В примере показаны две разные ве�
 
 - [Главная до](docs/assets/v11-before-hero.webp) ·
   [главная после](docs/assets/v11-after-hero.webp)
+- [900 px до](docs/assets/v11-before-900.webp) ·
+  [900 px после](docs/assets/v11-after-900.webp)
+- [Стык 3D и слайдера до](docs/assets/v11-before-handoff.webp) ·
+  [после](docs/assets/v11-after-handoff.webp)
 - [Пустой анализатор до](docs/assets/v11-before-analyzer.webp) ·
   [после](docs/assets/v11-after-app-empty.webp)
 - [Результат](docs/assets/v11-after-app-result.webp) ·

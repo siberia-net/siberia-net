@@ -10,9 +10,16 @@ type Props = {
   active: LayerMode;
   onLayer: (value: LayerMode) => void;
   sceneLive: boolean;
+  handoffComplete: boolean;
 };
 
-export function LandingPage({ onOpenAnalyzer, active, onLayer, sceneLive }: Props) {
+export function LandingPage({
+  onOpenAnalyzer,
+  active,
+  onLayer,
+  sceneLive,
+  handoffComplete,
+}: Props) {
   const open = () => onOpenAnalyzer();
   const classifier = percent(DEMO.confidence, 1);
   const detector = percent(Math.max(...DEMO.detections.map((item) => item.confidence)), 1);
@@ -45,7 +52,10 @@ export function LandingPage({ onOpenAnalyzer, active, onLayer, sceneLive }: Prop
         </div>
       </section>
 
-      <section className="example shell" id="example">
+      <section
+        className={`example shell ${sceneLive && !handoffComplete ? "is-handoff" : ""}`}
+        id="example"
+      >
         <div className="section-head reveal">
           <h2 className="display display-lg">Пример анализа</h2>
           <p>
@@ -55,7 +65,9 @@ export function LandingPage({ onOpenAnalyzer, active, onLayer, sceneLive }: Prop
         </div>
 
         <div className="example-grid">
-          <div className="example-media reveal-clip">
+          <div
+            className={`example-media reveal-clip ${sceneLive && !handoffComplete ? "is-handoff" : ""}`}
+          >
             {active === "vegetation" ? (
               <figure className="layer-figure">
                 <img

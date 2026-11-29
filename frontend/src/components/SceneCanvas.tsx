@@ -23,6 +23,13 @@ type Props = {
   onFailure: () => void;
   paused: boolean;
   active: LayerMode;
+  handoff: React.MutableRefObject<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>;
+  onHandoff: (active: boolean) => void;
   onReady: () => void;
 };
 
@@ -228,7 +235,13 @@ function VisibleCanvas(props: Props & { onFail: () => void }) {
     >
       <LivingCore {...props} />
       <Suspense fallback={null}>
-        <PhotoLayers active={props.active} progress={props.progress} onReady={props.onReady} />
+        <PhotoLayers
+          active={props.active}
+          progress={props.progress}
+          handoff={props.handoff}
+          onHandoff={props.onHandoff}
+          onReady={props.onReady}
+        />
       </Suspense>
     </Canvas>
   );

@@ -75,3 +75,7 @@ development_tools/**/__pycache__/
 # --- user distribution ---
 dist/
 Siberia-Net-Windows.zip
+
+# --- frontend demo metadata (source, not a local dataset) ---
+!frontend/src/data/
+!frontend/src/data/demo.json
