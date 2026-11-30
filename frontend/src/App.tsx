@@ -13,6 +13,7 @@ const ConsolePage = lazy(() =>
   import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
 );
 import { useGraphicsQuality } from "./lib/quality";
+import type { LayerMode } from "./lib/layers";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -31,8 +32,13 @@ export default function App() {
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneEnabled, setSceneEnabled] = useState(false);
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
+  const [layersWide, setLayersWide] = useState(() => window.matchMedia("(min-width: 1200px)").matches);
+  const [activeLayer, setActiveLayer] = useState<LayerMode>("original");
+  const [handoffComplete, setHandoffComplete] = useState(false);
   const { setting, setSetting, level, webgl, onSlowFrame } = useGraphicsQuality();
   const progress = useRef(0);
+  const layerProgress = useRef(0);
+  const handoff = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const veil = useRef<HTMLDivElement>(null);
   const lastPointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight * 0.6 });
   const transitioning = useRef(false);
@@ -44,9 +50,13 @@ export default function App() {
     const layout = window.matchMedia("(min-width: 821px)");
     const updateLayout = () => setWide(layout.matches);
     layout.addEventListener("change", updateLayout);
+    const layers = window.matchMedia("(min-width: 1200px)");
+    const updateLayers = () => setLayersWide(layers.matches);
+    layers.addEventListener("change", updateLayers);
     return () => {
       media.removeEventListener("change", update);
       layout.removeEventListener("change", updateLayout);
+      layers.removeEventListener("change", updateLayers);
     };
   }, []);
 
@@ -57,6 +67,52 @@ export default function App() {
     window.addEventListener("pointerdown", track, { passive: true });
     return () => window.removeEventListener("pointerdown", track);
   }, []);
+
+  useEffect(() => {
+    if (path !== "/") {
+      handoff.current = null;
+      return;
+    }
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const media = document.querySelector<HTMLElement>("#evidence .compare");
+      if (!media) {
+        handoff.current = null;
+        return;
+      }
+      const rect = media.getBoundingClientRect();
+      handoff.current = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      };
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    measure();
+    const media = document.querySelector<HTMLElement>("#evidence .compare");
+    const observer = media ? new ResizeObserver(schedule) : null;
+    if (media && observer) observer.observe(media);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    document.fonts.ready.then(schedule).catch(() => undefined);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [path]);
+
+  useEffect(() => {
+    if (path !== "/") {
+      layerProgress.current = 0;
+      setHandoffComplete(false);
+    }
+  }, [path]);
 
   useEffect(() => {
     if (path !== "/" || reduced || !wide || level === "low") return;
@@ -161,6 +217,19 @@ export default function App() {
         repeat: -1,
       });
 
+      const layersRoot = document.getElementById("layers");
+      if (layersRoot) {
+        ScrollTrigger.create({
+          trigger: layersRoot,
+          start: "top 78%",
+          end: "bottom 42%",
+          scrub: true,
+          onUpdate: (self) => {
+            layerProgress.current = self.progress;
+          },
+        });
+      }
+
       ScrollTrigger.create({
         trigger: root,
         start: "top top",
@@ -199,6 +268,8 @@ export default function App() {
     }
     setPath(next);
     progress.current = 0;
+    layerProgress.current = 0;
+    setHandoffComplete(false);
     window.setTimeout(() => window.scrollTo(0, 0), 40);
   };
 
@@ -242,6 +313,14 @@ export default function App() {
 
   const isLanding = path === "/";
   const isConsole = path === "/console";
+  const layers3d =
+    isLanding &&
+    layersWide &&
+    sceneEnabled &&
+    wide &&
+    !reduced &&
+    !sceneFailed &&
+    level !== "low";
 
   return (
     <>
@@ -266,6 +345,11 @@ export default function App() {
             onSlowFrame={onSlowFrame}
             onFailure={() => setSceneFailed(true)}
             paused={false}
+            layers3d={layers3d}
+            active={activeLayer}
+            layerProgress={layerProgress}
+            handoff={handoff}
+            onHandoff={setHandoffComplete}
           />
         </Suspense>
       )}
@@ -285,10 +369,14 @@ export default function App() {
         <LandingPage
           onOpenAnalyzer={() => navigate("/app")}
           onOpenConsole={() => navigate("/console")}
+          activeLayer={activeLayer}
+          onLayerChange={setActiveLayer}
+          layers3d={layers3d}
+          handoffComplete={handoffComplete}
         />
       ) : (
         <div className="analyzer">
-          <AnalyzerPage onNavigate={navigate} />
+          <AnalyzerPage />
         </div>
       )}
       <div className="veil" ref={veil} aria-hidden="true" />

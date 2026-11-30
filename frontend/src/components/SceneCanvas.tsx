@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { QualityLevel } from "../lib/quality";
+import type { LayerMode } from "../lib/layers";
+import { PhotoLayers } from "./PhotoLayers";
 import { SceneFallback } from "./SceneFallback";
 import {
   coreFragment,
@@ -20,6 +22,11 @@ type Props = {
   onSlowFrame: () => void;
   onFailure: () => void;
   paused: boolean;
+  layers3d: boolean;
+  active: LayerMode;
+  layerProgress: { current: number };
+  handoff: MutableRefObject<{ left: number; top: number; width: number; height: number } | null>;
+  onHandoff: (value: boolean) => void;
 };
 
 function seeded(seed: number) {
@@ -227,6 +234,15 @@ function VisibleCanvas(props: Props & { onFail: () => void }) {
       }}
     >
       <LivingCore {...props} />
+      {props.layers3d && (
+        <PhotoLayers
+          active={props.active}
+          progress={props.layerProgress}
+          handoff={props.handoff}
+          onHandoff={props.onHandoff}
+          onReady={() => undefined}
+        />
+      )}
     </Canvas>
   );
 }

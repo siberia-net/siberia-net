@@ -1,12 +1,26 @@
 import { SplitLetters } from "./SplitLetters";
 import { CompareSlider } from "./CompareSlider";
+import { Gallery } from "./Gallery";
+import { LayerToggle } from "./LayerToggle";
+import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
   onOpenAnalyzer: () => void;
   onOpenConsole: () => void;
+  activeLayer: LayerMode;
+  onLayerChange: (mode: LayerMode) => void;
+  layers3d: boolean;
+  handoffComplete: boolean;
 };
 
-export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
+export function LandingPage({
+  onOpenAnalyzer,
+  onOpenConsole,
+  activeLayer,
+  onLayerChange,
+  layers3d,
+  handoffComplete,
+}: Props) {
   const open = () => onOpenAnalyzer();
 
   return (
@@ -19,6 +33,14 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
           материя кадра
           <span>живая материя / локальный анализ</span>
         </p>
+
+        <figure className="hero-plate" aria-label="Демонстрационный кадр D-Fire PublicDataset01276">
+          <img src={DEMO_IMAGES.original} alt="Лесной пожар и шлейф дыма на демонстрационном кадре" />
+          <figcaption className="mono">
+            <span>D-Fire 01276</span>
+            <span>smoke 0.591</span>
+          </figcaption>
+        </figure>
 
         <div className="hero-bottom">
           <p className="hero-lead">
@@ -218,7 +240,70 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
         </div>
       </section>
 
-      <section className="scene-section shell" id="evidence">
+      <section
+        className={`layers shell${layers3d ? " is-live" : ""}`}
+        id="layers"
+      >
+        <div className="layers-head reveal">
+          <p className="mono layers-kicker">03 / слои кадра</p>
+          <h2 className="display display-lg">
+            Один кадр.
+            <br />
+            <em>Три плоскости.</em>
+          </h2>
+          <p className="body-copy">
+            Оригинал, рамки детектора и маска растительности — не три картинки, а
+            три слоя одного снимка. Прокрутите: они разойдутся в глубину и снова
+            соберутся в кадр сравнения.
+          </p>
+        </div>
+
+        <div className="layers-stage">
+          <div className="layers-side reveal">
+            <p className="layers-note mono">
+              D-Fire 01276 · smoke 0.591
+              <br />
+              detector 0.924 · vegetation 0.333
+            </p>
+            <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
+            <p className="layers-hint mono" aria-live="polite">
+              {handoffComplete
+                ? "слои собраны · сравнение активно"
+                : layers3d
+                  ? "прокрутите · плоскости в глубине"
+                  : "статичный кадр · переключайте слои"}
+            </p>
+          </div>
+
+          <div className={`layers-window ${layers3d ? "is-3d" : "is-static"}`} aria-hidden={layers3d}>
+            {!layers3d && (
+              <img
+                key={activeLayer}
+                src={DEMO_IMAGES[activeLayer]}
+                alt={
+                  activeLayer === "original"
+                    ? "Демонстрационный кадр с дымом"
+                    : activeLayer === "frames"
+                      ? "Тот же кадр с рамкой детектора"
+                      : "Маска растительности на том же кадре"
+                }
+              />
+            )}
+            <span className="layers-corner tl" aria-hidden="true" />
+            <span className="layers-corner tr" aria-hidden="true" />
+            <span className="layers-corner bl" aria-hidden="true" />
+            <span className="layers-corner br" aria-hidden="true" />
+            <span className="layers-window-label mono" aria-hidden="true">
+              {layers3d ? "3D / live layers" : "2D / layer plate"}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section
+        className={`scene-section shell${layers3d && !handoffComplete ? " is-handoff" : ""}`}
+        id="evidence"
+      >
         <div className="evidence-head">
           <h2 className="display display-lg reveal">
             Смотрите не на <em>обещание</em>,
@@ -239,8 +324,8 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
             after="/media/sample-smoke-annotated.webp"
             altBefore="Демонстрационный кадр с лесным пожаром и шлейфом дыма"
             altAfter="Тот же кадр с рамкой дыма"
-            beforeLabel="Кадр"
-            afterLabel="Рамки модели"
+            beforeLabel="Оригинал"
+            afterLabel="Рамки"
             initial={56}
           />
         </div>
@@ -251,6 +336,8 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
           </span>
         </div>
       </section>
+
+      <Gallery />
 
       <section className="open-section shell">
         <button className="open-cta" onClick={open} aria-label="Открыть анализатор KARDON">
