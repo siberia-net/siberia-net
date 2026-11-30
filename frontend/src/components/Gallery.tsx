@@ -9,14 +9,20 @@ import {
 } from "../lib/gallery";
 import { LayerToggle } from "./LayerToggle";
 
-function verdictFor(item: GalleryItem): string {
+function verdictLabel(item: GalleryItem): string {
+  if (item.category === "clear") return "Без признаков";
+  if (item.category === "uncertain") return "Нужна проверка";
+  return "Дым";
+}
+
+function verdictNote(item: GalleryItem): string {
   if (item.category === "clear") {
-    return "Признаков огня и дыма не найдено: детектор не выделил область, классификатор оставил кадр чистым.";
+    return "Детектор не выделил область. Это не доказывает отсутствие пожара.";
   }
   if (item.category === "uncertain") {
-    return "Туман и блики: классификатор оставил кадр в зоне проверки, а детектор нашёл дым над водой.";
+    return "Детектор отметил область как дым. Нужна проверка человеком.";
   }
-  return "Дым виден на кадре: детектор выделил область, классификатор подтвердил дым.";
+  return "Детектор подтвердил дым. Рамка не является границей распространения.";
 }
 
 function modeNote(item: GalleryItem, mode: LayerMode): string {
@@ -24,7 +30,7 @@ function modeNote(item: GalleryItem, mode: LayerMode): string {
     const top = primaryDetection(item);
     return item.frames_available && top
       ? `Рамки из прогона: ${item.detections.length} обл. · до ${percent(top.confidence, 0)}`
-      : "Детектор не выделил область — слой рамок недоступен.";
+      : "Детектор не выделил область, слой рамок недоступен.";
   }
   if (mode === "vegetation") {
     return item.mask_available
@@ -94,16 +100,13 @@ export function Gallery() {
   ];
 
   return (
-    <section className="gallery shell" id="gallery" aria-labelledby="gallery-title">
-      <div className="section-head">
-        <h2 className="display display-lg" id="gallery-title">
-          Три кадра — три результата
-        </h2>
-        <p>
-          Один локальный пайплайн, разные условия. Выберите кадр, переключите
-          слой и рассмотрите область, которую нашёл детектор.
-        </p>
-      </div>
+    <section className="gallery" id="gallery" aria-labelledby="gallery-title">
+      <div className="gallery-inner shell">
+        <div className="section-head">
+          <h2 className="display display-lg" id="gallery-title">
+            Три кадра — три результата
+          </h2>
+        </div>
 
       <div className="gallery-grid">
         <div className="gallery-thumbs" role="tablist" aria-label="Примеры снимков">
@@ -161,18 +164,7 @@ export function Gallery() {
           <figure className="gallery-frame">
             <div className="gallery-frame-bar">
               <span className="gallery-source">{item.source}</span>
-              {item.frames_available ? (
-                <button
-                  type="button"
-                  className={`gallery-zoom ${isZoomed ? "is-active" : ""}`}
-                  aria-pressed={isZoomed}
-                  onClick={toggleZoom}
-                >
-                  {isZoomed ? "Вернуться к кадру" : "Рассмотреть рамку"}
-                </button>
-              ) : (
-                <span className="gallery-no-frame">Рамок нет</span>
-              )}
+              {!item.frames_available && <span className="gallery-no-frame">Рамок нет</span>}
             </div>
 
             <div className="gallery-print" key={item.id} style={stageStyle}>
@@ -209,41 +201,61 @@ export function Gallery() {
             </div>
           </figure>
 
+          <div className="gallery-actions">
+            <span className={`gallery-verdict is-${item.category}`}>
+              {item.category === "uncertain" && (
+                <span className="gallery-verdict-mark" aria-hidden="true">
+                  !
+                </span>
+              )}
+              {verdictLabel(item)}
+            </span>
+            <LayerToggle
+              value={mode}
+              onChange={setModeState}
+              label="Слои выбранного кадра"
+              disabledModes={disabledModes}
+            />
+            {item.frames_available ? (
+              <button
+                type="button"
+                className={`gallery-zoom ${isZoomed ? "is-active" : ""}`}
+                aria-pressed={isZoomed}
+                onClick={toggleZoom}
+              >
+                {isZoomed ? "Вернуться к кадру" : "Рассмотреть рамку"}
+              </button>
+            ) : (
+              <span className="gallery-no-frame">Рамок нет</span>
+            )}
+          </div>
+
           <div className="gallery-info">
-            <div className="gallery-copy">
-              <p className="gallery-verdict">{verdictFor(item)}</p>
-              <p className="gallery-meta">
-                <span>
-                  Класс: <b>{CATEGORY_RU[item.category] || item.category}</b> ·{" "}
-                  {percent(item.confidence, 0)}
-                </span>
-                <span>
-                  Детектор:{" "}
-                  <b>{focusDetection ? percent(focusDetection.confidence, 0) : "область не найдена"}</b>
-                </span>
-                <span>
-                  Растительность:{" "}
-                  <b>{item.mask_available ? percent(item.vegetation.fraction, 1) : "нет слоя"}</b>
-                </span>
-              </p>
-            </div>
-            <div className="gallery-controls">
-              <LayerToggle
-                value={mode}
-                onChange={setModeState}
-                label="Слои выбранного кадра"
-                disabledModes={disabledModes}
-              />
-              <p className="gallery-note" aria-live="polite">
-                {modeNote(item, mode)}
-              </p>
-            </div>
+            <p className="gallery-meta">
+              <span>
+                Класс: <b>{CATEGORY_RU[item.category] || item.category}</b> ·{" "}
+                {percent(item.confidence, 0)}
+              </span>
+              <span>
+                Детектор:{" "}
+                <b>{focusDetection ? percent(focusDetection.confidence, 0) : "область не найдена"}</b>
+              </span>
+              <span>
+                Растительность:{" "}
+                <b>{item.mask_available ? percent(item.vegetation.fraction, 1) : "нет слоя"}</b>
+              </span>
+            </p>
+            <p className="gallery-verdict-note">{verdictNote(item)}</p>
+            <p className="gallery-note" aria-live="polite">
+              {modeNote(item, mode)}
+            </p>
           </div>
 
           <p className="gallery-credit">
             {item.source} · {item.analysis_id} · реальный локальный прогон, учебная
             модель
           </p>
+        </div>
         </div>
       </div>
     </section>

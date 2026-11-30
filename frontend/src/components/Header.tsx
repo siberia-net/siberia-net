@@ -59,9 +59,9 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
         {mode === "landing" ? (
           <>
             <nav className="nav" aria-label="Разделы">
-              <button onClick={() => goSection("matter")}>Материя</button>
-              <button onClick={() => goSection("method")}>Метод</button>
-              <button onClick={() => goSection("evidence")}>Кадр</button>
+              <button onClick={() => goSection("layers")}>Слои</button>
+              <button onClick={() => goSection("evidence")}>Сравнение</button>
+              <button onClick={() => goSection("gallery")}>Галерея</button>
               <button onClick={() => onNavigate("/console")}>Пульт</button>
               <button onClick={() => onNavigate("/app")}>Анализатор</button>
             </nav>
@@ -83,9 +83,8 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
           </>
         ) : (
           <div className="app-nav">
-            <button onClick={() => onNavigate("/")}>← О проекте</button>
             <span className="local-state">Локально · CPU</span>
-            <button onClick={() => onNavigate("/")}>На главную</button>
+            <button onClick={() => onNavigate("/")}>← На главную</button>
           </div>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Analysis } from "../lib/api";
-import { CATEGORY_RU, STATUS_RU, confidenceTone, percent, shortDate } from "../lib/format";
+import { CATEGORY_RU, STATUS_RU, percent, shortDate } from "../lib/format";
 import { CompareSlider } from "./CompareSlider";
 import { LayerToggle } from "./LayerToggle";
 import type { LayerMode } from "../lib/layers";
@@ -82,15 +82,11 @@ function Media({ analysis }: { analysis: Analysis }) {
         label="Слои результата"
         disabledModes={disabledModes}
       />
-      {!analysis.annotation_url && (
-        <span className="mono muted" style={{ alignSelf: "center" }}>
-          Рамок нет
-        </span>
-      )}
-      {!hasMask && (
-        <span className="mono muted" style={{ alignSelf: "center" }}>
-          Слой растительности недоступен
-        </span>
+      {(!analysis.annotation_url || !hasMask) && (
+        <div className="result-layer-notes mono muted">
+          {!analysis.annotation_url && <span>Рамок нет</span>}
+          {!hasMask && <span>Слой растительности недоступен</span>}
+        </div>
       )}
     </div>
   );
@@ -125,7 +121,7 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
           <div className="mono result-kicker">
             Результат · {shortDate(analysis.created_at)}
           </div>
-          <h1 tabIndex={-1} style={{ color: confidenceTone(analysis.category) }}>
+          <h1 tabIndex={-1}>
             {resultTitle(analysis.category)}
           </h1>
           <div className="result-sub">
@@ -141,7 +137,7 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
           </div>
         </div>
         <div className="result-score">
-          <b style={{ color: confidenceTone(analysis.category) }}>
+          <b>
             {percent(analysis.confidence, 1)}
           </b>
           <span>Уверенность классификатора</span>
@@ -279,8 +275,8 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
 
       <div className="result-actions">
         {analysis.pdf_url && (
-          <a className="btn btn-primary" href={analysis.pdf_url} download>
-            Скачать PDF
+          <a className="btn btn-primary" href={analysis.pdf_url} download aria-label="Скачать PDF">
+            PDF
           </a>
         )}
         {analysis.json_url && (

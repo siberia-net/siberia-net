@@ -176,8 +176,8 @@ export function AnalyzerPage(_props: Props) {
                 if (selected) acceptFile(selected);
               }}
             />
-            <strong>Перетащите фотографию</strong>
-            <span>JPG · PNG · WEBP · TIFF / до 20 МБ</span>
+            <strong>Выбрать фото</strong>
+            <span>Перетащите сюда · JPG · PNG · WEBP · TIFF / до 20 МБ</span>
           </label>
 
           {preview && (
@@ -196,7 +196,7 @@ export function AnalyzerPage(_props: Props) {
               onClick={() => run(false)}
               disabled={!file || working}
             >
-              {working ? "Анализируем фото" : "Проанализировать"}
+              {working ? "Анализируем фото" : "Анализировать"}
             </button>
             <button className="btn" onClick={() => run(true)} disabled={working}>
               Открыть пример
@@ -311,7 +311,7 @@ export function AnalyzerPage(_props: Props) {
                 Фото готово
               </h1>
               <p>
-                Нажмите «Проанализировать» или выберите другой кадр. Результат
+                Нажмите «Анализировать» или выберите другой кадр. Результат
                 появится здесь вместе со слоями и отчётом.
               </p>
             </div>

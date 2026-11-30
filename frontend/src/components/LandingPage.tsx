@@ -40,6 +40,10 @@ export function LandingPage({
               <img
                 src={DEMO_IMAGES.original}
                 alt="Лесной пожар и шлейф дыма на демонстрационном кадре"
+                width={1280}
+                height={960}
+                loading="eager"
+                fetchPriority="high"
               />
             </div>
             <span className="hero-bolt hero-bolt-a" aria-hidden="true" />
@@ -57,10 +61,8 @@ export function LandingPage({
               Кадр — это <em>вещество</em>.
             </h2>
             <p className="body-copy reveal">
-              Модель видит не «картинку пожара», а распределение яркости, цвета и
-              фактуры. KARDON разделяет сигналы: классификатор оценивает сцену
-              целиком, детектор ищет локальные области, индексный анализ читает
-              растительность. Это разные ответы, и мы не смешиваем их в одну
+              Классификатор читает сцену целиком, детектор ищет локальную область,
+              индексы читают растительность. KARDON не смешивает эти ответы в одну
               красивую цифру.
             </p>
             <dl className="spec-list reveal">
@@ -85,20 +87,20 @@ export function LandingPage({
 
           <figure className="specimen reveal-clip">
             <img
-              src="/media/specimen-forest.webp"
-              alt="Зимний лес с признаками огня на демонстрационном кадре"
+              src={DEMO_IMAGES.original}
+              alt="Демонстрационный кадр с лесным пожаром и шлейфом дыма"
               loading="lazy"
             />
             <figcaption>
               <span>
-                демонстрационный кадр / реальный прогон
+                D-Fire PublicDataset01276
                 <br />
-                <b>нужна проверка · 37.5%</b>
+                <b>smoke 0.591 · detector 0.924</b>
               </span>
               <span>1280 × 720</span>
             </figcaption>
             <span className="specimen-note" aria-hidden="true">
-              specimen 01 / uncertain
+              specimen 01 / smoke
             </span>
           </figure>
         </div>
@@ -113,7 +115,7 @@ export function LandingPage({
               <em>Ни одного выдуманного.</em>
             </h2>
             <p className="signal-caption reveal">
-              Один кадр, три выхода. Значения ниже — реальный прогон KARDON на
+              Один кадр, три выхода. Значения ниже: реальный прогон KARDON на
               D-Fire PublicDataset01276 (CC0). Это не точность модели и не
               операционное заключение, а то, что модели действительно вернули.
             </p>
@@ -138,7 +140,7 @@ export function LandingPage({
                 92.4%<small>detector confidence</small>
               </span>
               <span className="note">
-                Отдельный детектор локализует шлейф. Рамка — предположение модели,
+                Отдельный детектор локализует шлейф. Рамка остаётся предположением модели,
                 а не граница распространения.
               </span>
             </div>
@@ -149,7 +151,7 @@ export function LandingPage({
                 7.7%<small>class confidence</small>
               </span>
               <span className="note">
-                Низкий сигнал — тоже результат. KARDON не повышает его до «пожара»
+                Низкий сигнал тоже результат. KARDON не повышает его до «пожара»
                 ради убедительного экрана.
               </span>
             </div>
@@ -231,7 +233,7 @@ export function LandingPage({
             <em>Три плоскости.</em>
           </h2>
           <p className="body-copy">
-            Оригинал, рамки детектора и маска растительности — не три картинки, а
+            Оригинал, рамки детектора и маска растительности — это не три картинки, а
             три слоя одного снимка. Прокрутите: они разойдутся в глубину и снова
             соберутся в кадр сравнения.
           </p>
@@ -309,7 +311,7 @@ export function LandingPage({
           />
         </div>
         <div className="compare-footer reveal" style={{ border: "1px solid var(--line)", borderTop: 0 }}>
-          <span>Потяните разделитель. Рамки и confidence — реальный вывод модели.</span>
+          <span>Потяните разделитель. Рамки и confidence: реальный вывод модели.</span>
           <span>
             <b>Не операционное заключение.</b> Требуется проверка человеком.
           </span>
@@ -318,7 +320,20 @@ export function LandingPage({
 
       <Gallery />
 
-      <section className="open-section shell">
+      <section className="open-section shell" id="finale">
+        <div className="finale-steps mono reveal" aria-label="Путь анализа">
+          <span>
+            <b>01</b> Снимок
+          </span>
+          <i aria-hidden="true">→</i>
+          <span>
+            <b>02</b> Анализ
+          </span>
+          <i aria-hidden="true">→</i>
+          <span>
+            <b>03</b> Результат
+          </span>
+        </div>
         <button className="open-cta" onClick={open} aria-label="Открыть анализатор KARDON">
           <span className="display display-xl reveal">
             Открыть
@@ -336,24 +351,14 @@ export function LandingPage({
           <span>PDF / JSON</span>
           <span>Без регистрации</span>
         </div>
-        <div className="marquee" aria-hidden="true">
-          <div className="marquee-track">
-            <span>локально</span>
-            <span>без облака</span>
-            <span>огонь</span>
-            <span>дым</span>
-            <span>растительность</span>
-            <span>рамки</span>
-            <span>PDF / JSON</span>
-            <span>локально</span>
-            <span>без облака</span>
-            <span>огонь</span>
-            <span>дым</span>
-            <span>растительность</span>
-            <span>рамки</span>
-            <span>PDF / JSON</span>
-          </div>
-        </div>
+        <details className="finale-tech reveal">
+          <summary>Технические детали</summary>
+          <p>
+            Python-пайплайн, ONNX-модели и SQLite работают на этом компьютере.
+            Классификатор оценивает кадр целиком, детектор строит рамки, индексы
+            читают растительность. Изображение не отправляется в облако.
+          </p>
+        </details>
       </section>
 
       <footer className="footer shell">

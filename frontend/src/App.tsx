@@ -158,13 +158,30 @@ export default function App() {
           duration: 1.05,
         })
         .from(
-          ".hero-serif, .hero-bottom, .hero-meta, .scroll-cue",
-          { y: 18, stagger: 0.06, duration: 0.75 },
+          ".hero-sub, .hero-cta",
+          { y: 18, stagger: 0.08, duration: 0.75 },
           0.3,
+        )
+        .from(
+          ".hero-object",
+          { x: 26, opacity: 0, duration: 1.1, ease: "power3.out" },
+          0.18,
         );
 
       gsap.to(".hero-title", {
         yPercent: -14,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".hero",
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      gsap.to(".hero-object", {
+        yPercent: -5,
+        scale: 1.03,
         ease: "none",
         scrollTrigger: {
           trigger: ".hero",
