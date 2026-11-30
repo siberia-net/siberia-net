@@ -1,10 +1,8 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { QualityLevel } from "../lib/quality";
 import { SceneFallback } from "./SceneFallback";
-import { PhotoLayers } from "./PhotoLayers";
-import type { LayerMode } from "../lib/layers";
 import {
   coreFragment,
   coreVertex,
@@ -22,15 +20,6 @@ type Props = {
   onSlowFrame: () => void;
   onFailure: () => void;
   paused: boolean;
-  active: LayerMode;
-  handoff: React.MutableRefObject<{
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null>;
-  onHandoff: (active: boolean) => void;
-  onReady: () => void;
 };
 
 function seeded(seed: number) {
@@ -128,7 +117,11 @@ function LivingCore({
     uniforms.uMorph.value = p;
     uniforms.uBloom.value = Math.max(0, Math.sin(p * Math.PI)) * 0.9;
     const presence =
-      p < 0.14 ? (1 - p / 0.14) * 1.0 : 0;
+      p < 0.12
+        ? 0.22 + (1 - p / 0.12) * 0.78
+        : p > 0.86
+          ? 0.22 + ((p - 0.86) / 0.14) * 0.78
+          : 0.22;
     uniforms.uFade.value += (presence - uniforms.uFade.value) * 0.04;
     uniforms.uPointerX.value = pointer.x;
     uniforms.uPointerY.value = pointer.y;
@@ -138,12 +131,12 @@ function LivingCore({
     ringUniforms.uTime.value = t;
     ringUniforms.uOpacity.value = Math.min(1, p * 3.5) * 0.48 * Math.max(0.3, presence);
 
-    const targetX = desktop ? 1.3 + Math.sin(p * Math.PI) * 0.3 : 0;
-    const targetY = (desktop ? 1.16 : -0.32) - p * 0.25;
-    group.current.visible = p < 0.2;
+    const orbit = p > 0.12 && p < 0.86 ? 1.9 : 0.72;
+    const targetX = desktop ? 1.18 + Math.sin(p * Math.PI) * orbit : 0;
+    const targetY = (desktop ? 0.08 : -0.32) + Math.sin(p * Math.PI) * 0.16;
     group.current.position.x += (targetX - group.current.position.x) * 0.035;
     group.current.position.y += (targetY - group.current.position.y) * 0.035;
-    const targetScale = (desktop ? 0.58 : 0.82) * (1 - p * 0.12) + breathe;
+    const targetScale = (desktop ? 1.02 : 0.82) * (1 - p * 0.16) + breathe;
     group.current.scale.setScalar(targetScale);
     group.current.rotation.y += delta * (reduced ? 0 : 0.1);
     group.current.rotation.x +=
@@ -234,15 +227,6 @@ function VisibleCanvas(props: Props & { onFail: () => void }) {
       }}
     >
       <LivingCore {...props} />
-      <Suspense fallback={null}>
-        <PhotoLayers
-          active={props.active}
-          progress={props.progress}
-          handoff={props.handoff}
-          onHandoff={props.onHandoff}
-          onReady={props.onReady}
-        />
-      </Suspense>
     </Canvas>
   );
 }

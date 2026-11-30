@@ -11,7 +11,9 @@ import {
 import { CATEGORY_RU, percent, shortDate } from "../lib/format";
 import { ResultView } from "./ResultView";
 
-type Props = Record<string, never>;
+type Props = {
+  onNavigate: (path: string) => void;
+};
 
 type Status = "idle" | "selected" | "working";
 
@@ -19,7 +21,7 @@ const ACCEPT = ".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff";
 const EXTENSIONS = ["jpg", "jpeg", "png", "webp", "bmp", "tif", "tiff"];
 const MAX_BYTES = 20 * 1024 * 1024;
 
-export function AnalyzerPage(_props: Props) {
+export function AnalyzerPage({ onNavigate }: Props) {
   const [archive, setArchive] = useState<ArchiveItem[]>([]);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [status, setStatus] = useState<Status>("idle");
@@ -34,17 +36,6 @@ export function AnalyzerPage(_props: Props) {
   const [file, setFile] = useState<File | null>(null);
   const previewRef = useRef<string | null>(null);
   const working = status === "working";
-
-  const focusResult = () => {
-    if (!window.matchMedia("(max-width: 820px)").matches) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(() => {
-      const panel = document.getElementById("result-panel");
-      panel?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-      const heading = panel?.querySelector<HTMLElement>(".result-head h1, .result-empty h1");
-      heading?.focus({ preventScroll: true });
-    }, 80);
-  };
 
   const refreshArchive = async () => {
     try {
@@ -113,7 +104,11 @@ export function AnalyzerPage(_props: Props) {
         setPreviewUrl(null);
       }
       await refreshArchive();
-      focusResult();
+      if (window.matchMedia("(max-width: 820px)").matches) {
+        window.setTimeout(() => {
+          document.getElementById("result-panel")?.scrollIntoView({ behavior: "smooth" });
+        }, 120);
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось выполнить анализ.");
       setStatus(file ? "selected" : "idle");
@@ -130,7 +125,6 @@ export function AnalyzerPage(_props: Props) {
       setFileName(result.source_id || "архивный кадр");
       setPreviewUrl(null);
       setStatus("idle");
-      focusResult();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось открыть запись.");
       setStatus("idle");
@@ -196,10 +190,10 @@ export function AnalyzerPage(_props: Props) {
               onClick={() => run(false)}
               disabled={!file || working}
             >
-              {working ? "Анализируем фото" : "Проанализировать"}
+              {working ? "Анализ идёт" : "Проанализировать"}
             </button>
             <button className="btn" onClick={() => run(true)} disabled={working}>
-              Открыть пример
+              Демонстрационный кадр
             </button>
           </div>
         </div>
@@ -288,7 +282,7 @@ export function AnalyzerPage(_props: Props) {
 
         {working && (
           <div className="result-loading" role="status" aria-live="polite">
-            <div className="mono muted">Анализируем фото</div>
+            <div className="mono muted">Локальная инференция</div>
             <div className="scan-line" />
             <div className="loading-steps">
               <span>Кадр принят и проверен</span>
@@ -307,13 +301,16 @@ export function AnalyzerPage(_props: Props) {
         {!working && !analysis && status === "selected" && preview && (
           <div className="result-empty">
             <div>
-              <h1 tabIndex={-1} className="display display-lg" style={{ marginBottom: 18 }}>
-                Фото готово
+              <h1 className="display display-lg" style={{ marginBottom: 18 }}>
+                Готов к <em>анализу</em>
               </h1>
               <p>
-                Нажмите «Проанализировать» или выберите другой кадр. Результат
-                появится здесь вместе со слоями и отчётом.
+                Запустите модели или выберите другой кадр. Результат появится здесь
+                вместе с рамками, вероятностями и отчётом.
               </p>
+              <button className="btn btn-primary" onClick={() => run(false)}>
+                Запустить анализ
+              </button>
             </div>
           </div>
         )}
@@ -321,10 +318,19 @@ export function AnalyzerPage(_props: Props) {
         {!working && !analysis && status !== "selected" && (
           <div className="result-empty">
             <div>
-              <h1 tabIndex={-1} className="display display-lg" style={{ marginBottom: 18 }}>
-                Выберите или перетащите фото
+              <h1 className="display display-lg" style={{ marginBottom: 18 }}>
+                Один кадр.
+                <br />
+                <em>Без облака.</em>
               </h1>
-              <p>Выберите фото или откройте пример.</p>
+              <p>
+                Загрузите фотографию или откройте демонстрационный кадр. KARDON
+                покажет заключение, реальные рамки, растительность и ограничения
+                моделей.
+              </p>
+              <button className="btn btn-primary" onClick={() => run(true)}>
+                Открыть демонстрационный кадр
+              </button>
             </div>
           </div>
         )}
@@ -333,6 +339,9 @@ export function AnalyzerPage(_props: Props) {
           <span>
             <span className="brand-word">KARDON</span> · локальный анализ изображений
           </span>
+          <button className="btn btn-ghost" onClick={() => onNavigate("/")}>
+            О проекте
+          </button>
         </footer>
       </section>
     </main>

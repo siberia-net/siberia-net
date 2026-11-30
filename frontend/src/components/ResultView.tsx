@@ -2,8 +2,6 @@ import { useState } from "react";
 import type { Analysis } from "../lib/api";
 import { CATEGORY_RU, STATUS_RU, confidenceTone, percent, shortDate } from "../lib/format";
 import { CompareSlider } from "./CompareSlider";
-import { LayerToggle } from "./LayerToggle";
-import type { LayerMode } from "../lib/layers";
 
 type Components = {
   classification?: { probability?: number; threshold?: number; model_id?: string };
@@ -37,23 +35,20 @@ function resultTitle(category: string): string {
 }
 
 function Media({ analysis }: { analysis: Analysis }) {
-  const [mode, setMode] = useState<LayerMode>(
-    analysis.annotation_url ? "frames" : "original",
+  const [mode, setMode] = useState<"compare" | "original" | "mask">(
+    analysis.annotation_url ? "compare" : "original",
   );
   const hasMask = Boolean(analysis.mask_url);
-  const disabledModes: LayerMode[] = [];
-  if (!analysis.annotation_url) disabledModes.push("frames");
-  if (!hasMask) disabledModes.push("vegetation");
 
   return (
     <div className="result-media">
-      {analysis.annotation_url && mode === "frames" ? (
+      {analysis.annotation_url && mode === "compare" ? (
         <CompareSlider
           before={analysis.image_url || ""}
           after={analysis.annotation_url}
           altBefore="Исходный кадр"
           altAfter="Кадр с рамками найденных областей"
-          beforeLabel="Оригинал"
+          beforeLabel="Кадр"
           afterLabel="Рамки"
           initial={48}
         />
@@ -61,37 +56,52 @@ function Media({ analysis }: { analysis: Analysis }) {
         <div className="compare">
           <div className="compare-media">
             <img
-              src={
-                mode === "vegetation" && analysis.mask_url
-                  ? analysis.mask_url
-                  : analysis.image_url
-              }
+              src={mode === "mask" && analysis.mask_url ? analysis.mask_url : analysis.image_url}
               alt={
-                mode === "vegetation"
-                  ? "Слой растительности по RGB-индексам"
-                  : "Исходный кадр"
+                mode === "mask"
+                  ? "Маска растительности по RGB-индексам"
+                  : "Исходный кадр без аннотации"
               }
               loading="lazy"
             />
           </div>
         </div>
       )}
-      <LayerToggle
-        value={mode}
-        onChange={setMode}
-        label="Слои результата"
-        disabledModes={disabledModes}
-      />
-      {!analysis.annotation_url && (
-        <span className="mono muted" style={{ alignSelf: "center" }}>
-          Рамок нет
-        </span>
-      )}
-      {!hasMask && (
-        <span className="mono muted" style={{ alignSelf: "center" }}>
-          Слой растительности недоступен
-        </span>
-      )}
+      <div className="result-tabs" role="tablist" aria-label="Просмотр кадра">
+        {analysis.annotation_url && (
+          <button
+            role="tab"
+            aria-selected={mode === "compare"}
+            className={mode === "compare" ? "is-active" : ""}
+            onClick={() => setMode("compare")}
+          >
+            Сравнение
+          </button>
+        )}
+        <button
+          role="tab"
+          aria-selected={mode === "original"}
+          className={mode === "original" ? "is-active" : ""}
+          onClick={() => setMode("original")}
+        >
+          Оригинал
+        </button>
+        {hasMask && (
+          <button
+            role="tab"
+            aria-selected={mode === "mask"}
+            className={mode === "mask" ? "is-active" : ""}
+            onClick={() => setMode("mask")}
+          >
+            Маска растительности
+          </button>
+        )}
+        {!analysis.annotation_url && (
+          <span className="mono muted" style={{ alignSelf: "center" }}>
+            Рамок нет
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -125,9 +135,7 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
           <div className="mono result-kicker">
             Результат · {shortDate(analysis.created_at)}
           </div>
-          <h1 tabIndex={-1} style={{ color: confidenceTone(analysis.category) }}>
-            {resultTitle(analysis.category)}
-          </h1>
+          <h1 style={{ color: confidenceTone(analysis.category) }}>{resultTitle(analysis.category)}</h1>
           <div className="result-sub">
             <span>
               Статус: <b>{STATUS_RU[analysis.status] || analysis.status}</b>
@@ -144,7 +152,7 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
           <b style={{ color: confidenceTone(analysis.category) }}>
             {percent(analysis.confidence, 1)}
           </b>
-          <span>Уверенность классификатора</span>
+          <span>confidence</span>
         </div>
       </header>
 
@@ -197,7 +205,7 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
       <section className="detail-block" aria-labelledby="detections-title">
         <div className="detail-head">
           <h2 id="detections-title">Найденные области</h2>
-          <span>{detections.length ? `${detections.length} · уверенность детектора` : "рамок нет"}</span>
+          <span>{detections.length ? `${detections.length} рамки` : "рамок нет"}</span>
         </div>
         {detections.length === 0 ? (
           <p className="muted" style={{ fontSize: 12, margin: 0 }}>
@@ -259,22 +267,14 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
 
       <section className="detail-block">
         <div className="detail-head">
-          <h2>Что важно знать</h2>
+          <h2>Ограничения</h2>
+          <span>{analysis.warnings.length + analysis.limitations.length} замечаний</span>
         </div>
-        <div className="limits">
-          <p>Классификатор оценивает весь кадр. Отдельный детектор рисует рамки.</p>
-          <p>Отсутствие сигнала не доказывает отсутствие пожара.</p>
-        </div>
-        <details className="limits-details">
-          <summary>Технические ограничения</summary>
-          <ul className="warnings">
-            {Array.from(new Set([...analysis.warnings, ...analysis.limitations])).map(
-              (warning, index) => (
-                <li key={index}>{warning}</li>
-              ),
-            )}
-          </ul>
-        </details>
+        <ul className="warnings">
+          {[...analysis.warnings, ...analysis.limitations].slice(0, 8).map((warning, index) => (
+            <li key={index}>{warning}</li>
+          ))}
+        </ul>
       </section>
 
       <div className="result-actions">

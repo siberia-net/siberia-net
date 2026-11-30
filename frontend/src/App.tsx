@@ -10,7 +10,6 @@ const SceneCanvas = lazy(() =>
   import("./components/SceneCanvas").then((module) => ({ default: module.SceneCanvas })),
 );
 import { useGraphicsQuality } from "./lib/quality";
-import type { LayerMode } from "./lib/layers";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -26,15 +25,9 @@ export default function App() {
   );
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneEnabled, setSceneEnabled] = useState(false);
-  const [sceneReady, setSceneReady] = useState(false);
-  const [handoffComplete, setHandoffComplete] = useState(false);
-  const [activeLayer, setActiveLayer] = useState<LayerMode>("frames");
-  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 1200px)").matches);
-  const { level, webgl, onSlowFrame } = useGraphicsQuality();
+  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
+  const { setting, setSetting, level, webgl, onSlowFrame } = useGraphicsQuality();
   const progress = useRef(0);
-  const handoff = useRef<{ left: number; top: number; width: number; height: number } | null>(
-    null,
-  );
   const veil = useRef<HTMLDivElement>(null);
   const lastPointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight * 0.6 });
   const transitioning = useRef(false);
@@ -43,7 +36,7 @@ export default function App() {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setReduced(media.matches);
     media.addEventListener("change", update);
-    const layout = window.matchMedia("(min-width: 1200px)");
+    const layout = window.matchMedia("(min-width: 821px)");
     const updateLayout = () => setWide(layout.matches);
     layout.addEventListener("change", updateLayout);
     return () => {
@@ -59,47 +52,6 @@ export default function App() {
     window.addEventListener("pointerdown", track, { passive: true });
     return () => window.removeEventListener("pointerdown", track);
   }, []);
-
-  useEffect(() => {
-    setSceneReady(false);
-    setSceneFailed(false);
-    setHandoffComplete(false);
-  }, [path, reduced, wide, level]);
-
-  useEffect(() => {
-    if (path !== "/") {
-      handoff.current = null;
-      return;
-    }
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const element = document.querySelector(".example-media");
-      if (!element) {
-        handoff.current = null;
-        return;
-      }
-      const rect = element.getBoundingClientRect();
-      handoff.current = {
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-      };
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(measure);
-    };
-    measure();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      handoff.current = null;
-    };
-  }, [path]);
 
   useEffect(() => {
     if (path !== "/" || reduced || !wide || level === "low") return;
@@ -145,7 +97,7 @@ export default function App() {
           duration: 1.05,
         })
         .from(
-          ".hero-lead, .hero-actions",
+          ".hero-serif, .hero-bottom, .hero-meta, .scroll-cue",
           { y: 18, stagger: 0.06, duration: 0.75 },
           0.3,
         );
@@ -159,6 +111,49 @@ export default function App() {
           end: "bottom top",
           scrub: true,
         },
+      });
+
+      gsap.utils.toArray<HTMLElement>(".reveal").forEach((element) => {
+        gsap.fromTo(
+          element,
+          { opacity: 0, y: 26 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.9,
+            ease: "power3.out",
+            scrollTrigger: { trigger: element, start: "top 84%" },
+          },
+        );
+      });
+
+      gsap.utils.toArray<HTMLElement>(".reveal-clip").forEach((element) => {
+        gsap.fromTo(
+          element,
+          { clipPath: "inset(0 0 100% 0)" },
+          {
+            clipPath: "inset(0 0 0% 0)",
+            duration: 1.1,
+            ease: "power3.inOut",
+            scrollTrigger: { trigger: element, start: "top 82%" },
+          },
+        );
+      });
+
+      gsap.from(".pipeline-step", {
+        y: 18,
+        opacity: 0,
+        stagger: 0.09,
+        duration: 0.65,
+        ease: "power3.out",
+        scrollTrigger: { trigger: ".pipeline", start: "top 76%" },
+      });
+
+      gsap.to(".marquee-track", {
+        xPercent: -50,
+        duration: 26,
+        ease: "none",
+        repeat: -1,
       });
 
       ScrollTrigger.create({
@@ -235,7 +230,7 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href={isLanding ? "#top" : "#result-panel"}>
+      <a className="skip-link" href={isLanding ? "#matter" : "#result-panel"}>
         Перейти к содержимому
       </a>
       {isLanding && !(sceneEnabled && wide && !reduced && !sceneFailed && level !== "low") && (
@@ -253,25 +248,20 @@ export default function App() {
             onSlowFrame={onSlowFrame}
             onFailure={() => setSceneFailed(true)}
             paused={false}
-            active={activeLayer}
-            handoff={handoff}
-            onHandoff={setHandoffComplete}
-            onReady={() => setSceneReady(true)}
           />
         </Suspense>
       )}
-      <Header mode={isLanding ? "landing" : "analyzer"} onNavigate={navigate} />
+      <Header
+        mode={isLanding ? "landing" : "analyzer"}
+        onNavigate={navigate}
+        quality={setting}
+        onQuality={setSetting}
+      />
       {isLanding ? (
-        <LandingPage
-          onOpenAnalyzer={() => navigate("/app")}
-          active={activeLayer}
-          onLayer={setActiveLayer}
-          sceneLive={sceneEnabled && wide && !reduced && !sceneFailed && level !== "low" && sceneReady}
-          handoffComplete={handoffComplete}
-        />
+        <LandingPage onOpenAnalyzer={() => navigate("/app")} />
       ) : (
         <div className="analyzer">
-          <AnalyzerPage />
+          <AnalyzerPage onNavigate={navigate} />
         </div>
       )}
       <div className="veil" ref={veil} aria-hidden="true" />

@@ -1,11 +1,22 @@
 import { useEffect, useState } from "react";
+import type { QualitySetting } from "../lib/quality";
 
 type Props = {
   mode: "landing" | "analyzer";
   onNavigate: (path: string) => void;
+  quality: QualitySetting;
+  onQuality: (value: QualitySetting) => void;
 };
 
-export function Header({ mode, onNavigate }: Props) {
+const marks = ["auto", "high", "medium", "low"] as const;
+const qualityLabels: Record<QualitySetting, string> = {
+  auto: "Авто",
+  high: "Высокая",
+  medium: "Средняя",
+  low: "Низкая",
+};
+
+export function Header({ mode, onNavigate, quality, onQuality }: Props) {
   const [solid, setSolid] = useState(mode === "analyzer");
 
   useEffect(() => {
@@ -19,17 +30,14 @@ export function Header({ mode, onNavigate }: Props) {
     return () => window.removeEventListener("scroll", onScroll);
   }, [mode]);
 
-  const goSection = (id: string, openDetails = false) => {
-    const scroll = () => {
-      const target = document.getElementById(id);
-      if (target instanceof HTMLDetailsElement && openDetails) target.open = true;
-      target?.scrollIntoView({ behavior: "smooth" });
-    };
+  const goSection = (id: string) => {
     if (mode !== "landing") {
       onNavigate("/");
-      window.setTimeout(scroll, 420);
+      window.setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      }, 420);
     } else {
-      scroll();
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     }
   };
 
@@ -42,23 +50,41 @@ export function Header({ mode, onNavigate }: Props) {
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path d="M8 24V8h2.6v16H8Zm4.6 0V8l9.4 16h-3.4L9.2 8h3.2l9.2 16h-3.4Z" fill="currentColor" />
           </svg>
-          <span className="brand-word">KARDON</span>
+          <span>
+            <span className="brand-word">KARDON</span>
+            <span className="brand-sub">Image intelligence / local</span>
+          </span>
         </button>
 
         {mode === "landing" ? (
           <>
             <nav className="nav" aria-label="Разделы">
-              <button onClick={() => goSection("example")}>Пример анализа</button>
-              <button onClick={() => goSection("method")}>Как работает</button>
-              <button onClick={() => goSection("technical", true)}>Технические детали</button>
+              <button onClick={() => goSection("matter")}>Материя</button>
+              <button onClick={() => goSection("method")}>Метод</button>
+              <button onClick={() => goSection("evidence")}>Кадр</button>
+              <button onClick={() => onNavigate("/app")}>Анализатор</button>
             </nav>
             <div className="header-tools">
-              <span className="local-state">Локально</span>
+              <span className="local-state">Локально · v1.1</span>
+              <label className="quality" aria-label="Качество графики">
+                <select
+                  value={quality}
+                  onChange={(event) => onQuality(event.target.value as QualitySetting)}
+                >
+                  {marks.map((value) => (
+                    <option key={value} value={value}>
+                      Графика · {qualityLabels[value]}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           </>
         ) : (
           <div className="app-nav">
-            <button onClick={() => onNavigate("/")}>О проекте</button>
+            <button onClick={() => onNavigate("/")}>← О проекте</button>
+            <span className="local-state">Локально · CPU</span>
+            <button onClick={() => onNavigate("/")}>На главную</button>
           </div>
         )}
       </div>

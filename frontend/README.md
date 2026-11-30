@@ -24,7 +24,7 @@ npm run build
 xcopy /e /i /q dist ..\web\static
 ```
 
-`web/static` коммитится, чтобы `START.bat` работал без Node.
+`web/static` коммитится, чтобы `START_WEB.bat` работал без Node.
 
 ## Структура
 
@@ -34,8 +34,7 @@ xcopy /e /i /q dist ..\web\static
 - `src/components/LandingPage.tsx` — сцены и реальные значения.
 - `src/components/AnalyzerPage.tsx` — загрузка, demo, архив.
 - `src/components/ResultView.tsx` — результат, вероятности, PDF/JSON.
-- `src/styles.css` — базовые токены; `src/styles-v2.css` — Golos Text, слои,
-  новый анализ и адаптивность.
+- `src/styles.css` — единственный источник визуальных токенов web.
 - `public/fonts` — субсетные WOFF2 (OFL).
 
 ## Правила
