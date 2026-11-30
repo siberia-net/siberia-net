@@ -30,17 +30,6 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
     return () => window.removeEventListener("scroll", onScroll);
   }, [mode]);
 
-  const goSection = (id: string) => {
-    if (mode !== "landing") {
-      onNavigate("/");
-      window.setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-      }, 420);
-    } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-    }
-  };
-
   return (
     <header
       className={`header ${mode === "analyzer" ? "app-header" : ""} ${solid ? "is-solid" : ""}`}
@@ -59,9 +48,7 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
         {mode === "landing" ? (
           <>
             <nav className="nav" aria-label="Разделы">
-              <button onClick={() => goSection("matter")}>Материя</button>
-              <button onClick={() => goSection("method")}>Метод</button>
-              <button onClick={() => goSection("evidence")}>Кадр</button>
+              <button onClick={() => onNavigate("/console")}>Пульт</button>
               <button onClick={() => onNavigate("/app")}>Анализатор</button>
             </nav>
             <div className="header-tools">

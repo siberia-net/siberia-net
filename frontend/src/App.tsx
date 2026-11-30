@@ -1,270 +1,136 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { AnalyzerPage } from "./components/AnalyzerPage";
 import { Header } from "./components/Header";
-import { LandingPage } from "./components/LandingPage";
 import { SceneFallback } from "./components/SceneFallback";
+import { ShowcasePage } from "./components/ShowcasePage";
+import { useGraphicsQuality } from "./lib/quality";
+
+const ConsolePage = lazy(() =>
+  import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
+);
 const SceneCanvas = lazy(() =>
   import("./components/SceneCanvas").then((module) => ({ default: module.SceneCanvas })),
 );
-import { useGraphicsQuality } from "./lib/quality";
 
-gsap.registerPlugin(ScrollTrigger);
+type Screen = "/" | "/console" | "/app";
 
-function readPath(): string {
-  const value = window.location.pathname.replace(/\/+$/, "");
-  return value === "/app" ? "/app" : "/";
+const titles: Record<Screen, string> = {
+  "/": "KARDON — материя сектора",
+  "/console": "KARDON — пульт оператора",
+  "/app": "KARDON — анализатор кадра",
+};
+
+function readScreen(): Screen {
+  const value = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (value === "/console" || value === "/app") return value;
+  return "/";
 }
 
 export default function App() {
-  const [path, setPath] = useState(readPath);
+  const [screen, setScreen] = useState<Screen>(readScreen);
   const [reduced, setReduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  const [wide, setWide] = useState(() => window.innerWidth >= 821);
+  const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(false);
-  const [sceneEnabled, setSceneEnabled] = useState(false);
-  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
   const { setting, setSetting, level, webgl, onSlowFrame } = useGraphicsQuality();
   const progress = useRef(0);
-  const veil = useRef<HTMLDivElement>(null);
-  const lastPointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight * 0.6 });
-  const transitioning = useRef(false);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(media.matches);
-    media.addEventListener("change", update);
-    const layout = window.matchMedia("(min-width: 821px)");
-    const updateLayout = () => setWide(layout.matches);
-    layout.addEventListener("change", updateLayout);
-    return () => {
-      media.removeEventListener("change", update);
-      layout.removeEventListener("change", updateLayout);
-    };
-  }, []);
-
-  useEffect(() => {
-    const track = (event: PointerEvent) => {
-      lastPointer.current = { x: event.clientX, y: event.clientY };
-    };
-    window.addEventListener("pointerdown", track, { passive: true });
-    return () => window.removeEventListener("pointerdown", track);
-  }, []);
-
-  useEffect(() => {
-    if (path !== "/" || reduced || !wide || level === "low") return;
-    const start = () => setSceneEnabled(true);
-    const idle = window.requestIdleCallback
-      ? window.requestIdleCallback(start, { timeout: 900 })
-      : window.setTimeout(start, 250);
-    return () => {
-      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
-      else window.clearTimeout(idle);
-    };
-  }, [path, reduced, wide, level]);
-
-  useEffect(() => {
-    const onPop = () => setPath(readPath());
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const viewport = window.matchMedia("(min-width: 821px)");
+    const onMotion = () => setReduced(motion.matches);
+    const onViewport = () => setWide(viewport.matches);
+    motion.addEventListener("change", onMotion);
+    viewport.addEventListener("change", onViewport);
+    const onPop = () => setScreen(readScreen());
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    return () => {
+      motion.removeEventListener("change", onMotion);
+      viewport.removeEventListener("change", onViewport);
+      window.removeEventListener("popstate", onPop);
+    };
   }, []);
 
   useEffect(() => {
-    if (path !== "/" || reduced) return;
+    document.title = titles[screen];
+  }, [screen]);
 
-    const root = document.getElementById("experience");
-    if (!root) return;
-
-    const lenis = new Lenis({
-      duration: 1.05,
-      smoothWheel: true,
-      touchMultiplier: 1.15,
-    });
-    const tick = (time: number) => lenis.raf(time * 1000);
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-
-    const ctx = gsap.context(() => {
-      const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
-      intro
-        .from(".hero-title .letter", {
-          yPercent: 110,
-          rotate: 2,
-          stagger: 0.045,
-          duration: 1.05,
-        })
-        .from(
-          ".hero-serif, .hero-bottom, .hero-meta, .scroll-cue",
-          { y: 18, stagger: 0.06, duration: 0.75 },
-          0.3,
-        );
-
-      gsap.to(".hero-title", {
-        yPercent: -14,
-        ease: "none",
-        scrollTrigger: {
-          trigger: ".hero",
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
-
-      gsap.utils.toArray<HTMLElement>(".reveal").forEach((element) => {
-        gsap.fromTo(
-          element,
-          { opacity: 0, y: 26 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            scrollTrigger: { trigger: element, start: "top 84%" },
-          },
-        );
-      });
-
-      gsap.utils.toArray<HTMLElement>(".reveal-clip").forEach((element) => {
-        gsap.fromTo(
-          element,
-          { clipPath: "inset(0 0 100% 0)" },
-          {
-            clipPath: "inset(0 0 0% 0)",
-            duration: 1.1,
-            ease: "power3.inOut",
-            scrollTrigger: { trigger: element, start: "top 82%" },
-          },
-        );
-      });
-
-      gsap.from(".pipeline-step", {
-        y: 18,
-        opacity: 0,
-        stagger: 0.09,
-        duration: 0.65,
-        ease: "power3.out",
-        scrollTrigger: { trigger: ".pipeline", start: "top 76%" },
-      });
-
-      gsap.to(".marquee-track", {
-        xPercent: -50,
-        duration: 26,
-        ease: "none",
-        repeat: -1,
-      });
-
-      ScrollTrigger.create({
-        trigger: root,
-        start: "top top",
-        end: "bottom bottom",
-        scrub: true,
-        onUpdate: (self) => {
-          progress.current = self.progress;
-        },
-      });
-    }, root);
-
-    const refresh = () => ScrollTrigger.refresh();
-    document.fonts.ready.then(refresh).catch(() => undefined);
-    window.addEventListener("resize", refresh, { passive: true });
-
-    return () => {
-      window.removeEventListener("resize", refresh);
-      ctx.revert();
-      lenis.destroy();
-      gsap.ticker.remove(tick);
-    };
-  }, [path, reduced]);
-
-  const commit = (next: string) => {
-    if (next !== readPath()) {
-      window.history.pushState({}, "", next);
+  useEffect(() => {
+    if (screen !== "/") {
+      setSceneReady(false);
+      return;
     }
-    setPath(next);
-    progress.current = 0;
-    window.setTimeout(() => window.scrollTo(0, 0), 40);
-  };
+    if (reduced || !wide || level === "low" || !webgl) {
+      setSceneReady(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSceneReady(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [screen, reduced, wide, level, webgl]);
 
   const navigate = (next: string) => {
-    if (next === path) {
-      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    const target: Screen = next === "/console" || next === "/app" ? next : "/";
+    if (target === screen) {
+      window.scrollTo({ top: 0, behavior: "auto" });
       return;
     }
-    if (reduced || !veil.current || transitioning.current) {
-      commit(next);
-      return;
-    }
-
-    transitioning.current = true;
-    const { x, y } = lastPointer.current;
-    const radius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y),
-    );
-    const element = veil.current;
-    gsap.set(element, {
-      display: "block",
-      opacity: 1,
-      clipPath: `circle(0px at ${x}px ${y}px)`,
-    });
-    gsap
-      .timeline({
-        onComplete: () => {
-          transitioning.current = false;
-          gsap.set(element, { display: "none", opacity: 0 });
-        },
-      })
-      .to(element, {
-        clipPath: `circle(${radius}px at ${x}px ${y}px)`,
-        duration: 0.58,
-        ease: "power3.in",
-      })
-      .add(() => commit(next))
-      .to(element, { opacity: 0, duration: 0.42, ease: "power2.out" }, "+=0.08");
+    window.history.pushState({}, "", target);
+    setScreen(target);
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
-  const isLanding = path === "/";
+  const showScene = screen === "/" && webgl;
 
   return (
     <>
-      <a className="skip-link" href={isLanding ? "#matter" : "#result-panel"}>
-        Перейти к содержимому
+      <a className="skip-link" href="#main">
+        Перейти к содержанию
       </a>
-      {isLanding && !(sceneEnabled && wide && !reduced && !sceneFailed && level !== "low") && (
-        <div className="scene-canvas">
+
+      {showScene &&
+        (sceneReady && !sceneFailed ? (
+          <Suspense fallback={null}>
+            <SceneCanvas
+              progress={progress}
+              quality={level}
+              reduced={reduced}
+              webgl={webgl}
+              onSlowFrame={onSlowFrame}
+              onFailure={() => setSceneFailed(true)}
+              paused={false}
+            />
+          </Suspense>
+        ) : (
           <SceneFallback />
-        </div>
-      )}
-      {isLanding && sceneEnabled && wide && !reduced && !sceneFailed && level !== "low" && (
-        <Suspense fallback={<div className="scene-canvas" aria-hidden="true" />}>
-          <SceneCanvas
-            progress={progress}
-            quality={level}
-            reduced={false}
-            webgl={webgl}
-            onSlowFrame={onSlowFrame}
-            onFailure={() => setSceneFailed(true)}
-            paused={false}
+        ))}
+
+      {screen === "/" && (
+        <>
+          <Header
+            mode="landing"
+            onNavigate={navigate}
+            quality={setting}
+            onQuality={setSetting}
           />
+          <ShowcasePage onNavigate={navigate} />
+        </>
+      )}
+
+      {screen === "/console" && (
+        <Suspense fallback={<div className="k2-boot">Сверка с сектором…</div>}>
+          <ConsolePage onNavigate={navigate} />
         </Suspense>
       )}
-      <Header
-        mode={isLanding ? "landing" : "analyzer"}
-        onNavigate={navigate}
-        quality={setting}
-        onQuality={setSetting}
-      />
-      {isLanding ? (
-        <LandingPage onOpenAnalyzer={() => navigate("/app")} />
-      ) : (
-        <div className="analyzer">
-          <AnalyzerPage onNavigate={navigate} />
-        </div>
+
+      {screen === "/app" && (
+        <main className="analyzer" id="main">
+          <Suspense fallback={<div className="k2-boot">Загрузка анализатора…</div>}>
+            <AnalyzerPage onNavigate={navigate} />
+          </Suspense>
+        </main>
       )}
-      <div className="veil" ref={veil} aria-hidden="true" />
     </>
   );
 }
