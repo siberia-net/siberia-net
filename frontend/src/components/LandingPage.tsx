@@ -6,7 +6,6 @@ import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
   onOpenAnalyzer: () => void;
-  onOpenConsole: () => void;
   activeLayer: LayerMode;
   onLayerChange: (mode: LayerMode) => void;
   layers3d: boolean;
@@ -15,7 +14,6 @@ type Props = {
 
 export function LandingPage({
   onOpenAnalyzer,
-  onOpenConsole,
   activeLayer,
   onLayerChange,
   layers3d,
@@ -26,49 +24,30 @@ export function LandingPage({
   return (
     <main id="experience">
       <section className="hero shell" id="top">
-        <h1 className="hero-title" aria-label="KARDON">
-          <SplitLetters text="KARDON" />
-        </h1>
-        <p className="hero-serif">
-          материя кадра
-          <span>живая материя / локальный анализ</span>
-        </p>
-
-        <figure className="hero-plate" aria-label="Демонстрационный кадр D-Fire PublicDataset01276">
-          <img src={DEMO_IMAGES.original} alt="Лесной пожар и шлейф дыма на демонстрационном кадре" />
-          <figcaption className="mono">
-            <span>D-Fire 01276</span>
-            <span>smoke 0.591</span>
-          </figcaption>
-        </figure>
-
-        <div className="hero-bottom">
-          <p className="hero-lead">
-            <strong>KARDON</strong> читает обычную фотографию как полевой образец:
-            ищет огонь, дым и растительность, показывает рамки и честно называет
-            пределы моделей. Изображение остаётся на этом компьютере.
-          </p>
-          <div className="hero-actions">
-            <button className="btn btn-primary" onClick={open}>
-              Анализировать кадр <span aria-hidden="true">↗</span>
-            </button>
-            <a className="btn btn-ghost" href="#method">
-              Как это работает
-            </a>
-          </div>
-        </div>
-
-        <div className="hero-meta mono">
-          <span>Локальный анализ изображений</span>
-          <span>Один кадр · PDF / JSON</span>
-          <span>Без регистрации</span>
-          <button className="hero-console-link" onClick={onOpenConsole}>
-            Пульт наблюдения <span aria-hidden="true">↗</span>
+        <div className="hero-copy">
+          <h1 className="hero-title" aria-label="KARDON">
+            <SplitLetters text="KARDON" />
+          </h1>
+          <p className="hero-sub">Локальный анализ фотографий</p>
+          <button className="hero-cta" onClick={open}>
+            Анализировать фото
           </button>
         </div>
-        <a className="scroll-cue" href="#matter" aria-label="Прокрутить к разделу о материи">
-          scroll / материя
-        </a>
+
+        <div className="hero-object">
+          <figure className="hero-plate" aria-label="Демонстрационный кадр D-Fire PublicDataset01276">
+            <div className="hero-plate-inner">
+              <img
+                src={DEMO_IMAGES.original}
+                alt="Лесной пожар и шлейф дыма на демонстрационном кадре"
+              />
+            </div>
+            <span className="hero-bolt hero-bolt-a" aria-hidden="true" />
+            <span className="hero-bolt hero-bolt-b" aria-hidden="true" />
+            <span className="hero-bolt hero-bolt-c" aria-hidden="true" />
+            <span className="hero-bolt hero-bolt-d" aria-hidden="true" />
+          </figure>
+        </div>
       </section>
 
       <section className="scene-section shell" id="matter">

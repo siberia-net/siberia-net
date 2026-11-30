@@ -368,7 +368,6 @@ export default function App() {
       ) : isLanding ? (
         <LandingPage
           onOpenAnalyzer={() => navigate("/app")}
-          onOpenConsole={() => navigate("/console")}
           activeLayer={activeLayer}
           onLayerChange={setActiveLayer}
           layers3d={layers3d}
