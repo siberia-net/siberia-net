@@ -7,6 +7,7 @@ reuses the same local vision pipeline, SQLite archive and PDF report builder.
 from __future__ import annotations
 
 import hashlib
+import logging
 import shutil
 import threading
 import uuid
@@ -31,6 +32,7 @@ from vision.pipeline import ALLOWED_SUFFIXES, analyze_image  # noqa: E402
 from web.swarm_api import router as swarm_router  # noqa: E402
 
 APP_VERSION = "1.1.0"
+LOGGER = logging.getLogger("kardon.web")
 STATIC = ROOT / "web" / "static"
 UPLOADS = ROOT / "data" / "uploads"
 ANNOTATED = ROOT / "data" / "annotated"
@@ -174,9 +176,25 @@ async def analyze(file: UploadFile = File(...)) -> dict:
     target.write_bytes(content)
     try:
         item = await run_in_threadpool(_analyze, target, file.filename or target.name)
+    except ValueError as exc:
+        target.unlink(missing_ok=True)
+        if "cannot read image" in str(exc):
+            raise HTTPException(
+                status_code=422,
+                detail="Не удалось открыть изображение. Выберите другой файл.",
+            ) from exc
+        LOGGER.exception("analysis failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Анализ не выполнен. Попробуйте другой файл.",
+        ) from exc
     except Exception as exc:
         target.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail=f"Анализ не выполнен: {exc}") from exc
+        LOGGER.exception("analysis failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Анализ не выполнен. Попробуйте другой файл.",
+        ) from exc
     return _payload(item)
 
 

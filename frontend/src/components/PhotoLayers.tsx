@@ -108,10 +108,10 @@ export function PhotoLayers({ active, progress, handoff, onHandoff, onReady }: P
     const approach = rect
       ? 1 - smoothstep(size.height * 0.4, size.height * 1.06, rect.top)
       : 0;
-    const flat = smoothstep(0.35, 0.88, approach);
-    const fade = 1 - smoothstep(0.64, 0.82, approach);
+    const flat = smoothstep(0.28, 0.68, approach);
+    const fade = 1 - smoothstep(0.68, 0.76, approach);
     const presence = smoothstep(0.02, 0.09, reveal);
-    const nextHandoff = approach > 0.82;
+    const nextHandoff = approach > 0.72;
     if (nextHandoff !== handoffState.current) {
       handoffState.current = nextHandoff;
       onHandoff(nextHandoff);
@@ -159,8 +159,8 @@ export function PhotoLayers({ active, progress, handoff, onHandoff, onReady }: P
       maskLayer.current.position.z =
         (maskDepth + reveal * (mode === "vegetation" ? 0.16 : mode === "frames" ? 0.62 : 0)) *
         separation;
-      maskLayer.current.position.x = reveal * 0.6 * separation;
-      maskLayer.current.position.y = reveal * 0.3 * separation;
+      maskLayer.current.position.x = reveal * 0.44 * separation;
+      maskLayer.current.position.y = reveal * 0.24 * separation;
       maskLayer.current.rotation.z = reveal * 0.07 * separation;
     }
 

@@ -11,8 +11,8 @@
 бронзовой оправой и минералом. На 390 px KARDON остаётся в одну строку, снимок
 виден целиком, кнопка доступна сразу.
 
-[1280×800](assets/v3-hero.webp) · [900×900](assets/v3-900.webp) ·
-[390×844](assets/v3-mobile.webp) · [360](assets/v3-360.webp)
+[1280×800](assets/v4-hero.webp) · [900×900](assets/v4-900.webp) ·
+[390×844](assets/v4-mobile-hero.webp) · [360](assets/v4-mobile-360.webp)
 
 ## Светлый разворот
 
@@ -21,7 +21,7 @@
 низкий сигнал огня. Подписи прямо говорят, что это не точность модели и не
 операционное заключение.
 
-[![Результаты](assets/v3-signal.webp)](assets/v3-signal.webp)
+[![Результаты](assets/v4-signal.webp)](assets/v4-signal.webp)
 
 ## Слои и сравнение
 
@@ -30,8 +30,8 @@
 в полноширинное сравнение: подписи «Оригинал» / «Рамки», слайдер 0/50/100,
 скрытие подписи невидимой стороны и клавиатура.
 
-[![Слои](assets/v3-layers.webp)](assets/v3-layers.webp) ·
-[стык](assets/v3-seam.webp)
+[![Слои](assets/v4-layers.webp)](assets/v4-layers.webp) ·
+[стык](assets/v4-seam.webp)
 
 ## Три кадра — три результата
 
@@ -39,14 +39,14 @@
 приближение фактической области детекции. На мобильном превью стоят над фото;
 при смене кадра сбрасываются zoom и выбранный слой.
 
-[![Галерея](assets/v3-gallery.webp)](assets/v3-gallery.webp) ·
-[крупный кадр](assets/v3-gallery-detail.webp) ·
-[390×844](assets/v3-mobile-gallery.webp) ·
-[360](assets/v3-360-gallery.webp)
+[![Галерея](assets/v4-gallery.webp)](assets/v4-gallery.webp) ·
+[крупный кадр](assets/v4-gallery-zoom.webp) ·
+[390×844](assets/v4-mobile-gallery.webp) ·
+[360](assets/v4-mobile-gallery.webp)
 
-До/после в одинаковом окне: [герой до](assets/v3-before-hero.webp) ·
-[герой после](assets/v3-hero.webp) · [галерея до](assets/v3-before-gallery.webp) ·
-[галерея после](assets/v3-gallery.webp).
+До/после в одинаковом окне: [герой до](assets/v4-before-hero.webp) ·
+[герой после](assets/v4-hero.webp) · [галерея до](assets/v4-before-gallery.webp) ·
+[галерея после](assets/v4-gallery.webp).
 
 ## Финал
 
@@ -54,7 +54,7 @@
 Результат», раскрываемые технические детали и последнее действие «Открыть
 анализатор».
 
-[![Финал](assets/v3-finale.webp)](assets/v3-finale.webp)
+[![Финал](assets/v4-finale.webp)](assets/v4-finale.webp)
 
 ## Анализатор
 
@@ -62,7 +62,7 @@
 пример», крупный результат, сравнение, слои, архив, PDF и JSON. На мобильном
 выбор из архива прокручивает к результату и передаёт фокус заголовку.
 
-[1280×800](assets/v3-analyzer.webp) · [390×844](assets/v3-analyzer-mobile.webp)
+[1280×800](assets/v4-app.webp) · [390×844](assets/v4-app-mobile.webp)
 
 ## Пульт
 
@@ -74,16 +74,16 @@
 
 ## Записи
 
-- [37 секунд: первый экран → светлый разворот → слои → стык → галерея → финал](assets/living-matter-final-v2.webm)
-- [11 секунд: мобильная галерея, смена кадра и рамка](assets/living-matter-final-mobile-v2.webm)
+- [30 секунд: первый экран → светлый разворот → слои → стык → галерея → финал](assets/living-matter-final-v3.webm)
+- [11 секунд: мобильная галерея, смена кадра и рамка](assets/living-matter-mobile-v3.webm)
 
 ## Проверки
 
 | Проверка | Результат |
 |---|---|
-| Impeccable | 0 на `/` и `/console` |
+| Impeccable | 0 на `/`, `/app`, `/console` |
 | axe | 0 нарушений на `/`, `/console`, `/app` |
-| 1280×800, 900×900, 390×844, 360 | overflow 0; KARDON в одну строку, кадр целиком |
+| 1280×800, 1440×900, 900×900, 390×844, 360 | overflow 0; KARDON в одну строку, кадр целиком |
 | Слайдер | 0/50/100; подписи соответствуют видимой стороне |
 | Галерея | три кадра, клавиатура, zoom и возврат, сброс при смене |
 | Reduced motion / no-WebGL | фото, слои, галерея и `/app` доступны |

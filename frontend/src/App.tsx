@@ -35,6 +35,7 @@ export default function App() {
   const [layersWide, setLayersWide] = useState(() => window.matchMedia("(min-width: 1200px)").matches);
   const [activeLayer, setActiveLayer] = useState<LayerMode>("original");
   const [handoffComplete, setHandoffComplete] = useState(false);
+  const [layersPast, setLayersPast] = useState(false);
   const { setting, setSetting, level, webgl, onSlowFrame } = useGraphicsQuality();
   const progress = useRef(0);
   const layerProgress = useRef(0);
@@ -111,7 +112,20 @@ export default function App() {
     if (path !== "/") {
       layerProgress.current = 0;
       setHandoffComplete(false);
+      setLayersPast(false);
     }
+  }, [path]);
+
+  useEffect(() => {
+    if (path !== "/") return;
+    const evidence = document.getElementById("evidence");
+    if (!evidence) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setLayersPast(entry.isIntersecting),
+      { rootMargin: "0px 0px -18% 0px" },
+    );
+    observer.observe(evidence);
+    return () => observer.disconnect();
   }, [path]);
 
   useEffect(() => {
@@ -179,17 +193,56 @@ export default function App() {
         },
       });
 
-      gsap.to(".hero-object", {
-        yPercent: -5,
-        scale: 1.03,
-        ease: "none",
+      const depth = gsap.timeline({
+        defaults: { ease: "none" },
         scrollTrigger: {
           trigger: ".hero",
           start: "top top",
-          end: "bottom top",
-          scrub: true,
+          end: "bottom 12%",
+          scrub: 0.7,
         },
       });
+      depth
+        .to(
+          ".hero-object",
+          { yPercent: 7, scale: 1.07, ease: "none" },
+          0,
+        )
+        .to(
+          ".hero-plate",
+          {
+            rotateY: 0,
+            rotateX: 0,
+            rotateZ: 0,
+            scale: 1.015,
+            ease: "none",
+          },
+          0,
+        )
+        .fromTo(
+          ".hero-plate-light i",
+          { xPercent: -20, opacity: 0 },
+          { xPercent: 420, opacity: 1, ease: "none" },
+          0,
+        )
+        .to(".hero-plate-light i", { opacity: 0, duration: 0.22 }, 0.78)
+        .to(".hero-object", { opacity: 0, duration: 0.16 }, 0.84);
+
+      gsap.fromTo(
+        ".specimen",
+        { y: 62, scale: 1.055 },
+        {
+          y: 0,
+          scale: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#matter",
+            start: "top 94%",
+            end: "top 34%",
+            scrub: 0.8,
+          },
+        },
+      );
 
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((element) => {
         gsap.fromTo(
@@ -235,11 +288,13 @@ export default function App() {
       });
 
       const layersRoot = document.getElementById("layers");
+      const evidenceRoot = document.getElementById("evidence");
       if (layersRoot) {
         ScrollTrigger.create({
           trigger: layersRoot,
           start: "top 78%",
-          end: "bottom 42%",
+          endTrigger: evidenceRoot || layersRoot,
+          end: evidenceRoot ? "top 58%" : "bottom 42%",
           scrub: true,
           onUpdate: (self) => {
             layerProgress.current = self.progress;
@@ -389,6 +444,7 @@ export default function App() {
           onLayerChange={setActiveLayer}
           layers3d={layers3d}
           handoffComplete={handoffComplete}
+          layersPast={layersPast}
         />
       ) : (
         <div className="analyzer">

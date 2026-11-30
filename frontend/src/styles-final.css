@@ -107,7 +107,7 @@
 }
 
 .layers.is-live {
-  min-height: 150vh;
+  min-height: 230vh;
 }
 
 .layers.is-live .layers-stage {
@@ -825,8 +825,9 @@
 }
 
 #evidence.is-handoff .compare,
-#evidence.is-handoff .evidence-meta {
-  opacity: 0;
+#evidence.is-handoff .evidence-head {
+  opacity: 0 !important;
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -1230,4 +1231,232 @@
 
 .local-state {
   color: #b9c8a5;
+}
+
+
+/* ---------- hero optical edge and atlas handoff ---------- */
+
+.hero-plate-light {
+  position: absolute;
+  inset: 10px;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-plate-light i {
+  position: absolute;
+  top: -28%;
+  left: -52%;
+  width: 34%;
+  height: 156%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 239, 209, 0.06) 28%,
+    rgba(255, 243, 218, 0.7) 50%,
+    rgba(255, 232, 190, 0.08) 72%,
+    transparent 100%
+  );
+  filter: blur(1.5px);
+  transform: rotate(11deg);
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+
+.specimen {
+  transform-origin: 50% 0%;
+  will-change: transform, clip-path;
+}
+
+.specimen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(90deg, rgba(255, 232, 195, 0.12), transparent 9%, transparent 91%, rgba(255, 232, 195, 0.08));
+  pointer-events: none;
+}
+
+@media (max-width: 820px) {
+  .hero-plate img {
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: #0d0f0c;
+  }
+
+  .hero-plate-light {
+    display: none;
+  }
+}
+
+
+.hero { overflow: clip; }
+
+
+/* ---------- gallery geometry handoff ---------- */
+
+.gallery-flight {
+  position: fixed;
+  z-index: 140;
+  overflow: hidden;
+  border: 1px solid rgba(201, 164, 106, 0.8);
+  background: #0d0f0c;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  will-change: left, top, width, height;
+}
+
+.gallery-flight img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+
+.layers.is-live .layers-side {
+  transition: opacity 0.28s var(--ease), transform 0.28s var(--ease);
+}
+
+.layers.is-live.is-handoff .layers-side {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+
+/* ---------- analyzer: photo-first empty and selected states ---------- */
+
+.analyzer-empty {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(340px, 1.18fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+  min-height: min(68vh, 620px);
+  padding: 34px 0 20px;
+}
+
+.analyzer-empty-copy h1 {
+  margin: 14px 0 18px;
+  max-width: 620px;
+  font-size: clamp(2.8rem, 5.4vw, 5.4rem);
+  line-height: 0.98;
+}
+
+.analyzer-empty-copy p {
+  max-width: 480px;
+  margin: 0 0 26px;
+  color: var(--bone-dim);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.analyzer-empty-copy small {
+  display: block;
+  margin-top: 18px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.analyzer-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.analyzer-plate {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  justify-self: end;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid rgba(201, 164, 106, 0.45);
+  background: linear-gradient(135deg, #594630, #c7a779 16%, #3b2d21 38%, #8f744f 64%, #2a2118 100%);
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.5);
+  transform: rotate(-1.2deg);
+}
+
+.analyzer-plate::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(20, 16, 12, 0.72);
+  pointer-events: none;
+}
+
+.analyzer-plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #0d0f0c;
+}
+
+.analyzer-plate figcaption {
+  margin: 8px -1px -1px;
+  padding: 10px;
+  background: #0d0f0c;
+  color: var(--bone-dim);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 900px) {
+  .analyzer-empty {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding-top: 16px;
+  }
+
+  .analyzer-plate {
+    max-width: 520px;
+    width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .analyzer-empty-copy h1 {
+    font-size: clamp(2.4rem, 12vw, 3.4rem);
+  }
+
+  .analyzer-empty-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+
+@media (max-width: 1100px) {
+  .specimen-note { display: none; }
+}
+
+@media (max-width: 820px) {
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .main-panel { order: 1; }
+  .side { order: 2; }
+}
+
+
+#evidence { position: relative; }
+
+.handoff-note {
+  display: none;
+}
+
+#evidence.is-handoff .handoff-note {
+  display: block;
+  position: absolute;
+  top: 108px;
+  left: 0;
+  color: var(--ochre);
+  font-size: 11px;
+  letter-spacing: 0.08em;
 }

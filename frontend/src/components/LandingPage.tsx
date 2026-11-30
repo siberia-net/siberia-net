@@ -10,6 +10,7 @@ type Props = {
   onLayerChange: (mode: LayerMode) => void;
   layers3d: boolean;
   handoffComplete: boolean;
+  layersPast: boolean;
 };
 
 export function LandingPage({
@@ -18,6 +19,7 @@ export function LandingPage({
   onLayerChange,
   layers3d,
   handoffComplete,
+  layersPast,
 }: Props) {
   const open = () => onOpenAnalyzer();
 
@@ -46,6 +48,7 @@ export function LandingPage({
                 fetchPriority="high"
               />
             </div>
+            <span className="hero-plate-light" aria-hidden="true"><i /></span>
             <span className="hero-bolt hero-bolt-a" aria-hidden="true" />
             <span className="hero-bolt hero-bolt-b" aria-hidden="true" />
             <span className="hero-bolt hero-bolt-c" aria-hidden="true" />
@@ -97,7 +100,7 @@ export function LandingPage({
                 <br />
                 <b>smoke 0.591 · detector 0.924</b>
               </span>
-              <span>1280 × 720</span>
+              <span>1280 × 960</span>
             </figcaption>
             <span className="specimen-note" aria-hidden="true">
               specimen 01 / smoke
@@ -222,7 +225,9 @@ export function LandingPage({
       </section>
 
       <section
-        className={`layers shell${layers3d ? " is-live" : ""}`}
+        className={`layers shell${layers3d ? " is-live" : ""}${
+          layers3d && layersPast ? " is-handoff" : ""
+        }`}
         id="layers"
       >
         <div className="layers-head reveal">
@@ -285,6 +290,9 @@ export function LandingPage({
         className={`scene-section shell${layers3d && !handoffComplete ? " is-handoff" : ""}`}
         id="evidence"
       >
+        <div className="handoff-note mono" aria-hidden="true">
+          Слои собираются · сравнение ниже
+        </div>
         <div className="evidence-head">
           <h2 className="display display-lg reveal">
             Смотрите не на <em>обещание</em>,

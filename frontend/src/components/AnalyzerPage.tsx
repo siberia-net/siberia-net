@@ -33,6 +33,7 @@ export function AnalyzerPage(_props: Props) {
   const [category, setCategory] = useState("all");
   const [file, setFile] = useState<File | null>(null);
   const previewRef = useRef<string | null>(null);
+  const fileInput = useRef<HTMLInputElement | null>(null);
   const working = status === "working";
 
   const focusResult = () => {
@@ -169,6 +170,7 @@ export function AnalyzerPage(_props: Props) {
             }}
           >
             <input
+              ref={fileInput}
               type="file"
               accept={ACCEPT}
               onChange={(event) => {
@@ -305,27 +307,60 @@ export function AnalyzerPage(_props: Props) {
         {!working && analysis && <ResultView analysis={analysis} />}
 
         {!working && !analysis && status === "selected" && preview && (
-          <div className="result-empty">
-            <div>
-              <h1 tabIndex={-1} className="display display-lg" style={{ marginBottom: 18 }}>
+          <div className="result-empty analyzer-empty">
+            <div className="analyzer-empty-copy">
+              <h1 tabIndex={-1} className="display display-lg">
                 Фото готово
               </h1>
               <p>
-                Нажмите «Анализировать» или выберите другой кадр. Результат
-                появится здесь вместе со слоями и отчётом.
+                Запустите анализ. Результат откроется здесь вместе со слоями и
+                отчётом.
               </p>
+              <div className="analyzer-empty-actions">
+                <button className="btn btn-primary" onClick={() => run(false)} disabled={working}>
+                  Анализировать фото
+                </button>
+                <button className="btn" onClick={() => fileInput.current?.click()}>
+                  Другой кадр
+                </button>
+              </div>
             </div>
+            <figure className="analyzer-plate">
+              <img src={preview} alt="Выбранный кадр" />
+              <figcaption className="mono">{fileName}</figcaption>
+            </figure>
           </div>
         )}
 
         {!working && !analysis && status !== "selected" && (
-          <div className="result-empty">
-            <div>
-              <h1 tabIndex={-1} className="display display-lg" style={{ marginBottom: 18 }}>
-                Выберите или перетащите фото
+          <div className="result-empty analyzer-empty">
+            <div className="analyzer-empty-copy">
+              <h1 tabIndex={-1} className="display display-lg">
+                Фото под контролем.
               </h1>
-              <p>Выберите фото или откройте пример.</p>
+              <p>
+                Загрузите кадр или откройте готовый пример. KARDON покажет
+                результат, рамки и доступные слои.
+              </p>
+              <div className="analyzer-empty-actions">
+                <button className="btn btn-primary" onClick={() => fileInput.current?.click()}>
+                  Выбрать фото
+                </button>
+                <button className="btn" onClick={() => run(true)} disabled={working}>
+                  Открыть пример
+                </button>
+              </div>
+              <small>Локально · JPG · PNG · WEBP · TIFF / до 20 МБ</small>
             </div>
+            <figure className="analyzer-plate">
+              <img
+                src="/media/sample-smoke.webp"
+                alt="Демонстрационный кадр с дымом"
+                width={1280}
+                height={960}
+              />
+              <figcaption className="mono">D-Fire 01276 · smoke 0.591</figcaption>
+            </figure>
           </div>
         )}
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { gsap } from "gsap";
 import { CATEGORY_RU, percent } from "../lib/format";
 import type { LayerMode } from "../lib/layers";
 import {
@@ -45,6 +46,9 @@ export function Gallery() {
   const [modeState, setModeState] = useState<LayerMode>("frames");
   const [zoomed, setZoomed] = useState(false);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const stage = useRef<HTMLDivElement | null>(null);
+  const flight = useRef<gsap.core.Tween | null>(null);
+  const flightNode = useRef<HTMLDivElement | null>(null);
   const item = GALLERY[index];
   const focusDetection = primaryDetection(item);
   const focus = focusDetection ? detectionFocus(item, focusDetection) : null;
@@ -73,8 +77,67 @@ export function Gallery() {
     }
   }, [disabledModes, item.frames_available, modeState]);
 
+  useEffect(
+    () => () => {
+      flight.current?.kill();
+      flightNode.current?.remove();
+    },
+    [],
+  );
+
+  const startFlight = (next: number) => {
+    const target = stage.current?.querySelector<HTMLElement>(".gallery-print");
+    const source = tabs.current[next]?.querySelector<HTMLImageElement>("img");
+    if (!target || !source) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const from = source.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    if (from.width < 2 || to.width < 2) return;
+
+    flight.current?.kill();
+    flightNode.current?.remove();
+
+    const node = document.createElement("div");
+    node.className = "gallery-flight";
+    node.style.left = `${from.left}px`;
+    node.style.top = `${from.top}px`;
+    node.style.width = `${from.width}px`;
+    node.style.height = `${from.height}px`;
+
+    const image = document.createElement("img");
+    image.src = GALLERY[next].images.original;
+    image.alt = "";
+    node.appendChild(image);
+    document.body.appendChild(node);
+    flightNode.current = node;
+
+    flight.current = gsap.fromTo(
+      node,
+      {
+        left: from.left,
+        top: from.top,
+        width: from.width,
+        height: from.height,
+      },
+      {
+        left: to.left,
+        top: to.top,
+        width: to.width,
+        height: to.height,
+        duration: 0.58,
+        ease: "power3.inOut",
+        onComplete: () => {
+          node.remove();
+          if (flightNode.current === node) flightNode.current = null;
+        },
+      },
+    );
+  };
+
   const choose = (next: number) => {
     const bounded = (next + GALLERY.length) % GALLERY.length;
+    if (bounded === index) return;
+    startFlight(bounded);
     setIndex(bounded);
     tabs.current[bounded]?.focus();
   };
@@ -123,7 +186,7 @@ export function Gallery() {
               aria-controls="gallery-stage"
               tabIndex={entryIndex === index ? 0 : -1}
               className={`gallery-thumb ${entryIndex === index ? "is-active" : ""}`}
-              onClick={() => setIndex(entryIndex)}
+              onClick={() => choose(entryIndex)}
               onKeyDown={(event) => {
                 if (event.key === "ArrowDown" || event.key === "ArrowRight") {
                   event.preventDefault();
@@ -160,6 +223,7 @@ export function Gallery() {
           id="gallery-stage"
           role="tabpanel"
           aria-labelledby={`gallery-tab-${item.id}`}
+          ref={stage}
         >
           <figure className="gallery-frame">
             <div className="gallery-frame-bar">
