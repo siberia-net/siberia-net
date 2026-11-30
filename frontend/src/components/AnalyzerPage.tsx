@@ -200,9 +200,6 @@ export function AnalyzerPage(_props: Props) {
             >
               {working ? "Анализируем фото" : "Анализировать"}
             </button>
-            <button className="btn" onClick={() => run(true)} disabled={working}>
-              Открыть пример
-            </button>
           </div>
         </div>
 
