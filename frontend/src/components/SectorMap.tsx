@@ -142,6 +142,7 @@ export function SectorMap({
         const key = findingKey(finding);
         const tone = findingTone(finding.label);
         const active = selectedFinding === key;
+        const calloutEnd = x > W - 150;
         return (
           <g
             key={key}
@@ -154,7 +155,12 @@ export function SectorMap({
             <circle className="k2-halo" r={active ? 15 : 11} />
             <circle className="k2-core" r="4.5" />
             {active && (
-              <text className="k2-callout" x="18" y="-14">
+              <text
+                className="k2-callout"
+                x={calloutEnd ? -18 : 18}
+                y="-14"
+                textAnchor={calloutEnd ? "end" : "start"}
+              >
                 {finding.drone_id} · {Math.round(finding.confidence * 100)}%
               </text>
             )}

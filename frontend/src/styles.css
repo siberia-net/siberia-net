@@ -450,6 +450,19 @@ main {
   margin-top: 28px;
   color: var(--muted);
 }
+.hero-console-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ochre);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.hero-console-link:hover {
+  color: var(--bone);
+}
 .scroll-cue {
   display: inline-flex;
   align-items: center;

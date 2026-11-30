@@ -3,9 +3,10 @@ import { CompareSlider } from "./CompareSlider";
 
 type Props = {
   onOpenAnalyzer: () => void;
+  onOpenConsole: () => void;
 };
 
-export function LandingPage({ onOpenAnalyzer }: Props) {
+export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
   const open = () => onOpenAnalyzer();
 
   return (
@@ -39,6 +40,9 @@ export function LandingPage({ onOpenAnalyzer }: Props) {
           <span>Локальный анализ изображений</span>
           <span>Один кадр · PDF / JSON</span>
           <span>Без регистрации</span>
+          <button className="hero-console-link" onClick={onOpenConsole}>
+            Пульт наблюдения <span aria-hidden="true">↗</span>
+          </button>
         </div>
         <a className="scroll-cue" href="#matter" aria-label="Прокрутить к разделу о материи">
           scroll / материя

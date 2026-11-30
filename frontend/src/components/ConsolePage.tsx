@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import "../styles-console.css";
 import { findingKey, SectorMap } from "./SectorMap";
 import {
   batteryTone,
