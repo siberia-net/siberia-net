@@ -1742,4 +1742,3 @@
 .result-media > .layer-toggle { margin-bottom: 10px; }
 
 
-.layers-zoom-badge { position: absolute; right: 14px; top: 14px; z-index: 6; padding: 7px 10px; background: rgba(17,25,32,.9); border: 1px solid rgba(255,180,107,.55); color: var(--ochre); font-size: 11px; letter-spacing: .04em; }
