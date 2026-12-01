@@ -108,10 +108,10 @@ export function PhotoLayers({ active, progress, handoff, onHandoff, onReady }: P
     const approach = rect
       ? 1 - smoothstep(size.height * 0.4, size.height * 1.06, rect.top)
       : 0;
-    const flat = smoothstep(0.28, 0.68, approach);
-    const fade = 1 - smoothstep(0.68, 0.76, approach);
+    const flat = smoothstep(0.18, 0.55, approach);
+    const fade = 1 - smoothstep(0.78, 0.9, approach);
     const presence = smoothstep(0.02, 0.09, reveal);
-    const nextHandoff = approach > 0.72;
+    const nextHandoff = approach > 0.9;
     if (nextHandoff !== handoffState.current) {
       handoffState.current = nextHandoff;
       onHandoff(nextHandoff);
@@ -120,7 +120,7 @@ export function PhotoLayers({ active, progress, handoff, onHandoff, onReady }: P
 
     const framesTarget = mode === "frames" ? 1 : mode === "vegetation" ? 0.12 : reveal > 0.06 ? 0.3 : 0;
     const maskTarget = mode === "vegetation" ? 0.95 : mode === "frames" ? 0.18 : reveal > 0.06 ? 0.34 : 0;
-    const lerp = 0.08;
+    const lerp = 0.14;
 
     if (baseMaterial.current) baseMaterial.current.opacity += (fade * presence - baseMaterial.current.opacity) * lerp;
     if (framesMaterial.current) {
@@ -180,11 +180,19 @@ export function PhotoLayers({ active, progress, handoff, onHandoff, onReady }: P
       : homeY;
     const anchorScale = rect ? (rect.width / size.width) * (2 * halfWidth) / WIDTH : homeScale;
 
-    group.current.rotation.y += ((-0.1 + reveal * 0.62) * separation - group.current.rotation.y) * 0.045;
-    group.current.rotation.x += ((0.02 + reveal * 0.24) * separation - group.current.rotation.x) * 0.045;
-    group.current.position.x += (homeX + (anchorX - homeX) * flat - group.current.position.x) * 0.04;
-    group.current.position.y += (homeY + (anchorY - homeY) * flat - group.current.position.y) * 0.04;
-    group.current.scale.setScalar(homeScale + (anchorScale - homeScale) * flat);
+    if (flat > 0.35 && rect) {
+      group.current.rotation.set(0, 0, 0);
+      group.current.position.set(anchorX, anchorY, 0);
+      group.current.scale.setScalar(anchorScale);
+      framesLayer.current?.position.set(0, 0, 0);
+      maskLayer.current?.position.set(0, 0, 0);
+    } else {
+      group.current.rotation.y += ((-0.1 + reveal * 0.62) * separation - group.current.rotation.y) * 0.11;
+      group.current.rotation.x += ((0.02 + reveal * 0.24) * separation - group.current.rotation.x) * 0.11;
+      group.current.position.x += (homeX + (anchorX - homeX) * flat - group.current.position.x) * 0.11;
+      group.current.position.y += (homeY + (anchorY - homeY) * flat - group.current.position.y) * 0.11;
+      group.current.scale.setScalar(homeScale + (anchorScale - homeScale) * flat);
+    }
     group.current.visible = fade * presence > 0.01;
   });
 
