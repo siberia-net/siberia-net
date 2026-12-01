@@ -138,6 +138,15 @@ export function AnalyzerPage(_props: Props) {
     }
   };
 
+  const resetToEmpty = () => {
+    setAnalysis(null);
+    setFile(null);
+    setFileName("");
+    setError(null);
+    setStatus("idle");
+    setPreviewUrl(null);
+  };
+
   const categories = Array.from(new Set(archive.map((item) => item.category)));
   const filtered = archive.filter((item) => {
     if (category !== "all" && item.category !== category) return false;
@@ -148,61 +157,18 @@ export function AnalyzerPage(_props: Props) {
 
   return (
     <main className="app-shell" id="analyzer">
-      <aside className="side" aria-label="Загрузка и архив">
-        <div className="side-section">
-          <div className="side-title mono">
-            <span>Новый кадр</span>
-            <b>локально</b>
-          </div>
-
-          <label
-            className={`drop ${dragging ? "is-over" : ""}`}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragging(false);
-              const dropped = event.dataTransfer.files[0];
-              if (dropped) acceptFile(dropped);
-            }}
-          >
-            <input
-              ref={fileInput}
-              type="file"
-              accept={ACCEPT}
-              onChange={(event) => {
-                const selected = event.target.files?.[0];
-                if (selected) acceptFile(selected);
-              }}
-            />
-            <strong>Выбрать фото</strong>
-            <span>Перетащите сюда · JPG · PNG · WEBP · TIFF / до 20 МБ</span>
-          </label>
-
-          {preview && (
-            <div className="preview">
-              <img src={preview} alt="Выбранный кадр" />
-              <div className="preview-meta">
-                <span>{fileName}</span>
-                <span>готов к анализу</span>
-              </div>
-            </div>
-          )}
-
-          <div className="side-actions">
-            <button
-              className="btn btn-primary"
-              onClick={() => run(false)}
-              disabled={!file || working}
-            >
-              {working ? "Анализируем фото" : "Анализировать"}
-            </button>
-          </div>
-        </div>
-
+      <input
+        ref={fileInput}
+        id="analyzer-file"
+        type="file"
+        accept={ACCEPT}
+        hidden
+        onChange={(event) => {
+          const selected = event.target.files?.[0];
+          if (selected) acceptFile(selected);
+        }}
+      />
+      <aside className="side" aria-label="Архив">
         <div className="side-section">
           <div className="side-title mono">
             <span>Архив</span>
@@ -301,6 +267,15 @@ export function AnalyzerPage(_props: Props) {
           </div>
         )}
 
+        {!working && analysis && (
+          <div className="result-toolbar">
+            <span className="mono">{fileName || analysis.source_id || "архивный кадр"}</span>
+            <button className="btn btn-small" onClick={resetToEmpty}>
+              Новый кадр
+            </button>
+          </div>
+        )}
+
         {!working && analysis && <ResultView analysis={analysis} />}
 
         {!working && !analysis && status === "selected" && preview && (
@@ -339,15 +314,30 @@ export function AnalyzerPage(_props: Props) {
                 Загрузите кадр или откройте готовый пример. KARDON покажет
                 результат, рамки и доступные слои.
               </p>
-              <div className="analyzer-empty-actions">
-                <button className="btn btn-primary" onClick={() => fileInput.current?.click()}>
-                  Выбрать фото
-                </button>
-                <button className="btn" onClick={() => run(true)} disabled={working}>
+              <div className="analyzer-entry">
+                <label
+                  htmlFor="analyzer-file"
+                  className={`drop analyzer-drop ${dragging ? "is-over" : ""}`}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDragging(false);
+                    const dropped = event.dataTransfer.files[0];
+                    if (dropped) acceptFile(dropped);
+                  }}
+                >
+                  <strong>Выбрать фото</strong>
+                  <span>Перетащите сюда · JPG · PNG · WEBP · TIFF / до 20 МБ</span>
+                </label>
+                <button className="btn analyzer-demo" onClick={() => run(true)} disabled={working}>
                   Открыть пример
                 </button>
               </div>
-              <small>Локально · JPG · PNG · WEBP · TIFF / до 20 МБ</small>
+              <small>Локально · без облака · результат остаётся на компьютере</small>
             </div>
             <figure className="analyzer-plate">
               <img
