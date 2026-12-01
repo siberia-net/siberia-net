@@ -1732,3 +1732,5 @@
 .layers-head { margin-bottom: 28px; }
 .layers-head h2 { font-size: clamp(2.5rem, 4.3vw, 3.9rem); line-height: 1.02; }
 .layers-head .body-copy { max-width: 560px; }
+
+.layer-toggle button.is-active { color: #111920 !important; font-weight: 600; }
