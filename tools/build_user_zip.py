@@ -22,6 +22,11 @@ EXCLUDE_FILES = (
 )
 INCLUDE_FILES = [
     "START.bat",
+    "start.py",
+    "start.sh",
+    "RUN.md",
+    "requirements/requirements.txt",
+    "requirements/requirements-swarm.txt",
     "README.txt",
     "THIRD_PARTY_LICENSES.md",
     "requirements/requirements-analyzer.txt",
@@ -39,20 +44,25 @@ MODEL_FILES = [
     "models/fire_smoke_retinanet.json",
 ]
 
-README_TXT = """KARDON - Windows
+README_TXT = """KARDON - Windows / macOS / Linux
 
-1. Распакуйте архив в папку, например C:\\Kardon.
-2. Запустите START.bat.
-3. При первом запуске нужен интернет: установятся зависимости и разрешённые веса.
-4. Откроется KARDON Living Matter: http://127.0.0.1:8000.
+Windows:
+1. Unpack the archive, for example to C:\\Kardon.
+2. Run START.bat.
+3. The browser opens at http://127.0.0.1:8000.
 
-Архив содержит готовый React-интерфейс и Python-анализатор.
-Node.js, Git, OpenCode, MCP и Ollama не требуются.
-Фото обрабатываются локально и не отправляются в облако.
+macOS / Linux:
+1. Unpack the archive.
+2. Run: chmod +x start.sh && ./start.sh
+3. The browser opens at http://127.0.0.1:8000.
 
-Ограничения: детектор огня/дыма учебный, возможны ложные срабатывания;
-результат не является операционным заключением. Это гражданский анализ
-отдельных изображений, без управления БПЛА и трекинга.
+The first run creates .venv and installs the web dependencies. If Python 3.10+
+is missing on Windows, START.bat tries the bundled uv bootstrap. Node.js is
+not needed for the ready build in web/static.
+
+All images are processed locally. No cloud service is used. The detector and
+vegetation model are educational; the absence of a signal does not prove the
+absence of fire.
 """
 
 
