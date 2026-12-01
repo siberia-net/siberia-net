@@ -417,7 +417,7 @@ export default function App() {
             onSlowFrame={onSlowFrame}
             onFailure={() => setSceneFailed(true)}
             paused={false}
-            layers3d={layers3d}
+            layers3d={false}
             active={activeLayer}
             layerProgress={layerProgress}
             handoff={handoff}
