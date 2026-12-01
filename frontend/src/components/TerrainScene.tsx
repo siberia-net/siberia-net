@@ -12,7 +12,7 @@ type TerrainProps = {
   focus: boolean;
 };
 
-const OVERVIEW: [number, number, number] = [0, 7.3, 10.2];
+const OVERVIEW: [number, number, number] = [5.6, 6.9, 9.8];
 
 function riverX(z: number) {
   return 0.58 * Math.sin(z * 0.62) + 0.2 * Math.sin(z * 1.75 + 0.7);
@@ -39,10 +39,10 @@ function buildTerrain() {
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors: number[] = [];
-  const low = new THREE.Color("#30484d");
-  const mid = new THREE.Color("#556b5e");
-  const high = new THREE.Color("#9aaba1");
-  const shadeColor = new THREE.Color("#263a40");
+  const low = new THREE.Color("#343a50");
+  const mid = new THREE.Color("#56645f");
+  const high = new THREE.Color("#9da9a2");
+  const shadeColor = new THREE.Color("#292640");
 
   for (let i = 0; i < pos.count; i += 1) {
     const x = pos.getX(i);
@@ -202,7 +202,7 @@ function Marker({
         </mesh>
       )}
       {showLabel && (
-        <sprite position={[index % 2 ? 0.62 : -0.62, 0.48 + (index % 3) * 0.16, 0]} scale={[1.2, 0.3, 1]}>
+        <sprite position={[x < 0 ? 0.82 : -0.82, 0.42 + index * 0.18, 0]} scale={[1.2, 0.3, 1]}>
           <spriteMaterial map={texture} transparent depthTest={false} />
         </sprite>
       )}
@@ -216,16 +216,16 @@ function CameraRig({ target, reduced }: { target: [number, number, number] | nul
 
   useFrame(() => {
     desired.current.set(
-      target ? target[0] * 0.28 : OVERVIEW[0],
+      target ? target[0] * 0.4 + 2.0 : OVERVIEW[0],
       target ? 5.2 : OVERVIEW[1],
-      target ? target[2] + 4.9 : OVERVIEW[2],
+      target ? target[2] + 5.1 : OVERVIEW[2],
     );
     if (reduced) {
       camera.position.copy(desired.current);
     } else {
       camera.position.lerp(desired.current, 0.075);
     }
-    camera.lookAt(target ? new THREE.Vector3(target[0], 0.35, target[2] - 0.5) : new THREE.Vector3(0, 0.26, -0.5));
+    camera.lookAt(target ? new THREE.Vector3(target[0], 0.35, target[2] - 0.5) : new THREE.Vector3(0, 0.26, -0.4));
   });
   return null;
 }
@@ -257,8 +257,8 @@ export function TerrainScene({ drones, selectedId, onSelect, relief, reduced, fo
       dpr={[1, 1.75]}
       camera={{ position: OVERVIEW, fov: 35, near: 0.1, far: 60 }}
     >
-      <color attach="background" args={["#111920"]} />
-      <fog attach="fog" args={["#111920", 15, 30]} />
+      <color attach="background" args={["#100d1c"]} />
+      <fog attach="fog" args={["#100d1c", 15, 30]} />
       <ambientLight intensity={0.82} color="#dce7e4" />
       <directionalLight
         position={[6, 8, 5]}
@@ -287,7 +287,7 @@ export function TerrainScene({ drones, selectedId, onSelect, relief, reduced, fo
           x={x}
           z={z}
           selected={drone.drone_id === selectedId}
-          showLabel={drone.drone_id === selectedId || (!focus && window.innerWidth > 700)}
+          showLabel={drone.drone_id === selectedId && window.innerWidth > 700}
           onSelect={onSelect}
           reduced={reduced}
           index={index}

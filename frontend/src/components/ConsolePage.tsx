@@ -111,10 +111,6 @@ function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean
 }
 
 function TerrainFallback({ drones, selectedId, onSelect }: { drones: SwarmDrone[]; selectedId: string; onSelect: (id: string) => void }) {
-  const lats = drones.map((d) => d.lat);
-  const lons = drones.map((d) => d.lon);
-  const minLat = Math.min(...lats, 57.1), maxLat = Math.max(...lats, 57.14);
-  const minLon = Math.min(...lons, 83.6), maxLon = Math.max(...lons, 83.66);
   return (
     <div className="k3-terrain-fallback">
       <svg viewBox="0 0 1000 700" role="img" aria-label="Демонстрационная местность с аппаратами">
@@ -123,14 +119,21 @@ function TerrainFallback({ drones, selectedId, onSelect }: { drones: SwarmDrone[
         <path d="M0 520 C220 420 360 510 520 400 C700 280 840 360 1000 270 L1000 700 L0 700Z" fill="#56695c" opacity="0.85" />
         <path d="M0 600 C180 520 320 590 470 500 C650 390 820 470 1000 390 L1000 700 L0 700Z" fill="#394b4b" opacity="0.9" />
         <path d="M-40 690 C180 520 250 590 390 470 C540 340 650 430 810 300 C900 220 960 220 1040 180" fill="none" stroke="#477785" strokeWidth="42" strokeLinecap="round" />
-        {drones.map((drone) => {
-          const x = 80 + ((drone.lon - minLon) / (maxLon - minLon || 1)) * 840;
-          const y = 90 + ((maxLat - drone.lat) / (maxLat - minLat || 1)) * 520;
+        {drones.map((drone, index) => {
+          const positions: [number, number][] = [
+            [238, 436],
+            [354, 510],
+            [468, 566],
+            [626, 402],
+            [758, 306],
+          ];
+          const [x, y] = positions[index % positions.length];
           const selected = drone.drone_id === selectedId;
+          const anchor = x < 500 ? "start" : "end";
           return (
-            <g key={drone.drone_id} onClick={() => onSelect(drone.drone_id)} style={{ cursor: "pointer" }}>
-              <circle cx={x} cy={y} r={selected ? 15 : 9} fill={selected ? "#ffb46b" : "#f2f1eb"} />
-              <text x={x + 20} y={y + 5} fill={selected ? "#ffb46b" : "#f2f1eb"} fontSize="22" fontFamily="IBM Plex Mono, monospace">{drone.drone_id}</text>
+            <g key={drone.drone_id} onClick={() => onSelect(drone.drone_id)} style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Выбрать ${drone.drone_id}`} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSelect(drone.drone_id); }}>
+              <circle cx={x} cy={y} r={selected ? 15 : 8} fill={selected ? "#ffb46b" : "#f2f1eb"} />
+              <text x={anchor === "start" ? x + 22 : x - 22} y={y + 5} textAnchor={anchor} fill={selected ? "#ffb46b" : "#f2f1eb"} fontSize="18" fontFamily="IBM Plex Mono, monospace">{drone.drone_id}</text>
             </g>
           );
         })}
