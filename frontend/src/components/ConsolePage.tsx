@@ -25,6 +25,9 @@ type Props = {
 const ConsoleScene = lazy(() =>
   import("./ConsoleScene").then((module) => ({ default: module.ConsoleScene })),
 );
+const TerrainScene = lazy(() =>
+  import("./TerrainScene").then((module) => ({ default: module.TerrainScene })),
+);
 
 const VIEWS: { id: ConsoleView; label: string }[] = [
   { id: "perspective", label: "Перспектива" },
@@ -107,11 +110,44 @@ function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean
   );
 }
 
+function TerrainFallback({ drones, selectedId, onSelect }: { drones: SwarmDrone[]; selectedId: string; onSelect: (id: string) => void }) {
+  const lats = drones.map((d) => d.lat);
+  const lons = drones.map((d) => d.lon);
+  const minLat = Math.min(...lats, 57.1), maxLat = Math.max(...lats, 57.14);
+  const minLon = Math.min(...lons, 83.6), maxLon = Math.max(...lons, 83.66);
+  return (
+    <div className="k3-terrain-fallback">
+      <svg viewBox="0 0 1000 700" role="img" aria-label="Демонстрационная местность с аппаратами">
+        <rect width="1000" height="700" fill="#111920" />
+        <path d="M0 470 C180 350 300 430 430 330 C620 190 780 300 1000 170 L1000 700 L0 700Z" fill="#43534f" />
+        <path d="M0 520 C220 420 360 510 520 400 C700 280 840 360 1000 270 L1000 700 L0 700Z" fill="#56695c" opacity="0.85" />
+        <path d="M0 600 C180 520 320 590 470 500 C650 390 820 470 1000 390 L1000 700 L0 700Z" fill="#394b4b" opacity="0.9" />
+        <path d="M-40 690 C180 520 250 590 390 470 C540 340 650 430 810 300 C900 220 960 220 1040 180" fill="none" stroke="#477785" strokeWidth="42" strokeLinecap="round" />
+        {drones.map((drone) => {
+          const x = 80 + ((drone.lon - minLon) / (maxLon - minLon || 1)) * 840;
+          const y = 90 + ((maxLat - drone.lat) / (maxLat - minLat || 1)) * 520;
+          const selected = drone.drone_id === selectedId;
+          return (
+            <g key={drone.drone_id} onClick={() => onSelect(drone.drone_id)} style={{ cursor: "pointer" }}>
+              <circle cx={x} cy={y} r={selected ? 15 : 9} fill={selected ? "#ffb46b" : "#f2f1eb"} />
+              <text x={x + 20} y={y + 5} fill={selected ? "#ffb46b" : "#f2f1eb"} fontSize="22" fontFamily="IBM Plex Mono, monospace">{drone.drone_id}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <span className="mono">Демонстрационная местность</span>
+    </div>
+  );
+}
+
 export function ConsolePage({ onNavigate }: Props) {
   const [state, setState] = useState<SwarmState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [overview, setOverview] = useState(true);
+  const [overview, setOverview] = useState(false);
+  const [mode, setMode] = useState<"map" | "drone">("map");
+  const [relief, setRelief] = useState(false);
+  const [mapFocus, setMapFocus] = useState(false);
   const [view, setView] = useState<ConsoleView>("perspective");
   const [drawer, setDrawer] = useState(false);
   const [webgl, setWebgl] = useState<boolean | null>(null);
@@ -214,6 +250,7 @@ export function ConsolePage({ onNavigate }: Props) {
   const choose = (id: string) => {
     setSelectedId(id);
     setOverview(false);
+    setMapFocus(true);
     if (drawer) {
       setDrawer(false);
       requestAnimationFrame(() => triggerRef.current?.focus());
@@ -221,13 +258,16 @@ export function ConsolePage({ onNavigate }: Props) {
   };
 
   const showOverview = () => {
-    setOverview(true);
-    setSelectedId(null);
+    setOverview(false);
+    setMode("map");
+    setMapFocus(false);
+    if (!selectedId) setSelectedId(state.drones[0]?.drone_id ?? null);
     if (drawer) setDrawer(false);
   };
 
   const showFleet = () => {
     setOverview(false);
+    setMode("drone");
     if (!selectedId) setSelectedId(state.drones[0]?.drone_id ?? null);
     if (drawer) setDrawer(false);
   };
@@ -253,21 +293,21 @@ export function ConsolePage({ onNavigate }: Props) {
         <p className="k3-menu-label">Контур</p>
         <button
           type="button"
-          className={`k3-nav ${overview ? "is-active" : ""}`}
-          aria-pressed={overview}
+          className={`k3-nav ${mode === "map" ? "is-active" : ""}`}
+          aria-pressed={mode === "map"}
           onClick={showOverview}
         >
-          Обзор
-          <span>{state.drones.length}</span>
+          Карта
+          <span>3D</span>
         </button>
         <button
           type="button"
-          className={`k3-nav ${!overview ? "is-active" : ""}`}
-          aria-pressed={!overview}
+          className={`k3-nav ${mode === "drone" ? "is-active" : ""}`}
+          aria-pressed={mode === "drone"}
           onClick={showFleet}
         >
-          Аппараты
-          <span>{state.drones.length}</span>
+          Аппарат
+          <span>3D</span>
         </button>
       </div>
 
@@ -344,8 +384,16 @@ export function ConsolePage({ onNavigate }: Props) {
             )}
           </div>
 
-          <div className="k3-scene">
-            {webgl === null ? (
+          <div className={`k3-scene is-${mode}`}>
+            {mode === "map" ? (
+              webgl ? (
+                <Suspense fallback={<TerrainFallback drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} />}>
+                  <TerrainScene drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} relief={relief} reduced={reduced} focus={mapFocus} />
+                </Suspense>
+              ) : (
+                <TerrainFallback drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} />
+              )
+            ) : webgl === null ? (
               <DroneFallback view={view} loading />
             ) : webgl ? (
               <Suspense fallback={<DroneFallback view={view} loading />}>
@@ -357,23 +405,30 @@ export function ConsolePage({ onNavigate }: Props) {
           </div>
 
           <div className="k3-stage-label">
-            <span>Условная модель · квадрокоптер</span>
-            <span>{VIEWS.find((item) => item.id === view)?.label}</span>
+            <span>{mode === "map" ? "Демонстрационная местность" : "Условная модель · квадрокоптер"}</span>
+            <span>{mode === "map" ? `${state.drones.length} аппаратов` : VIEWS.find((item) => item.id === view)?.label}</span>
           </div>
 
-          <div className="k3-viewbar" role="group" aria-label="Ракурс модели">
-            {VIEWS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={view === item.id ? "is-active" : ""}
-                aria-pressed={view === item.id}
-                onClick={() => setView(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          {mode === "map" ? (
+            <div className="k3-viewbar" role="group" aria-label="Карта">
+              <button type="button" className="is-active" onClick={showOverview}>Вся карта</button>
+              <button type="button" className={relief ? "is-active" : ""} aria-pressed={relief} onClick={() => setRelief((v) => !v)}>Рельеф</button>
+            </div>
+          ) : (
+            <div className="k3-viewbar" role="group" aria-label="Ракурс модели">
+              {VIEWS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={view === item.id ? "is-active" : ""}
+                  aria-pressed={view === item.id}
+                  onClick={() => setView(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <button
             ref={triggerRef}
@@ -443,8 +498,12 @@ export function ConsolePage({ onNavigate }: Props) {
                 Демонстрационные данные. Не телеметрия реального аппарата.
               </p>
 
-              <button type="button" className="k3-secondary" onClick={showOverview}>
-                Вернуться в обзор
+              <button
+                type="button"
+                className="k3-secondary"
+                onClick={() => setMode(mode === "map" ? "drone" : "map")}
+              >
+                {mode === "map" ? "Рассмотреть аппарат" : "На карту"}
               </button>
             </>
           )}

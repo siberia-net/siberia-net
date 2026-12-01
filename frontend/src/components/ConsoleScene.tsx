@@ -9,22 +9,22 @@ type Props = {
 };
 
 const BODY = new THREE.MeshStandardMaterial({
-  color: "#2f352e",
+  color: "#3b4952",
   roughness: 0.58,
   metalness: 0.36,
 });
 const DARK = new THREE.MeshStandardMaterial({
-  color: "#151a15",
+  color: "#141c22",
   roughness: 0.7,
   metalness: 0.24,
 });
 const BRONZE = new THREE.MeshStandardMaterial({
-  color: "#a57a4a",
+  color: "#c79b68",
   roughness: 0.4,
   metalness: 0.62,
 });
 const GLASS = new THREE.MeshStandardMaterial({
-  color: "#0a0d0a",
+  color: "#0b1116",
   roughness: 0.1,
   metalness: 0.65,
 });
@@ -156,8 +156,8 @@ function CameraRig({ view }: { view: ConsoleView }) {
 function Stage() {
   return (
     <>
-      <color attach="background" args={["#11150f"]} />
-      <fog attach="fog" args={["#11150f", 10, 28]} />
+      <color attach="background" args={["#111920"]} />
+      <fog attach="fog" args={["#111920", 10, 28]} />
       <ambientLight intensity={0.86} color="#e3e8dc" />
       <directionalLight
         position={[4.8, 6.2, 4.2]}
