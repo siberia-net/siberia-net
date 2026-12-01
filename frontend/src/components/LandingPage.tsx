@@ -258,9 +258,9 @@ export function LandingPage({
               className={`layers-print${zoom && !compare ? " is-zoomed" : ""}${compare ? " is-compare" : ""}`}
               style={
                 {
-                  "--zoom": zoom && !compare ? 1.45 : 1,
-                  "--origin-x": "70%",
-                  "--origin-y": "36%",
+                  "--zoom": zoom && !compare ? 1.18 : 1,
+                  "--origin-x": "58%",
+                  "--origin-y": "0%",
                 } as CSSProperties
               }
             >
@@ -296,6 +296,9 @@ export function LandingPage({
                 </>
               )}
             </div>
+            {zoom && !compare && (
+              <span className="layers-zoom-badge mono">Рамка детектора · 92% · 205–1280 × 0–683</span>
+            )}
             <span className="layers-corner tl" aria-hidden="true" />
             <span className="layers-corner tr" aria-hidden="true" />
             <span className="layers-corner bl" aria-hidden="true" />

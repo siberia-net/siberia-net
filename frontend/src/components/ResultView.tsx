@@ -47,6 +47,12 @@ function Media({ analysis }: { analysis: Analysis }) {
 
   return (
     <div className="result-media">
+      <LayerToggle
+        value={mode}
+        onChange={setMode}
+        label="Слои результата"
+        disabledModes={disabledModes}
+      />
       {analysis.annotation_url && mode === "frames" ? (
         <CompareSlider
           before={analysis.image_url || ""}
@@ -76,12 +82,6 @@ function Media({ analysis }: { analysis: Analysis }) {
           </div>
         </div>
       )}
-      <LayerToggle
-        value={mode}
-        onChange={setMode}
-        label="Слои результата"
-        disabledModes={disabledModes}
-      />
       {(!analysis.annotation_url || !hasMask) && (
         <div className="result-layer-notes mono muted">
           {!analysis.annotation_url && <span>Рамок нет</span>}
@@ -118,23 +118,9 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
     <article aria-live="polite">
       <header className="result-head">
         <div>
-          <div className="mono result-kicker">
-            Результат · {shortDate(analysis.created_at)}
-          </div>
           <h1 tabIndex={-1}>
             {resultTitle(analysis.category)}
           </h1>
-          <div className="result-sub">
-            <span>
-              Статус: <b>{STATUS_RU[analysis.status] || analysis.status}</b>
-            </span>
-            <span>
-              Кадр: <b>{analysis.width} × {analysis.height}</b>
-            </span>
-            <span>
-              Источник: <b>{analysis.source_id || "загрузка"}</b>
-            </span>
-          </div>
         </div>
         <div className="result-score">
           <b>
@@ -145,6 +131,16 @@ export function ResultView({ analysis }: { analysis: Analysis }) {
       </header>
 
       <Media analysis={analysis} />
+
+      <details className="result-dossier">
+        <summary>Подробности снимка</summary>
+        <div className="result-sub">
+          <span>Статус: <b>{STATUS_RU[analysis.status] || analysis.status}</b></span>
+          <span>Кадр: <b>{analysis.width} × {analysis.height}</b></span>
+          <span>Источник: <b>{analysis.source_id || "Загрузка"}</b></span>
+          <span>Время: <b>{shortDate(analysis.created_at)}</b></span>
+        </div>
+      </details>
 
       <dl className="result-grid">
         <div className="fact">
