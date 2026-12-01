@@ -103,7 +103,7 @@ export function LandingPage({
               <span>1280 × 960</span>
             </figcaption>
             <span className="specimen-note" aria-hidden="true">
-              specimen 01 / smoke
+              фрагмент 01 / дым
             </span>
           </figure>
         </div>
@@ -294,11 +294,7 @@ export function LandingPage({
           Слои собираются · сравнение ниже
         </div>
         <div className="evidence-head">
-          <h2 className="display display-lg reveal">
-            Смотрите не на <em>обещание</em>,
-            <br />
-            а на кадр.
-          </h2>
+          <h2 className="display display-lg reveal">Сравнение</h2>
           <div className="evidence-meta reveal">
             D-Fire / PublicDataset01276
             <br />

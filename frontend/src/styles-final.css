@@ -1579,9 +1579,37 @@
 }
 
 
-.result-media .compare-media { aspect-ratio: 4 / 3; }
+.result-media .compare-media { width: 100%; aspect-ratio: 4 / 3; max-height: none; }
 .analyzer-demo { min-height: 54px; }
 
 .evidence-head {
   margin-bottom: 72px;
+}
+
+
+.analyzer-empty.result-empty.analyzer-idle {
+  display: block;
+  max-width: 760px;
+}
+
+.analyzer-idle .analyzer-empty-copy {
+  max-width: 760px;
+}
+
+
+.specimen {
+  overflow: hidden;
+}
+
+.specimen img {
+  transform: scale(1.55);
+  transform-origin: 72% 26%;
+}
+
+
+@media (max-width: 820px) {
+  .analyzer-empty.result-empty.analyzer-idle {
+    min-height: 0;
+    margin-bottom: 28px;
+  }
 }
