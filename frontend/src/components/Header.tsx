@@ -43,7 +43,7 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
 
   return (
     <header
-      className={`header ${mode === "analyzer" ? "app-header" : ""} ${solid ? "is-solid" : ""}`}
+      className={`header ${mode === "analyzer" ? "app-header" : "landing-header"} ${solid ? "is-solid" : ""}`}
     >
       <div className="shell header-inner">
         <button className="brand" onClick={() => onNavigate("/")} aria-label="KARDON, на главную">
@@ -60,7 +60,7 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
           <>
             <nav className="nav" aria-label="Разделы">
               <button onClick={() => goSection("layers")}>Сравнение</button>
-              <button onClick={() => goSection("gallery")}>Галерея</button>
+              <button onClick={() => goSection("gallery")}>Примеры</button>
               <button onClick={() => onNavigate("/console")}>Пульт</button>
               <button onClick={() => onNavigate("/app")}>Анализатор</button>
             </nav>

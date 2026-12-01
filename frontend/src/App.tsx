@@ -165,68 +165,115 @@ export default function App() {
     const ctx = gsap.context(() => {
       const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
       intro
-        .from(".hero-title .letter", {
-          yPercent: 110,
-          rotate: 2,
-          stagger: 0.045,
-          duration: 1.05,
-        })
-        .from(
-          ".hero-sub, .hero-cta",
-          { y: 18, stagger: 0.08, duration: 0.75 },
-          0.3,
-        )
-        .from(
-          ".hero-object",
-          { x: 26, opacity: 0, duration: 1.1, ease: "power3.out" },
-          0.18,
-        );
-
-      gsap.to(".hero-title", {
-        yPercent: -14,
-        ease: "none",
-        scrollTrigger: {
-          trigger: ".hero",
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
+        .from(".hero-new h1", { y: 34, opacity: 0, duration: 1, ease: "power3.out" })
+        .from(".hero-new-cta", { y: 16, opacity: 0, duration: 0.75 }, 0.3)
+        .from(".hero-new-controls", { y: 12, opacity: 0, duration: 0.7 }, 0.45);
 
       const depth = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
-          trigger: ".hero",
+          trigger: ".hero-new",
           start: "top top",
-          end: "bottom 12%",
+          end: "bottom 55%",
           scrub: 0.7,
         },
       });
       depth
-        .to(
-          ".hero-object",
-          { yPercent: 7, scale: 1.07, ease: "none" },
-          0,
-        )
-        .to(
-          ".hero-plate",
-          {
-            rotateY: 0,
-            rotateX: 0,
-            rotateZ: 0,
-            scale: 1.015,
-            ease: "none",
-          },
-          0,
-        )
-        .fromTo(
-          ".hero-plate-light i",
-          { xPercent: -20, opacity: 0 },
-          { xPercent: 420, opacity: 1, ease: "none" },
-          0,
-        )
-        .to(".hero-plate-light i", { opacity: 0, duration: 0.22 }, 0.78)
-        .to(".hero-object", { opacity: 0, duration: 0.16 }, 0.84);
+        .to(".hero-new-copy", { yPercent: -8, opacity: 0, ease: "none" }, 0)
+        .to(".hero-new-controls", { opacity: 0, ease: "none" }, 0)
+        .to(".hero-new-shade", { opacity: 0.8, ease: "none" }, 0);
+
+      const flight = document.getElementById("hero-flight");
+        const heroMedia = document.querySelector<HTMLElement>(".hero-new-media");
+        const layersSection = document.getElementById("layers");
+        const layersFrame = document.querySelector<HTMLElement>("#layers .layers-frame");
+        const flightTarget = document.querySelector<HTMLElement>("#layers .layers-print");
+      if (
+          flight &&
+          heroMedia &&
+          layersSection &&
+          layersFrame &&
+          flightTarget &&
+        window.matchMedia("(min-width: 821px)").matches
+      ) {
+        let startRect: DOMRect | null = null;
+        const setFlight = (progress: number) => {
+          const heroCopy = document.querySelector<HTMLElement>(".hero-new-copy");
+          const heroControls = document.querySelector<HTMLElement>(".hero-new-controls");
+          const layerHead = document.querySelector<HTMLElement>(".layers-head");
+          const layerToolbar = document.querySelector<HTMLElement>(".layers-toolbar");
+          if (progress < 0.015) {
+            flight.style.display = "none";
+            heroMedia.style.visibility = "visible";
+            layersFrame.style.visibility = "hidden";
+            flightTarget.style.visibility = "visible";
+            if (heroCopy) heroCopy.style.opacity = "";
+            if (heroControls) {
+              heroControls.style.opacity = "";
+              heroControls.style.pointerEvents = "";
+            }
+            startRect = heroMedia.getBoundingClientRect();
+            if (layerHead) layerHead.style.opacity = "";
+            if (layerToolbar) layerToolbar.style.opacity = "";
+            if (layerToolbar) layerToolbar.style.pointerEvents = "";
+            return;
+          }
+          const rect = flightTarget.getBoundingClientRect();
+          heroMedia.style.visibility = "hidden";
+          if (heroControls) {
+            heroControls.style.opacity = "0";
+            heroControls.style.pointerEvents = "none";
+          }
+          if (progress > 0.985) {
+            flight.style.display = "none";
+            layersFrame.style.visibility = "visible";
+            flightTarget.style.visibility = "visible";
+            if (heroCopy) heroCopy.style.opacity = "0";
+            if (layerHead) layerHead.style.opacity = "1";
+            if (layerToolbar) layerToolbar.style.opacity = "1";
+            if (layerToolbar) layerToolbar.style.pointerEvents = "";
+            return;
+          }
+          flightTarget.style.visibility = "hidden";
+          // Keep the destination UI out of the way until the traveling image
+          // has landed; otherwise its controls sit dimly behind the clone.
+          layersFrame.style.visibility = progress > 0.88 ? "visible" : "hidden";
+          flight.style.display = "block";
+          if (heroCopy) {
+            heroCopy.style.opacity = String(1 - gsap.parseEase("power2.inOut")(Math.min(1, progress / 0.18)));
+            heroCopy.style.pointerEvents = progress > 0.12 ? "none" : "";
+          }
+          const controlsIn = gsap.parseEase("power2.inOut")(Math.max(0, Math.min(1, (progress - 0.88) / 0.09)));
+          if (layerHead) layerHead.style.opacity = String(controlsIn);
+          if (layerToolbar) {
+            layerToolbar.style.opacity = String(controlsIn);
+            layerToolbar.style.pointerEvents = progress > 0.985 ? "" : "none";
+          }
+          const shade = flight.querySelector<HTMLElement>(".hero-flight-shade");
+          if (shade) shade.style.opacity = String(0.12 * (1 - progress));
+          // Hold the photo in its initial viewport position, then carry that
+          // rectangle to the viewer. Using the live hero rect makes the image
+          // scroll away before it starts moving.
+          const eased = gsap.parseEase("power2.inOut")(progress);
+          const sectionRect = layersSection.getBoundingClientRect();
+          const targetTop = rect.top - sectionRect.top + window.innerHeight * 0.2;
+          const from = startRect ?? heroMedia.getBoundingClientRect();
+          gsap.set(flight, {
+            top: from.top + (targetTop - from.top) * eased,
+            left: from.left + (rect.left - from.left) * eased,
+            width: from.width + (rect.width - from.width) * eased,
+            height: from.height + (rect.height - from.height) * eased,
+          });
+        };
+        setFlight(0);
+        ScrollTrigger.create({
+          trigger: "#layers",
+          start: "top bottom",
+          end: "top 20%",
+          onUpdate: (self) => setFlight(self.progress),
+          onRefresh: (self) => setFlight(self.progress),
+        });
+      }
 
       gsap.fromTo(
         ".specimen",
@@ -323,7 +370,7 @@ export default function App() {
       lenis.destroy();
       gsap.ticker.remove(tick);
     };
-  }, [path, reduced]);
+  }, [path, reduced, wide]);
 
   useEffect(() => {
     document.title =
