@@ -70,7 +70,7 @@
 лента инцидентов, шаг, пауза/старт, патруль, отказ и JSON-отчёт. Это
 гражданская демонстрация `MissionRunner(mock)`, не управление реальными БПЛА.
 
-[1280×800](assets/v5-console.webp) · [390×844](assets/v5-console-mobile.webp) · [11-секундная запись](assets/night-console.webm)
+[1280×800](assets/final26-console-map.webp) · [390×844](assets/v5-console-mobile.webp) · [11-секундная запись](assets/night-console.webm)
 
 ## Записи
 

@@ -25,53 +25,166 @@ export function LandingPage({
 
   return (
     <main id="experience">
-      <section className="hero shell" id="top">
-        <div className="hero-copy">
-          <h1 className="hero-title" aria-label="KARDON">
+      <section className="hero-new" id="top">
+        <div className="hero-new-copy">
+          <h1 className="hero-new-title" aria-label="KARDON">
             <SplitLetters text="KARDON" />
           </h1>
-          <p className="hero-sub">Локальный анализ фотографий</p>
-          <button className="hero-cta" onClick={open}>
+          <p className="hero-new-sub">Локальный анализ фотографий</p>
+          <button className="hero-new-cta" onClick={open}>
             Анализировать фото
           </button>
         </div>
 
-        <div className="hero-object">
-          <figure className="hero-plate" aria-label="Демонстрационный кадр D-Fire PublicDataset01276">
-            <div className="hero-plate-inner">
-              <img
-                className="hero-layer-base"
-                src={DEMO_IMAGES.original}
-                alt="Демонстрационный кадр с дымом на склоне"
-                width={1280}
-                height={960}
-                loading="eager"
-                fetchPriority="high"
-              />
-              <img
-                className={`hero-layer${activeLayer === "frames" ? " is-visible" : ""}`}
-                src={DEMO_IMAGES.frames}
-                alt=""
-                aria-hidden="true"
-              />
-              <img
-                className={`hero-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
-                src={DEMO_IMAGES.vegetation}
-                alt=""
-                aria-hidden="true"
-              />
-            </div>
-            <span className="hero-plate-light" aria-hidden="true"><i /></span>
-            <span className="hero-bolt hero-bolt-a" aria-hidden="true" />
-            <span className="hero-bolt hero-bolt-b" aria-hidden="true" />
-            <span className="hero-bolt hero-bolt-c" aria-hidden="true" />
-            <span className="hero-bolt hero-bolt-d" aria-hidden="true" />
-          </figure>
-          <div className="hero-layer-control">
+        <div className="hero-new-visual">
+          <div className="hero-new-media">
+            <img
+              className="hero-new-base"
+              src={DEMO_IMAGES.original}
+              alt="Демонстрационный кадр с дымом на склоне"
+              width={1280}
+              height={960}
+              loading="eager"
+              fetchPriority="high"
+            />
+            <img
+              className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+              src={DEMO_IMAGES.frames}
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+              src={DEMO_IMAGES.vegetation}
+              alt=""
+              aria-hidden="true"
+            />
+            <span className="hero-new-shade" aria-hidden="true" />
+          </div>
+          <div className="hero-new-controls">
             <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
           </div>
         </div>
+
+        <div className="hero-flight" id="hero-flight" aria-hidden="true">
+          <img src={DEMO_IMAGES.original} alt="" />
+          <img
+            className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+            src={DEMO_IMAGES.frames}
+            alt=""
+          />
+          <img
+            className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+            src={DEMO_IMAGES.vegetation}
+            alt=""
+          />
+          <span className="hero-flight-shade" />
+        </div>
       </section>
+
+      <section className="layers shell" id="layers">
+        <div className="layers-head">
+          <h2 className="display display-lg">
+            Что увидела <em>модель.</em>
+          </h2>
+          <p className="body-copy">
+            Один кадр и три ответа: оригинал, рамки детектора и маска
+            растительности. Переключайте слой, приблизьте область и проведите
+            границу сравнения, не теряя кадр из виду.
+          </p>
+        </div>
+
+        <div className="layers-work">
+          <div className="layers-frame">
+            <div
+              className={`layers-print${zoom && !compare ? " is-zoomed" : ""}${compare ? " is-compare" : ""}`}
+              style={
+                {
+                  "--zoom": zoom && !compare ? 1.5 : 1,
+                  "--origin-x": "58%",
+                  "--origin-y": "0%",
+                } as CSSProperties
+              }
+            >
+              {compare ? (
+                <CompareSlider
+                  before="/media/sample-smoke.webp"
+                  after="/media/sample-smoke-annotated.webp"
+                  altBefore="Демонстрационный кадр с дымом на склоне"
+                  altAfter="Кадр с рамками детектора дыма"
+                  beforeLabel="Оригинал"
+                  afterLabel="Рамки"
+                  initial={50}
+                />
+              ) : (
+                <>
+                  <img
+                    className="layers-layer is-base"
+                    src={DEMO_IMAGES.original}
+                    alt="Демонстрационный кадр с дымом"
+                  />
+                  <img
+                    className={`layers-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+                    src={DEMO_IMAGES.frames}
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <img
+                    className={`layers-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+                    src={DEMO_IMAGES.vegetation}
+                    alt=""
+                    aria-hidden="true"
+                  />
+                </>
+              )}
+            </div>
+            <span className="layers-corner tl" aria-hidden="true" />
+            <span className="layers-corner tr" aria-hidden="true" />
+            <span className="layers-corner bl" aria-hidden="true" />
+            <span className="layers-corner br" aria-hidden="true" />
+            <div className="layers-toolbar">
+              {!compare && (
+                <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
+              )}
+              <span className="layers-mode mono">{compare ? "Сравнение" : zoom ? "Рамка детектора · 92%" : ""}</span>
+              <div className="layers-actions">
+                {!compare && (
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={() => {
+                      setZoom((v) => !v);
+                      if (!zoom) onLayerChange("frames");
+                    }}
+                  >
+                    {zoom ? "Вернуться к кадру" : "Рассмотреть рамку"}
+                  </button>
+                )}
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={() => setCompare((v) => !v)}
+                >
+                  {compare ? "К кадру" : "Сравнить"}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="layers-caption mono">
+            <span>D-Fire 01276 · smoke 0.591 · detector 0.924</span>
+            <span>{compare ? "граница сравнения" : zoom ? "фрагмент детекции" : "весь кадр"}</span>
+          </div>
+          <p className="layers-status mono" aria-live="polite">
+            {compare
+              ? "Проведите границу между оригиналом и рамками."
+              : zoom
+                ? "Приближена фактическая область детекции."
+                : "Выберите слой или приблизьте область."}
+          </p>
+        </div>
+      </section>
+
+
 
       <section className="scene-section shell" id="matter">
         <div className="matter-grid">
@@ -237,108 +350,6 @@ export function LandingPage({
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="layers shell" id="layers">
-        <div className="layers-head reveal">
-          <h2 className="display display-lg">
-            Что увидела <em>модель.</em>
-          </h2>
-          <p className="body-copy">
-            Один кадр и три ответа: оригинал, рамки детектора и маска
-            растительности. Переключайте слой, приблизьте область и проведите
-            границу сравнения, не теряя кадр из виду.
-          </p>
-        </div>
-
-        <div className="layers-work reveal">
-          <div className="layers-frame">
-            <div
-              className={`layers-print${zoom && !compare ? " is-zoomed" : ""}${compare ? " is-compare" : ""}`}
-              style={
-                {
-                  "--zoom": zoom && !compare ? 1.18 : 1,
-                  "--origin-x": "58%",
-                  "--origin-y": "0%",
-                } as CSSProperties
-              }
-            >
-              {compare ? (
-                <CompareSlider
-                  before="/media/sample-smoke.webp"
-                  after="/media/sample-smoke-annotated.webp"
-                  altBefore="Демонстрационный кадр с дымом на склоне"
-                  altAfter="Кадр с рамками детектора дыма"
-                  beforeLabel="Оригинал"
-                  afterLabel="Рамки"
-                  initial={50}
-                />
-              ) : (
-                <>
-                  <img
-                    className="layers-layer is-base"
-                    src={DEMO_IMAGES.original}
-                    alt="Демонстрационный кадр с дымом"
-                  />
-                  <img
-                    className={`layers-layer${activeLayer === "frames" ? " is-visible" : ""}`}
-                    src={DEMO_IMAGES.frames}
-                    alt=""
-                    aria-hidden="true"
-                  />
-                  <img
-                    className={`layers-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
-                    src={DEMO_IMAGES.vegetation}
-                    alt=""
-                    aria-hidden="true"
-                  />
-                </>
-              )}
-            </div>
-            <span className="layers-corner tl" aria-hidden="true" />
-            <span className="layers-corner tr" aria-hidden="true" />
-            <span className="layers-corner bl" aria-hidden="true" />
-            <span className="layers-corner br" aria-hidden="true" />
-            <div className="layers-toolbar">
-              {!compare && (
-                <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
-              )}
-              <span className="layers-mode mono">{compare ? "Сравнение" : zoom ? "Рамка детектора · 92%" : ""}</span>
-              <div className="layers-actions">
-                {!compare && (
-                  <button
-                    className="btn"
-                    type="button"
-                    onClick={() => {
-                      setZoom((v) => !v);
-                      if (!zoom) onLayerChange("frames");
-                    }}
-                  >
-                    {zoom ? "Вернуться к кадру" : "Рассмотреть рамку"}
-                  </button>
-                )}
-                <button
-                  className="btn btn-primary"
-                  type="button"
-                  onClick={() => setCompare((v) => !v)}
-                >
-                  {compare ? "К кадру" : "Сравнить"}
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className="layers-caption mono">
-            <span>D-Fire 01276 · smoke 0.591 · detector 0.924</span>
-            <span>{compare ? "граница сравнения" : zoom ? "фрагмент детекции" : "весь кадр"}</span>
-          </div>
-          <p className="layers-status mono" aria-live="polite">
-            {compare
-              ? "Проведите границу между оригиналом и рамками."
-              : zoom
-                ? "Приближена фактическая область детекции."
-                : "Выберите слой или приблизьте область."}
-          </p>
         </div>
       </section>
 
