@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 ZIP = DIST / "Kardon-Windows.zip"
 
-INCLUDE_DIRS = ["app", "web"]
+INCLUDE_DIRS = ["app", "web", "swarm", "security"]
 EXCLUDE_DIRS = (
     "app/ui",
     "app/missions",
