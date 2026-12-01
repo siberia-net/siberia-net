@@ -1012,3 +1012,7 @@
   color: var(--muted);
 }
 .k3-scene.is-map canvas { cursor: crosshair; }
+
+@media (max-width: 900px) {
+  .k3-info h2 { display: none; }
+}
