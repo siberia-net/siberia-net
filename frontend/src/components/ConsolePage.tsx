@@ -1,23 +1,37 @@
-import { useEffect, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import "../styles-console.css";
-import { findingKey, SectorMap } from "./SectorMap";
+import "../styles-console-k3.css";
+import type { ConsoleView } from "./ConsoleScene";
 import {
   batteryTone,
-  findingTone,
   getSwarmState,
   isCivilFinding,
-  presetSwarm,
-  reportUrl,
   statusMeta,
   stepSwarm,
-  triggerIncident,
-  type SwarmFinding,
+  type SwarmDrone,
   type SwarmState,
 } from "../lib/swarm";
 
 type Props = {
   onNavigate: (path: string) => void;
 };
+
+const ConsoleScene = lazy(() =>
+  import("./ConsoleScene").then((module) => ({ default: module.ConsoleScene })),
+);
+
+const VIEWS: { id: ConsoleView; label: string }[] = [
+  { id: "perspective", label: "Перспектива" },
+  { id: "side", label: "Сбоку" },
+  { id: "top", label: "Сверху" },
+];
 
 let initialLoad: Promise<SwarmState> | null = null;
 
@@ -30,18 +44,114 @@ function loadInitial() {
   return initialLoad;
 }
 
-function severityLabel(finding: SwarmFinding) {
-  return findingTone(finding.label);
+function hasWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function ViewDiagram({ view }: { view: ConsoleView }) {
+  const label = VIEWS.find((item) => item.id === view)?.label ?? "Перспектива";
+  return (
+    <figure className={`k3-diagram is-${view}`} aria-label={`Схема аппарата, вид ${label}`}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <g className="k3-diagram-drone">
+          <circle cx="31" cy="31" r="12" />
+          <circle cx="89" cy="31" r="12" />
+          <circle cx="31" cy="89" r="12" />
+          <circle cx="89" cy="89" r="12" />
+          <path d="M40 40 55 55M80 40 65 55M40 80 55 65M80 80 65 65" />
+          <ellipse cx="60" cy="60" rx="15" ry="10" />
+          <circle cx="60" cy="65" r="3" />
+        </g>
+        {view === "top" && <circle className="k3-diagram-axis" cx="60" cy="60" r="38" />}
+        {view === "side" && (
+          <g className="k3-diagram-axis">
+            <path d="M18 60h84" />
+            <path d="m96 55 6 5-6 5" />
+          </g>
+        )}
+        {view === "perspective" && (
+          <g className="k3-diagram-axis">
+            <path d="m22 92 76-64" />
+            <circle cx="60" cy="60" r="3.5" />
+          </g>
+        )}
+      </svg>
+      <figcaption>Схема · {label}</figcaption>
+    </figure>
+  );
+}
+
+function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean }) {
+  return (
+    <div className={`k3-fallback is-${view}`}>
+      <svg viewBox="0 0 400 320" role="img" aria-label="Статичная схема демонстрационного аппарата">
+        <g className="fb-persp">
+          <ellipse className="fb-shadow" cx="205" cy="245" rx="112" ry="20" />
+          <ellipse className="fb-body" cx="200" cy="164" rx="72" ry="34" transform="rotate(-12 200 164)" />
+          <path className="fb-arm" d="M146 154 96 116M254 154l50-38M146 176l-50 38M254 176l50 38" />
+          <g className="fb-rotor">
+            <ellipse cx="92" cy="112" rx="35" ry="8" />
+            <ellipse cx="308" cy="112" rx="35" ry="8" />
+            <ellipse cx="92" cy="218" rx="35" ry="8" />
+            <ellipse cx="308" cy="218" rx="35" ry="8" />
+          </g>
+          <path className="fb-canopy" d="M162 151c15-14 60-18 78-2-19 7-51 8-78 2Z" />
+          <circle className="fb-lens" cx="194" cy="190" r="9" />
+        </g>
+        <g className="fb-side">
+          <ellipse className="fb-shadow" cx="200" cy="250" rx="118" ry="15" />
+          <path className="fb-arm" d="M112 176 64 134M288 176l48-42" />
+          <ellipse className="fb-body" cx="200" cy="176" rx="90" ry="30" />
+          <path className="fb-canopy" d="M139 171c20-22 94-26 124-6-35 10-83 10-124 6Z" />
+          <g className="fb-rotor">
+            <ellipse cx="58" cy="128" rx="38" ry="6" />
+            <ellipse cx="342" cy="128" rx="38" ry="6" />
+            <path d="M20 128h76M304 128h76" />
+          </g>
+          <circle className="fb-lens" cx="256" cy="186" r="9" />
+          <path className="fb-arm" d="M154 206v28M246 206v28M130 236h48M222 236h48" />
+        </g>
+        <g className="fb-top">
+          <ellipse className="fb-shadow" cx="200" cy="172" rx="120" ry="86" />
+          <path className="fb-arm" d="M154 132 92 82M246 132l62-50M154 208l-62 50M246 208l62 50" />
+          <ellipse className="fb-body" cx="200" cy="170" rx="43" ry="64" />
+          <path className="fb-canopy" d="M181 126c13-10 25-10 38 0-12 7-26 7-38 0Z" />
+          <circle className="fb-lens" cx="200" cy="140" r="8" />
+          <g className="fb-rotor">
+            <circle cx="80" cy="68" r="38" />
+            <circle cx="320" cy="68" r="38" />
+            <circle cx="80" cy="272" r="38" />
+            <circle cx="320" cy="272" r="38" />
+            <path d="M52 68h56M292 68h56M52 272h56M292 272h56" />
+          </g>
+        </g>
+      </svg>
+      <span className="k3-fallback-label">
+        {loading ? "Готовим сцену" : "Статичный вид · WebGL недоступен"}
+      </span>
+    </div>
+  );
 }
 
 export function ConsolePage({ onNavigate }: Props) {
   const [state, setState] = useState<SwarmState | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [running, setRunning] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [selectedDrone, setSelectedDrone] = useState<string | null>(null);
-  const [selectedFinding, setSelectedFinding] = useState<string | null>(null);
-  const [clock, setClock] = useState(() => new Date());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [overview, setOverview] = useState(true);
+  const [view, setView] = useState<ConsoleView>("perspective");
+  const [drawer, setDrawer] = useState(false);
+  const [webgl, setWebgl] = useState<boolean | null>(null);
+  const [reduced, setReduced] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -49,9 +159,7 @@ export function ConsolePage({ onNavigate }: Props) {
       .then((next) => {
         if (!live) return;
         setState(next);
-        setSelectedDrone(next.drones[0]?.drone_id ?? null);
-        const first = next.findings.filter((item) => isCivilFinding(item.label)).at(-1);
-        if (first) setSelectedFinding(findingKey(first));
+        setSelectedId(next.drones[0]?.drone_id ?? null);
       })
       .catch((reason: Error) => live && setError(reason.message));
     return () => {
@@ -60,40 +168,65 @@ export function ConsolePage({ onNavigate }: Props) {
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setClock(new Date()), 1000);
-    return () => window.clearInterval(timer);
+    setWebgl(hasWebGL());
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
   }, []);
 
   useEffect(() => {
-    if (!running || !state) return;
-    const timer = window.setInterval(() => {
-      stepSwarm(1)
-        .then((next) => {
-          setState(next);
-          setError(null);
-        })
-        .catch((reason: Error) => setError(reason.message));
-    }, 2600);
-    return () => window.clearInterval(timer);
-  }, [running, state]);
+    if (!drawer) return;
+    const root = drawerRef.current;
+    const focusables = () =>
+      Array.from(
+        root?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      );
+    const selected = root?.querySelector<HTMLElement>('[data-selected="true"]');
+    (selected ?? focusables()[0])?.focus();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setDrawer(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const nodes = focusables();
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [drawer]);
 
-  const run = (action: () => Promise<SwarmState>) => {
-    setBusy(true);
-    action()
-      .then((next) => {
-        setState(next);
-        setError(null);
-      })
-      .catch((reason: Error) => setError(reason.message))
-      .finally(() => setBusy(false));
-  };
+  const activeDrone: SwarmDrone | null = useMemo(() => {
+    if (!state) return null;
+    return state.drones.find((drone) => drone.drone_id === selectedId) ?? state.drones[0] ?? null;
+  }, [state, selectedId]);
 
   if (error && !state) {
     return (
-      <main className="k2-console" id="main">
-        <div className="k2-boot">
+      <main className="k3-console" id="main">
+        <div className="k3-boot">
           <p>{error}</p>
-          <button className="btn btn-primary" onClick={() => window.location.reload()}>
+          <button className="k3-primary" onClick={() => window.location.reload()}>
             Повторить
           </button>
         </div>
@@ -101,224 +234,315 @@ export function ConsolePage({ onNavigate }: Props) {
     );
   }
 
-  if (!state) {
+  if (!state || !activeDrone) {
     return (
-      <main className="k2-console" id="main">
-        <div className="k2-boot">Сверка с сектором…</div>
+      <main className="k3-console" id="main">
+        <div className="k3-boot">Сверка с демонстрационным контуром…</div>
       </main>
     );
   }
 
-  const findings = state.findings
-    .filter((item) => isCivilFinding(item.label))
-    .slice()
-    .reverse();
-  const activeDrone =
-    state.drones.find((drone) => drone.drone_id === selectedDrone) ?? state.drones[0];
-  const activeFinding =
-    findings.find((finding) => findingKey(finding) === selectedFinding) ??
-    findings[0] ??
-    null;
+  const meta = statusMeta(activeDrone.status);
+  const battery = Math.round(activeDrone.battery);
+  const charging = state.drones.filter((drone) => drone.status === "charging").length;
+  const incidents = state.findings.filter((finding) => isCivilFinding(finding.label)).length;
+  const activeCount = state.drones.filter((drone) => drone.status === "active").length;
 
-  const activateDrone = (id: string) => {
-    setSelectedDrone(id);
-    setSelectedFinding(null);
+  const choose = (id: string) => {
+    setSelectedId(id);
+    setOverview(false);
+    if (drawer) {
+      setDrawer(false);
+      requestAnimationFrame(() => triggerRef.current?.focus());
+    }
   };
 
-  return (
-    <main className="k2-console" id="main">
-      <header className="k2-top">
-        <button className="k2-brand" onClick={() => onNavigate("/")} aria-label="KARDON, на витрину">
-          <span className="k2-brand-mark">K</span>
-          <span className="k2-brand-word">KARDON</span>
-          <span className="k2-brand-sub">пульт</span>
+  const showOverview = () => {
+    setOverview(true);
+    setSelectedId(null);
+    if (drawer) setDrawer(false);
+  };
+
+  const showFleet = () => {
+    setOverview(false);
+    if (!selectedId) setSelectedId(state.drones[0]?.drone_id ?? null);
+    if (drawer) setDrawer(false);
+  };
+
+  const menu = (mobile = false) => (
+    <div className="k3-menu-inner">
+      {mobile && (
+        <div className="k3-drawer-head">
+          <span>Аппараты</span>
+          <button
+            type="button"
+            className="k3-close"
+            onClick={() => {
+              setDrawer(false);
+              triggerRef.current?.focus();
+            }}
+          >
+            Закрыть
+          </button>
+        </div>
+      )}
+      <div className="k3-menu-block">
+        <p className="k3-menu-label">Контур</p>
+        <button
+          type="button"
+          className={`k3-nav ${overview ? "is-active" : ""}`}
+          aria-pressed={overview}
+          onClick={showOverview}
+        >
+          Обзор
+          <span>{state.drones.length}</span>
         </button>
+        <button
+          type="button"
+          className={`k3-nav ${!overview ? "is-active" : ""}`}
+          aria-pressed={!overview}
+          onClick={showFleet}
+        >
+          Аппараты
+          <span>{state.drones.length}</span>
+        </button>
+      </div>
 
-        <div className="k2-sector">
-          <span>Демо-сектор · Алтай <b className="k2-sim">Симуляция</b></span>
-          <small>57.12 N / 83.63 E</small>
+      <div className="k3-menu-block k3-units-block">
+        <p className="k3-menu-label">Состав</p>
+        <div className="k3-unit-list">
+          {state.drones.map((drone) => {
+            const info = statusMeta(drone.status);
+            const value = Math.round(drone.battery);
+            const selected = !overview && drone.drone_id === activeDrone.drone_id;
+            return (
+              <button
+                key={drone.drone_id}
+                type="button"
+                data-drone={drone.drone_id}
+                data-selected={selected}
+                className={`k3-unit ${selected ? "is-selected" : ""}`}
+                aria-pressed={selected}
+                onClick={() => choose(drone.drone_id)}
+              >
+                <i className={`k3-dot tone-${info.tone}`} aria-hidden="true" />
+                <span className="k3-unit-name">
+                  <b>{drone.drone_id}</b>
+                  <small>{info.label}</small>
+                </span>
+                <span className="k3-unit-battery">{value}%</span>
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        <div className={`k2-link-state ${running ? "is-live" : "is-paused"}`}>
-          <i aria-hidden="true" />
-          <span>{running ? "на связи" : "пауза"}</span>
-          <small>
-            {state.metrics.active}/{state.metrics.total_drones}
-          </small>
-        </div>
+      <div className="k3-menu-foot">
+        <span>MissionRunner · mock</span>
+        <span>Локальные демо-данные</span>
+      </div>
+    </div>
+  );
 
-        <time className="k2-clock">
-          {clock.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
-        </time>
-
-        <div className="k2-top-actions">
-          <button className="k2-exit" onClick={() => onNavigate("/app")}>
+  return (
+    <main className="k3-console" id="main">
+      <header className="k3-top">
+        <button type="button" className="k3-brand" onClick={() => onNavigate("/")}>
+          <span className="k3-brand-mark">K</span>
+          <span className="k3-brand-word">KARDON</span>
+          <span className="k3-brand-page">Пульт</span>
+        </button>
+        <span className="k3-sim">Симуляция</span>
+        <nav className="k3-top-nav" aria-label="Основная навигация">
+          <button type="button" onClick={() => onNavigate("/")}>
+            Главная
+          </button>
+          <button type="button" onClick={() => onNavigate("/app")}>
             Анализатор
           </button>
-          <button className="k2-exit" onClick={() => onNavigate("/")}>
-            На витрину
-          </button>
-        </div>
+        </nav>
       </header>
 
-      <div className="k2-grid">
-        <aside className="k2-rail k2-drones" aria-label="Аппараты">
-          <div className="k2-rail-head">
-            <span>Аппараты</span>
-            <span>{state.drones.length}</span>
-          </div>
-
-          <div className="k2-drone-list">
-            {state.drones.map((drone) => {
-              const meta = statusMeta(drone.status);
-              const battery = Math.round(drone.battery);
-              return (
-                <button
-                  key={drone.drone_id}
-                  className={`k2-drone ${selectedDrone === drone.drone_id ? "is-selected" : ""}`}
-                  onClick={() => activateDrone(drone.drone_id)}
-                  aria-pressed={selectedDrone === drone.drone_id}
-                >
-                  <span className="k2-drone-top">
-                    <span className={`k2-dot tone-${meta.tone}`} aria-hidden="true" />
-                    <span className="k2-drone-id">{drone.drone_id}</span>
-                    <span className="k2-drone-battery">{battery}%</span>
-                  </span>
-                  <span className={`k2-drone-status tone-text-${meta.tone}`}>{meta.label}</span>
-                  <span className="k2-battery" aria-hidden="true">
-                    <i
-                      className={`tone-${batteryTone(battery)}`}
-                      style={{ width: `${Math.max(3, Math.min(100, battery))}%` }}
-                    />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="k2-drone-actions">
-            <div className="k2-rail-head is-sub">
-              <span>{activeDrone.drone_id}</span>
-              <span>{activeDrone.remaining_points} точек</span>
-            </div>
-            <div className="k2-action-row">
-              <button disabled={busy} onClick={() => run(() => triggerIncident("failure", activeDrone.drone_id))}>
-                Отказ
-              </button>
-              <button disabled={busy} onClick={() => run(() => triggerIncident("spoof", activeDrone.drone_id))}>
-                GPS
-              </button>
-              <button disabled={busy} onClick={() => run(() => triggerIncident("geofence", activeDrone.drone_id))}>
-                Геозона
-              </button>
-            </div>
-          </div>
+      <div className="k3-grid">
+        <aside className="k3-menu" aria-label="Меню пульта">
+          {menu(false)}
         </aside>
 
-        <section className="k2-stage" aria-label="Карта сектора">
-          <SectorMap
-            state={state}
-            selectedDrone={activeDrone.drone_id}
-            selectedFinding={activeFinding ? findingKey(activeFinding) : null}
-            onSelectDrone={activateDrone}
-            onSelectFinding={setSelectedFinding}
-          />
-
-          <div className="k2-map-stats" aria-live="polite">
+        <section className="k3-stage" aria-labelledby="k3-stage-title">
+          <div className="k3-stage-head">
             <div>
-              <span>Покрытие</span>
-              <strong>{state.metrics.coverage.toFixed(1)}%</strong>
+              <h1 id="k3-stage-title">{overview ? "Парк аппаратов" : activeDrone.drone_id}</h1>
             </div>
-            <div>
-              <span>Тик</span>
-              <strong>{state.metrics.tick}</strong>
-            </div>
-            <div>
-              <span>Батарея</span>
-              <strong>{Math.round(state.metrics.avg_battery)}%</strong>
-            </div>
-          </div>
-
-          <div className="k2-map-legend" aria-hidden="true">
-            <span>
-              <i className="tone-green" /> в работе
-            </span>
-            <span>
-              <i className="tone-amber" /> заряд
-            </span>
-            <span>
-              <i className="tone-red" /> тревога
+            <span className={`k3-state tone-text-${meta.tone}`}>
+              <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
+              {overview ? `${activeCount} в работе` : meta.label}
             </span>
           </div>
 
-          {activeFinding && (
-            <div className="k2-map-selection" role="status">
-              <span className={`tone-text-${severityLabel(activeFinding)}`}>
-                {activeFinding.label}
-              </span>
-              <small>
-                {activeFinding.drone_id} · {Math.round(activeFinding.confidence * 100)}% · тик{" "}
-                {activeFinding.tick}
-              </small>
-            </div>
-          )}
+          <div className="k3-scene">
+            {webgl === null ? (
+              <DroneFallback view={view} loading />
+            ) : webgl ? (
+              <Suspense fallback={<DroneFallback view={view} loading />}>
+                <ConsoleScene view={view} reduced={reduced} />
+              </Suspense>
+            ) : (
+              <DroneFallback view={view} />
+            )}
+          </div>
+
+          <div className="k3-stage-label">
+            <span>Условная модель · квадрокоптер</span>
+            <span>{VIEWS.find((item) => item.id === view)?.label}</span>
+          </div>
+
+          <div className="k3-viewbar" role="group" aria-label="Ракурс модели">
+            {VIEWS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={view === item.id ? "is-active" : ""}
+                aria-pressed={view === item.id}
+                onClick={() => setView(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <ViewDiagram view={view} />
+
+          <button
+            ref={triggerRef}
+            type="button"
+            className="k3-drawer-trigger"
+            aria-expanded={drawer}
+            aria-controls="k3-drawer"
+            onClick={() => {
+              setOverview(false);
+              setDrawer(true);
+            }}
+          >
+            Аппараты
+            <span>{activeDrone.drone_id}</span>
+          </button>
         </section>
 
-        <aside className="k2-rail k2-feed" aria-label="Инциденты и управление">
-          <div className="k2-rail-head">
-            <span>Инциденты</span>
-            <span>{findings.length}</span>
-          </div>
+        <aside className="k3-info" aria-live="polite">
+          {overview ? (
+            <>
+              <h2>
+                {state.drones.length}
+                <span>аппаратов</span>
+              </h2>
+              <p className="k3-info-note">
+                Демонстрационный парк для просмотра модели и карточек аппаратов.
+              </p>
+              <dl className="k3-stats">
+                <div>
+                  <dt>В работе</dt>
+                  <dd>{activeCount}</dd>
+                </div>
+                <div>
+                  <dt>На зарядке</dt>
+                  <dd>{charging}</dd>
+                </div>
+                <div>
+                  <dt>Батарея</dt>
+                  <dd>{Math.round(state.metrics.avg_battery)}%</dd>
+                </div>
+                <div>
+                  <dt>Покрытие</dt>
+                  <dd>{state.metrics.coverage.toFixed(1)}%</dd>
+                </div>
+                <div>
+                  <dt>Наблюдения</dt>
+                  <dd>{incidents}</dd>
+                </div>
+                <div>
+                  <dt>Тик</dt>
+                  <dd>{state.metrics.tick}</dd>
+                </div>
+              </dl>
+              <button type="button" className="k3-secondary" onClick={showFleet}>
+                Выбрать аппарат
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="k3-eyebrow">Аппарат</p>
+              <h2>{activeDrone.drone_id}</h2>
+              <p className={`k3-status tone-text-${meta.tone}`}>
+                <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
+                {meta.label}
+              </p>
 
-          <div className="k2-feed-list">
-            {findings.length === 0 && <p className="k2-empty">Сектор чист.</p>}
-            {findings.map((finding) => {
-              const key = findingKey(finding);
-              const tone = severityLabel(finding);
-              return (
-                <button
-                  key={key}
-                  className={`k2-feed-item ${selectedFinding === key ? "is-selected" : ""}`}
-                  onClick={() => {
-                    setSelectedFinding(key);
-                    setSelectedDrone(finding.drone_id);
-                  }}
-                  aria-pressed={selectedFinding === key}
-                >
-                  <span className="k2-feed-top">
-                    <i className={`k2-dot tone-${tone}`} aria-hidden="true" />
-                    <strong>{finding.label}</strong>
-                    <span>{Math.round(finding.confidence * 100)}%</span>
-                  </span>
-                  <span className="k2-feed-meta">
-                    {finding.drone_id} · тик {finding.tick}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+              <div className={`k3-battery tone-${batteryTone(battery)}`}>
+                <div>
+                  <strong>{battery}%</strong>
+                  <span>заряд</span>
+                </div>
+                <i style={{ width: `${Math.max(3, Math.min(100, battery))}%` }} />
+              </div>
 
-          <div className="k2-console-actions">
-            {error && <p className="k2-error">{error}</p>}
-            <div className="k2-action-row">
-              <button disabled={busy} onClick={() => run(() => stepSwarm(1))}>
-                Шаг +1
+              <dl className="k3-facts">
+                <div>
+                  <dt>Позиция</dt>
+                  <dd>
+                    {activeDrone.lat.toFixed(4)} N
+                    <br />
+                    {activeDrone.lon.toFixed(4)} E
+                  </dd>
+                </div>
+                <div>
+                  <dt>Маршрут</dt>
+                  <dd>{activeDrone.remaining_points} точек</dd>
+                </div>
+                <div>
+                  <dt>Режим</dt>
+                  <dd>{state.config.mode}</dd>
+                </div>
+                <div>
+                  <dt>Источник</dt>
+                  <dd>MissionRunner · mock</dd>
+                </div>
+              </dl>
+
+              <p className="k3-info-note">
+                Демонстрационные данные. Не телеметрия реального аппарата.
+              </p>
+
+              <button type="button" className="k3-secondary" onClick={showOverview}>
+                Вернуться в обзор
               </button>
-              <button onClick={() => setRunning((value) => !value)}>
-                {running ? "Пауза" : "Старт"}
-              </button>
-            </div>
-            <div className="k2-action-row">
-              <button disabled={busy} onClick={() => run(() => presetSwarm("patrol"))}>
-                Патруль
-              </button>
-              <a href={reportUrl()} download>
-                Отчёт
-              </a>
-            </div>
-          </div>
+            </>
+          )}
         </aside>
       </div>
+
+      {drawer && (
+        <div className="k3-drawer-layer">
+          <button
+            type="button"
+            className="k3-backdrop"
+            aria-label="Закрыть меню аппаратов"
+            onClick={() => {
+              setDrawer(false);
+              triggerRef.current?.focus();
+            }}
+          />
+          <div
+            id="k3-drawer"
+            ref={drawerRef}
+            className="k3-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Аппараты"
+          >
+            {menu(true)}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
