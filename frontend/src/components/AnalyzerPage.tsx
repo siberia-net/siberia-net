@@ -305,15 +305,12 @@ export function AnalyzerPage(_props: Props) {
         )}
 
         {!working && !analysis && status !== "selected" && (
-          <div className="result-empty analyzer-empty">
+          <div className="result-empty analyzer-empty analyzer-idle">
             <div className="analyzer-empty-copy">
               <h1 tabIndex={-1} className="display display-lg">
-                Фото под контролем.
+                Анализ фотографий
               </h1>
-              <p>
-                Загрузите кадр или откройте готовый пример. KARDON покажет
-                результат, рамки и доступные слои.
-              </p>
+              <p>Загрузите кадр или откройте готовый пример.</p>
               <div className="analyzer-entry">
                 <label
                   htmlFor="analyzer-file"
@@ -339,15 +336,6 @@ export function AnalyzerPage(_props: Props) {
               </div>
               <small>Локально · без облака · результат остаётся на компьютере</small>
             </div>
-            <figure className="analyzer-plate">
-              <img
-                src="/media/sample-smoke.webp"
-                alt="Демонстрационный кадр с дымом"
-                width={1280}
-                height={960}
-              />
-              <figcaption className="mono">D-Fire 01276 · smoke 0.591</figcaption>
-            </figure>
           </div>
         )}
 
