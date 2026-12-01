@@ -242,7 +242,6 @@ export function LandingPage({
 
       <section className="layers shell" id="layers">
         <div className="layers-head reveal">
-          <p className="mono layers-kicker">03 / СЛОИ</p>
           <h2 className="display display-lg">
             Что увидела <em>модель.</em>
           </h2>
@@ -305,9 +304,17 @@ export function LandingPage({
               {!compare && (
                 <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
               )}
+              <span className="layers-mode mono">{compare ? "Сравнение" : ""}</span>
               <div className="layers-actions">
                 {!compare && (
-                  <button className="btn" type="button" onClick={() => setZoom((v) => !v)}>
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={() => {
+                      setZoom((v) => !v);
+                      if (!zoom) onLayerChange("frames");
+                    }}
+                  >
                     {zoom ? "Вернуться к кадру" : "Рассмотреть рамку"}
                   </button>
                 )}
