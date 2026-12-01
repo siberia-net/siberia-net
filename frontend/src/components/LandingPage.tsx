@@ -305,9 +305,17 @@ export function LandingPage({
               {!compare && (
                 <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
               )}
+              <span className="layers-mode mono">{compare ? "Сравнение" : ""}</span>
               <div className="layers-actions">
                 {!compare && (
-                  <button className="btn" type="button" onClick={() => setZoom((v) => !v)}>
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={() => {
+                      setZoom((v) => !v);
+                      if (!zoom) onLayerChange("frames");
+                    }}
+                  >
                     {zoom ? "Вернуться к кадру" : "Рассмотреть рамку"}
                   </button>
                 )}
