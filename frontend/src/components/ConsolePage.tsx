@@ -406,7 +406,7 @@ export function ConsolePage({ onNavigate }: Props) {
 
           <div className="k3-stage-label">
             <span>{mode === "map" ? "Демонстрационная местность" : "Условная модель · квадрокоптер"}</span>
-            <span>{mode === "map" ? `${state.drones.length} аппаратов` : VIEWS.find((item) => item.id === view)?.label}</span>
+            <span>{mode === "map" ? "" : VIEWS.find((item) => item.id === view)?.label}</span>
           </div>
 
           {mode === "map" ? (
@@ -456,7 +456,6 @@ export function ConsolePage({ onNavigate }: Props) {
             </>
           ) : (
             <>
-              <p className="k3-eyebrow">Аппарат</p>
               <h2>{activeDrone.drone_id}</h2>
               <p className={`k3-status tone-text-${meta.tone}`}>
                 <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
