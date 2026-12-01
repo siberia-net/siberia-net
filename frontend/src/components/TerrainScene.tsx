@@ -38,6 +38,7 @@ function Terrain({ relief }: { relief: boolean }) {
       pos.setY(i, y);
       const t = Math.min(1, Math.max(0, (y - 0.1) / 1.5));
       const color = low.clone().lerp(mid, Math.min(1, t * 1.7)).lerp(high, Math.max(0, t - 0.55));
+      color.offsetHSL(0, 0, Math.sin(y * 23) * 0.035);
       colors.push(color.r, color.g, color.b);
     }
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -78,7 +79,7 @@ function labelTexture(text: string, color: string) {
   const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.clearRect(0, 0, 256, 64);
-    ctx.font = "500 24px 'IBM Plex Mono', monospace";
+    ctx.font = "500 26px 'IBM Plex Mono', monospace";
     ctx.fillStyle = color;
     ctx.textAlign = "center";
     ctx.fillText(text, 128, 38);
@@ -108,19 +109,21 @@ function Marker({ drone, x, z, selected, onSelect, reduced, index }: {
   });
   return (
     <group ref={group} position={[x, y, z]}>
-      <mesh position={[0, 0.5, 0]} onClick={(event) => { event.stopPropagation(); onSelect(drone.drone_id); }}>
-        <sphereGeometry args={[0.11, 18, 14]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.55 : 0.12} roughness={0.4} />
+      <mesh position={[0, 0.12, 0]} rotation={[0, Math.PI / 4, 0]} onClick={(event) => { event.stopPropagation(); onSelect(drone.drone_id); }}>
+        <octahedronGeometry args={[0.11, 0]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.55 : 0.12} roughness={0.42} />
       </mesh>
-      <mesh position={[0, 0.22, 0]}>
-        <cylinderGeometry args={[0.014, 0.014, 0.42, 8]} />
-        <meshStandardMaterial color={color} roughness={0.5} />
-      </mesh>
+      {selected && (
+        <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.2, 0.235, 32]} />
+          <meshBasicMaterial color={color} transparent opacity={0.7} side={THREE.DoubleSide} />
+        </mesh>
+      )}
       <mesh position={[0, 0.32, 0]} visible={false}>
         <sphereGeometry args={[0.5, 10, 8]} />
         <meshBasicMaterial />
       </mesh>
-      <sprite position={[x < -1.4 ? 0.72 : x > 1.4 ? -0.72 : index % 2 ? 0.55 : -0.55, 0.9 + (index % 3) * 0.24, 0]} scale={[1.15, 0.29, 1]}>
+      <sprite position={[x < -1.4 ? 0.72 : x > 1.4 ? -0.72 : index % 2 ? 0.55 : -0.55, 0.52 + (index % 3) * 0.22, 0]} scale={[1.25, 0.31, 1]}>
         <spriteMaterial map={texture} transparent depthTest={false} />
       </sprite>
     </group>
