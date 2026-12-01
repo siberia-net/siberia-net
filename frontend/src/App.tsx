@@ -17,6 +17,8 @@ import type { LayerMode } from "./lib/layers";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const planetProgress = { current: 0.99 };
+
 function readPath(): string {
   const value = window.location.pathname.replace(/\/+$/, "");
   if (value === "/app") return "/app";
@@ -37,7 +39,6 @@ export default function App() {
   const [handoffComplete, setHandoffComplete] = useState(false);
   const [layersPast, setLayersPast] = useState(false);
   const { setting, setSetting, level, webgl, onSlowFrame } = useGraphicsQuality();
-  const progress = useRef(0);
   const layerProgress = useRef(0);
   const handoff = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const veil = useRef<HTMLDivElement>(null);
@@ -130,14 +131,11 @@ export default function App() {
 
   useEffect(() => {
     if (path !== "/" || reduced || !wide || level === "low") return;
-    const start = () => setSceneEnabled(true);
-    const idle = window.requestIdleCallback
-      ? window.requestIdleCallback(start, { timeout: 900 })
-      : window.setTimeout(start, 250);
-    return () => {
-      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
-      else window.clearTimeout(idle);
-    };
+    const planet = document.getElementById("matter-planet");
+    if (!planet) return;
+    const observer = new IntersectionObserver(([entry]) => setSceneEnabled(entry.isIntersecting));
+    observer.observe(planet);
+    return () => observer.disconnect();
   }, [path, reduced, wide, level]);
 
   useEffect(() => {
@@ -162,6 +160,7 @@ export default function App() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    let resetFlight: (() => void) | undefined;
     const ctx = gsap.context(() => {
       const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
       intro
@@ -207,10 +206,13 @@ export default function App() {
             heroMedia.style.visibility = "visible";
             layersFrame.style.visibility = "hidden";
             flightTarget.style.visibility = "visible";
-            if (heroCopy) heroCopy.style.opacity = "";
+            if (heroCopy) {
+              heroCopy.style.opacity = "";
+              heroCopy.inert = false;
+            }
             if (heroControls) {
               heroControls.style.opacity = "";
-              heroControls.style.pointerEvents = "";
+              heroControls.inert = false;
             }
             startRect = heroMedia.getBoundingClientRect();
             if (layerHead) layerHead.style.opacity = "";
@@ -222,39 +224,32 @@ export default function App() {
           heroMedia.style.visibility = "hidden";
           if (heroControls) {
             heroControls.style.opacity = "0";
-            heroControls.style.pointerEvents = "none";
+            heroControls.inert = true;
           }
           if (progress > 0.985) {
             flight.style.display = "none";
             layersFrame.style.visibility = "visible";
             flightTarget.style.visibility = "visible";
-            if (heroCopy) heroCopy.style.opacity = "0";
+            if (heroCopy) {
+              heroCopy.style.opacity = "0";
+              heroCopy.inert = true;
+            }
             if (layerHead) layerHead.style.opacity = "1";
             if (layerToolbar) layerToolbar.style.opacity = "1";
             if (layerToolbar) layerToolbar.style.pointerEvents = "";
             return;
           }
           flightTarget.style.visibility = "hidden";
-          // Keep the destination UI out of the way until the traveling image
-          // has landed; otherwise its controls sit dimly behind the clone.
-          layersFrame.style.visibility = progress > 0.88 ? "visible" : "hidden";
+          layersFrame.style.visibility = "hidden";
           flight.style.display = "block";
           if (heroCopy) {
             heroCopy.style.opacity = String(1 - gsap.parseEase("power2.inOut")(Math.min(1, progress / 0.18)));
-            heroCopy.style.pointerEvents = progress > 0.12 ? "none" : "";
+            heroCopy.inert = progress > 0.12;
           }
-          const controlsIn = gsap.parseEase("power2.inOut")(Math.max(0, Math.min(1, (progress - 0.88) / 0.09)));
-          if (layerHead) layerHead.style.opacity = String(controlsIn);
-          if (layerToolbar) {
-            layerToolbar.style.opacity = String(controlsIn);
-            layerToolbar.style.pointerEvents = progress > 0.985 ? "" : "none";
-          }
-          const shade = flight.querySelector<HTMLElement>(".hero-flight-shade");
-          if (shade) shade.style.opacity = String(0.12 * (1 - progress));
-          // Hold the photo in its initial viewport position, then carry that
-          // rectangle to the viewer. Using the live hero rect makes the image
-          // scroll away before it starts moving.
+          if (layerHead) layerHead.style.opacity = "0";
           const eased = gsap.parseEase("power2.inOut")(progress);
+          const shade = flight.querySelector<HTMLElement>(".hero-flight-shade");
+          if (shade) shade.style.opacity = String(1 - eased);
           const sectionRect = layersSection.getBoundingClientRect();
           const targetTop = rect.top - sectionRect.top + window.innerHeight * 0.2;
           const from = startRect ?? heroMedia.getBoundingClientRect();
@@ -265,6 +260,19 @@ export default function App() {
             height: from.height + (rect.height - from.height) * eased,
           });
         };
+        resetFlight = () => {
+          flight.style.display = "";
+          heroMedia.style.visibility = "";
+          layersFrame.style.visibility = "";
+          flightTarget.style.visibility = "";
+          for (const selector of [".hero-new-copy", ".hero-new-controls", ".layers-head", ".layers-toolbar"]) {
+            const element = root.querySelector<HTMLElement>(selector);
+            if (!element) continue;
+            element.style.opacity = "";
+            element.style.pointerEvents = "";
+            element.inert = false;
+          }
+        };
         setFlight(0);
         ScrollTrigger.create({
           trigger: "#layers",
@@ -274,22 +282,6 @@ export default function App() {
           onRefresh: (self) => setFlight(self.progress),
         });
       }
-
-      gsap.fromTo(
-        ".specimen",
-        { y: 62, scale: 1.055 },
-        {
-          y: 0,
-          scale: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: "#matter",
-            start: "top 94%",
-            end: "top 34%",
-            scrub: 0.8,
-          },
-        },
-      );
 
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((element) => {
         gsap.fromTo(
@@ -349,15 +341,6 @@ export default function App() {
         });
       }
 
-      ScrollTrigger.create({
-        trigger: root,
-        start: "top top",
-        end: "bottom bottom",
-        scrub: true,
-        onUpdate: (self) => {
-          progress.current = self.progress;
-        },
-      });
     }, root);
 
     const refresh = () => ScrollTrigger.refresh();
@@ -367,6 +350,7 @@ export default function App() {
     return () => {
       window.removeEventListener("resize", refresh);
       ctx.revert();
+      resetFlight?.();
       lenis.destroy();
       gsap.ticker.remove(tick);
     };
@@ -386,7 +370,6 @@ export default function App() {
       window.history.pushState({}, "", next);
     }
     setPath(next);
-    progress.current = 0;
     layerProgress.current = 0;
     setHandoffComplete(false);
     window.setTimeout(() => window.scrollTo(0, 0), 40);
@@ -449,29 +432,6 @@ export default function App() {
       >
         Перейти к содержимому
       </a>
-      {isLanding && !(sceneEnabled && wide && !reduced && !sceneFailed && level !== "low") && (
-        <div className="scene-canvas">
-          <SceneFallback />
-        </div>
-      )}
-      {isLanding && sceneEnabled && wide && !reduced && !sceneFailed && level !== "low" && (
-        <Suspense fallback={<div className="scene-canvas" aria-hidden="true" />}>
-          <SceneCanvas
-            progress={progress}
-            quality={level}
-            reduced={false}
-            webgl={webgl}
-            onSlowFrame={onSlowFrame}
-            onFailure={() => setSceneFailed(true)}
-            paused={false}
-            layers3d={false}
-            active={activeLayer}
-            layerProgress={layerProgress}
-            handoff={handoff}
-            onHandoff={setHandoffComplete}
-          />
-        </Suspense>
-      )}
       {!isConsole && (
         <Header
           mode={isLanding ? "landing" : "analyzer"}
@@ -492,6 +452,24 @@ export default function App() {
           layers3d={layers3d}
           handoffComplete={handoffComplete}
           layersPast={layersPast}
+          planet={sceneEnabled && wide && !reduced && !sceneFailed && level !== "low" ? (
+            <Suspense fallback={<SceneFallback />}>
+              <SceneCanvas
+                progress={planetProgress}
+                quality={level}
+                reduced={false}
+                webgl={webgl}
+                onSlowFrame={onSlowFrame}
+                onFailure={() => setSceneFailed(true)}
+                paused={false}
+                layers3d={false}
+                active={activeLayer}
+                layerProgress={layerProgress}
+                handoff={handoff}
+                onHandoff={setHandoffComplete}
+              />
+            </Suspense>
+          ) : <SceneFallback />}
         />
       ) : (
         <div className="analyzer">

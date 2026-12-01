@@ -1,5 +1,4 @@
-import { useState, type CSSProperties } from "react";
-import { SplitLetters } from "./SplitLetters";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
@@ -12,12 +11,14 @@ type Props = {
   layers3d: boolean;
   handoffComplete: boolean;
   layersPast: boolean;
+  planet: ReactNode;
 };
 
 export function LandingPage({
   onOpenAnalyzer,
   activeLayer,
   onLayerChange,
+  planet,
 }: Props) {
   const open = () => onOpenAnalyzer();
   const [zoom, setZoom] = useState(false);
@@ -27,43 +28,38 @@ export function LandingPage({
     <main id="experience">
       <section className="hero-new" id="top">
         <div className="hero-new-copy">
-          <h1 className="hero-new-title" aria-label="KARDON">
-            <SplitLetters text="KARDON" />
-          </h1>
-          <p className="hero-new-sub">Локальный анализ фотографий</p>
+          <h1>Анализ<br />фотографий</h1>
           <button className="hero-new-cta" onClick={open}>
-            Анализировать фото
+            Открыть анализатор
           </button>
         </div>
 
-        <div className="hero-new-visual">
-          <div className="hero-new-media">
-            <img
-              className="hero-new-base"
-              src={DEMO_IMAGES.original}
-              alt="Демонстрационный кадр с дымом на склоне"
-              width={1280}
-              height={960}
-              loading="eager"
-              fetchPriority="high"
-            />
-            <img
-              className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
-              src={DEMO_IMAGES.frames}
-              alt=""
-              aria-hidden="true"
-            />
-            <img
-              className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
-              src={DEMO_IMAGES.vegetation}
-              alt=""
-              aria-hidden="true"
-            />
-            <span className="hero-new-shade" aria-hidden="true" />
-          </div>
-          <div className="hero-new-controls">
-            <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
-          </div>
+        <div className="hero-new-media">
+          <img
+            className="hero-new-base"
+            src={DEMO_IMAGES.original}
+            alt="Демонстрационный кадр с дымом на склоне"
+            width={1280}
+            height={960}
+            loading="eager"
+            fetchPriority="high"
+          />
+          <img
+            className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+            src={DEMO_IMAGES.frames}
+            alt=""
+            aria-hidden="true"
+          />
+          <img
+            className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+            src={DEMO_IMAGES.vegetation}
+            alt=""
+            aria-hidden="true"
+          />
+          <span className="hero-new-shade" aria-hidden="true" />
+        </div>
+        <div className="hero-new-controls">
+          <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
         </div>
 
         <div className="hero-flight" id="hero-flight" aria-hidden="true">
@@ -217,23 +213,8 @@ export function LandingPage({
             </dl>
           </div>
 
-          <figure className="specimen reveal-clip">
-            <img
-              src={DEMO_IMAGES.original}
-              alt="Демонстрационный кадр с лесным пожаром и шлейфом дыма"
-              loading="lazy"
-            />
-            <figcaption>
-              <span>
-                D-Fire PublicDataset01276
-                <br />
-                <b>smoke 0.591 · detector 0.924</b>
-              </span>
-              <span>1280 × 960</span>
-            </figcaption>
-            <span className="specimen-note" aria-hidden="true">
-              фрагмент 01 / дым
-            </span>
+          <figure className="matter-planet" id="matter-planet" role="img" aria-label="Вращающийся минерал KARDON">
+            {planet}
           </figure>
         </div>
       </section>

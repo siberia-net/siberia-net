@@ -68,7 +68,7 @@ function LivingCore({
   const group = useRef<THREE.Group>(null);
   const particles = useRef<THREE.Points>(null);
   const ring = useRef<THREE.Mesh>(null);
-  const { pointer, size, camera } = useThree();
+  const { pointer, camera } = useThree();
   const frames = useRef(0);
   const seconds = useRef(0);
 
@@ -117,7 +117,6 @@ function LivingCore({
     if (!group.current) return;
     const t = state.clock.elapsedTime;
     const p = progress.current;
-    const desktop = size.width > 820;
     const breathe = Math.sin(t * 0.42) * 0.02;
 
     uniforms.uTime.value = t;
@@ -138,15 +137,7 @@ function LivingCore({
     ringUniforms.uTime.value = t;
     ringUniforms.uOpacity.value = Math.min(1, p * 3.5) * 0.48 * Math.max(0.3, presence);
 
-    const orbit = p > 0.12 && p < 0.86 ? 1.9 : 0.72;
-    const hero = Math.max(0, 1 - p / 0.06);
-    const targetX = desktop ? 1.18 + hero * 0.24 + Math.sin(p * Math.PI) * orbit : 0;
-    const targetY = (desktop ? 0.08 : -0.32) + Math.sin(p * Math.PI) * 0.16;
-    group.current.position.x += (targetX - group.current.position.x) * 0.035;
-    group.current.position.y += (targetY - group.current.position.y) * 0.035;
-    const targetScale =
-      (desktop ? 1.02 : 0.82) * (1 + hero * 0.8) * (1 - p * 0.16) + breathe;
-    group.current.scale.setScalar(targetScale);
+    group.current.scale.setScalar(1.34 + breathe);
     group.current.rotation.y += delta * (reduced ? 0 : 0.1);
     group.current.rotation.x +=
       (pointer.y * 0.18 + p * 0.22 - group.current.rotation.x) * 0.035;
