@@ -59,8 +59,7 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
         {mode === "landing" ? (
           <>
             <nav className="nav" aria-label="Разделы">
-              <button onClick={() => goSection("layers")}>Слои</button>
-              <button onClick={() => goSection("evidence")}>Сравнение</button>
+              <button onClick={() => goSection("layers")}>Сравнение</button>
               <button onClick={() => goSection("gallery")}>Галерея</button>
               <button onClick={() => onNavigate("/console")}>Пульт</button>
               <button onClick={() => onNavigate("/app")}>Анализатор</button>
