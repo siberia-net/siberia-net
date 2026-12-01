@@ -179,17 +179,17 @@
 .k3-unit-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
 }
 
 .k3-unit {
   width: 100%;
-  min-height: 51px;
+  min-height: 62px;
   display: grid;
-  grid-template-columns: 9px minmax(0, 1fr) auto;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 0 10px;
+  gap: 12px;
+  padding: 0 12px;
   border: 0;
   border-left: 2px solid transparent;
   background: none;
@@ -216,22 +216,22 @@
 
 .k3-unit-name b {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
 .k3-unit-name small {
   overflow: hidden;
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 12px;
+  color: var(--bone-dim);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .k3-unit-battery {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--bone-dim);
 }
 
@@ -260,8 +260,8 @@
   min-width: 0;
   overflow: hidden;
   background:
-    radial-gradient(56% 52% at 52% 48%, rgba(75, 84, 66, 0.18), transparent 72%),
-    linear-gradient(180deg, #0a0d0a, #080b09);
+    radial-gradient(58% 58% at 52% 44%, rgba(100, 112, 88, 0.22), transparent 70%),
+    linear-gradient(180deg, #10140f, #0b0e0b);
 }
 
 .k3-stage::after {
@@ -353,8 +353,7 @@
   bottom: 20px;
   display: inline-flex;
   border: 1px solid var(--line);
-  background: rgba(8, 11, 9, 0.72);
-  backdrop-filter: blur(8px);
+  background: rgba(8, 11, 9, 0.94);
 }
 
 .k3-viewbar button {
@@ -970,5 +969,24 @@
 
   .k3-drawer-trigger span {
     display: none;
+  }
+}
+
+
+.k3-info h2.k3-info-choose {
+  margin-bottom: 12px;
+  font-size: clamp(1.6rem, 2.2vw, 2rem);
+  letter-spacing: -0.035em;
+}
+
+
+@media (min-width: 901px) {
+  .k3-stage-head h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

@@ -12,7 +12,6 @@ import type { ConsoleView } from "./ConsoleScene";
 import {
   batteryTone,
   getSwarmState,
-  isCivilFinding,
   statusMeta,
   stepSwarm,
   type SwarmDrone,
@@ -54,39 +53,6 @@ function hasWebGL() {
   } catch {
     return false;
   }
-}
-
-function ViewDiagram({ view }: { view: ConsoleView }) {
-  const label = VIEWS.find((item) => item.id === view)?.label ?? "Перспектива";
-  return (
-    <figure className={`k3-diagram is-${view}`} aria-label={`Схема аппарата, вид ${label}`}>
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <g className="k3-diagram-drone">
-          <circle cx="31" cy="31" r="12" />
-          <circle cx="89" cy="31" r="12" />
-          <circle cx="31" cy="89" r="12" />
-          <circle cx="89" cy="89" r="12" />
-          <path d="M40 40 55 55M80 40 65 55M40 80 55 65M80 80 65 65" />
-          <ellipse cx="60" cy="60" rx="15" ry="10" />
-          <circle cx="60" cy="65" r="3" />
-        </g>
-        {view === "top" && <circle className="k3-diagram-axis" cx="60" cy="60" r="38" />}
-        {view === "side" && (
-          <g className="k3-diagram-axis">
-            <path d="M18 60h84" />
-            <path d="m96 55 6 5-6 5" />
-          </g>
-        )}
-        {view === "perspective" && (
-          <g className="k3-diagram-axis">
-            <path d="m22 92 76-64" />
-            <circle cx="60" cy="60" r="3.5" />
-          </g>
-        )}
-      </svg>
-      <figcaption>Схема · {label}</figcaption>
-    </figure>
-  );
 }
 
 function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean }) {
@@ -244,9 +210,6 @@ export function ConsolePage({ onNavigate }: Props) {
 
   const meta = statusMeta(activeDrone.status);
   const battery = Math.round(activeDrone.battery);
-  const charging = state.drones.filter((drone) => drone.status === "charging").length;
-  const incidents = state.findings.filter((finding) => isCivilFinding(finding.label)).length;
-  const activeCount = state.drones.filter((drone) => drone.status === "active").length;
 
   const choose = (id: string) => {
     setSelectedId(id);
@@ -373,10 +336,12 @@ export function ConsolePage({ onNavigate }: Props) {
             <div>
               <h1 id="k3-stage-title">{overview ? "Парк аппаратов" : activeDrone.drone_id}</h1>
             </div>
-            <span className={`k3-state tone-text-${meta.tone}`}>
-              <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
-              {overview ? `${activeCount} в работе` : meta.label}
-            </span>
+            {!overview && (
+              <span className={`k3-state tone-text-${meta.tone}`}>
+                <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
+                {meta.label}
+              </span>
+            )}
           </div>
 
           <div className="k3-scene">
@@ -410,8 +375,6 @@ export function ConsolePage({ onNavigate }: Props) {
             ))}
           </div>
 
-          <ViewDiagram view={view} />
-
           <button
             ref={triggerRef}
             type="button"
@@ -431,42 +394,10 @@ export function ConsolePage({ onNavigate }: Props) {
         <aside className="k3-info" aria-live="polite">
           {overview ? (
             <>
-              <h2>
-                {state.drones.length}
-                <span>аппаратов</span>
-              </h2>
+              <h2 className="k3-info-choose">Парк аппаратов</h2>
               <p className="k3-info-note">
-                Демонстрационный парк для просмотра модели и карточек аппаратов.
+                Выбор — в списке слева. На телефоне — в панели «Аппараты».
               </p>
-              <dl className="k3-stats">
-                <div>
-                  <dt>В работе</dt>
-                  <dd>{activeCount}</dd>
-                </div>
-                <div>
-                  <dt>На зарядке</dt>
-                  <dd>{charging}</dd>
-                </div>
-                <div>
-                  <dt>Батарея</dt>
-                  <dd>{Math.round(state.metrics.avg_battery)}%</dd>
-                </div>
-                <div>
-                  <dt>Покрытие</dt>
-                  <dd>{state.metrics.coverage.toFixed(1)}%</dd>
-                </div>
-                <div>
-                  <dt>Наблюдения</dt>
-                  <dd>{incidents}</dd>
-                </div>
-                <div>
-                  <dt>Тик</dt>
-                  <dd>{state.metrics.tick}</dd>
-                </div>
-              </dl>
-              <button type="button" className="k3-secondary" onClick={showFleet}>
-                Выбрать аппарат
-              </button>
             </>
           ) : (
             <>
