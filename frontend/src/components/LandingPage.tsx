@@ -296,9 +296,6 @@ export function LandingPage({
                 </>
               )}
             </div>
-            {zoom && !compare && (
-              <span className="layers-zoom-badge mono">Рамка детектора · 92% · 205–1280 × 0–683</span>
-            )}
             <span className="layers-corner tl" aria-hidden="true" />
             <span className="layers-corner tr" aria-hidden="true" />
             <span className="layers-corner bl" aria-hidden="true" />
@@ -307,7 +304,7 @@ export function LandingPage({
               {!compare && (
                 <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
               )}
-              <span className="layers-mode mono">{compare ? "Сравнение" : ""}</span>
+              <span className="layers-mode mono">{compare ? "Сравнение" : zoom ? "Рамка детектора · 92%" : ""}</span>
               <div className="layers-actions">
                 {!compare && (
                   <button
