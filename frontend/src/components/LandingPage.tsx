@@ -62,6 +62,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
             }}
           >
             <div className="hero-photo-surface">
+              <span className="optical-glass" aria-hidden="true" />
               <div className="optical-photo">
                 <img
                   className="hero-new-base"
@@ -94,6 +95,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
         </div>
 
         <div className="hero-flight" data-compare={compare} data-layer={activeLayer} aria-hidden="true">
+          <span className="optical-glass" />
           <div className="optical-photo">
             <img src={DEMO_IMAGES.original} alt="" />
             <img
@@ -223,6 +225,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
 
           <figure className="optical-study" data-layer={explanation}>
             <div className="optical-study-surface">
+              <span className="optical-glass" aria-hidden="true" />
               <div className="optical-photo">
                 <img src={DEMO_IMAGES.original} alt="Демонстрационный кадр с дымом на склоне" loading="lazy" />
                 <img className={`hero-new-layer${explanation === "frames" ? " is-visible" : ""}`} src={DEMO_IMAGES.frames} alt="" loading="lazy" />

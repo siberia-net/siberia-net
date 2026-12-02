@@ -85,6 +85,9 @@ export default function App() {
       const target = root.querySelector<HTMLElement>("#layers .layers-print");
       if (wide && flight && media && copy && controls && frame && target) {
         const ease = gsap.parseEase("power2.inOut");
+        const surface = getComputedStyle(media);
+        const yaw = parseFloat(surface.getPropertyValue("--plate-yaw"));
+        const pitch = parseFloat(surface.getPropertyValue("--plate-pitch"));
         const setFlight = ({ progress, start, end }: { progress: number; start: number; end: number }) => {
           const flying = progress > 0 && progress < 1;
           flight.style.display = flying ? "block" : "none";
@@ -106,9 +109,9 @@ export default function App() {
             left: interpolate(from.left, to.left),
             width: interpolate(from.width, to.width),
             height: interpolate(from.height, to.height),
-            transformPerspective: 1100,
-            rotationY: -11 * (1 - t) - 6 * lift,
-            rotationX: 4 * (1 - t) + 3 * lift,
+            transformPerspective: 1300,
+            rotationY: yaw * (1 - t) + 7 * lift,
+            rotationX: pitch * (1 - t) + 3 * lift,
           });
         };
         resetFlight = () => {

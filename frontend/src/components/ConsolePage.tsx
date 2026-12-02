@@ -123,12 +123,20 @@ function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean
 function TerrainFallback({ drones, selectedId, onSelect }: { drones: SwarmDrone[]; selectedId: string; onSelect: (id: string) => void }) {
   return (
     <div className="k3-terrain-fallback">
-      <svg viewBox="0 0 1000 700" role="img" aria-label="Демонстрационная местность с аппаратами">
-        <rect width="1000" height="700" fill="#111920" />
-        <path d="M0 470 C180 350 300 430 430 330 C620 190 780 300 1000 170 L1000 700 L0 700Z" fill="#43534f" />
-        <path d="M0 520 C220 420 360 510 520 400 C700 280 840 360 1000 270 L1000 700 L0 700Z" fill="#56695c" opacity="0.85" />
-        <path d="M0 600 C180 520 320 590 470 500 C650 390 820 470 1000 390 L1000 700 L0 700Z" fill="#394b4b" opacity="0.9" />
-        <path d="M-40 690 C180 520 250 590 390 470 C540 340 650 430 810 300 C900 220 960 220 1040 180" fill="none" stroke="#477785" strokeWidth="42" strokeLinecap="round" />
+      <svg viewBox="0 0 1000 700" role="group" aria-label="Схема условной местности">
+        <rect width="1000" height="700" fill="#dbd6c5" />
+        <path d="M-30 118C126 164 203 94 319 91C441 85 541 167 652 158C534 103 413 25 319 39C180 60 88 34 -30 59Z" fill="#c6c6b0" />
+        <path d="M0 470C180 350 300 430 430 330C620 190 780 300 1000 170V700H0Z" fill="#bbbda5" />
+        <path d="M0 520C220 420 360 510 520 400C700 280 840 360 1000 270V700H0Z" fill="#acae96" />
+        <path d="M0 600C180 520 320 590 470 500C650 390 820 470 1000 390V700H0Z" fill="#c5c6ad" />
+        <g fill="none" stroke="#726b55" strokeOpacity=".35" strokeWidth="1.15">
+          {Array.from({ length: 10 }, (_, index) => (
+            <path key={index} transform={`translate(0 ${index * 22 - 60})`}
+              d="M-50 386C108 278 189 343 298 309S470 195 601 199S833 228 1050 105" />
+          ))}
+        </g>
+        <path d="M-40 690C180 520 250 590 390 470C540 340 650 430 810 300C900 220 960 220 1040 180" fill="none" stroke="#e1dfce" strokeWidth="48" strokeLinecap="round" />
+        <path d="M-40 690C180 520 250 590 390 470C540 340 650 430 810 300C900 220 960 220 1040 180" fill="none" stroke="#577983" strokeWidth="30" strokeLinecap="round" />
         {drones.map((drone, index) => {
           const positions: [number, number][] = [
             [238, 436],
@@ -141,14 +149,23 @@ function TerrainFallback({ drones, selectedId, onSelect }: { drones: SwarmDrone[
           const selected = drone.drone_id === selectedId;
           const anchor = x < 500 ? "start" : "end";
           return (
-            <g key={drone.drone_id} className="panzoom-exclude" onClick={() => onSelect(drone.drone_id)} style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Выбрать ${drone.drone_id}`} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(drone.drone_id); } }}>
-              <circle cx={x} cy={y} r={selected ? 15 : 8} fill={selected ? "#ffb46b" : "#f2f1eb"} />
-              <text x={anchor === "start" ? x + 22 : x - 22} y={y + 5} textAnchor={anchor} fill={selected ? "#ffb46b" : "#f2f1eb"} fontSize="18" fontFamily="IBM Plex Mono, monospace">{drone.drone_id}</text>
+            <g key={drone.drone_id} className="panzoom-exclude k3-scheme-marker" role="button" tabIndex={0}
+              aria-pressed={selected} aria-label={`Выбрать ${drone.drone_id}`}
+              onClick={() => onSelect(drone.drone_id)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelect(drone.drone_id);
+                }
+              }}
+            >
+              <circle cx={x} cy={y} r={32} fill="transparent" className="k3-scheme-hit" />
+              <circle cx={x} cy={y} r={selected ? 15 : 10} className="k3-scheme-dot" />
+              <text x={anchor === "start" ? x + 23 : x - 23} y={y + 6} textAnchor={anchor}>{drone.drone_id}</text>
             </g>
           );
         })}
       </svg>
-      <span className="mono">Демонстрационная местность</span>
     </div>
   );
 }
@@ -310,7 +327,6 @@ export function ConsolePage({ onNavigate }: Props) {
         </div>
       )}
       <div className="k3-menu-block">
-        <p className="k3-menu-label">Контур</p>
         <button
           type="button"
           className={`k3-nav ${mode === "map" ? "is-active" : ""}`}
@@ -331,7 +347,7 @@ export function ConsolePage({ onNavigate }: Props) {
       </div>
 
       <div className="k3-menu-block k3-units-block">
-        <p className="k3-menu-label">Состав</p>
+        <p className="k3-menu-label">Аппараты</p>
         <div className="k3-unit-list">
           {state.drones.map((drone) => {
             const info = statusMeta(drone.status);
@@ -359,10 +375,6 @@ export function ConsolePage({ onNavigate }: Props) {
         </div>
       </div>
 
-      <div className="k3-menu-foot">
-        <span>MissionRunner · mock</span>
-        <span>Локальные демо-данные</span>
-      </div>
     </div>
   );
 
@@ -370,7 +382,6 @@ export function ConsolePage({ onNavigate }: Props) {
     <main className="k3-console" id="main">
       <header className="k3-top">
         <button type="button" className="k3-brand" onClick={() => onNavigate("/")}>
-          <span className="k3-brand-mark">K</span>
           <span className="k3-brand-word">KARDON</span>
           <span className="k3-brand-page">Пульт</span>
         </button>
@@ -390,7 +401,7 @@ export function ConsolePage({ onNavigate }: Props) {
           {menu(false)}
         </aside>
 
-        <section className={`k3-stage${mode === "map" ? " has-map-picker" : ""}${osm ? " has-street-map" : ""}`} aria-labelledby="k3-stage-title">
+        <section className={`k3-stage${mode === "map" ? " has-map-picker" : ""}${osm ? " has-street-map" : ""}${flat && !osm && !satellite ? " has-scheme" : ""}`} aria-labelledby="k3-stage-title">
           <div className="k3-stage-head">
             <h1 id="k3-stage-title">
               {osm ? "Улицы · OpenStreetMap" : satellite ? "Каньонлендс · Landsat 8" : mode === "map" ? "Условная местность" : activeDrone.drone_id}
@@ -492,7 +503,6 @@ export function ConsolePage({ onNavigate }: Props) {
             onClick={() => setDrawer(true)}
           >
             Аппараты
-            <span>{activeDrone.drone_id}</span>
           </button>
         </section>
 
@@ -500,12 +510,12 @@ export function ConsolePage({ onNavigate }: Props) {
           {osm ? (
             <>
               <h2 className="k3-info-place">Карта улиц</h2>
-              <p className="k3-info-note">Перетащите карту для обзора. Начальный вид открывается на Париже. Масштаб меняется колесом, жестом или кнопками.</p>
+              <p className="k3-info-note">Начальный вид — Париж. Перемещайте и масштабируйте карту, чтобы посмотреть другие места.</p>
             </>
           ) : satellite ? (
             <>
               <h2 className="k3-info-place">Каньонлендс, Юта</h2>
-              <p className="k3-info-note">Архивный снимок извилины реки Колорадо. Дата и источник относятся к этому архивному кадру.</p>
+              <p className="k3-info-note">Излучина реки Колорадо на архивном спутниковом снимке.</p>
               <dl className="k3-facts">
                 <div><dt>Спутник</dt><dd>Landsat 8</dd></div>
                 <div><dt>Снято</dt><dd>13 мая 2014</dd></div>
@@ -523,11 +533,7 @@ export function ConsolePage({ onNavigate }: Props) {
                 <div><strong>{battery}%</strong><span>заряд</span></div>
                 <i style={{ width: `${Math.max(3, Math.min(100, battery))}%` }} />
               </div>
-              <dl className="k3-facts">
-                <div><dt>Набор данных</dt><dd>Демонстрационный парк</dd></div>
-
-              </dl>
-              <p className="k3-info-note">{mode === "drone" ? "Модель показывает общую форму квадрокоптера. Статус и заряд относятся к выбранной записи симуляции." : "Статус и заряд относятся к выбранной записи симуляции."}</p>
+              <p className="k3-info-note">Данные симуляции.</p>
               {mode === "drone" && webgl && (
                 <div className="k3-part-inspector">
                   <h3>Детали модели</h3>
