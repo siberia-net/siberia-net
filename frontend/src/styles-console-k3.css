@@ -992,11 +992,6 @@
   .k3-map-source button { font-size: 13px; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .k3-satellite { animation: satellite-reveal .38s ease-out both; }
-  @keyframes satellite-reveal { from { opacity: 0; } to { opacity: 1; } }
-}
-
 .k3-flat-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .k3-flat-layer { position: absolute; inset: 0; cursor: grab; }
 .k3-flat-layer:active, .k3-scene.is-map canvas:active { cursor: grabbing; }
@@ -1203,9 +1198,22 @@
 .k3-scene.is-satellite { background: #1d172b; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .k3-scene { animation: scene-light-in .34s ease-out both; }
+  .k3-scene { animation: scene-light-in 1.05s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .k3-scene.is-drone::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 27%, #d7bcf33b 50%, transparent 72%);
+    animation: scene-light-pass 1.85s cubic-bezier(.38, 0, .3, 1) both;
+  }
 }
 @keyframes scene-light-in {
-  from { opacity: .63; }
-  to { opacity: 1; }
+  from { opacity: .46; clip-path: inset(4% 1.5%); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes scene-light-pass {
+  from { opacity: 0; transform: translateX(-60%); }
+  38% { opacity: .62; }
+  to { opacity: 0; transform: translateX(60%); }
 }

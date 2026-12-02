@@ -2047,8 +2047,30 @@ html, body { background: var(--ink); }
   gap: clamp(24px, 5vw, 80px);
   align-items: start;
 }
-.method-summary .display { margin: 0; font-size: clamp(2.4rem, 4.45vw, 4.65rem); text-wrap: balance; }
+.method-summary .display { margin: 0 0 22px; font-size: clamp(2.4rem, 4.45vw, 4.65rem); text-wrap: balance; }
 .method-summary .display em { color: #694d75; white-space: nowrap; }
+.method-film { min-width: 0; margin: 0; }
+.method-film-player { position: relative; }
+.method-film video { display: block; width: 100%; height: auto; border-radius: 4px; background: var(--kardon-night); }
+.method-film video:focus-visible { outline: 2px solid #775996; outline-offset: 4px; }
+.method-film-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin: auto;
+  place-items: center;
+  border: 1px solid #ede1f0;
+  border-radius: 50%;
+  background: #1d142be6;
+  color: #f7edf7;
+  cursor: pointer;
+}
+.method-film-play svg { width: 25px; height: 25px; }
+.method-film-play:hover { background: #432e57; }
+.method-film-play:focus-visible { outline: 3px solid #eee3fb; outline-offset: 4px; }
+.method-film figcaption { margin-top: 10px; color: var(--muted); font: 400 13px/1.4 var(--sans); }
 .method-summary .body-copy { margin: 0; color: var(--muted); }
 .method-summary .hero-new-cta { margin-top: 20px; gap: 18px; background: var(--kardon-night); color: var(--kardon-paper); }
 .method-summary .hero-new-cta:hover { background: #39284a; }
@@ -2144,12 +2166,31 @@ html, body { background: var(--ink); }
 .analyzer-demo-label small { display: block; margin: 3px 0 0; color: #c9bdd6; font: 400 12px/1.4 var(--sans); }
 .analyzer-demo-label svg { width: 20px; height: 20px; flex: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .analyzer-demo-overlay { transition: clip-path .46s var(--ease); }
+  .analyzer-demo-image img { transition: transform 1.8s cubic-bezier(.36, 0, .28, 1); }
+  .analyzer-demo-preview:is(:hover, :focus-visible) .analyzer-demo-image img { transform: scale(1.05); }
+  .analyzer-demo-overlay { transition: clip-path .9s var(--ease); }
   .analyzer-demo-label svg { transition: transform .24s var(--ease); }
   .analyzer-demo-preview:is(:hover, :focus-visible) svg { transform: translateX(3px); }
-  .result-image-stage > .compare { animation: result-reveal .25s ease-out both; }
+  .result-image-stage > .compare { animation: result-reveal .58s var(--ease) both; }
+  .result-view .result-overview { animation: result-settle .88s var(--ease) both; }
+  .result-view .result-media { animation: result-settle 1.1s var(--ease) both; }
+  .result-image-stage { position: relative; overflow: hidden; }
+  .result-image-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(113deg, transparent 27%, #eedcff42 51%, transparent 73%);
+    animation: result-light 1.55s cubic-bezier(.42, 0, .35, 1) both;
+  }
 }
-@keyframes result-reveal { from { opacity: .68; } to { opacity: 1; } }
+@keyframes result-reveal { from { opacity: .55; } to { opacity: 1; } }
+@keyframes result-settle { from { opacity: .62; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes result-light {
+  from { opacity: 0; transform: translateX(-82%); }
+  32%, 65% { opacity: .8; }
+  to { opacity: 0; transform: translateX(82%); }
+}
 @media (max-width: 820px) {
   .analyzer-idle .analyzer-entry { grid-template-columns: 1fr; }
   .analyzer-demo-preview { grid-template-columns: minmax(82px, .34fr) 1fr; min-height: 74px; }
@@ -2434,4 +2475,10 @@ html, body { background: var(--ink); }
 .study-chapter[data-cinematic] .study-mask { opacity: var(--study-mask, 0); }
 @media (prefers-reduced-motion: no-preference) {
   .study-chapter:not([data-cinematic]) .study-layer { transition: opacity .24s var(--ease); }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-old(root) { animation: kardon-page-out .34s cubic-bezier(.4, 0, 1, 1) both; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: kardon-page-in .75s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
 }
+.console-opening { display: grid; min-height: 100svh; margin: 0; place-items: center; color: var(--bone); background: var(--kardon-night); }
+@keyframes kardon-page-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes kardon-page-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }

@@ -16,6 +16,8 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
   const [zoom, setZoom] = useState(false);
   const [compareOverride, setCompare] = useState<boolean | null>(null);
   const comparisonScroll = useRef<gsap.core.Tween | null>(null);
+  const [filmOpened, setFilmOpened] = useState(false);
+  const film = useRef<HTMLVideoElement>(null);
   const compare = compareOverride ?? activeLayer !== "vegetation";
 
   useEffect(() => () => { comparisonScroll.current?.kill(); }, []);
@@ -235,8 +237,8 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
 
       <section className="method-summary" id="method">
         <div className="shell method-grid">
-          <h2 className="display display-lg">Снимок остаётся <em>у вас</em></h2>
           <div className="method-content">
+            <h2 className="display display-lg">Снимок остаётся <em>у вас</em></h2>
             <p className="body-copy">Анализ выполняется на вашем компьютере. Отчёт можно сохранить в PDF или JSON.</p>
             <button type="button" className="hero-new-cta" onClick={open}>Анализировать фото <span aria-hidden="true">↗</span></button>
             <details>
@@ -251,6 +253,35 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
               <p>Модели учебные. Отсутствие сигнала не доказывает отсутствие пожара.</p>
             </details>
           </div>
+          <figure className="method-film">
+            <div className="method-film-player">
+              <video
+                ref={film}
+                controls={filmOpened}
+                tabIndex={filmOpened ? 0 : -1}
+                playsInline
+                preload="none"
+                width={720}
+                height={590}
+                poster="/media/analysis-film-poster.webp"
+                aria-label="Демонстрация сравнения и слоёв в анализаторе"
+              >
+                <source src="/media/analysis-film.mp4" type="video/mp4" />
+              </video>
+              {!filmOpened && (
+                <button type="button" className="method-film-play" aria-label="Воспроизвести демонстрацию" onClick={() => {
+                  const player = film.current;
+                  if (!player) return;
+                  setFilmOpened(true);
+                  void player.play().catch(() => undefined);
+                  requestAnimationFrame(() => player.focus({ preventScroll: true }));
+                }}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                </button>
+              )}
+            </div>
+            <figcaption>Сравнение и слои в анализаторе · 7 с</figcaption>
+          </figure>
         </div>
       </section>
 

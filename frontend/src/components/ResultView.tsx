@@ -122,7 +122,7 @@ export function ResultView({
   };
 
   return (
-    <article aria-live="polite">
+    <article className="result-view" aria-live="polite">
       <header className="result-head result-overview">
         <h1 tabIndex={-1}>{resultTitle(analysis.category)}</h1>
         <div className="result-score">

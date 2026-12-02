@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -26,6 +27,7 @@ export default function App() {
   );
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
   const [activeLayer, setActiveLayer] = useState<LayerMode>("original");
+  const navigation = useRef<ViewTransition | null>(null);
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setReduced(media.matches);
@@ -40,7 +42,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onPop = () => setPath(readPath());
+    const onPop = () => {
+      navigation.current?.skipTransition();
+      navigation.current = null;
+      setPath(readPath());
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -143,9 +149,26 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
       return;
     }
-    window.history.pushState({}, "", next);
-    setPath(next);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    const enter = () => {
+      window.history.pushState({}, "", next);
+      setPath(next);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    navigation.current?.skipTransition();
+    if (reduced || !document.startViewTransition) {
+      navigation.current = null;
+      enter();
+      return;
+    }
+
+    const transition = document.startViewTransition(() => {
+      if (navigation.current === transition) flushSync(enter);
+    });
+    navigation.current = transition;
+    void transition.ready.catch(() => undefined);
+    void transition.finished.finally(() => {
+      if (navigation.current === transition) navigation.current = null;
+    }).catch(() => undefined);
   };
 
   const isLanding = path === "/";
@@ -165,7 +188,7 @@ export default function App() {
         />
       )}
       {isConsole ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<p className="console-opening" role="status">Открываем пульт…</p>}>
           <ConsolePage onNavigate={navigate} />
         </Suspense>
       ) : isLanding ? (

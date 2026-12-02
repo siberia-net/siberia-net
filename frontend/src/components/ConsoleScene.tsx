@@ -85,16 +85,17 @@ function Drone({ view, reduced, part }: Props) {
   const group = useRef<THREE.Group>(null);
   const shell = useMemo(makeShell, []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (!group.current) return;
     const targetY = view === "top" ? 0 : view === "side" ? 0.34 : 0.18;
     group.current.rotation.y = THREE.MathUtils.lerp(
       group.current.rotation.y,
       view === "top" ? 0 : view === "side" ? 0.36 : -0.34,
-      reduced ? 1 : 0.075,
+      reduced ? 1 : 1 - Math.exp(-3.8 * delta),
     );
     if (!reduced) {
-      group.current.position.y = targetY + Math.sin(state.clock.elapsedTime * 0.7) * 0.012;
+      const height = targetY + Math.sin(state.clock.elapsedTime * 0.74) * 0.045;
+      group.current.position.y = THREE.MathUtils.damp(group.current.position.y, height, 3.8, delta);
     } else {
       group.current.position.y = targetY;
     }
@@ -168,7 +169,7 @@ function CameraRig({ view, reduced, part }: Props) {
   useFrame((_, delta) => {
     if (part === "camera") target.current.set(1.7, 0.85, 4.1);
     else target.current.set(...CAMERA[view]);
-    const mix = reduced ? 1 : 1 - Math.exp(-7 * delta);
+    const mix = reduced ? 1 : 1 - Math.exp(-3.6 * delta);
     camera.position.lerp(target.current, mix);
     center.current.z = THREE.MathUtils.lerp(center.current.z, part === "camera" ? 0.48 : 0, mix);
     camera.lookAt(center.current);
@@ -205,7 +206,7 @@ function LocalCamera({ view, reduced }: Pick<Props, "view" | "reduced">) {
 
   useFrame((_, delta) => {
     if (moving.current) {
-      camera.position.lerp(destination.current, reduced ? 1 : 1 - Math.exp(-7 * delta));
+      camera.position.lerp(destination.current, reduced ? 1 : 1 - Math.exp(-3.6 * delta));
       if (camera.position.distanceToSquared(destination.current) < .001) moving.current = false;
     }
     controller.current?.update();
@@ -213,7 +214,14 @@ function LocalCamera({ view, reduced }: Pick<Props, "view" | "reduced">) {
   return null;
 }
 
-function Stage({ withFloor }: { withFloor: boolean }) {
+function Stage({ withFloor, reduced }: { withFloor: boolean; reduced: boolean }) {
+  const rim = useRef<THREE.DirectionalLight>(null);
+  useFrame(({ clock }) => {
+    if (!rim.current) return;
+    const drift = reduced ? 0 : Math.sin(clock.elapsedTime * .47);
+    rim.current.position.set(-2.5 + 2.2 * drift, 3.6, -5.2);
+    rim.current.intensity = 1.65 + .3 * drift;
+  });
   return (
     <>
       <color attach="background" args={["#161224"]} />
@@ -227,7 +235,7 @@ function Stage({ withFloor }: { withFloor: boolean }) {
         shadow-mapSize={[1024, 1024]}
       />
       <directionalLight position={[-5, 2.4, -3]} intensity={1.55} color="#c4d0bc" />
-      <directionalLight position={[-2.5, 3.6, -5.2]} intensity={1.25} color="#c1a8ef" />
+      <directionalLight ref={rim} position={[-2.5, 3.6, -5.2]} intensity={1.65} color="#c1a8ef" />
       <spotLight position={[0, 7, 1]} angle={0.55} penumbra={0.9} intensity={2.4} color="#fff0d8" />
       {withFloor && <mesh position={[0, -0.5, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[5.6, 5.6]} />
@@ -245,7 +253,7 @@ export function ConsoleScene({ view, reduced, part, custom }: Props) {
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       camera={{ position: CAMERA.perspective, fov: 31, near: 0.1, far: 60 }}
     >
-      <Stage withFloor={!custom} />
+      <Stage withFloor={!custom} reduced={reduced} />
       {custom ? (
         <>
           <primitive object={custom} />
