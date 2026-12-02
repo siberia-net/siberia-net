@@ -8,7 +8,7 @@ import {
 } from "react";
 import "../styles-console.css";
 import "../styles-console-k3.css";
-import type { ConsoleView } from "./ConsoleScene";
+import type { ConsolePart, ConsoleView } from "./ConsoleScene";
 import type { TerrainCommand } from "./TerrainScene";
 import { FlatMap } from "./FlatMap";
 import {
@@ -30,6 +30,12 @@ const ConsoleScene = lazy(() =>
 const TerrainScene = lazy(() =>
   import("./TerrainScene").then((module) => ({ default: module.TerrainScene })),
 );
+
+const PARTS: { id: ConsolePart; label: string; view: ConsoleView; description: string }[] = [
+  { id: "shell", label: "Корпус", view: "perspective", description: "Корпус связывает четыре луча модели и закрывает условный отсек." },
+  { id: "rotors", label: "Винты", view: "top", description: "Вид сверху показывает расположение четырёх винтов. Для осмотра они остановлены." },
+  { id: "camera", label: "Камера", view: "perspective", description: "Фронтальный модуль обозначает место камеры в этой модели." },
+];
 
 const VIEWS: { id: ConsoleView; label: string }[] = [
   { id: "perspective", label: "Перспектива" },
@@ -66,7 +72,7 @@ function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean
       <svg viewBox="0 0 400 320" role="img" aria-label="Статичная схема демонстрационного аппарата">
         <g className="fb-persp">
           <ellipse className="fb-shadow" cx="205" cy="245" rx="112" ry="20" />
-          <ellipse className="fb-body" cx="200" cy="164" rx="72" ry="34" transform="rotate(-12 200 164)" />
+          <path className="fb-body" d="M126 152 165 133 232 130 271 151 254 183 177 205 136 185Z" />
           <path className="fb-arm" d="M146 154 96 116M254 154l50-38M146 176l-50 38M254 176l50 38" />
           <g className="fb-rotor">
             <ellipse cx="92" cy="112" rx="35" ry="8" />
@@ -74,14 +80,14 @@ function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean
             <ellipse cx="92" cy="218" rx="35" ry="8" />
             <ellipse cx="308" cy="218" rx="35" ry="8" />
           </g>
-          <path className="fb-canopy" d="M162 151c15-14 60-18 78-2-19 7-51 8-78 2Z" />
+          <path className="fb-canopy" d="M157 151l79-14 8 6-80 16Z" />
           <circle className="fb-lens" cx="194" cy="190" r="9" />
         </g>
         <g className="fb-side">
           <ellipse className="fb-shadow" cx="200" cy="250" rx="118" ry="15" />
           <path className="fb-arm" d="M112 176 64 134M288 176l48-42" />
-          <ellipse className="fb-body" cx="200" cy="176" rx="90" ry="30" />
-          <path className="fb-canopy" d="M139 171c20-22 94-26 124-6-35 10-83 10-124 6Z" />
+          <path className="fb-body" d="M111 174 133 150h113l43 20-14 30H128Z" />
+          <path className="fb-canopy" d="M139 154h104l17 8H137Z" />
           <g className="fb-rotor">
             <ellipse cx="58" cy="128" rx="38" ry="6" />
             <ellipse cx="342" cy="128" rx="38" ry="6" />
@@ -93,8 +99,8 @@ function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean
         <g className="fb-top">
           <ellipse className="fb-shadow" cx="200" cy="172" rx="120" ry="86" />
           <path className="fb-arm" d="M154 132 92 82M246 132l62-50M154 208l-62 50M246 208l62 50" />
-          <ellipse className="fb-body" cx="200" cy="170" rx="43" ry="64" />
-          <path className="fb-canopy" d="M181 126c13-10 25-10 38 0-12 7-26 7-38 0Z" />
+          <path className="fb-body" d="M174 109h52l20 32v59l-20 34h-52l-20-34v-59Z" />
+          <path className="fb-canopy" d="M195 119h10v92h-10Z" />
           <circle className="fb-lens" cx="200" cy="140" r="8" />
           <g className="fb-rotor">
             <circle cx="80" cy="68" r="38" />
@@ -155,6 +161,7 @@ export function ConsolePage({ onNavigate }: Props) {
   const [terrainCommand, setTerrainCommand] = useState<TerrainCommand | null>(null);
   const [mapFocus, setMapFocus] = useState(false);
   const [view, setView] = useState<ConsoleView>("perspective");
+  const [part, setPart] = useState<ConsolePart | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reduced, setReduced] = useState(false);
@@ -424,7 +431,7 @@ export function ConsolePage({ onNavigate }: Props) {
               <DroneFallback view={view} loading />
             ) : webgl ? (
               <Suspense fallback={<DroneFallback view={view} loading />}>
-                <ConsoleScene view={view} reduced={reduced} />
+                <ConsoleScene view={view} reduced={reduced} part={part} />
               </Suspense>
             ) : (
               <DroneFallback view={view} />
@@ -450,12 +457,20 @@ export function ConsolePage({ onNavigate }: Props) {
                 <button
                   key={item.id}
                   type="button"
-                  className={view === item.id ? "is-active" : ""}
-                  aria-pressed={view === item.id}
-                  onClick={() => setView(item.id)}
+                  className={part !== "camera" && view === item.id ? "is-active" : ""}
+                  aria-pressed={part !== "camera" && view === item.id}
+                  onClick={() => { setPart(null); setView(item.id); }}
                 >
                   {item.label}
                 </button>
+              ))}
+            </div>
+          )}
+
+          {mode === "drone" && webgl && (
+            <div className="k3-part-controls" role="group" aria-label="Детали модели">
+              {PARTS.map((item) => (
+                <button key={item.id} type="button" aria-pressed={part === item.id} onClick={() => { setPart(item.id); setView(item.view); }}>{item.label}</button>
               ))}
             </div>
           )}
@@ -500,6 +515,12 @@ export function ConsolePage({ onNavigate }: Props) {
                 <div><dt>Представление</dt><dd>{mode === "drone" ? "Условная 3D-модель" : "Метка на рельефе"}</dd></div>
               </dl>
               <p className="k3-info-note">{mode === "drone" ? "Модель показывает общую форму квадрокоптера. Статус и заряд относятся к выбранной записи симуляции." : "Статус и заряд относятся к выбранной записи симуляции."}</p>
+              {mode === "drone" && webgl && (
+                <div className="k3-part-inspector">
+                  <h3>Детали модели</h3>
+                  <p aria-live="polite">{PARTS.find((item) => item.id === part)?.description ?? "Выберите деталь, чтобы рассмотреть её крупнее."}</p>
+                </div>
+              )}
               {mode === "map" && (
                 <button type="button" className="k3-secondary" onClick={showFleet}>Карточка аппарата</button>
               )}

@@ -1,15 +1,17 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 export type ConsoleView = "perspective" | "side" | "top";
+export type ConsolePart = "shell" | "rotors" | "camera";
 
 type Props = {
   view: ConsoleView;
   reduced: boolean;
+  part: ConsolePart | null;
 };
 
 const BODY = new THREE.MeshStandardMaterial({
-  color: "#3b4952",
+  color: "#737987",
   roughness: 0.58,
   metalness: 0.36,
 });
@@ -19,10 +21,11 @@ const DARK = new THREE.MeshStandardMaterial({
   metalness: 0.24,
 });
 const BRONZE = new THREE.MeshStandardMaterial({
-  color: "#c79b68",
+  color: "#ae91ca",
   roughness: 0.4,
   metalness: 0.62,
 });
+const ACCENT = new THREE.MeshStandardMaterial({ color: "#ccb2ec", emissive: "#624585", emissiveIntensity: 0.28, roughness: 0.46 });
 const GLASS = new THREE.MeshStandardMaterial({
   color: "#0b1116",
   roughness: 0.1,
@@ -35,10 +38,26 @@ const CAMERA: Record<ConsoleView, [number, number, number]> = {
   top: [0, 7.4, 0.02],
 };
 
-function Rotor({ x, z, reduced }: { x: number; z: number; reduced: boolean }) {
+function makeShell() {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.31, -0.6);
+  shape.lineTo(0.31, -0.6);
+  shape.lineTo(0.47, -0.25);
+  shape.lineTo(0.42, 0.42);
+  shape.lineTo(0.26, 0.63);
+  shape.lineTo(-0.26, 0.63);
+  shape.lineTo(-0.42, 0.42);
+  shape.lineTo(-0.47, -0.25);
+  shape.closePath();
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: true, bevelSize: 0.045, bevelThickness: 0.045, bevelSegments: 2 });
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+
+function Rotor({ x, z, reduced, highlighted }: { x: number; z: number; reduced: boolean; highlighted: boolean }) {
   const blades = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (blades.current && !reduced) blades.current.rotation.y += 0.42;
+  useFrame((_, delta) => {
+    if (blades.current && !reduced && !highlighted) blades.current.rotation.y += Math.min(delta, 0.06) * 5;
   });
   return (
     <group position={[x, 0.16, z]}>
@@ -53,15 +72,16 @@ function Rotor({ x, z, reduced }: { x: number; z: number; reduced: boolean }) {
           <boxGeometry args={[0.5, 0.012, 0.045]} />
         </mesh>
       </group>
-      <mesh material={DARK} position={[0, 0.115, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh material={highlighted ? ACCENT : BODY} position={[0, 0.115, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.27, 0.012, 8, 36]} />
       </mesh>
     </group>
   );
 }
 
-function Drone({ view, reduced }: { view: ConsoleView; reduced: boolean }) {
+function Drone({ view, reduced, part }: Props) {
   const group = useRef<THREE.Group>(null);
+  const shell = useMemo(makeShell, []);
 
   useFrame((state) => {
     if (!group.current) return;
@@ -69,7 +89,7 @@ function Drone({ view, reduced }: { view: ConsoleView; reduced: boolean }) {
     group.current.rotation.y = THREE.MathUtils.lerp(
       group.current.rotation.y,
       view === "top" ? 0 : view === "side" ? 0.36 : -0.34,
-      0.075,
+      reduced ? 1 : 0.075,
     );
     if (!reduced) {
       group.current.position.y = targetY + Math.sin(state.clock.elapsedTime * 0.7) * 0.012;
@@ -80,14 +100,10 @@ function Drone({ view, reduced }: { view: ConsoleView; reduced: boolean }) {
 
   return (
     <group ref={group} position={[0, 0.18, 0]}>
-      <mesh material={BODY} scale={[0.52, 0.19, 0.76]} castShadow>
-        <sphereGeometry args={[1, 40, 28]} />
-      </mesh>
-      <mesh material={DARK} position={[0, 0.12, -0.08]} scale={[0.38, 0.1, 0.48]}>
-        <sphereGeometry args={[1, 32, 20]} />
-      </mesh>
-      <mesh material={BRONZE} position={[0, 0.21, 0.03]} scale={[0.16, 0.025, 0.4]}>
-        <sphereGeometry args={[1, 28, 16]} />
+      <mesh geometry={shell} material={DARK} position={[0, -0.14, 0]} castShadow />
+      <mesh geometry={shell} material={part === "shell" ? ACCENT : BODY} position={[0, 0.01, 0]} scale={[0.94, 0.58, 0.93]} castShadow />
+      <mesh material={BRONZE} position={[0, 0.14, -0.07]}>
+        <boxGeometry args={[0.04, 0.012, 0.73]} />
       </mesh>
 
       {[
@@ -107,14 +123,14 @@ function Drone({ view, reduced }: { view: ConsoleView; reduced: boolean }) {
         </mesh>
       ))}
 
-      <Rotor x={0.62} z={0.62} reduced={reduced} />
-      <Rotor x={-0.62} z={0.62} reduced={reduced} />
-      <Rotor x={0.62} z={-0.62} reduced={reduced} />
-      <Rotor x={-0.62} z={-0.62} reduced={reduced} />
+      <Rotor x={0.62} z={0.62} reduced={reduced} highlighted={part === "rotors"} />
+      <Rotor x={-0.62} z={0.62} reduced={reduced} highlighted={part === "rotors"} />
+      <Rotor x={0.62} z={-0.62} reduced={reduced} highlighted={part === "rotors"} />
+      <Rotor x={-0.62} z={-0.62} reduced={reduced} highlighted={part === "rotors"} />
 
-      <group position={[0, -0.1, 0.7]}>
-        <mesh material={DARK}>
-          <sphereGeometry args={[0.15, 20, 14]} />
+      <group position={[0, -0.085, 0.68]}>
+        <mesh material={part === "camera" ? ACCENT : DARK}>
+          <boxGeometry args={[0.26, 0.22, 0.23]} />
         </mesh>
         <mesh material={GLASS} position={[0, -0.01, 0.13]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.075, 0.075, 0.04, 20]} />
@@ -143,12 +159,17 @@ function Drone({ view, reduced }: { view: ConsoleView; reduced: boolean }) {
   );
 }
 
-function CameraRig({ view }: { view: ConsoleView }) {
+function CameraRig({ view, reduced, part }: Props) {
   const { camera } = useThree();
-  useFrame(() => {
-    const [x, y, z] = CAMERA[view];
-    camera.position.lerp(new THREE.Vector3(x, y, z), 0.085);
-    camera.lookAt(0, 0.24, 0);
+  const target = useRef(new THREE.Vector3());
+  const center = useRef(new THREE.Vector3(0, 0.24, 0));
+  useFrame((_, delta) => {
+    if (part === "camera") target.current.set(1.7, 0.85, 4.1);
+    else target.current.set(...CAMERA[view]);
+    const mix = reduced ? 1 : 1 - Math.exp(-7 * delta);
+    camera.position.lerp(target.current, mix);
+    center.current.z = THREE.MathUtils.lerp(center.current.z, part === "camera" ? 0.48 : 0, mix);
+    camera.lookAt(center.current);
   });
   return null;
 }
@@ -156,8 +177,8 @@ function CameraRig({ view }: { view: ConsoleView }) {
 function Stage() {
   return (
     <>
-      <color attach="background" args={["#111920"]} />
-      <fog attach="fog" args={["#111920", 10, 28]} />
+      <color attach="background" args={["#161224"]} />
+      <fog attach="fog" args={["#161224", 10, 28]} />
       <ambientLight intensity={0.86} color="#e3e8dc" />
       <directionalLight
         position={[4.8, 6.2, 4.2]}
@@ -167,7 +188,7 @@ function Stage() {
         shadow-mapSize={[1024, 1024]}
       />
       <directionalLight position={[-5, 2.4, -3]} intensity={1.55} color="#c4d0bc" />
-      <directionalLight position={[-2.5, 3.6, -5.2]} intensity={1.25} color="#9db8a6" />
+      <directionalLight position={[-2.5, 3.6, -5.2]} intensity={1.25} color="#c1a8ef" />
       <spotLight position={[0, 7, 1]} angle={0.55} penumbra={0.9} intensity={2.4} color="#fff0d8" />
       <mesh position={[0, -0.5, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[5.6, 5.6]} />
@@ -177,7 +198,7 @@ function Stage() {
   );
 }
 
-export function ConsoleScene({ view, reduced }: Props) {
+export function ConsoleScene({ view, reduced, part }: Props) {
   return (
     <Canvas
       shadows
@@ -187,9 +208,9 @@ export function ConsoleScene({ view, reduced }: Props) {
     >
       <Stage />
       <group name="model" scale={1.2}>
-        <Drone view={view} reduced={reduced} />
+        <Drone view={view} reduced={reduced} part={part} />
       </group>
-      <CameraRig view={view} />
+      <CameraRig view={view} reduced={reduced} part={part} />
     </Canvas>
   );
 }

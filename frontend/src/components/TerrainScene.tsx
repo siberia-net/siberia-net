@@ -18,6 +18,9 @@ type TerrainProps = {
   command: TerrainCommand | null;
 };
 
+const FIELD_WIDTH = 18;
+const FIELD_DEPTH = 13.5;
+
 const OVERVIEW: [number, number, number] = [5.6, 6.9, 9.8];
 
 const groundNoise = new ImprovedNoise();
@@ -46,7 +49,7 @@ function heightAt(x: number, z: number) {
 }
 
 function buildTerrain() {
-  const geo = new THREE.PlaneGeometry(12, 8.4, 120, 84);
+  const geo = new THREE.PlaneGeometry(FIELD_WIDTH, FIELD_DEPTH, 168, 126);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors: number[] = [];
@@ -54,6 +57,7 @@ function buildTerrain() {
   const mid = new THREE.Color("#56645f");
   const high = new THREE.Color("#9da9a2");
   const shadeColor = new THREE.Color("#292640");
+  const edgeColor = new THREE.Color("#100d1c");
 
   for (let i = 0; i < pos.count; i += 1) {
     const x = pos.getX(i);
@@ -68,6 +72,8 @@ function buildTerrain() {
     const slope = Math.abs(heightAt(x + 0.15, z) - y) + Math.abs(heightAt(x, z + 0.15) - y);
     color.lerp(shadeColor, Math.min(0.28, slope * 0.35));
     color.offsetHSL(0, 0, groundNoise.noise(x * 3, z * 3, 5) * 0.07);
+    const rim = Math.max(Math.abs(x) / (FIELD_WIDTH / 2), Math.abs(z) / (FIELD_DEPTH / 2));
+    color.lerp(edgeColor, THREE.MathUtils.smoothstep(rim, 0.78, 1) * 0.88);
     colors.push(color.r, color.g, color.b);
   }
   geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -80,7 +86,7 @@ function buildRiver() {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= segments; i += 1) {
-    const z = -3.9 + (i / segments) * 7.8;
+    const z = (i / segments - 0.5) * FIELD_DEPTH;
     const center = riverX(z);
     const half = 0.3 + 0.08 * Math.sin(z * 1.2 + 0.8) + 0.05 * Math.sin(z * 2.6);
     const y = heightAt(center, z) + 0.074;
@@ -125,11 +131,11 @@ function RiverSurface({ geometry, reduced }: { geometry: THREE.BufferGeometry; r
 }
 
 function buildContours() {
-  const x0 = -5.9;
-  const z0 = -4.1;
-  const step = 0.1;
-  const nx = 119;
-  const nz = 83;
+  const x0 = -FIELD_WIDTH / 2;
+  const z0 = -FIELD_DEPTH / 2;
+  const step = 0.14;
+  const nx = Math.floor(FIELD_WIDTH / step) + 1;
+  const nz = Math.floor(FIELD_DEPTH / step) + 1;
   const heights = Array.from({ length: nx * nz }, (_, i) =>
     heightAt(x0 + (i % nx) * step, z0 + Math.floor(i / nx) * step),
   );
@@ -340,7 +346,7 @@ export function TerrainScene({ drones, selectedId, onSelect, relief, reduced, fo
       camera={{ position: OVERVIEW, fov: 35, near: 0.1, far: 60 }}
     >
       <color attach="background" args={["#100d1c"]} />
-      <fog attach="fog" args={["#100d1c", 15, 30]} />
+      <fog attach="fog" args={["#100d1c", 12, 25]} />
       <ambientLight intensity={0.54} color="#dce7e4" />
       <directionalLight
         position={[-5, 6, 2]}

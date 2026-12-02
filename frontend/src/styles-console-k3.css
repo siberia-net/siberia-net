@@ -1074,3 +1074,18 @@
 .k3-viewbar[aria-label="Управление рельефом"] button { min-width: 44px; min-height: 44px; }
 .k3-viewbar button[aria-label="Приблизить"],
 .k3-viewbar button[aria-label="Отдалить"] { font-size: 19px; line-height: 1; }
+
+.k3-part-inspector { margin-top: 21px; padding-top: 16px; border-top: 1px solid var(--line); }
+.k3-part-inspector h3 { margin: 0 0 12px; font-size: 15px; font-weight: 500; }
+.k3-part-controls {
+  position: absolute; z-index: 5; left: 28px; bottom: 88px;
+  display: flex; flex-wrap: wrap; gap: 5px;
+}
+@media (max-width: 900px) { .k3-part-controls { left: 18px; bottom: 68px; } }
+.k3-part-controls button {
+  min-height: 44px; padding: 0 9px; border: 1px solid #6c647d;
+  background: #161224; color: #f2edf5; font: 500 13px/1.2 var(--sans); cursor: pointer;
+}
+.k3-part-controls button[aria-pressed="true"] { background: #e6d9f4; color: #211830; }
+.k3-part-controls button:focus-visible { outline: 2px solid #cbb7f2; outline-offset: -3px; }
+.k3-part-inspector p { margin: 12px 0 0; min-height: 3em; font-size: 13px; line-height: 1.5; color: var(--muted); }

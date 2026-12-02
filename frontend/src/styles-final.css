@@ -2003,3 +2003,9 @@ html, body { background: var(--ink); }
 .planet-controls button:hover,
 .planet-controls button:focus-visible { background: var(--ink-3); }
 .planet-controls button:focus-visible { outline: 2px solid var(--bone-dim); outline-offset: -2px; }
+
+.landing-header:not(.is-solid) { background: linear-gradient(180deg, #100d1ce8, #100d1c6b 72%, transparent); }
+.landing-header .nav a, .landing-header .nav button { color: #f2edf5; font-size: 12px; }
+@media (max-width: 820px) {
+  .landing-header .nav a, .landing-header .nav button { font-size: 11px; }
+}
