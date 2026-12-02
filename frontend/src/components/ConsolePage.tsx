@@ -9,6 +9,7 @@ import {
 import "../styles-console.css";
 import "../styles-console-k3.css";
 import type { ConsolePart, ConsoleView } from "./ConsoleScene";
+import type { LocalModel } from "../lib/local-model";
 import type { TerrainCommand } from "./TerrainScene";
 
 const StreetMap = lazy(() => import("./StreetMap"));
@@ -176,7 +177,7 @@ export function ConsolePage({ onNavigate }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"map" | "drone">("map");
   const [relief, setRelief] = useState(false);
-  const [mapSource, setMapSource] = useState<"scheme" | "terrain" | "satellite" | "osm">("scheme");
+  const [mapSource, setMapSource] = useState<"scheme" | "terrain" | "satellite" | "osm">("satellite");
   const [terrainCommand, setTerrainCommand] = useState<TerrainCommand | null>(null);
   const [mapFocus, setMapFocus] = useState(false);
   const [view, setView] = useState<ConsoleView>("perspective");
@@ -184,6 +185,38 @@ export function ConsolePage({ onNavigate }: Props) {
   const [drawer, setDrawer] = useState(false);
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reduced, setReduced] = useState(false);
+  const [localModel, setLocalModel] = useState<LocalModel | null>(null);
+  const [modelBusy, setModelBusy] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
+  const modelRequest = useRef(0);
+
+  useEffect(() => () => localModel?.dispose(), [localModel]);
+  useEffect(() => () => { modelRequest.current += 1; }, []);
+
+  const openLocalModel = async (file: File) => {
+    const request = ++modelRequest.current;
+    setModelBusy(true);
+    setModelError(null);
+    try {
+      const { loadLocalModel } = await import("../lib/local-model");
+      const next = await loadLocalModel(file);
+      if (request !== modelRequest.current) {
+        next.dispose();
+        return;
+      }
+      setPart(null);
+      setView("perspective");
+      setLocalModel(next);
+    } catch (error) {
+      if (request === modelRequest.current) {
+        setModelError(error instanceof Error && error.name === "ModelFileError"
+          ? error.message
+          : "Не удалось открыть модель. Экспортируйте GLB 2.0 со встроенными текстурами.");
+      }
+    } finally {
+      if (request === modelRequest.current) setModelBusy(false);
+    }
+  };
   const drawerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -404,7 +437,7 @@ export function ConsolePage({ onNavigate }: Props) {
         <section className={`k3-stage${mode === "map" ? " has-map-picker" : ""}${osm ? " has-street-map" : ""}${flat && !osm && !satellite ? " has-scheme" : ""}`} aria-labelledby="k3-stage-title">
           <div className="k3-stage-head">
             <h1 id="k3-stage-title">
-              {osm ? "Улицы · OpenStreetMap" : satellite ? "Каньонлендс · Landsat 8" : mode === "map" ? "Условная местность" : activeDrone.drone_id}
+              {osm ? "Улицы · OpenStreetMap" : satellite ? "Каньонлендс · Landsat 8" : mode === "map" ? "Условная местность" : localModel ? "Своя 3D-модель" : activeDrone.drone_id}
             </h1>
           </div>
 
@@ -423,13 +456,17 @@ export function ConsolePage({ onNavigate }: Props) {
             </div>
           ) : (
             <div className="k3-map-source">
-              <button type="button" onClick={() => { setMode("map"); setMapSource("terrain"); setMapFocus(true); }}>
-                ← Показать на рельефе
-              </button>
+              {localModel ? (
+                <button type="button" onClick={showOverview}>← Вернуться к карте</button>
+              ) : (
+                <button type="button" onClick={() => { setMode("map"); setMapSource("terrain"); setMapFocus(true); }}>
+                  ← Показать на рельефе
+                </button>
+              )}
             </div>
           )}
 
-          <div className={`k3-scene is-${satellite ? "satellite" : mode}`}>
+          <div className={`k3-scene is-${satellite ? "satellite" : mode}`} key={mode === "map" ? mapSource : "model"}>
             {osm ? (
               <Suspense fallback={<p className="k3-street-status" role="status">Открываем карту…</p>}>
                 <StreetMap onOpenScheme={() => setMapSource("scheme")} />
@@ -450,7 +487,7 @@ export function ConsolePage({ onNavigate }: Props) {
               <DroneFallback view={view} loading />
             ) : webgl ? (
               <Suspense fallback={<DroneFallback view={view} loading />}>
-                <ConsoleScene view={view} reduced={reduced} part={part} />
+                <ConsoleScene view={view} reduced={reduced} part={part} custom={localModel?.object} />
               </Suspense>
             ) : (
               <DroneFallback view={view} />
@@ -458,7 +495,7 @@ export function ConsolePage({ onNavigate }: Props) {
           </div>
 
           {mode === "drone" && <div className="k3-stage-label">
-            <span>Условная модель · квадрокоптер</span>
+            <span>{localModel ? "Локальный предпросмотр GLB" : "Условная модель · квадрокоптер"}</span>
             <span>{VIEWS.find((item) => item.id === view)?.label}</span>
           </div>}
 
@@ -486,7 +523,7 @@ export function ConsolePage({ onNavigate }: Props) {
             </div>
           )}
 
-          {mode === "drone" && webgl && (
+          {mode === "drone" && webgl && !localModel && (
             <div className="k3-part-controls" role="group" aria-label="Детали модели">
               {PARTS.map((item) => (
                 <button key={item.id} type="button" aria-pressed={part === item.id} onClick={() => { setPart(item.id); setView(item.view); }}>{item.label}</button>
@@ -524,16 +561,20 @@ export function ConsolePage({ onNavigate }: Props) {
             </>
           ) : (
             <>
-              <h2>{activeDrone.drone_id}</h2>
-              <p className={`k3-status tone-text-${meta.tone}`}>
-                <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
-                {meta.label}
-              </p>
-              <div className={`k3-battery tone-${batteryTone(battery)}`}>
-                <div><strong>{battery}%</strong><span>заряд</span></div>
-                <i style={{ width: `${Math.max(3, Math.min(100, battery))}%` }} />
-              </div>
-              {mode === "drone" && webgl && (
+              {mode === "drone" && localModel ? <h2>Своя модель</h2> : (
+                <>
+                  <h2>{activeDrone.drone_id}</h2>
+                  <p className={`k3-status tone-text-${meta.tone}`}>
+                    <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
+                    {meta.label}
+                  </p>
+                  <div className={`k3-battery tone-${batteryTone(battery)}`}>
+                    <div><strong>{battery}%</strong><span>заряд</span></div>
+                    <i style={{ width: `${Math.max(3, Math.min(100, battery))}%` }} />
+                  </div>
+                </>
+              )}
+              {mode === "drone" && webgl && !localModel && (
                 <div className="k3-part-inspector">
                   <h3>Детали модели</h3>
                   <p aria-live="polite">{PARTS.find((item) => item.id === part)?.description ?? "Выберите деталь, чтобы рассмотреть её крупнее."}</p>
@@ -541,6 +582,32 @@ export function ConsolePage({ onNavigate }: Props) {
               )}
               {mode === "map" && (
                 <button type="button" className="k3-secondary" onClick={showFleet}>Карточка аппарата</button>
+              )}
+              {mode === "drone" && (
+                <div className="k3-local-model">
+                  {!localModel && <h3>Своя 3D-модель</h3>}
+                  <p>{localModel
+                    ? "Перетащите для вращения, колесо или щипок меняют масштаб."
+                    : "GLB 2.0 до 25 МБ. Файл открывается только в браузере и хранится до выхода из «Пульта»."}</p>
+                  {localModel && <p className="k3-local-model-name">{localModel.name}</p>}
+                  {webgl ? (
+                    <label className="k3-secondary k3-model-upload">
+                      <input type="file" accept=".glb,model/gltf-binary" aria-label="Загрузить 3D-модель" disabled={modelBusy} onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) void openLocalModel(file);
+                      }} />
+                      {modelBusy ? "Открываем модель…" : localModel ? "Заменить GLB" : "Загрузить GLB"}
+                    </label>
+                  ) : <p>Для своей модели нужен WebGL.</p>}
+                  {localModel && <button className="k3-secondary" type="button" disabled={modelBusy} onClick={() => {
+                    setLocalModel(null);
+                    setPart(null);
+                    setView("perspective");
+                    setModelError(null);
+                  }}>Вернуть демонстрационную модель</button>}
+                  {modelError && <p role="alert" className="k3-model-error">{modelError}</p>}
+                </div>
               )}
             </>
           )}

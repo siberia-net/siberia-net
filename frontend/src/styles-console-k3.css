@@ -1175,3 +1175,37 @@
   .k3-map-workspace .k3-secondary { margin-top: 14px; }
   .k3-map-workspace .k3-facts { margin-top: 13px; }
 }
+
+.k3-local-model {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.k3-local-model h3 { margin: 0 0 8px; font: 650 14px/1.35 Unbounded, var(--sans); }
+.k3-local-model p { margin: 6px 0; color: var(--muted); font: 400 13px/1.5 var(--sans); }
+.k3-local-model .k3-local-model-name { color: var(--bone); overflow-wrap: anywhere; }
+.k3-local-model .k3-model-error { color: #77313b; }
+.k3-model-upload {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #e4dbe8;
+}
+.k3-model-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.k3-model-upload:focus-within { outline: 2px solid #775996; outline-offset: 3px; }
+.k3-model-upload:has(input:disabled) { opacity: .7; cursor: wait; }
+.k3-scene.is-satellite { background: #1d172b; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .k3-scene { animation: scene-light-in .34s ease-out both; }
+}
+@keyframes scene-light-in {
+  from { opacity: .63; }
+  to { opacity: 1; }
+}

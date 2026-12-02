@@ -1,5 +1,6 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as THREE from "three";
 export type ConsoleView = "perspective" | "side" | "top";
 export type ConsolePart = "shell" | "rotors" | "camera";
@@ -8,6 +9,7 @@ type Props = {
   view: ConsoleView;
   reduced: boolean;
   part: ConsolePart | null;
+  custom?: THREE.Object3D;
 };
 
 const BODY = new THREE.MeshStandardMaterial({
@@ -174,7 +176,44 @@ function CameraRig({ view, reduced, part }: Props) {
   return null;
 }
 
-function Stage() {
+function LocalCamera({ view, reduced }: Pick<Props, "view" | "reduced">) {
+  const { camera, gl } = useThree();
+  const controller = useRef<OrbitControls | null>(null);
+  const moving = useRef(true);
+  const destination = useRef(new THREE.Vector3());
+
+  useEffect(() => {
+    const orbit = new OrbitControls(camera, gl.domElement);
+    orbit.enablePan = false;
+    orbit.enableDamping = !reduced;
+    orbit.minDistance = 2.6;
+    orbit.maxDistance = 12;
+    const takeControl = () => { moving.current = false; };
+    orbit.addEventListener("start", takeControl);
+    controller.current = orbit;
+    return () => {
+      orbit.removeEventListener("start", takeControl);
+      orbit.dispose();
+      controller.current = null;
+    };
+  }, [camera, gl, reduced]);
+
+  useEffect(() => {
+    destination.current.set(...CAMERA[view]);
+    moving.current = true;
+  }, [view]);
+
+  useFrame((_, delta) => {
+    if (moving.current) {
+      camera.position.lerp(destination.current, reduced ? 1 : 1 - Math.exp(-7 * delta));
+      if (camera.position.distanceToSquared(destination.current) < .001) moving.current = false;
+    }
+    controller.current?.update();
+  });
+  return null;
+}
+
+function Stage({ withFloor }: { withFloor: boolean }) {
   return (
     <>
       <color attach="background" args={["#161224"]} />
@@ -190,15 +229,15 @@ function Stage() {
       <directionalLight position={[-5, 2.4, -3]} intensity={1.55} color="#c4d0bc" />
       <directionalLight position={[-2.5, 3.6, -5.2]} intensity={1.25} color="#c1a8ef" />
       <spotLight position={[0, 7, 1]} angle={0.55} penumbra={0.9} intensity={2.4} color="#fff0d8" />
-      <mesh position={[0, -0.5, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      {withFloor && <mesh position={[0, -0.5, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[5.6, 5.6]} />
         <shadowMaterial transparent opacity={0.32} />
-      </mesh>
+      </mesh>}
     </>
   );
 }
 
-export function ConsoleScene({ view, reduced, part }: Props) {
+export function ConsoleScene({ view, reduced, part, custom }: Props) {
   return (
     <Canvas
       shadows
@@ -206,11 +245,20 @@ export function ConsoleScene({ view, reduced, part }: Props) {
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       camera={{ position: CAMERA.perspective, fov: 31, near: 0.1, far: 60 }}
     >
-      <Stage />
-      <group name="model" scale={1.2}>
-        <Drone view={view} reduced={reduced} part={part} />
-      </group>
-      <CameraRig view={view} reduced={reduced} part={part} />
+      <Stage withFloor={!custom} />
+      {custom ? (
+        <>
+          <primitive object={custom} />
+          <LocalCamera key={custom.uuid} view={view} reduced={reduced} />
+        </>
+      ) : (
+        <>
+          <group name="model" scale={1.2}>
+            <Drone view={view} reduced={reduced} part={part} />
+          </group>
+          <CameraRig view={view} reduced={reduced} part={part} />
+        </>
+      )}
     </Canvas>
   );
 }

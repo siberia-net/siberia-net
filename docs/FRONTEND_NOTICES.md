@@ -111,3 +111,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Unbounded
+
+[Unbounded](https://github.com/googlefonts/unbounded) используется локально в весе 650. WOFF2-поднаборы для кириллицы и латиницы поставляются вместе с [OFL](../web/static/fonts/Unbounded-OFL.txt).

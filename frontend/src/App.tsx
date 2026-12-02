@@ -80,13 +80,14 @@ export default function App() {
           const lift = Math.sin(progress * Math.PI);
           flight.style.setProperty("--flight-blend", String(t));
           gsap.set(flight, {
-            top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end),
+            top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end) - 30 * lift,
             left: interpolate(from.left, to.left),
             width: interpolate(from.width, to.width),
             height: interpolate(from.height, to.height),
             transformPerspective: 1300,
             rotationY: yaw * (1 - t) + 7 * lift,
-            rotationX: pitch * (1 - t) + 3 * lift,
+            rotationX: pitch * (1 - t) + 9 * lift,
+            rotationZ: -4 * lift,
           });
         };
         resetFlight = () => {
