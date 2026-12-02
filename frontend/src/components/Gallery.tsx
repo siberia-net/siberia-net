@@ -58,7 +58,7 @@ export function Gallery() {
     const motion = gsap.fromTo(
       element,
       { clipPath: `inset(${y - 19}% ${81 - x}% ${81 - y}% ${x - 19}%)` },
-      { clipPath: "inset(0 0 0 0)", duration: .86, ease: "power2.inOut", clearProps: "clipPath" },
+      { clipPath: "inset(0 0 0 0)", duration: 1.18, ease: "power2.inOut", clearProps: "clipPath" },
     );
     return () => { motion.kill(); };
   }, [index]);

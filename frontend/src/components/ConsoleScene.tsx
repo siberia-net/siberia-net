@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as THREE from "three";
@@ -164,14 +164,42 @@ function Drone({ view, reduced, part }: Props) {
 
 function CameraRig({ view, reduced, part }: Props) {
   const { camera } = useThree();
-  const target = useRef(new THREE.Vector3());
+  const ready = useRef(false);
+  const orbit = useRef({
+    from: new THREE.Spherical(),
+    to: new THREE.Spherical(),
+    focusFrom: 0,
+    focusTo: 0,
+    elapsed: 0,
+  });
   const center = useRef(new THREE.Vector3(0, 0.24, 0));
+  const duration = 1.85;
+
+  useLayoutEffect(() => {
+    if (!ready.current && !reduced) camera.position.set(6.5, 1.9, 5.4);
+    ready.current = true;
+    const move = orbit.current;
+    move.from.setFromVector3(camera.position);
+    const destination: [number, number, number] = part === "camera" ? [1.7, 0.85, 4.1] : CAMERA[view];
+    move.to.setFromCartesianCoords(...destination);
+    const turn = move.to.theta - move.from.theta;
+    move.to.theta = move.from.theta + Math.atan2(Math.sin(turn), Math.cos(turn));
+    move.focusFrom = center.current.z;
+    move.focusTo = part === "camera" ? 0.48 : 0;
+    move.elapsed = reduced ? duration : 0;
+  }, [camera, part, reduced, view]);
+
   useFrame((_, delta) => {
-    if (part === "camera") target.current.set(1.7, 0.85, 4.1);
-    else target.current.set(...CAMERA[view]);
-    const mix = reduced ? 1 : 1 - Math.exp(-3.6 * delta);
-    camera.position.lerp(target.current, mix);
-    center.current.z = THREE.MathUtils.lerp(center.current.z, part === "camera" ? 0.48 : 0, mix);
+    const move = orbit.current;
+    move.elapsed = Math.min(duration, move.elapsed + delta);
+    const t = move.elapsed / duration;
+    const mix = t * t * t * (t * (6 * t - 15) + 10);
+    camera.position.setFromSphericalCoords(
+      THREE.MathUtils.lerp(move.from.radius, move.to.radius, mix),
+      THREE.MathUtils.lerp(move.from.phi, move.to.phi, mix),
+      THREE.MathUtils.lerp(move.from.theta, move.to.theta, mix),
+    );
+    center.current.z = THREE.MathUtils.lerp(move.focusFrom, move.focusTo, mix);
     camera.lookAt(center.current);
   });
   return null;

@@ -61,8 +61,8 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
   return (
     <main id="experience">
       <section className="hero-new" id="top">
+        <h1 className="hero-title">Разбор <em>снимка</em></h1>
         <div className="hero-new-copy">
-          <h1>Разбор <em>снимка</em></h1>
           <p>Дым, огонь и растительность. Анализ на вашем компьютере.</p>
           <button className="hero-new-cta" onClick={open}>
             Анализировать фото

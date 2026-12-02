@@ -1198,14 +1198,14 @@
 .k3-scene.is-satellite { background: #1d172b; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .k3-scene { animation: scene-light-in 1.05s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .k3-scene { animation: scene-light-in 1.55s cubic-bezier(.25, .6, .25, 1) backwards; }
   .k3-scene.is-drone::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
     background: linear-gradient(115deg, transparent 27%, #d7bcf33b 50%, transparent 72%);
-    animation: scene-light-pass 1.85s cubic-bezier(.38, 0, .3, 1) both;
+    animation: scene-light-pass 2.45s cubic-bezier(.38, 0, .3, 1) both;
   }
 }
 @keyframes scene-light-in {

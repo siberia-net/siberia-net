@@ -61,17 +61,41 @@ export default function App() {
     const ctx = gsap.context(() => {
       const flight = root.querySelector<HTMLElement>(".hero-flight");
       const media = root.querySelector<HTMLElement>(".hero-new-media");
+      const title = root.querySelector<HTMLElement>(".hero-title");
       const copy = root.querySelector<HTMLElement>(".hero-new-copy");
       const controls = root.querySelector<HTMLElement>(".hero-new-controls");
       const comparison = root.querySelector<HTMLElement>("#layers");
       const frame = comparison?.querySelector<HTMLElement>(".layers-frame");
       const target = frame?.querySelector<HTMLElement>(".layers-print");
-      if (flight && media && copy && controls && comparison && frame && target) {
+      if (flight && media && title && copy && controls && comparison && frame && target) {
         const ease = gsap.parseEase("sine.inOut");
-        const surface = getComputedStyle(media);
-        const yaw = parseFloat(surface.getPropertyValue("--plate-yaw"));
-        const pitch = parseFloat(surface.getPropertyValue("--plate-pitch"));
+        const pose = { yaw: -19, pitch: 10, roll: -7, scale: .9 };
+        const drawHero = () => {
+          media.style.setProperty("--plate-yaw", `${pose.yaw}deg`);
+          media.style.setProperty("--plate-pitch", `${pose.pitch}deg`);
+          media.style.setProperty("--plate-roll", `${pose.roll}deg`);
+          media.style.setProperty("--plate-scale", String(pose.scale));
+        };
+        const introduction = gsap.timeline({ defaults: { ease: "sine.inOut" }, onUpdate: drawHero })
+          .to(pose, { yaw: 30, pitch: -6, roll: 4, scale: 1.025, duration: 3.8 })
+          .to(pose, { yaw: 12, pitch: 5, roll: 0, scale: 1, duration: 3.2 });
+        drawHero();
+        let departure = pose;
+        let leftHero = false;
         const setFlight = ({ progress, start, end }: { progress: number; start: number; end: number }) => {
+          if (progress > 0 && !leftHero) {
+            leftHero = true;
+            introduction.pause();
+            const surface = getComputedStyle(media);
+            departure = {
+              ...pose,
+              yaw: pose.yaw + (parseFloat(surface.getPropertyValue("--plate-y")) || 0),
+              pitch: pose.pitch + (parseFloat(surface.getPropertyValue("--plate-x")) || 0),
+            };
+          } else if (progress === 0 && leftHero) {
+            leftHero = false;
+            introduction.resume();
+          }
           const flying = progress > 0 && progress < 1;
           flight.style.display = flying ? "block" : "none";
           media.style.visibility = progress > 0 ? "hidden" : "";
@@ -79,6 +103,7 @@ export default function App() {
           controls.style.visibility = flying || progress === 1 ? "hidden" : "";
           const copyFade = ease(gsap.utils.clamp(0, 1, (progress - .06) / .52));
           copy.style.opacity = progress > 0 ? String(1 - copyFade) : "";
+          title.style.opacity = copy.style.opacity;
           copy.inert = progress >= .58;
 
           if (!flying) return;
@@ -97,9 +122,10 @@ export default function App() {
             width: interpolate(from.width, to.width) * (1 + .105 * arc),
             height: interpolate(from.height, to.height) * (1 + .105 * arc),
             transformPerspective: 1300,
-            rotationY: yaw * (1 - t) + 18 * arc + 12 * turn,
-            rotationX: pitch * (1 - t) + 21 * arc,
-            rotationZ: -9 * arc,
+            rotationY: departure.yaw * (1 - t) + 21 * arc + 12 * turn,
+            rotationX: departure.pitch * (1 - t) + 21 * arc,
+            rotationZ: departure.roll * (1 - t) - 9 * arc,
+            scale: interpolate(departure.scale, 1),
           });
         };
         resetFlight = () => {
@@ -108,7 +134,9 @@ export default function App() {
           frame.style.visibility = "";
           controls.style.visibility = "";
           copy.style.opacity = "";
+          title.style.opacity = "";
           copy.inert = false;
+          for (const property of ["yaw", "pitch", "roll", "scale"]) media.style.removeProperty(`--plate-${property}`);
         };
         ScrollTrigger.create({
           trigger: comparison,

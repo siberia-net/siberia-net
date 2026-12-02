@@ -18,6 +18,8 @@ export function ResultStudy() {
   const section = useRef<HTMLElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const motion = useRef<ScrollTrigger | null>(null);
+  const replay = useRef<gsap.core.Timeline | null>(null);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const chapter = section.current;
@@ -61,8 +63,14 @@ export function ResultStudy() {
       });
       motion.current = tween.scrollTrigger ?? null;
       update();
+      const interrupt = () => replay.current?.kill();
+      window.addEventListener("wheel", interrupt, { passive: true });
+      window.addEventListener("touchstart", interrupt, { passive: true });
 
       return () => {
+        window.removeEventListener("wheel", interrupt);
+        window.removeEventListener("touchstart", interrupt);
+        interrupt();
         motion.current = null;
         delete chapter.dataset.cinematic;
         plate.removeAttribute("style");
@@ -73,6 +81,7 @@ export function ResultStudy() {
 
   if (!example) return null;
   const selectLayer = (next: LayerMode) => {
+    replay.current?.kill();
     const trigger = motion.current;
     if (!trigger) {
       setLayer(next);
@@ -82,6 +91,33 @@ export function ResultStudy() {
     window.scrollTo({ top: position, behavior: "smooth" });
   };
 
+  const toggleReplay = () => {
+    if (replay.current) {
+      replay.current.kill();
+      return;
+    }
+    const trigger = motion.current;
+    if (!trigger) return;
+    const finish = () => {
+      replay.current = null;
+      setPlaying(false);
+    };
+    const timeline = gsap.timeline({ onComplete: finish, onInterrupt: finish });
+    replay.current = timeline;
+    setPlaying(true);
+    const scrollTo = (progress: number) => ({
+      y: trigger.start + (trigger.end - trigger.start) * progress,
+      autoKill: true,
+      onAutoKill: () => timeline.kill(),
+    });
+    if (trigger.progress > .09) {
+      timeline.to(window, { scrollTo: scrollTo(PAUSES.original), duration: 1.15, ease: "sine.inOut" });
+    }
+    timeline
+      .to(window, { scrollTo: scrollTo(PAUSES.frames), duration: 3.2, ease: "sine.inOut" })
+      .to(window, { scrollTo: scrollTo(PAUSES.vegetation), duration: 3.5, ease: "sine.inOut" }, "+=1.1");
+  };
+
   return (
     <section className="scene-section shell study-chapter" id="matter" ref={section}>
       <div className="matter-grid study-stage">
@@ -89,6 +125,9 @@ export function ResultStudy() {
           <h2 className="display display-xl">Как читать <em>результат</em></h2>
           <LayerToggle value={layer} onChange={selectLayer} label="Как читать разметку" />
           <p className="body-copy optical-explanation" aria-live="polite">{EXPLANATIONS[layer]}</p>
+          <button type="button" className="study-replay" onClick={toggleReplay}>
+            {playing ? "Остановить показ" : "Показать слои"}
+          </button>
         </div>
 
         <figure className="study-example">
