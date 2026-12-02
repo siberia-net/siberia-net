@@ -26,28 +26,20 @@ export function LandingPage({
   const [zoom, setZoom] = useState(false);
   const [compare, setCompare] = useState(false);
 
-  const inspectPhoto = (event: PointerEvent<HTMLElement>) => {
-    const hero = event.currentTarget;
-    if (event.pointerType !== "mouse" || activeLayer !== "original" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
-    const rect = hero.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const overPhoto = x > rect.width * 0.53 && y > 74 && y < rect.height - 86
-      && !(event.target instanceof Element && event.target.closest("button, a"));
-    hero.dataset.inspecting = String(overPhoto);
-    if (!overPhoto) return;
-    hero.style.setProperty("--inspect-x", `${x}px`);
-    hero.style.setProperty("--inspect-y", `${y}px`);
+  const movePhoto = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    const plate = event.currentTarget;
+    const rect = plate.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    plate.style.setProperty("--plate-x", `${(0.5 - y) * 7}deg`);
+    plate.style.setProperty("--plate-y", `${(x - 0.5) * 9}deg`);
+    plate.style.setProperty("--plate-light", `${x * 100}%`);
   };
 
   return (
     <main id="experience">
-      <section
-        className="hero-new"
-        id="top"
-        onPointerMove={inspectPhoto}
-        onPointerLeave={(event) => { event.currentTarget.dataset.inspecting = "false"; }}
-      >
+      <section className="hero-new" id="top">
         <div className="hero-new-copy">
           <h1>Анализ<br />фотографий</h1>
           <p>Дым, огонь и растительность на одном кадре.</p>
@@ -57,39 +49,44 @@ export function LandingPage({
           </button>
         </div>
 
-        <div className="hero-new-media">
-          <img
-            className="hero-new-base"
-            src={DEMO_IMAGES.original}
-            alt="Демонстрационный кадр с дымом на склоне"
-            width={1280}
-            height={960}
-            loading="eager"
-            fetchPriority="high"
-          />
-          <img
-            className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
-            src={DEMO_IMAGES.frames}
-            alt=""
-            aria-hidden="true"
-          />
-          <img
-            className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
-            src={DEMO_IMAGES.vegetation}
-            alt=""
-            aria-hidden="true"
-          />
-          <span className="hero-new-light" aria-hidden="true" />
-          {activeLayer === "original" && (
-            <>
-              <img className="hero-inspect-layer" src={DEMO_IMAGES.frames} alt="" aria-hidden="true" />
-              <span className="hero-inspect-label" aria-hidden="true">Рамки детектора</span>
-            </>
-          )}
-          <span className="hero-new-shade" aria-hidden="true" />
-        </div>
-        <div className="hero-new-controls">
-          <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
+        <div className="hero-figure">
+          <div
+            className="hero-new-media"
+            onPointerMove={movePhoto}
+            onPointerLeave={({ currentTarget }) => {
+              currentTarget.style.removeProperty("--plate-x");
+              currentTarget.style.removeProperty("--plate-y");
+              currentTarget.style.removeProperty("--plate-light");
+            }}
+          >
+            <div className="hero-photo-surface">
+              <img
+                className="hero-new-base"
+                src={DEMO_IMAGES.original}
+                alt="Демонстрационный кадр с дымом на склоне"
+                width={1280}
+                height={960}
+                loading="eager"
+                fetchPriority="high"
+              />
+              <img
+                className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+                src={DEMO_IMAGES.frames}
+                alt=""
+                aria-hidden="true"
+              />
+              <img
+                className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+                src={DEMO_IMAGES.vegetation}
+                alt=""
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+          <div className="hero-new-controls">
+            <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
+            <span className="hero-source">Кадр из D-Fire</span>
+          </div>
         </div>
 
         <div className="hero-flight" id="hero-flight" aria-hidden="true">
@@ -104,7 +101,6 @@ export function LandingPage({
             src={DEMO_IMAGES.vegetation}
             alt=""
           />
-          <span className="hero-flight-shade" />
         </div>
       </section>
 
@@ -114,9 +110,7 @@ export function LandingPage({
             Что увидела <em>модель.</em>
           </h2>
           <p className="body-copy">
-            Один кадр и три ответа: оригинал, рамки детектора и маска
-            растительности. Переключайте слой, приблизьте область и проведите
-            границу сравнения, не теряя кадр из виду.
+            Сравните оригинал с разметкой и приблизьте область, где детектор нашёл дым.
           </p>
         </div>
 
@@ -197,7 +191,7 @@ export function LandingPage({
             </div>
           </div>
           <div className="layers-caption mono">
-            <span>D-Fire 01276 · smoke 0.591 · detector 0.924</span>
+            <span>D-Fire 01276 · классификатор 59,1% · детектор 92,4%</span>
             <span>{compare ? "граница сравнения" : zoom ? "фрагмент детекции" : "весь кадр"}</span>
           </div>
           <p className="layers-status mono" aria-live="polite">

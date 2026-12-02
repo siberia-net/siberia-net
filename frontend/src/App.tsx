@@ -164,118 +164,53 @@ export default function App() {
 
     let resetFlight: (() => void) | undefined;
     const ctx = gsap.context(() => {
-      const depth = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: ".hero-new",
-          start: "top top",
-          end: "bottom 55%",
-          scrub: 0.7,
-        },
-      });
-      depth
-        .to(".hero-new-copy", { yPercent: -8, opacity: 0, ease: "none" }, 0)
-        .to(".hero-new-controls", { opacity: 0, ease: "none" }, 0)
-        .to(".hero-new-shade", { opacity: 0.8, ease: "none" }, 0);
+      const flight = root.querySelector<HTMLElement>(".hero-flight");
+      const media = root.querySelector<HTMLElement>(".hero-new-media");
+      const copy = root.querySelector<HTMLElement>(".hero-new-copy");
+      const controls = root.querySelector<HTMLElement>(".hero-new-controls");
+      const frame = root.querySelector<HTMLElement>("#layers .layers-frame");
+      const target = root.querySelector<HTMLElement>("#layers .layers-print");
+      if (wide && flight && media && copy && controls && frame && target) {
+        const ease = gsap.parseEase("power2.inOut");
+        const setFlight = ({ progress, start, end }: { progress: number; start: number; end: number }) => {
+          const flying = progress > 0 && progress < 1;
+          flight.style.display = flying ? "block" : "none";
+          media.style.visibility = progress > 0 ? "hidden" : "";
+          frame.style.visibility = flying ? "hidden" : "";
+          controls.style.visibility = flying || progress === 1 ? "hidden" : "";
+          copy.style.opacity = progress > 0 ? String(1 - ease(Math.min(1, progress * 2.5))) : "";
+          copy.inert = progress >= 0.4;
 
-      const flight = document.getElementById("hero-flight");
-        const heroMedia = document.querySelector<HTMLElement>(".hero-new-media");
-        const layersSection = document.getElementById("layers");
-        const layersFrame = document.querySelector<HTMLElement>("#layers .layers-frame");
-        const flightTarget = document.querySelector<HTMLElement>("#layers .layers-print");
-      if (
-          flight &&
-          heroMedia &&
-          layersSection &&
-          layersFrame &&
-          flightTarget &&
-        window.matchMedia("(min-width: 821px)").matches
-      ) {
-        let startRect: DOMRect | null = null;
-        const setFlight = (progress: number) => {
-          const heroCopy = document.querySelector<HTMLElement>(".hero-new-copy");
-          const heroControls = document.querySelector<HTMLElement>(".hero-new-controls");
-          const layerHead = document.querySelector<HTMLElement>(".layers-head");
-          const layerToolbar = document.querySelector<HTMLElement>(".layers-toolbar");
-          if (progress < 0.015) {
-            flight.style.display = "none";
-            heroMedia.style.visibility = "visible";
-            layersFrame.style.visibility = "hidden";
-            flightTarget.style.visibility = "visible";
-            if (heroCopy) {
-              heroCopy.style.opacity = "";
-              heroCopy.inert = false;
-            }
-            if (heroControls) {
-              heroControls.style.opacity = "";
-              heroControls.inert = false;
-            }
-            startRect = heroMedia.getBoundingClientRect();
-            if (layerHead) layerHead.style.opacity = "";
-            if (layerToolbar) layerToolbar.style.opacity = "";
-            if (layerToolbar) layerToolbar.style.pointerEvents = "";
-            return;
-          }
-          const rect = flightTarget.getBoundingClientRect();
-          heroMedia.style.visibility = "hidden";
-          if (heroControls) {
-            heroControls.style.opacity = "0";
-            heroControls.inert = true;
-          }
-          if (progress > 0.985) {
-            flight.style.display = "none";
-            layersFrame.style.visibility = "visible";
-            flightTarget.style.visibility = "visible";
-            if (heroCopy) {
-              heroCopy.style.opacity = "0";
-              heroCopy.inert = true;
-            }
-            if (layerHead) layerHead.style.opacity = "1";
-            if (layerToolbar) layerToolbar.style.opacity = "1";
-            if (layerToolbar) layerToolbar.style.pointerEvents = "";
-            return;
-          }
-          flightTarget.style.visibility = "hidden";
-          layersFrame.style.visibility = "hidden";
-          flight.style.display = "block";
-          if (heroCopy) {
-            heroCopy.style.opacity = String(1 - gsap.parseEase("power2.inOut")(Math.min(1, progress / 0.18)));
-            heroCopy.inert = progress > 0.12;
-          }
-          if (layerHead) layerHead.style.opacity = "0";
-          const eased = gsap.parseEase("power2.inOut")(progress);
-          const shade = flight.querySelector<HTMLElement>(".hero-flight-shade");
-          if (shade) shade.style.opacity = String(1 - eased);
-          const sectionRect = layersSection.getBoundingClientRect();
-          const targetTop = rect.top - sectionRect.top + window.innerHeight * 0.2;
-          const from = startRect ?? heroMedia.getBoundingClientRect();
+          if (!flying) return;
+          const from = media.getBoundingClientRect();
+          const to = target.getBoundingClientRect();
+          const t = ease(progress);
+          const interpolate = (first: number, last: number) => first + (last - first) * t;
+          const lift = Math.sin(progress * Math.PI);
           gsap.set(flight, {
-            top: from.top + (targetTop - from.top) * eased,
-            left: from.left + (rect.left - from.left) * eased,
-            width: from.width + (rect.width - from.width) * eased,
-            height: from.height + (rect.height - from.height) * eased,
+            top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end),
+            left: interpolate(from.left, to.left),
+            width: interpolate(from.width, to.width),
+            height: interpolate(from.height, to.height),
+            transformPerspective: 1100,
+            rotationY: -9 * lift,
+            rotationX: 4 * lift,
           });
         };
         resetFlight = () => {
           flight.style.display = "";
-          heroMedia.style.visibility = "";
-          layersFrame.style.visibility = "";
-          flightTarget.style.visibility = "";
-          for (const selector of [".hero-new-copy", ".hero-new-controls", ".layers-head", ".layers-toolbar"]) {
-            const element = root.querySelector<HTMLElement>(selector);
-            if (!element) continue;
-            element.style.opacity = "";
-            element.style.pointerEvents = "";
-            element.inert = false;
-          }
+          media.style.visibility = "";
+          frame.style.visibility = "";
+          controls.style.visibility = "";
+          copy.style.opacity = "";
+          copy.inert = false;
         };
-        setFlight(0);
         ScrollTrigger.create({
           trigger: "#layers",
-          start: "top bottom",
+          start: "top 88%",
           end: "top 20%",
-          onUpdate: (self) => setFlight(self.progress),
-          onRefresh: (self) => setFlight(self.progress),
+          onUpdate: setFlight,
+          onRefresh: setFlight,
         });
       }
 

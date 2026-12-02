@@ -31,13 +31,14 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
   }, [mode]);
 
   const goSection = (id: string) => {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     if (mode !== "landing") {
       onNavigate("/");
       window.setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+        document.getElementById(id)?.scrollIntoView({ behavior });
       }, 420);
     } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById(id)?.scrollIntoView({ behavior });
     }
   };
 
