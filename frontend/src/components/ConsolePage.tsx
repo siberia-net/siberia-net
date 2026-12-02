@@ -396,7 +396,7 @@ export function ConsolePage({ onNavigate }: Props) {
         </nav>
       </header>
 
-      <div className="k3-grid">
+      <div className={`k3-grid${mode === "map" ? " k3-map-workspace" : ""}`}>
         <aside className="k3-menu" aria-label="Меню пульта">
           {menu(false)}
         </aside>
@@ -509,8 +509,8 @@ export function ConsolePage({ onNavigate }: Props) {
         <aside className="k3-info" aria-live="polite">
           {osm ? (
             <>
-              <h2 className="k3-info-place">Карта улиц</h2>
-              <p className="k3-info-note">Начальный вид — Париж. Перемещайте и масштабируйте карту, чтобы посмотреть другие места.</p>
+              <h2 className="k3-info-place">OpenStreetMap</h2>
+              <p className="k3-info-note">Начальный вид — Париж.</p>
             </>
           ) : satellite ? (
             <>
@@ -533,7 +533,6 @@ export function ConsolePage({ onNavigate }: Props) {
                 <div><strong>{battery}%</strong><span>заряд</span></div>
                 <i style={{ width: `${Math.max(3, Math.min(100, battery))}%` }} />
               </div>
-              <p className="k3-info-note">Данные симуляции.</p>
               {mode === "drone" && webgl && (
                 <div className="k3-part-inspector">
                   <h3>Детали модели</h3>

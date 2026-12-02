@@ -1,14 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
 import { AnalyzerPage } from "./components/AnalyzerPage";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/LandingPage";
 const ConsolePage = lazy(() =>
   import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
 );
-import { useGraphicsQuality } from "./lib/quality";
 import type { LayerMode } from "./lib/layers";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -27,11 +25,6 @@ export default function App() {
   );
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
   const [activeLayer, setActiveLayer] = useState<LayerMode>("original");
-  const { setting, setSetting } = useGraphicsQuality();
-  const veil = useRef<HTMLDivElement>(null);
-  const lastPointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight * 0.6 });
-  const transitioning = useRef(false);
-
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setReduced(media.matches);
@@ -46,34 +39,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const track = (event: PointerEvent) => {
-      lastPointer.current = { x: event.clientX, y: event.clientY };
-    };
-    window.addEventListener("pointerdown", track, { passive: true });
-    return () => window.removeEventListener("pointerdown", track);
-  }, []);
-
-  useEffect(() => {
     const onPop = () => setPath(readPath());
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
-    if (path !== "/" || reduced) return;
+    if (path !== "/" || reduced || !wide) return;
 
     const root = document.getElementById("experience");
     if (!root) return;
-
-    const lenis = new Lenis({
-      duration: 1.05,
-      smoothWheel: true,
-      touchMultiplier: 1.15,
-    });
-    const tick = (time: number) => lenis.raf(time * 1000);
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
 
     let resetFlight: (() => void) | undefined;
     const ctx = gsap.context(() => {
@@ -83,7 +58,7 @@ export default function App() {
       const controls = root.querySelector<HTMLElement>(".hero-new-controls");
       const frame = root.querySelector<HTMLElement>("#layers .layers-frame");
       const target = root.querySelector<HTMLElement>("#layers .layers-print");
-      if (wide && flight && media && copy && controls && frame && target) {
+      if (flight && media && copy && controls && frame && target) {
         const ease = gsap.parseEase("power2.inOut");
         const surface = getComputedStyle(media);
         const yaw = parseFloat(surface.getPropertyValue("--plate-yaw"));
@@ -131,49 +106,6 @@ export default function App() {
         });
       }
 
-      gsap.utils.toArray<HTMLElement>(".reveal").forEach((element) => {
-        gsap.fromTo(
-          element,
-          { opacity: 0, y: 26 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            scrollTrigger: { trigger: element, start: "top 84%" },
-          },
-        );
-      });
-
-      gsap.utils.toArray<HTMLElement>(".reveal-clip").forEach((element) => {
-        gsap.fromTo(
-          element,
-          { clipPath: "inset(0 0 100% 0)" },
-          {
-            clipPath: "inset(0 0 0% 0)",
-            duration: 1.1,
-            ease: "power3.inOut",
-            scrollTrigger: { trigger: element, start: "top 82%" },
-          },
-        );
-      });
-
-      gsap.from(".pipeline-step", {
-        y: 18,
-        opacity: 0,
-        stagger: 0.09,
-        duration: 0.65,
-        ease: "power3.out",
-        scrollTrigger: { trigger: ".pipeline", start: "top 76%" },
-      });
-
-      gsap.to(".marquee-track", {
-        xPercent: -50,
-        duration: 26,
-        ease: "none",
-        repeat: -1,
-      });
-
     }, root);
 
     const refresh = () => ScrollTrigger.refresh();
@@ -184,8 +116,6 @@ export default function App() {
       window.removeEventListener("resize", refresh);
       ctx.revert();
       resetFlight?.();
-      lenis.destroy();
-      gsap.ticker.remove(tick);
     };
   }, [path, reduced, wide]);
 
@@ -198,50 +128,14 @@ export default function App() {
           : "KARDON — материя кадра";
   }, [path]);
 
-  const commit = (next: string) => {
-    if (next !== readPath()) {
-      window.history.pushState({}, "", next);
-    }
-    setPath(next);
-    window.setTimeout(() => window.scrollTo(0, 0), 40);
-  };
-
   const navigate = (next: string) => {
     if (next === path) {
-      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
       return;
     }
-    if (reduced || !veil.current || transitioning.current) {
-      commit(next);
-      return;
-    }
-
-    transitioning.current = true;
-    const { x, y } = lastPointer.current;
-    const radius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y),
-    );
-    const element = veil.current;
-    gsap.set(element, {
-      display: "block",
-      opacity: 1,
-      clipPath: `circle(0px at ${x}px ${y}px)`,
-    });
-    gsap
-      .timeline({
-        onComplete: () => {
-          transitioning.current = false;
-          gsap.set(element, { display: "none", opacity: 0 });
-        },
-      })
-      .to(element, {
-        clipPath: `circle(${radius}px at ${x}px ${y}px)`,
-        duration: 0.58,
-        ease: "power3.in",
-      })
-      .add(() => commit(next))
-      .to(element, { opacity: 0, duration: 0.42, ease: "power2.out" }, "+=0.08");
+    window.history.pushState({}, "", next);
+    setPath(next);
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   const isLanding = path === "/";
@@ -258,8 +152,6 @@ export default function App() {
         <Header
           mode={isLanding ? "landing" : "analyzer"}
           onNavigate={navigate}
-          quality={setting}
-          onQuality={setSetting}
         />
       )}
       {isConsole ? (
@@ -277,7 +169,6 @@ export default function App() {
           <AnalyzerPage />
         </div>
       )}
-      <div className="veil" ref={veil} aria-hidden="true" />
     </>
   );
 }

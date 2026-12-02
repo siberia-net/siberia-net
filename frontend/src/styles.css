@@ -1045,18 +1045,6 @@ main {
 
 /* ---------- transition veil ---------- */
 
-.veil {
-  position: fixed;
-  inset: 0;
-  z-index: 150;
-  display: none;
-  background: var(--bone);
-  clip-path: circle(0px at 50% 50%);
-  pointer-events: none;
-}
-
-/* ---------- analyzer ---------- */
-
 .analyzer {
   min-height: 100svh;
   background:

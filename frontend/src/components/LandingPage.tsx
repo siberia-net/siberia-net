@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type PointerEvent } from "react";
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
+import { GALLERY } from "../lib/gallery";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
@@ -10,9 +11,11 @@ type Props = {
   onLayerChange: (mode: LayerMode) => void;
 };
 
+const hazeExample = GALLERY.find((item) => item.id === "haze");
+
 const EXPLANATIONS: Record<LayerMode, string> = {
   original: "Классификатор оценивает весь снимок.",
-  frames: "Детектор выделяет предполагаемую область дыма.",
+  frames: "Детектор отметил область как дым. Этот кадр требует проверки человеком.",
   vegetation: "Маска оценивает растительность по цвету RGB.",
 };
 
@@ -43,10 +46,10 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
     <main id="experience">
       <section className="hero-new" id="top">
         <div className="hero-new-copy">
-          <h1>Анализ<br />фотографий</h1>
-          <p>Дым, огонь и растительность на одном кадре.</p>
+          <h1>Разбор <em>снимка</em></h1>
+          <p>Дым, огонь и растительность. Анализ на вашем компьютере.</p>
           <button className="hero-new-cta" onClick={open}>
-            Открыть анализатор
+            Анализировать фото
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
           </button>
         </div>
@@ -115,7 +118,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
       <section className="layers shell" id="layers" tabIndex={-1}>
         <div className="layers-head">
           <h2 className="display display-lg">
-            Что увидела <em>модель.</em>
+            Оригинал <em>и разметка</em>
           </h2>
           <p className="body-copy">
             Сравните оригинал с разметкой и приблизьте область, где детектор нашёл дым.
@@ -213,70 +216,52 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
 
       <Gallery />
 
-      <section className="scene-section shell" id="matter">
-        <div className="matter-grid">
-          <div className="matter-copy">
-            <h2 className="display display-xl reveal">
-              Как читать <em>разметку</em>
-            </h2>
-            <LayerToggle value={explanation} onChange={setExplanation} label="Как читать разметку" />
-            <p className="body-copy optical-explanation" aria-live="polite">{EXPLANATIONS[explanation]}</p>
-          </div>
-
-          <figure className="optical-study" data-layer={explanation}>
-            <div className="optical-study-surface">
-              <span className="optical-glass" aria-hidden="true" />
-              <div className="optical-photo">
-                <img src={DEMO_IMAGES.original} alt="Демонстрационный кадр с дымом на склоне" loading="lazy" />
-                <img className={`hero-new-layer${explanation === "frames" ? " is-visible" : ""}`} src={DEMO_IMAGES.frames} alt="" loading="lazy" />
-                <img className={`hero-new-layer${explanation === "vegetation" ? " is-visible" : ""}`} src={DEMO_IMAGES.vegetation} alt="" loading="lazy" />
-              </div>
+      {hazeExample && (
+        <section className="scene-section shell" id="matter">
+          <div className="matter-grid">
+            <div className="matter-copy">
+              <h2 className="display display-xl">
+                Как читать <em>результат</em>
+              </h2>
+              <LayerToggle value={explanation} onChange={setExplanation} label="Как читать разметку" />
+              <p className="body-copy optical-explanation" aria-live="polite">{EXPLANATIONS[explanation]}</p>
             </div>
-          </figure>
+
+            <figure className="study-example">
+              <div className="study-print">
+                <img src={hazeExample.images.original} alt={hazeExample.title} loading="lazy" decoding="async" />
+                {hazeExample.images.frames && <img className={`hero-new-layer${explanation === "frames" ? " is-visible" : ""}`} src={hazeExample.images.frames} alt="" loading="lazy" decoding="async" />}
+                {hazeExample.images.vegetation && <img className={`hero-new-layer${explanation === "vegetation" ? " is-visible" : ""}`} src={hazeExample.images.vegetation} alt="" loading="lazy" decoding="async" />}
+              </div>
+              <figcaption>{hazeExample.source.replace(" PublicDataset", " · ")}</figcaption>
+            </figure>
+          </div>
+        </section>
+      )}
+
+      <section className="method-summary" id="method">
+        <div className="shell method-grid">
+          <h2 className="display display-lg">Снимок остаётся <em>у вас</em></h2>
+          <div className="method-content">
+            <p className="body-copy">Анализ выполняется на вашем компьютере. Отчёт можно сохранить в PDF или JSON.</p>
+            <button type="button" className="hero-new-cta" onClick={open}>Анализировать фото <span aria-hidden="true">↗</span></button>
+            <details>
+              <summary>Модели и технические детали</summary>
+              <p>Классификатор оценивает весь снимок, детектор выделяет области огня и дыма, а индексы RGB оценивают растительность. Python запускает модели ONNX и сохраняет результаты локально в SQLite.</p>
+              <dl className="spec-list">
+                <div><dt>Сцена</dt><dd>PyroVision RexNet1.0x</dd></div>
+                <div><dt>Огонь и дым</dt><dd>ViT-B/16</dd></div>
+                <div><dt>Локализация</dt><dd>RetinaNet-R50-FPN</dd></div>
+                <div><dt>Растительность</dt><dd>ExG / VARI / GLI</dd></div>
+              </dl>
+              <p>Модели учебные. Отсутствие сигнала не доказывает отсутствие пожара.</p>
+            </details>
+          </div>
         </div>
       </section>
 
-      <section className="shell method-summary" id="method">
-        <h2 className="display display-lg">Снимок остаётся у вас</h2>
-        <p className="body-copy">Анализ выполняется на вашем компьютере. Результат можно сохранить как отчёт PDF или JSON.</p>
-        <details>
-          <summary>Модели и технические детали</summary>
-          <p>Классификатор оценивает весь снимок, детектор выделяет области огня и дыма, а индексы RGB оценивают растительность. Python запускает модели ONNX и сохраняет результаты локально в SQLite.</p>
-          <dl className="spec-list">
-            <div><dt>Сцена</dt><dd>PyroVision RexNet1.0x</dd></div>
-            <div><dt>Огонь и дым</dt><dd>ViT-B/16</dd></div>
-            <div><dt>Локализация</dt><dd>RetinaNet-R50-FPN</dd></div>
-            <div><dt>Растительность</dt><dd>ExG / VARI / GLI</dd></div>
-          </dl>
-          <p>Модели учебные. Отсутствие сигнала не доказывает отсутствие пожара.</p>
-        </details>
-      </section>
-
-      <section className="open-section shell" id="finale">
-        <button className="open-cta" onClick={open} aria-label="Открыть анализатор KARDON">
-          <span className="display display-xl reveal">
-            Открыть
-            <br />
-            <em>анализатор</em>
-          </span>
-          <span className="open-arrow" aria-hidden="true">
-            ↘
-          </span>
-          <span className="line" aria-hidden="true" />
-        </button>
-      </section>
-
       <footer className="footer shell">
-        <span>
-          <span className="brand-word">KARDON</span>
-          <br />
-          независимый анализ изображений
-        </span>
-        <span>
-          Гражданский инструмент.
-          <br />
-          Не управление БПЛА и не наблюдение.
-        </span>
+        <span className="brand-word">KARDON</span>
       </footer>
     </main>
   );

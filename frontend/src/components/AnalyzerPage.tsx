@@ -233,10 +233,6 @@ export function AnalyzerPage(_props: Props) {
           )}
         </div>
 
-        <p className="side-note">
-          Изображения обрабатываются на этом компьютере. Сеть нужна только для
-          загрузки страницы.
-        </p>
       </aside>
 
       <section className="main-panel" id="result-panel" aria-label="Результат анализа">
@@ -345,11 +341,6 @@ export function AnalyzerPage(_props: Props) {
           </div>
         )}
 
-        <footer className="footer" style={{ marginTop: 36 }}>
-          <span>
-            <span className="brand-word">KARDON</span> · локальный анализ изображений
-          </span>
-        </footer>
       </section>
     </main>
   );
