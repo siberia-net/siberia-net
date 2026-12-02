@@ -17,6 +17,8 @@ import {
 type Props = {
   progress: { current: number };
   quality: QualityLevel;
+  spinning: boolean;
+  angle: number;
   reduced: boolean;
   webgl: boolean;
   onSlowFrame: () => void;
@@ -64,13 +66,18 @@ function LivingCore({
   quality,
   reduced,
   onSlowFrame,
-}: Pick<Props, "progress" | "quality" | "reduced" | "onSlowFrame">) {
+  spinning,
+  angle,
+}: Pick<Props, "progress" | "quality" | "reduced" | "onSlowFrame" | "spinning" | "angle">) {
   const group = useRef<THREE.Group>(null);
   const particles = useRef<THREE.Points>(null);
   const ring = useRef<THREE.Mesh>(null);
-  const { pointer, size, camera } = useThree();
+  const { pointer, camera } = useThree();
   const frames = useRef(0);
   const seconds = useRef(0);
+  const elapsed = useRef(0);
+  const lastAngle = useRef(angle);
+  const targetAngle = useRef(angle);
 
   const detail = quality === "high" ? 3 : quality === "medium" ? 2 : 1;
   const geometry = useMemo(() => new THREE.IcosahedronGeometry(1, detail), [detail]);
@@ -113,11 +120,11 @@ function LivingCore({
     [geometry, particleGeometry],
   );
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!group.current) return;
-    const t = state.clock.elapsedTime;
+    if (spinning) elapsed.current += Math.min(delta, 0.06);
+    const t = elapsed.current;
     const p = progress.current;
-    const desktop = size.width > 820;
     const breathe = Math.sin(t * 0.42) * 0.02;
 
     uniforms.uTime.value = t;
@@ -138,25 +145,22 @@ function LivingCore({
     ringUniforms.uTime.value = t;
     ringUniforms.uOpacity.value = Math.min(1, p * 3.5) * 0.48 * Math.max(0.3, presence);
 
-    const orbit = p > 0.12 && p < 0.86 ? 1.9 : 0.72;
-    const hero = Math.max(0, 1 - p / 0.06);
-    const targetX = desktop ? 1.18 + hero * 0.24 + Math.sin(p * Math.PI) * orbit : 0;
-    const targetY = (desktop ? 0.08 : -0.32) + Math.sin(p * Math.PI) * 0.16;
-    group.current.position.x += (targetX - group.current.position.x) * 0.035;
-    group.current.position.y += (targetY - group.current.position.y) * 0.035;
-    const targetScale =
-      (desktop ? 1.02 : 0.82) * (1 + hero * 0.8) * (1 - p * 0.16) + breathe;
-    group.current.scale.setScalar(targetScale);
-    group.current.rotation.y += delta * (reduced ? 0 : 0.1);
+    group.current.scale.setScalar(1.34 + breathe);
+    if (angle !== lastAngle.current) {
+      targetAngle.current += angle - lastAngle.current;
+      lastAngle.current = angle;
+    }
+    if (spinning) targetAngle.current += Math.min(delta, 0.06) * 0.25;
+    group.current.rotation.y = THREE.MathUtils.damp(group.current.rotation.y, targetAngle.current, 7, delta);
     group.current.rotation.x +=
       (pointer.y * 0.18 + p * 0.22 - group.current.rotation.x) * 0.035;
 
     if (particles.current) {
-      particles.current.rotation.y -= delta * (reduced ? 0 : 0.035);
+      particles.current.rotation.y -= delta * (spinning ? 0.035 : 0);
       particles.current.rotation.z = Math.sin(t * 0.08) * 0.08;
     }
     if (ring.current) {
-      ring.current.rotation.z += delta * (reduced ? 0 : 0.02);
+      ring.current.rotation.z += delta * (spinning ? 0.02 : 0);
     }
 
     const cam = camera as THREE.PerspectiveCamera;

@@ -9,9 +9,12 @@ import {
   type ArchiveItem,
 } from "../lib/api";
 import { CATEGORY_RU, percent, shortDate } from "../lib/format";
+import { DEMO_IMAGES } from "../lib/layers";
 import { ResultView } from "./ResultView";
 
 type Props = Record<string, never>;
+
+type WorkingTask = "photo" | "demo" | "archive";
 
 type Status = "idle" | "selected" | "working";
 
@@ -97,8 +100,12 @@ export function AnalyzerPage(_props: Props) {
     setPreviewUrl(URL.createObjectURL(candidate));
   };
 
+  const [workingTask, setWorkingTask] = useState<WorkingTask>("photo");
+  const workingPhoto = workingTask === "demo" ? DEMO_IMAGES.original : workingTask === "photo" ? preview : null;
+
   const run = async (demo = false) => {
     setError(null);
+    setWorkingTask(demo ? "demo" : "photo");
     setStatus("working");
     try {
       const result = demo ? await analyzeDemo() : file ? await analyzeFile(file) : null;
@@ -123,6 +130,7 @@ export function AnalyzerPage(_props: Props) {
 
   const openItem = async (item: ArchiveItem) => {
     setError(null);
+    setWorkingTask("archive");
     setStatus("working");
     try {
       const result = await getAnalysis(item.analysis_id);
@@ -225,10 +233,6 @@ export function AnalyzerPage(_props: Props) {
           )}
         </div>
 
-        <p className="side-note">
-          Изображения обрабатываются на этом компьютере. Сеть нужна только для
-          загрузки страницы.
-        </p>
       </aside>
 
       <section className="main-panel" id="result-panel" aria-label="Результат анализа">
@@ -253,30 +257,18 @@ export function AnalyzerPage(_props: Props) {
 
         {working && (
           <div className="result-loading" role="status" aria-live="polite">
-            <div className="mono muted">Анализируем фото</div>
-            <div className="scan-line" />
-            <div className="loading-steps">
-              <span>Кадр принят и проверен</span>
-              <span>Модели выполняются на CPU</span>
-              <span>Собирается отчёт и аннотация</span>
-            </div>
-            <p className="muted" style={{ fontSize: 12, maxWidth: 460, margin: 0 }}>
-              Время зависит от размера кадра и доступных моделей. Изображение не
-              покидает компьютер.
-            </p>
+            <p>{workingTask === "archive" ? "Открываем запись…" : "Анализируем фото…"}</p>
+            {workingPhoto && (
+              <div className="analysis-working-photo" aria-hidden="true">
+                <img src={workingPhoto} alt="" />
+              </div>
+            )}
           </div>
         )}
 
         {!working && analysis && (
-          <div className="result-toolbar">
-            <span className="mono">{fileName || analysis.source_id || "архивный кадр"}</span>
-            <button className="btn btn-small" onClick={resetToEmpty}>
-              Новый кадр
-            </button>
-          </div>
+          <ResultView analysis={analysis} source={fileName || analysis.source_id} onReset={resetToEmpty} />
         )}
-
-        {!working && analysis && <ResultView analysis={analysis} />}
 
         {!working && !analysis && status === "selected" && preview && (
           <div className="result-empty analyzer-empty">
@@ -310,7 +302,7 @@ export function AnalyzerPage(_props: Props) {
               <h1 tabIndex={-1} className="display display-lg">
                 Анализ фотографий
               </h1>
-              <p>Загрузите кадр или откройте готовый пример.</p>
+              <p>Проверьте, где на кадре видны дым, огонь и растительность.</p>
               <div className="analyzer-entry">
                 <label
                   htmlFor="analyzer-file"
@@ -327,23 +319,28 @@ export function AnalyzerPage(_props: Props) {
                     if (dropped) acceptFile(dropped);
                   }}
                 >
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" />
+                  </svg>
                   <strong>Выбрать фото</strong>
-                  <span>Перетащите сюда · JPG · PNG · WEBP · TIFF / до 20 МБ</span>
+                  <span>Можно перетащить сюда. JPG, PNG, WebP, BMP, TIFF · до 20 МБ</span>
                 </label>
-                <button className="btn analyzer-demo" onClick={() => run(true)} disabled={working}>
-                  Открыть пример
+                <button className="analyzer-demo-preview" onClick={() => run(true)} disabled={working}>
+                  <span className="analyzer-demo-image" aria-hidden="true">
+                    <img src={DEMO_IMAGES.original} alt="" width="1280" height="960" />
+                    <img className="analyzer-demo-overlay" src={DEMO_IMAGES.frames} alt="" width="1280" height="960" />
+                  </span>
+                  <span className="analyzer-demo-label">
+                    <span>Открыть пример<small>Дым на склоне</small></span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+                  </span>
                 </button>
               </div>
-              <small>Локально · без облака · результат остаётся на компьютере</small>
+              <small>Анализ выполняется на вашем компьютере.</small>
             </div>
           </div>
         )}
 
-        <footer className="footer" style={{ marginTop: 36 }}>
-          <span>
-            <span className="brand-word">KARDON</span> · локальный анализ изображений
-          </span>
-        </footer>
       </section>
     </main>
   );

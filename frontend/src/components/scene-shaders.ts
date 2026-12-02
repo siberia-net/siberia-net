@@ -108,13 +108,13 @@ export const coreFragment = /* glsl */ `
     float fill = max(dot(n, normalize(vec3(0.78, -0.18, 0.45))), 0.0);
     float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 2.7);
 
-    vec3 deep = vec3(0.042, 0.052, 0.043);
-    vec3 mineral = vec3(0.42, 0.33, 0.19);
+    vec3 deep = vec3(0.10, 0.12, 0.15);
+    vec3 mineral = vec3(0.63, 0.49, 0.31);
     vec3 base = mix(deep, mineral, smoothstep(0.05, 0.92, vNoise));
     base = mix(base, vec3(0.46, 0.23, 0.12), uMorph * 0.3);
 
-    vec3 color = base * (0.3 + key * 1.05);
-    color += vec3(0.33, 0.39, 0.23) * fill * 0.12;
+    vec3 color = base * (0.38 + key * 1.25);
+    color += vec3(0.42, 0.43, 0.56) * fill * 0.23;
     color += vec3(0.94, 0.62, 0.33) * fresnel * (0.34 + uBloom * 0.55);
 
     float strata = smoothstep(0.43, 0.52, fract(vNoise * 4.6 + vWorld.y * 0.8));
