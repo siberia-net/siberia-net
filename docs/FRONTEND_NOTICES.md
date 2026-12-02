@@ -49,3 +49,7 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
 OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
+
+## Landsat 8 — The Loop, Каньонлендс
+
+Съёмка 13 мая 2014 года. Изображение NASA Earth Observatory подготовили Jesse Allen и Robert Simmon по данным Landsat 8 от USGS. [USGS указывает Public Domain](https://www.usgs.gov/media/images/find-feature-rivers). [Исходная публикация NASA](https://science.nasa.gov/earth/earth-observatory/the-loop-83875/). Локальный файл `landsat-canyonlands.webp` уменьшен и закодирован в WebP. Отображается отдельно от условной 3D-местности.

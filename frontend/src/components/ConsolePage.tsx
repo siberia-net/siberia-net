@@ -147,9 +147,10 @@ export function ConsolePage({ onNavigate }: Props) {
   const [state, setState] = useState<SwarmState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [overview, setOverview] = useState(false);
   const [mode, setMode] = useState<"map" | "drone">("map");
   const [relief, setRelief] = useState(false);
+  const [mapSource, setMapSource] = useState<"terrain" | "satellite">("terrain");
+  const [satelliteZoom, setSatelliteZoom] = useState(false);
   const [mapFocus, setMapFocus] = useState(false);
   const [view, setView] = useState<ConsoleView>("perspective");
   const [drawer, setDrawer] = useState(false);
@@ -249,11 +250,12 @@ export function ConsolePage({ onNavigate }: Props) {
 
   const meta = statusMeta(activeDrone.status);
   const battery = Math.round(activeDrone.battery);
+  const satellite = mode === "map" && mapSource === "satellite";
 
   const choose = (id: string) => {
     setSelectedId(id);
-    setOverview(false);
     setMapFocus(true);
+    if (mode === "map") setMapSource("terrain");
     if (drawer) {
       setDrawer(false);
       requestAnimationFrame(() => triggerRef.current?.focus());
@@ -261,7 +263,6 @@ export function ConsolePage({ onNavigate }: Props) {
   };
 
   const showOverview = () => {
-    setOverview(false);
     setMode("map");
     setMapFocus(false);
     if (!selectedId) setSelectedId(state.drones[0]?.drone_id ?? null);
@@ -269,7 +270,6 @@ export function ConsolePage({ onNavigate }: Props) {
   };
 
   const showFleet = () => {
-    setOverview(false);
     setMode("drone");
     if (!selectedId) setSelectedId(state.drones[0]?.drone_id ?? null);
     if (drawer) setDrawer(false);
@@ -301,7 +301,7 @@ export function ConsolePage({ onNavigate }: Props) {
           onClick={showOverview}
         >
           Карта
-          <span>3D</span>
+
         </button>
         <button
           type="button"
@@ -309,8 +309,7 @@ export function ConsolePage({ onNavigate }: Props) {
           aria-pressed={mode === "drone"}
           onClick={showFleet}
         >
-          Аппарат
-          <span>3D</span>
+          Карточка аппарата
         </button>
       </div>
 
@@ -320,7 +319,7 @@ export function ConsolePage({ onNavigate }: Props) {
           {state.drones.map((drone) => {
             const info = statusMeta(drone.status);
             const value = Math.round(drone.battery);
-            const selected = !overview && drone.drone_id === activeDrone.drone_id;
+            const selected = drone.drone_id === activeDrone.drone_id;
             return (
               <button
                 key={drone.drone_id}
@@ -377,9 +376,9 @@ export function ConsolePage({ onNavigate }: Props) {
         <section className="k3-stage" aria-labelledby="k3-stage-title">
           <div className="k3-stage-head">
             <div>
-              <h1 id="k3-stage-title">{overview ? "Парк аппаратов" : activeDrone.drone_id}</h1>
+              <h1 id="k3-stage-title">{satellite ? "Каньонлендс" : activeDrone.drone_id}</h1>
             </div>
-            {!overview && (
+            {!satellite && (
               <span className={`k3-state tone-text-${meta.tone}`}>
                 <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
                 {meta.label}
@@ -387,8 +386,26 @@ export function ConsolePage({ onNavigate }: Props) {
             )}
           </div>
 
-          <div className={`k3-scene is-${mode}`}>
-            {mode === "map" ? (
+          {mode === "map" ? (
+            <div className="k3-map-source" role="group" aria-label="Вид карты">
+              <button type="button" aria-pressed={!satellite} onClick={() => setMapSource("terrain")}>3D-рельеф</button>
+              <button type="button" aria-pressed={satellite} onClick={() => setMapSource("satellite")}>Спутниковый снимок</button>
+            </div>
+          ) : (
+            <div className="k3-map-source">
+              <button type="button" onClick={() => { setMode("map"); setMapSource("terrain"); setMapFocus(true); }}>
+                ← Показать на рельефе
+              </button>
+            </div>
+          )}
+
+          <div className={`k3-scene is-${satellite ? "satellite" : mode}`}>
+            {satellite ? (
+              <figure className={`k3-satellite${satelliteZoom ? " is-zoomed" : ""}`}>
+                <img src="/media/landsat-canyonlands.webp" width="1094" height="1250" alt="Снимок Landsat 8: извилистая река Колорадо в каньонах штата Юта" />
+                <figcaption>Landsat 8 · 13 мая 2014 · NASA Earth Observatory / USGS</figcaption>
+              </figure>
+            ) : mode === "map" ? (
               webgl ? (
                 <Suspense fallback={<TerrainFallback drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} />}>
                   <TerrainScene drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} relief={relief} reduced={reduced} focus={mapFocus} />
@@ -407,12 +424,18 @@ export function ConsolePage({ onNavigate }: Props) {
             )}
           </div>
 
-          <div className="k3-stage-label">
+          {!satellite && <div className="k3-stage-label">
             <span>{mode === "map" ? "Демонстрационная местность" : "Условная модель · квадрокоптер"}</span>
             <span>{mode === "map" ? "" : VIEWS.find((item) => item.id === view)?.label}</span>
-          </div>
+          </div>}
 
-          {mode === "map" ? (
+          {satellite ? (
+            <div className="k3-viewbar" role="group" aria-label="Масштаб снимка">
+              <button type="button" aria-pressed={satelliteZoom} onClick={() => setSatelliteZoom((value) => !value)}>
+                {satelliteZoom ? "Общий вид" : "Приблизить"}
+              </button>
+            </div>
+          ) : mode === "map" ? (
             <div className="k3-viewbar" role="group" aria-label="Карта">
               <button type="button" className="is-active" onClick={showOverview}>Вся карта</button>
               <button type="button" className={relief ? "is-active" : ""} aria-pressed={relief} onClick={() => setRelief((v) => !v)}>Рельеф</button>
@@ -439,10 +462,7 @@ export function ConsolePage({ onNavigate }: Props) {
             className="k3-drawer-trigger"
             aria-expanded={drawer}
             aria-controls="k3-drawer"
-            onClick={() => {
-              setOverview(false);
-              setDrawer(true);
-            }}
+            onClick={() => setDrawer(true)}
           >
             Аппараты
             <span>{activeDrone.drone_id}</span>
@@ -450,12 +470,15 @@ export function ConsolePage({ onNavigate }: Props) {
         </section>
 
         <aside className="k3-info" aria-live="polite">
-          {overview ? (
+          {satellite ? (
             <>
-              <h2 className="k3-info-choose">Парк аппаратов</h2>
-              <p className="k3-info-note">
-                Выбор — в списке слева. На телефоне — в панели «Аппараты».
-              </p>
+              <h2 className="k3-info-place">Каньонлендс, Юта</h2>
+              <p className="k3-info-note">Архивный снимок извилины реки Колорадо. Метки демонстрационных аппаратов доступны в режиме «3D-рельеф».</p>
+              <dl className="k3-facts">
+                <div><dt>Спутник</dt><dd>Landsat 8</dd></div>
+                <div><dt>Снято</dt><dd>13 мая 2014</dd></div>
+              </dl>
+              <a className="k3-secondary k3-source-link" href="https://science.nasa.gov/earth/earth-observatory/the-loop-83875/" target="_blank" rel="noreferrer">Источник NASA</a>
             </>
           ) : (
             <>
@@ -464,49 +487,18 @@ export function ConsolePage({ onNavigate }: Props) {
                 <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
                 {meta.label}
               </p>
-
               <div className={`k3-battery tone-${batteryTone(battery)}`}>
-                <div>
-                  <strong>{battery}%</strong>
-                  <span>заряд</span>
-                </div>
+                <div><strong>{battery}%</strong><span>заряд</span></div>
                 <i style={{ width: `${Math.max(3, Math.min(100, battery))}%` }} />
               </div>
-
               <dl className="k3-facts">
-                <div>
-                  <dt>Позиция</dt>
-                  <dd>
-                    {activeDrone.lat.toFixed(4)} N
-                    <br />
-                    {activeDrone.lon.toFixed(4)} E
-                  </dd>
-                </div>
-                <div>
-                  <dt>Маршрут</dt>
-                  <dd>{activeDrone.remaining_points} точек</dd>
-                </div>
-                <div>
-                  <dt>Режим</dt>
-                  <dd>{state.config.mode}</dd>
-                </div>
-                <div>
-                  <dt>Источник</dt>
-                  <dd>MissionRunner · mock</dd>
-                </div>
+                <div><dt>Набор данных</dt><dd>Демонстрационный парк</dd></div>
+                <div><dt>Представление</dt><dd>{mode === "drone" ? "Условная 3D-модель" : "Метка на рельефе"}</dd></div>
               </dl>
-
-              <p className="k3-info-note">
-                Демонстрационные данные. Не телеметрия реального аппарата.
-              </p>
-
-              <button
-                type="button"
-                className="k3-secondary"
-                onClick={() => setMode(mode === "map" ? "drone" : "map")}
-              >
-                {mode === "map" ? "Рассмотреть аппарат" : "На карту"}
-              </button>
+              <p className="k3-info-note">{mode === "drone" ? "Модель показывает общую форму квадрокоптера. Статус и заряд относятся к выбранной записи симуляции." : "Статус и заряд относятся к выбранной записи симуляции."}</p>
+              {mode === "map" && (
+                <button type="button" className="k3-secondary" onClick={showFleet}>Карточка аппарата</button>
+              )}
             </>
           )}
         </aside>
