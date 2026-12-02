@@ -37,7 +37,8 @@ function heightAt(x: number, z: number) {
   const land = Math.min(1, riverD / 0.75);
   const grain = land * (groundNoise.noise(x * 0.7, z * 0.7, 3) * 0.28
     + groundNoise.noise(x * 2.4, z * 2.4, 3) * 0.075);
-  return base + ridge + south + bank + grain - channel;
+  const valley = THREE.MathUtils.smoothstep(riverD, 0.1, 1.08);
+  return base + ridge * (0.25 + 0.75 * valley) + south + bank + grain - channel;
 }
 
 function buildTerrain() {
@@ -71,14 +72,14 @@ function buildTerrain() {
 }
 
 function buildRiver() {
-  const segments = 72;
+  const segments = 180;
   const positions: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= segments; i += 1) {
     const z = -3.9 + (i / segments) * 7.8;
     const center = riverX(z);
     const half = 0.3 + 0.08 * Math.sin(z * 1.2 + 0.8) + 0.05 * Math.sin(z * 2.6);
-    const y = heightAt(center, z) + 0.035;
+    const y = heightAt(center, z) + 0.074;
     positions.push(center - half, y, z, center + half, y, z);
     if (i < segments) {
       const a = i * 2;
@@ -90,6 +91,33 @@ function buildRiver() {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
+}
+
+function RiverSurface({ geometry, reduced }: { geometry: THREE.BufferGeometry; reduced: boolean }) {
+  const time = useRef({ value: 0 });
+  useFrame((_, delta) => {
+    time.current.value = reduced ? 0 : Math.min(4, time.current.value + delta);
+  });
+  return (
+    <mesh geometry={geometry}>
+      <meshStandardMaterial
+        color="#3b6672"
+        roughness={0.43}
+        metalness={0.06}
+        side={THREE.DoubleSide}
+        onBeforeCompile={(shader) => {
+          shader.uniforms.uFlow = time.current;
+          shader.vertexShader = `varying float vRiverZ;\n${shader.vertexShader}`.replace(
+            "#include <begin_vertex>", "#include <begin_vertex>\nvRiverZ = position.z;",
+          );
+          shader.fragmentShader = `uniform float uFlow;\nvarying float vRiverZ;\n${shader.fragmentShader}`.replace(
+            "#include <color_fragment>",
+            "#include <color_fragment>\nfloat distanceToGlint = vRiverZ - (uFlow * 2.4 - 4.8);\nfloat sweep = exp(-1.6 * distanceToGlint * distanceToGlint);\ndiffuseColor.rgb *= 1.0 + 0.36 * sweep * sin(uFlow * 0.785398);",
+          );
+        }}
+      />
+    </mesh>
+  );
 }
 
 function buildContours() {
@@ -270,9 +298,7 @@ export function TerrainScene({ drones, selectedId, onSelect, relief, reduced, fo
       <mesh geometry={geometry} receiveShadow castShadow>
         <meshStandardMaterial vertexColors roughness={0.9} metalness={0.02} />
       </mesh>
-      <mesh geometry={river}>
-        <meshStandardMaterial color="#3b6672" roughness={0.34} metalness={0.12} transparent opacity={0.96} side={THREE.DoubleSide} />
-      </mesh>
+      <RiverSurface geometry={river} reduced={reduced} />
       {relief && (
         <lineSegments geometry={contours}>
           <lineBasicMaterial color="#d0d9d3" transparent opacity={0.42} />

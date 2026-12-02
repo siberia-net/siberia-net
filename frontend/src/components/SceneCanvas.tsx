@@ -17,6 +17,8 @@ import {
 type Props = {
   progress: { current: number };
   quality: QualityLevel;
+  spinning: boolean;
+  angle: number;
   reduced: boolean;
   webgl: boolean;
   onSlowFrame: () => void;
@@ -64,13 +66,18 @@ function LivingCore({
   quality,
   reduced,
   onSlowFrame,
-}: Pick<Props, "progress" | "quality" | "reduced" | "onSlowFrame">) {
+  spinning,
+  angle,
+}: Pick<Props, "progress" | "quality" | "reduced" | "onSlowFrame" | "spinning" | "angle">) {
   const group = useRef<THREE.Group>(null);
   const particles = useRef<THREE.Points>(null);
   const ring = useRef<THREE.Mesh>(null);
   const { pointer, camera } = useThree();
   const frames = useRef(0);
   const seconds = useRef(0);
+  const elapsed = useRef(0);
+  const lastAngle = useRef(angle);
+  const targetAngle = useRef(angle);
 
   const detail = quality === "high" ? 3 : quality === "medium" ? 2 : 1;
   const geometry = useMemo(() => new THREE.IcosahedronGeometry(1, detail), [detail]);
@@ -113,9 +120,10 @@ function LivingCore({
     [geometry, particleGeometry],
   );
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!group.current) return;
-    const t = state.clock.elapsedTime;
+    if (spinning) elapsed.current += Math.min(delta, 0.06);
+    const t = elapsed.current;
     const p = progress.current;
     const breathe = Math.sin(t * 0.42) * 0.02;
 
@@ -138,16 +146,21 @@ function LivingCore({
     ringUniforms.uOpacity.value = Math.min(1, p * 3.5) * 0.48 * Math.max(0.3, presence);
 
     group.current.scale.setScalar(1.34 + breathe);
-    group.current.rotation.y += delta * (reduced ? 0 : 0.1);
+    if (angle !== lastAngle.current) {
+      targetAngle.current += angle - lastAngle.current;
+      lastAngle.current = angle;
+    }
+    if (spinning) targetAngle.current += Math.min(delta, 0.06) * 0.25;
+    group.current.rotation.y = THREE.MathUtils.damp(group.current.rotation.y, targetAngle.current, 7, delta);
     group.current.rotation.x +=
       (pointer.y * 0.18 + p * 0.22 - group.current.rotation.x) * 0.035;
 
     if (particles.current) {
-      particles.current.rotation.y -= delta * (reduced ? 0 : 0.035);
+      particles.current.rotation.y -= delta * (spinning ? 0.035 : 0);
       particles.current.rotation.z = Math.sin(t * 0.08) * 0.08;
     }
     if (ring.current) {
-      ring.current.rotation.z += delta * (reduced ? 0 : 0.02);
+      ring.current.rotation.z += delta * (spinning ? 0.02 : 0);
     }
 
     const cam = camera as THREE.PerspectiveCamera;

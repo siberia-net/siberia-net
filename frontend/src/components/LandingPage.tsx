@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
@@ -12,6 +12,7 @@ type Props = {
   handoffComplete: boolean;
   layersPast: boolean;
   planet: ReactNode;
+  planetControls: ReactNode;
 };
 
 export function LandingPage({
@@ -19,14 +20,34 @@ export function LandingPage({
   activeLayer,
   onLayerChange,
   planet,
+  planetControls,
 }: Props) {
   const open = () => onOpenAnalyzer();
   const [zoom, setZoom] = useState(false);
   const [compare, setCompare] = useState(false);
 
+  const inspectPhoto = (event: PointerEvent<HTMLElement>) => {
+    const hero = event.currentTarget;
+    if (event.pointerType !== "mouse" || activeLayer !== "original" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    const rect = hero.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const overPhoto = x > rect.width * 0.53 && y > 74 && y < rect.height - 86
+      && !(event.target instanceof Element && event.target.closest("button, a"));
+    hero.dataset.inspecting = String(overPhoto);
+    if (!overPhoto) return;
+    hero.style.setProperty("--inspect-x", `${x}px`);
+    hero.style.setProperty("--inspect-y", `${y}px`);
+  };
+
   return (
     <main id="experience">
-      <section className="hero-new" id="top">
+      <section
+        className="hero-new"
+        id="top"
+        onPointerMove={inspectPhoto}
+        onPointerLeave={(event) => { event.currentTarget.dataset.inspecting = "false"; }}
+      >
         <div className="hero-new-copy">
           <h1>Анализ<br />фотографий</h1>
           <button className="hero-new-cta" onClick={open}>
@@ -56,6 +77,13 @@ export function LandingPage({
             alt=""
             aria-hidden="true"
           />
+          <span className="hero-new-light" aria-hidden="true" />
+          {activeLayer === "original" && (
+            <>
+              <img className="hero-inspect-layer" src={DEMO_IMAGES.frames} alt="" aria-hidden="true" />
+              <span className="hero-inspect-label" aria-hidden="true">Рамки детектора</span>
+            </>
+          )}
           <span className="hero-new-shade" aria-hidden="true" />
         </div>
         <div className="hero-new-controls">
@@ -188,12 +216,10 @@ export function LandingPage({
         <div className="matter-grid">
           <div className="matter-copy">
             <h2 className="display display-xl reveal">
-              Кадр — это <em>вещество</em>.
+              Как читать <em>разметку</em>
             </h2>
             <p className="body-copy reveal">
-              Классификатор читает сцену целиком, детектор ищет локальную область,
-              индексы читают растительность. KARDON не смешивает эти ответы в одну
-              красивую цифру.
+              Классификатор оценивает весь снимок. Рамка показывает область, которую выделил детектор. Маска отмечает растительность.
             </p>
             <dl className="spec-list reveal">
               <div>
@@ -215,8 +241,11 @@ export function LandingPage({
             </dl>
           </div>
 
-          <figure className="matter-planet" id="matter-planet" role="img" aria-label="Вращающийся минерал KARDON">
-            {planet}
+          <figure className="matter-planet" id="matter-planet">
+            <div className="matter-planet-art" role="img" aria-label="Трёхмерная модель минерала KARDON">
+              {planet}
+            </div>
+            {planetControls}
           </figure>
         </div>
       </section>
@@ -225,14 +254,10 @@ export function LandingPage({
         <div className="shell">
           <div className="signal-head">
             <h2 className="display display-xl reveal">
-              Три ответа.
-              <br />
-              <em>Ни одного выдуманного.</em>
+              Сигналы <em>на снимке</em>
             </h2>
             <p className="signal-caption reveal">
-              Один кадр, три выхода. Значения ниже: реальный прогон KARDON на
-              D-Fire PublicDataset01276 (CC0). Это не точность модели и не
-              операционное заключение, а то, что модели действительно вернули.
+              Оценки классификатора и детектора на снимке D-Fire PublicDataset01276 (CC0).
             </p>
           </div>
 
@@ -241,7 +266,7 @@ export function LandingPage({
               <span className="idx">SMOKE</span>
               <h3>Дым</h3>
               <span className="value">
-                59.1%<small>class confidence</small>
+                59.1%<small>оценка кадра</small>
               </span>
               <span className="note">
                 Четырёхклассовая модель видит дым увереннее остальных классов, но
@@ -252,7 +277,7 @@ export function LandingPage({
               <span className="idx">BOX</span>
               <h3>Рамка дыма</h3>
               <span className="value">
-                92.4%<small>detector confidence</small>
+                92.4%<small>уверенность детектора</small>
               </span>
               <span className="note">
                 Отдельный детектор локализует шлейф. Рамка остаётся предположением модели,
@@ -263,7 +288,7 @@ export function LandingPage({
               <span className="idx">FIRE</span>
               <h3>Огонь</h3>
               <span className="value">
-                7.7%<small>class confidence</small>
+                7.7%<small>оценка кадра</small>
               </span>
               <span className="note">
                 Низкий сигнал тоже результат. KARDON не повышает его до «пожара»

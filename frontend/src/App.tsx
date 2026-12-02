@@ -33,6 +33,8 @@ export default function App() {
   );
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneEnabled, setSceneEnabled] = useState(false);
+  const [planetSpinning, setPlanetSpinning] = useState(true);
+  const [planetAngle, setPlanetAngle] = useState(0);
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
   const [layersWide, setLayersWide] = useState(() => window.matchMedia("(min-width: 1200px)").matches);
   const [activeLayer, setActiveLayer] = useState<LayerMode>("original");
@@ -130,13 +132,13 @@ export default function App() {
   }, [path]);
 
   useEffect(() => {
-    if (path !== "/" || reduced || !wide || level === "low") return;
+    if (path !== "/" || reduced || !webgl) return;
     const planet = document.getElementById("matter-planet");
     if (!planet) return;
     const observer = new IntersectionObserver(([entry]) => setSceneEnabled(entry.isIntersecting));
     observer.observe(planet);
     return () => observer.disconnect();
-  }, [path, reduced, wide, level]);
+  }, [path, reduced, webgl]);
 
   useEffect(() => {
     const onPop = () => setPath(readPath());
@@ -162,12 +164,6 @@ export default function App() {
 
     let resetFlight: (() => void) | undefined;
     const ctx = gsap.context(() => {
-      const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
-      intro
-        .from(".hero-new h1", { y: 34, opacity: 0, duration: 1, ease: "power3.out" })
-        .from(".hero-new-cta", { y: 16, opacity: 0, duration: 0.75 }, 0.3)
-        .from(".hero-new-controls", { y: 12, opacity: 0, duration: 0.7 }, 0.45);
-
       const depth = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -424,6 +420,8 @@ export default function App() {
     !sceneFailed &&
     level !== "low";
 
+  const planetLive = isLanding && sceneEnabled && webgl && !reduced && !sceneFailed;
+
   return (
     <>
       <a
@@ -452,10 +450,12 @@ export default function App() {
           layers3d={layers3d}
           handoffComplete={handoffComplete}
           layersPast={layersPast}
-          planet={sceneEnabled && wide && !reduced && !sceneFailed && level !== "low" ? (
+          planet={planetLive ? (
             <Suspense fallback={<SceneFallback />}>
               <SceneCanvas
                 progress={planetProgress}
+                spinning={planetSpinning}
+                angle={planetAngle}
                 quality={level}
                 reduced={false}
                 webgl={webgl}
@@ -470,6 +470,13 @@ export default function App() {
               />
             </Suspense>
           ) : <SceneFallback />}
+          planetControls={planetLive && (
+            <div className="planet-controls" role="group" aria-label="Вращение минерала">
+              <button type="button" aria-label="Повернуть влево" onClick={() => { setPlanetSpinning(false); setPlanetAngle((value) => value - Math.PI / 3); }}>←</button>
+              <button type="button" onClick={() => setPlanetSpinning((value) => !value)}>{planetSpinning ? "Пауза" : "Вращать"}</button>
+              <button type="button" aria-label="Повернуть вправо" onClick={() => { setPlanetSpinning(false); setPlanetAngle((value) => value + Math.PI / 3); }}>→</button>
+            </div>
+          )}
         />
       ) : (
         <div className="analyzer">
