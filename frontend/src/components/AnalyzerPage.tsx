@@ -9,9 +9,12 @@ import {
   type ArchiveItem,
 } from "../lib/api";
 import { CATEGORY_RU, percent, shortDate } from "../lib/format";
+import { DEMO_IMAGES } from "../lib/layers";
 import { ResultView } from "./ResultView";
 
 type Props = Record<string, never>;
+
+type WorkingTask = "photo" | "demo" | "archive";
 
 type Status = "idle" | "selected" | "working";
 
@@ -97,8 +100,12 @@ export function AnalyzerPage(_props: Props) {
     setPreviewUrl(URL.createObjectURL(candidate));
   };
 
+  const [workingTask, setWorkingTask] = useState<WorkingTask>("photo");
+  const workingPhoto = workingTask === "demo" ? DEMO_IMAGES.original : workingTask === "photo" ? preview : null;
+
   const run = async (demo = false) => {
     setError(null);
+    setWorkingTask(demo ? "demo" : "photo");
     setStatus("working");
     try {
       const result = demo ? await analyzeDemo() : file ? await analyzeFile(file) : null;
@@ -123,6 +130,7 @@ export function AnalyzerPage(_props: Props) {
 
   const openItem = async (item: ArchiveItem) => {
     setError(null);
+    setWorkingTask("archive");
     setStatus("working");
     try {
       const result = await getAnalysis(item.analysis_id);
@@ -253,17 +261,12 @@ export function AnalyzerPage(_props: Props) {
 
         {working && (
           <div className="result-loading" role="status" aria-live="polite">
-            <div className="mono muted">Анализируем фото</div>
-            <div className="scan-line" />
-            <div className="loading-steps">
-              <span>Кадр принят и проверен</span>
-              <span>Модели выполняются на CPU</span>
-              <span>Собирается отчёт и аннотация</span>
-            </div>
-            <p className="muted" style={{ fontSize: 12, maxWidth: 460, margin: 0 }}>
-              Время зависит от размера кадра и доступных моделей. Изображение не
-              покидает компьютер.
-            </p>
+            <p>{workingTask === "archive" ? "Открываем запись…" : "Анализируем фото…"}</p>
+            {workingPhoto && (
+              <div className="analysis-working-photo" aria-hidden="true">
+                <img src={workingPhoto} alt="" />
+              </div>
+            )}
           </div>
         )}
 

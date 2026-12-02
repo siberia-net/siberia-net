@@ -10,6 +10,8 @@ import "../styles-console.css";
 import "../styles-console-k3.css";
 import type { ConsolePart, ConsoleView } from "./ConsoleScene";
 import type { TerrainCommand } from "./TerrainScene";
+
+const StreetMap = lazy(() => import("./StreetMap"));
 import { FlatMap } from "./FlatMap";
 import {
   batteryTone,
@@ -157,7 +159,7 @@ export function ConsolePage({ onNavigate }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"map" | "drone">("map");
   const [relief, setRelief] = useState(false);
-  const [mapSource, setMapSource] = useState<"scheme" | "terrain" | "satellite">("scheme");
+  const [mapSource, setMapSource] = useState<"scheme" | "terrain" | "satellite" | "osm">("scheme");
   const [terrainCommand, setTerrainCommand] = useState<TerrainCommand | null>(null);
   const [mapFocus, setMapFocus] = useState(false);
   const [view, setView] = useState<ConsoleView>("perspective");
@@ -260,6 +262,7 @@ export function ConsolePage({ onNavigate }: Props) {
   const meta = statusMeta(activeDrone.status);
   const battery = Math.round(activeDrone.battery);
   const satellite = mode === "map" && mapSource === "satellite";
+  const osm = mode === "map" && mapSource === "osm";
   const flat = mode === "map" && (mapSource !== "terrain" || !webgl);
   const terrainAction = (type: TerrainCommand["type"]) => {
     setTerrainCommand({ type });
@@ -268,7 +271,7 @@ export function ConsolePage({ onNavigate }: Props) {
   const choose = (id: string) => {
     setSelectedId(id);
     setMapFocus(true);
-    if (satellite) setMapSource("scheme");
+    if (satellite || osm) setMapSource("scheme");
     if (drawer) {
       setDrawer(false);
       requestAnimationFrame(() => triggerRef.current?.focus());
@@ -387,12 +390,12 @@ export function ConsolePage({ onNavigate }: Props) {
           {menu(false)}
         </aside>
 
-        <section className="k3-stage" aria-labelledby="k3-stage-title">
+        <section className={osm ? "k3-stage has-street-map" : "k3-stage"} aria-labelledby="k3-stage-title">
           <div className="k3-stage-head">
             <div>
-              <h1 id="k3-stage-title">{satellite ? "Каньонлендс" : activeDrone.drone_id}</h1>
+              <h1 id="k3-stage-title">{osm ? "Карта улиц" : satellite ? "Каньонлендс" : activeDrone.drone_id}</h1>
             </div>
-            {!satellite && (
+            {!satellite && !osm && (
               <span className={`k3-state tone-text-${meta.tone}`}>
                 <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
                 {meta.label}
@@ -405,6 +408,7 @@ export function ConsolePage({ onNavigate }: Props) {
               <button type="button" aria-pressed={mapSource === "scheme"} onClick={() => setMapSource("scheme")}>Схема</button>
               <button type="button" aria-pressed={satellite} onClick={() => setMapSource("satellite")}>Спутник</button>
               <button type="button" aria-pressed={mapSource === "terrain"} onClick={() => setMapSource("terrain")}>Рельеф</button>
+              <button type="button" aria-label="OpenStreetMap" aria-pressed={osm} onClick={() => setMapSource("osm")}>OSM</button>
             </div>
           ) : (
             <div className="k3-map-source">
@@ -415,7 +419,11 @@ export function ConsolePage({ onNavigate }: Props) {
           )}
 
           <div className={`k3-scene is-${satellite ? "satellite" : mode}`}>
-            {flat ? (
+            {osm ? (
+              <Suspense fallback={<p className="k3-street-status" role="status">Открываем карту…</p>}>
+                <StreetMap onOpenScheme={() => setMapSource("scheme")} />
+              </Suspense>
+            ) : flat ? (
               <FlatMap key={mapSource} label={satellite ? "Спутниковый снимок" : "Схема местности"} reduced={reduced}>
                 {satellite ? (
                   <figure className="k3-satellite">
@@ -438,7 +446,7 @@ export function ConsolePage({ onNavigate }: Props) {
             )}
           </div>
 
-          {!satellite && <div className="k3-stage-label">
+          {!satellite && !osm && <div className="k3-stage-label">
             <span>{mode === "map" ? "Демонстрационная местность" : "Условная модель · квадрокоптер"}</span>
             <span>{mode === "map" ? "" : VIEWS.find((item) => item.id === view)?.label}</span>
           </div>}
@@ -489,7 +497,12 @@ export function ConsolePage({ onNavigate }: Props) {
         </section>
 
         <aside className="k3-info" aria-live="polite">
-          {satellite ? (
+          {osm ? (
+            <>
+              <h2 className="k3-info-place">OpenStreetMap</h2>
+              <p className="k3-info-note">Перетащите карту для обзора. Масштаб меняется колесом, жестом или кнопками.</p>
+            </>
+          ) : satellite ? (
             <>
               <h2 className="k3-info-place">Каньонлендс, Юта</h2>
               <p className="k3-info-note">Архивный снимок извилины реки Колорадо. Метки демонстрационных аппаратов доступны на схеме и рельефе.</p>

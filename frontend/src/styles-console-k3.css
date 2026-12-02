@@ -1089,3 +1089,43 @@
 .k3-part-controls button[aria-pressed="true"] { background: #e6d9f4; color: #211830; }
 .k3-part-controls button:focus-visible { outline: 2px solid #cbb7f2; outline-offset: -3px; }
 .k3-part-inspector p { margin: 12px 0 0; min-height: 3em; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+.k3-stage.has-street-map::after { display: none; }
+.k3-stage.has-street-map .k3-stage-head {
+  width: max-content;
+  max-width: calc(100% - 36px);
+  padding: 2px 8px;
+  background: #20192a;
+}
+.k3-stage.has-street-map .k3-stage-head h1 { font-size: 15px; color: #fff; }
+.k3-street-map, .k3-street-surface { position: absolute; inset: 0; }
+.k3-street-map { isolation: isolate; }
+.k3-street-surface { background: #303238; }
+.k3-street-map .leaflet-container .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; color: #24202c; }
+.k3-street-map .leaflet-bottom.leaflet-left { bottom: 24px; }
+.k3-stage.has-street-map .k3-drawer-trigger { display: none; }
+.k3-street-reset, .k3-street-status button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #6f637b;
+  border-radius: 6px;
+  background: #20192a;
+  color: #fff;
+}
+.k3-street-reset { position: absolute; z-index: 500; bottom: 34px; right: 12px; }
+.k3-street-status {
+  position: absolute;
+  z-index: 500;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  transform: translate(-50%, -50%);
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #20192a;
+  color: #fff;
+  text-align: center;
+}
+.k3-street-status p { margin: 0; }
+.k3-street-status button { margin-top: 8px; }

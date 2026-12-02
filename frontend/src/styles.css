@@ -1573,40 +1573,6 @@ main {
   gap: 18px;
   padding: 42px 0;
 }
-.scan-line {
-  height: 1px;
-  background: var(--line-soft);
-  position: relative;
-  overflow: hidden;
-}
-.scan-line::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 30%;
-  background: var(--ochre);
-  animation: scan 1.4s var(--ease) infinite;
-}
-@keyframes scan {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(360%); }
-}
-.loading-steps {
-  display: grid;
-  gap: 10px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-.loading-steps span {
-  display: flex;
-  gap: 10px;
-}
-.loading-steps span::before {
-  content: "○";
-  color: var(--ochre);
-}
 .error-box {
   border: 1px solid rgba(194, 111, 82, 0.5);
   background: rgba(194, 111, 82, 0.06);

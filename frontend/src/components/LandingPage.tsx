@@ -50,8 +50,10 @@ export function LandingPage({
       >
         <div className="hero-new-copy">
           <h1>Анализ<br />фотографий</h1>
+          <p>Дым, огонь и растительность на одном кадре.</p>
           <button className="hero-new-cta" onClick={open}>
             Открыть анализатор
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
           </button>
         </div>
 
