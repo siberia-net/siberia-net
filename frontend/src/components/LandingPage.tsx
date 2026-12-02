@@ -112,6 +112,11 @@ export function LandingPage({
           <p className="body-copy">
             Сравните оригинал с разметкой и приблизьте область, где детектор нашёл дым.
           </p>
+          <dl className="layers-evidence">
+            <div><dt>Дым · оценка кадра</dt><dd>59,1%</dd></div>
+            <div><dt>Уверенность в рамке</dt><dd>92,4%</dd></div>
+            <div><dt>Огонь · оценка кадра</dt><dd>7,7%</dd></div>
+          </dl>
         </div>
 
         <div className="layers-work">
@@ -164,7 +169,10 @@ export function LandingPage({
             <span className="layers-corner br" aria-hidden="true" />
             <div className="layers-toolbar">
               {!compare && (
-                <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
+                <LayerToggle value={activeLayer} onChange={(next) => {
+                  onLayerChange(next);
+                  if (next !== "frames") setZoom(false);
+                }} label="Слои кадра" />
               )}
               <span className="layers-mode mono">{compare ? "Сравнение" : zoom ? "Рамка детектора · 92%" : ""}</span>
               <div className="layers-actions">
@@ -191,16 +199,9 @@ export function LandingPage({
             </div>
           </div>
           <div className="layers-caption mono">
-            <span>D-Fire 01276 · классификатор 59,1% · детектор 92,4%</span>
+            <span>D-Fire PublicDataset01276 · CC0</span>
             <span>{compare ? "граница сравнения" : zoom ? "фрагмент детекции" : "весь кадр"}</span>
           </div>
-          <p className="layers-status mono" aria-live="polite">
-            {compare
-              ? "Проведите границу между оригиналом и рамками."
-              : zoom
-                ? "Приближена фактическая область детекции."
-                : "Выберите слой или приблизьте область."}
-          </p>
         </div>
       </section>
 
@@ -243,55 +244,6 @@ export function LandingPage({
             </div>
             {planetControls}
           </figure>
-        </div>
-      </section>
-
-      <section className="signal" id="signal">
-        <div className="shell">
-          <div className="signal-head">
-            <h2 className="display display-xl reveal">
-              Сигналы <em>на снимке</em>
-            </h2>
-            <p className="signal-caption reveal">
-              Оценки классификатора и детектора на снимке D-Fire PublicDataset01276 (CC0).
-            </p>
-          </div>
-
-          <div className="signal-rows">
-            <div className="signal-row smoke reveal">
-              <span className="idx">SMOKE</span>
-              <h3>Дым</h3>
-              <span className="value">
-                59.1%<small>оценка кадра</small>
-              </span>
-              <span className="note">
-                Четырёхклассовая модель видит дым увереннее остальных классов, но
-                не превращает его в пожар.
-              </span>
-            </div>
-            <div className="signal-row box reveal">
-              <span className="idx">BOX</span>
-              <h3>Рамка дыма</h3>
-              <span className="value">
-                92.4%<small>уверенность детектора</small>
-              </span>
-              <span className="note">
-                Отдельный детектор локализует шлейф. Рамка остаётся предположением модели,
-                а не граница распространения.
-              </span>
-            </div>
-            <div className="signal-row fire reveal">
-              <span className="idx">FIRE</span>
-              <h3>Огонь</h3>
-              <span className="value">
-                7.7%<small>оценка кадра</small>
-              </span>
-              <span className="note">
-                Низкий сигнал тоже результат. KARDON не повышает его до «пожара»
-                ради убедительного экрана.
-              </span>
-            </div>
-          </div>
         </div>
       </section>
 

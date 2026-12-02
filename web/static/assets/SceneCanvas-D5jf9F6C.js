@@ -1,4 +1,4 @@
-import{r as t,j as r,D as L,S as ne}from"./index-Bm3hbDty.js";import{u as ae,a as Z,P as K,S as ie,A as $,b as se,c as q,T as ce,C as ue,d as le,I as ve,B as me,e as H,M as fe}from"./react-three-fiber.esm-DgD76uM4.js";const D=2.55,Q=1.9125;function W(o,n,l){const p=Math.min(1,Math.max(0,(l-o)/(n-o)));return p*p*(3-2*p)}function pe({active:o,progress:n,handoff:l,onHandoff:p,onReady:d}){const s=ae(ce,[L.original,L.frames,L.vegetation]),e=t.useRef(null),c=t.useRef(null),v=t.useRef(null),m=t.useRef(null),R=t.useRef(null),S=t.useRef(null),w=t.useRef(null),P=t.useRef(null),b=t.useRef(null),T=t.useRef(o);T.current=o;const E=t.useRef(!1),{size:h,camera:B}=Z(),u=t.useMemo(()=>new K(D,Q),[]),M=t.useMemo(()=>new K(D+.045,Q+.045),[]),z=t.useMemo(()=>({uSweep:{value:-.2},uIntensity:{value:0}}),[]),A=t.useMemo(()=>new ie({transparent:!0,depthWrite:!1,blending:$,uniforms:z,vertexShader:`
+import{r as t,j as r,D as L,S as ne}from"./index-J-1dGI04.js";import{u as ae,a as Z,P as K,S as ie,A as $,b as se,c as q,T as ce,C as ue,d as le,I as ve,B as me,e as H,M as fe}from"./react-three-fiber.esm-DytMGU0g.js";const D=2.55,Q=1.9125;function W(o,n,l){const p=Math.min(1,Math.max(0,(l-o)/(n-o)));return p*p*(3-2*p)}function pe({active:o,progress:n,handoff:l,onHandoff:p,onReady:d}){const s=ae(ce,[L.original,L.frames,L.vegetation]),e=t.useRef(null),c=t.useRef(null),v=t.useRef(null),m=t.useRef(null),R=t.useRef(null),S=t.useRef(null),w=t.useRef(null),P=t.useRef(null),b=t.useRef(null),T=t.useRef(o);T.current=o;const E=t.useRef(!1),{size:h,camera:B}=Z(),u=t.useMemo(()=>new K(D,Q),[]),M=t.useMemo(()=>new K(D+.045,Q+.045),[]),z=t.useMemo(()=>({uSweep:{value:-.2},uIntensity:{value:0}}),[]),A=t.useMemo(()=>new ie({transparent:!0,depthWrite:!1,blending:$,uniforms:z,vertexShader:`
           varying vec2 vUv;
           void main() {
             vUv = uv;
@@ -121,13 +121,13 @@ import{r as t,j as r,D as L,S as ne}from"./index-Bm3hbDty.js";import{u as ae,a a
     float fill = max(dot(n, normalize(vec3(0.78, -0.18, 0.45))), 0.0);
     float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 2.7);
 
-    vec3 deep = vec3(0.042, 0.052, 0.043);
-    vec3 mineral = vec3(0.42, 0.33, 0.19);
+    vec3 deep = vec3(0.10, 0.12, 0.15);
+    vec3 mineral = vec3(0.63, 0.49, 0.31);
     vec3 base = mix(deep, mineral, smoothstep(0.05, 0.92, vNoise));
     base = mix(base, vec3(0.46, 0.23, 0.12), uMorph * 0.3);
 
-    vec3 color = base * (0.3 + key * 1.05);
-    color += vec3(0.33, 0.39, 0.23) * fill * 0.12;
+    vec3 color = base * (0.38 + key * 1.25);
+    color += vec3(0.42, 0.43, 0.56) * fill * 0.23;
     color += vec3(0.94, 0.62, 0.33) * fresnel * (0.34 + uBloom * 0.55);
 
     float strata = smoothstep(0.43, 0.52, fract(vNoise * 4.6 + vWorld.y * 0.8));
