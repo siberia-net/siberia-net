@@ -9,6 +9,8 @@ import {
 import "../styles-console.css";
 import "../styles-console-k3.css";
 import type { ConsoleView } from "./ConsoleScene";
+import type { TerrainCommand } from "./TerrainScene";
+import { FlatMap } from "./FlatMap";
 import {
   batteryTone,
   getSwarmState,
@@ -131,7 +133,7 @@ function TerrainFallback({ drones, selectedId, onSelect }: { drones: SwarmDrone[
           const selected = drone.drone_id === selectedId;
           const anchor = x < 500 ? "start" : "end";
           return (
-            <g key={drone.drone_id} onClick={() => onSelect(drone.drone_id)} style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Выбрать ${drone.drone_id}`} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSelect(drone.drone_id); }}>
+            <g key={drone.drone_id} className="panzoom-exclude" onClick={() => onSelect(drone.drone_id)} style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Выбрать ${drone.drone_id}`} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(drone.drone_id); } }}>
               <circle cx={x} cy={y} r={selected ? 15 : 8} fill={selected ? "#ffb46b" : "#f2f1eb"} />
               <text x={anchor === "start" ? x + 22 : x - 22} y={y + 5} textAnchor={anchor} fill={selected ? "#ffb46b" : "#f2f1eb"} fontSize="18" fontFamily="IBM Plex Mono, monospace">{drone.drone_id}</text>
             </g>
@@ -149,8 +151,8 @@ export function ConsolePage({ onNavigate }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"map" | "drone">("map");
   const [relief, setRelief] = useState(false);
-  const [mapSource, setMapSource] = useState<"terrain" | "satellite">("terrain");
-  const [satelliteZoom, setSatelliteZoom] = useState(false);
+  const [mapSource, setMapSource] = useState<"scheme" | "terrain" | "satellite">("scheme");
+  const [terrainCommand, setTerrainCommand] = useState<TerrainCommand | null>(null);
   const [mapFocus, setMapFocus] = useState(false);
   const [view, setView] = useState<ConsoleView>("perspective");
   const [drawer, setDrawer] = useState(false);
@@ -251,11 +253,15 @@ export function ConsolePage({ onNavigate }: Props) {
   const meta = statusMeta(activeDrone.status);
   const battery = Math.round(activeDrone.battery);
   const satellite = mode === "map" && mapSource === "satellite";
+  const flat = mode === "map" && (mapSource !== "terrain" || !webgl);
+  const terrainAction = (type: TerrainCommand["type"]) => {
+    setTerrainCommand({ type });
+  };
 
   const choose = (id: string) => {
     setSelectedId(id);
     setMapFocus(true);
-    if (mode === "map") setMapSource("terrain");
+    if (satellite) setMapSource("scheme");
     if (drawer) {
       setDrawer(false);
       requestAnimationFrame(() => triggerRef.current?.focus());
@@ -265,6 +271,7 @@ export function ConsolePage({ onNavigate }: Props) {
   const showOverview = () => {
     setMode("map");
     setMapFocus(false);
+    if (mapSource === "terrain") terrainAction("reset");
     if (!selectedId) setSelectedId(state.drones[0]?.drone_id ?? null);
     if (drawer) setDrawer(false);
   };
@@ -388,8 +395,9 @@ export function ConsolePage({ onNavigate }: Props) {
 
           {mode === "map" ? (
             <div className="k3-map-source" role="group" aria-label="Вид карты">
-              <button type="button" aria-pressed={!satellite} onClick={() => setMapSource("terrain")}>3D-рельеф</button>
-              <button type="button" aria-pressed={satellite} onClick={() => setMapSource("satellite")}>Спутниковый снимок</button>
+              <button type="button" aria-pressed={mapSource === "scheme"} onClick={() => setMapSource("scheme")}>Схема</button>
+              <button type="button" aria-pressed={satellite} onClick={() => setMapSource("satellite")}>Спутник</button>
+              <button type="button" aria-pressed={mapSource === "terrain"} onClick={() => setMapSource("terrain")}>Рельеф</button>
             </div>
           ) : (
             <div className="k3-map-source">
@@ -400,19 +408,18 @@ export function ConsolePage({ onNavigate }: Props) {
           )}
 
           <div className={`k3-scene is-${satellite ? "satellite" : mode}`}>
-            {satellite ? (
-              <figure className={`k3-satellite${satelliteZoom ? " is-zoomed" : ""}`}>
-                <img src="/media/landsat-canyonlands.webp" width="1094" height="1250" alt="Снимок Landsat 8: извилистая река Колорадо в каньонах штата Юта" />
-                <figcaption>Landsat 8 · 13 мая 2014 · NASA Earth Observatory / USGS</figcaption>
-              </figure>
+            {flat ? (
+              <FlatMap key={mapSource} label={satellite ? "Спутниковый снимок" : "Схема местности"} reduced={reduced}>
+                {satellite ? (
+                  <figure className="k3-satellite">
+                    <img src="/media/landsat-canyonlands.webp" width="1094" height="1250" draggable={false} alt="Снимок Landsat 8: извилистая река Колорадо в каньонах штата Юта" />
+                  </figure>
+                ) : <TerrainFallback drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} />}
+              </FlatMap>
             ) : mode === "map" ? (
-              webgl ? (
-                <Suspense fallback={<TerrainFallback drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} />}>
-                  <TerrainScene drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} relief={relief} reduced={reduced} focus={mapFocus} />
-                </Suspense>
-              ) : (
-                <TerrainFallback drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} />
-              )
+              <Suspense fallback={<TerrainFallback drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} />}>
+                <TerrainScene drones={state.drones} selectedId={activeDrone.drone_id} onSelect={choose} relief={relief} reduced={reduced} focus={mapFocus} command={terrainCommand} />
+              </Suspense>
             ) : webgl === null ? (
               <DroneFallback view={view} loading />
             ) : webgl ? (
@@ -429,18 +436,15 @@ export function ConsolePage({ onNavigate }: Props) {
             <span>{mode === "map" ? "" : VIEWS.find((item) => item.id === view)?.label}</span>
           </div>}
 
-          {satellite ? (
-            <div className="k3-viewbar" role="group" aria-label="Масштаб снимка">
-              <button type="button" aria-pressed={satelliteZoom} onClick={() => setSatelliteZoom((value) => !value)}>
-                {satelliteZoom ? "Общий вид" : "Приблизить"}
-              </button>
+          {satellite && <p className="k3-satellite-credit">Landsat 8 · 13 мая 2014 · NASA Earth Observatory / USGS</p>}
+          {mode === "map" ? (!flat && (
+            <div className="k3-viewbar" role="group" aria-label="Управление рельефом">
+              <button type="button" aria-label="Приблизить" onClick={() => terrainAction("zoom-in")}>+</button>
+              <button type="button" aria-label="Отдалить" onClick={() => terrainAction("zoom-out")}>−</button>
+              <button type="button" onClick={showOverview}>Общий вид</button>
+              <button type="button" className={relief ? "is-active" : ""} aria-pressed={relief} onClick={() => setRelief((v) => !v)}>Горизонтали</button>
             </div>
-          ) : mode === "map" ? (
-            <div className="k3-viewbar" role="group" aria-label="Карта">
-              <button type="button" className="is-active" onClick={showOverview}>Вся карта</button>
-              <button type="button" className={relief ? "is-active" : ""} aria-pressed={relief} onClick={() => setRelief((v) => !v)}>Рельеф</button>
-            </div>
-          ) : (
+          )) : (
             <div className="k3-viewbar" role="group" aria-label="Ракурс модели">
               {VIEWS.map((item) => (
                 <button
@@ -473,7 +477,7 @@ export function ConsolePage({ onNavigate }: Props) {
           {satellite ? (
             <>
               <h2 className="k3-info-place">Каньонлендс, Юта</h2>
-              <p className="k3-info-note">Архивный снимок извилины реки Колорадо. Метки демонстрационных аппаратов доступны в режиме «3D-рельеф».</p>
+              <p className="k3-info-note">Архивный снимок извилины реки Колорадо. Метки демонстрационных аппаратов доступны на схеме и рельефе.</p>
               <dl className="k3-facts">
                 <div><dt>Спутник</dt><dd>Landsat 8</dd></div>
                 <div><dt>Снято</dt><dd>13 мая 2014</dd></div>

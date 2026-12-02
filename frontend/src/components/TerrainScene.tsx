@@ -1,9 +1,12 @@
 import { contours } from "d3-contour";
 import { ImprovedNoise } from "three/addons/math/ImprovedNoise.js";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as THREE from "three";
 import type { SwarmDrone } from "../lib/swarm";
+
+export type TerrainCommand = { type: "zoom-in" | "zoom-out" | "reset" };
 
 type TerrainProps = {
   drones: SwarmDrone[];
@@ -12,6 +15,7 @@ type TerrainProps = {
   relief: boolean;
   reduced: boolean;
   focus: boolean;
+  command: TerrainCommand | null;
 };
 
 const OVERVIEW: [number, number, number] = [5.6, 6.9, 9.8];
@@ -236,27 +240,79 @@ function Marker({
   );
 }
 
-function CameraRig({ target, reduced }: { target: [number, number, number] | null; reduced: boolean }) {
-  const { camera } = useThree();
-  const desired = useRef(new THREE.Vector3(...OVERVIEW));
+function CameraRig({ target, reduced, command }: { target: [number, number, number] | null; reduced: boolean; command: TerrainCommand | null }) {
+  const { camera, gl } = useThree();
+  const controls = useRef<OrbitControls | null>(null);
+  const destination = useRef(new THREE.Vector3());
+  const center = useRef(new THREE.Vector3());
+  const offset = useRef(new THREE.Vector3());
+  const moving = useRef(false);
+  const lastCommand = useRef(command);
+  const x = target?.[0];
+  const z = target?.[2];
 
-  useFrame(() => {
-    desired.current.set(
-      target ? target[0] * 0.4 + 2.0 : OVERVIEW[0],
-      target ? 5.2 : OVERVIEW[1],
-      target ? target[2] + 5.1 : OVERVIEW[2],
-    );
-    if (reduced) {
-      camera.position.copy(desired.current);
-    } else {
-      camera.position.lerp(desired.current, 0.075);
+  useEffect(() => {
+    const element = gl.domElement;
+    const orbit = new OrbitControls(camera, element);
+    controls.current = orbit;
+    orbit.enableDamping = !reduced;
+    orbit.enablePan = true;
+    orbit.minDistance = 3;
+    orbit.maxDistance = 21;
+    orbit.minPolarAngle = 0.18;
+    orbit.maxPolarAngle = Math.PI * 0.46;
+    orbit.mouseButtons.LEFT = THREE.MOUSE.PAN;
+    orbit.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+    orbit.touches.ONE = THREE.TOUCH.PAN;
+    orbit.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+    const stop = () => { moving.current = false; };
+    orbit.addEventListener("start", stop);
+    element.tabIndex = 0;
+    element.setAttribute("aria-label", "Трёхмерная карта. Стрелки перемещают вид.");
+    orbit.listenToKeyEvents(element);
+    return () => {
+      orbit.removeEventListener("start", stop);
+      orbit.dispose();
+      controls.current = null;
+    };
+  }, [camera, gl, reduced]);
+
+  useEffect(() => {
+    if (command && command !== lastCommand.current && command.type !== "reset") return;
+    if (x === undefined || z === undefined) destination.current.set(...OVERVIEW);
+    else destination.current.set(x * 0.4 + 2, 5.2, z + 5.1);
+    center.current.set(x ?? 0, x === undefined ? 0.26 : 0.35, (z ?? 0.1) - 0.5);
+    moving.current = true;
+  }, [x, z, command, reduced]);
+
+  useEffect(() => {
+    if (!command || command === lastCommand.current) return;
+    lastCommand.current = command;
+    const orbit = controls.current;
+    if (!orbit || command.type === "reset") return;
+    moving.current = false;
+    const ray = offset.current.subVectors(camera.position, orbit.target);
+    const distance = THREE.MathUtils.clamp(ray.length() * (command.type === "zoom-in" ? 0.82 : 1.22), orbit.minDistance, orbit.maxDistance);
+    destination.current.copy(orbit.target).add(ray.setLength(distance));
+    center.current.copy(orbit.target);
+    moving.current = true;
+  }, [camera, command]);
+
+  useFrame((_, dt) => {
+    const orbit = controls.current;
+    if (!orbit) return;
+    if (moving.current) {
+      const mix = reduced ? 1 : 1 - Math.exp(-7 * dt);
+      camera.position.lerp(destination.current, mix);
+      orbit.target.lerp(center.current, mix);
+      if (camera.position.distanceToSquared(destination.current) < 0.0001 && orbit.target.distanceToSquared(center.current) < 0.0001) moving.current = false;
     }
-    camera.lookAt(target ? new THREE.Vector3(target[0], 0.35, target[2] - 0.5) : new THREE.Vector3(0, 0.26, -0.4));
+    orbit.update();
   });
   return null;
 }
 
-export function TerrainScene({ drones, selectedId, onSelect, relief, reduced, focus }: TerrainProps) {
+export function TerrainScene({ drones, selectedId, onSelect, relief, reduced, focus, command }: TerrainProps) {
   const geometry = useMemo(() => buildTerrain(), []);
   const river = useMemo(() => buildRiver(), []);
   const contours = useMemo(() => buildContours(), []);
@@ -317,7 +373,7 @@ export function TerrainScene({ drones, selectedId, onSelect, relief, reduced, fo
           index={index}
         />
       ))}
-      <CameraRig target={focus && selected ? [selected.x, 0, selected.z] : null} reduced={reduced} />
+      <CameraRig target={focus && selected ? [selected.x, 0, selected.z] : null} reduced={reduced} command={command} />
     </Canvas>
   );
 }

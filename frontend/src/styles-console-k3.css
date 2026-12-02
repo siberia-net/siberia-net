@@ -1039,27 +1039,38 @@
 .k3-map-source button[aria-pressed="true"] { background: #e6d9f4; color: #211830; }
 .k3-map-source button:focus-visible { outline: 2px solid #cbb7f2; outline-offset: -3px; }
 .k3-satellite { position: absolute; inset: 0; overflow: hidden; margin: 0; background: #15111e; }
-.k3-satellite img {
-  width: 100%; height: 100%; object-fit: cover; object-position: 48% 48%;
-  transform-origin: 36% 44%;
-  transition: transform .75s cubic-bezier(.22,.7,.21,1);
-}
-.k3-satellite.is-zoomed img { transform: scale(1.48); }
-.k3-satellite figcaption {
-  position: absolute; z-index: 1; bottom: 76px; left: 28px; right: 24px;
-  width: fit-content; padding: 6px 9px;
-  background: #181122; color: #f2edf5; font: 500 12px/1.35 var(--sans);
-}
+.k3-satellite img { width: 100%; height: 100%; object-fit: cover; object-position: 48% 48%; }
 .k3-source-link { text-decoration: none; display: flex; align-items: center; justify-content: center; }
 .k3-info .k3-info-place { font-size: clamp(1.6rem, 3vw, 2.45rem); }
 @media (max-width: 900px) {
   .k3-map-source { top: 58px; left: 18px; }
   .k3-map-source button { font-size: 13px; }
-  .k3-satellite figcaption { left: 18px; right: 18px; font-size: 11px; }
 }
-@media (prefers-reduced-motion: reduce) { .k3-satellite img { transition: none; } }
 
 @media (prefers-reduced-motion: no-preference) {
   .k3-satellite { animation: satellite-reveal .38s ease-out both; }
   @keyframes satellite-reveal { from { opacity: 0; } to { opacity: 1; } }
 }
+
+.k3-flat-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.k3-flat-layer { position: absolute; inset: 0; cursor: grab; }
+.k3-flat-layer:active, .k3-scene.is-map canvas:active { cursor: grabbing; }
+.k3-flat-viewport:focus-visible, .k3-scene canvas:focus-visible { outline: 2px solid #cbb7f2; outline-offset: -3px; }
+.k3-flat-layer .k3-terrain-fallback svg { display: block; }
+.k3-flat-layer .k3-terrain-fallback .mono { display: none; }
+.k3-scene.is-map canvas { cursor: grab; }
+.k3-satellite-credit {
+  position: absolute; z-index: 4; left: 28px; bottom: 66px;
+  margin: 0; max-width: calc(100% - 56px); padding: 5px 8px;
+  background: #181122; color: #f2edf5; font: 500 12px/1.35 var(--sans);
+}
+@media (max-width: 900px) {
+  .k3-satellite-credit { left: 18px; max-width: calc(100% - 36px); font-size: 11px; }
+  .k3-scene .k3-viewbar button, .k3-viewbar[aria-label="Управление рельефом"] button { padding-inline: 8px; letter-spacing: 0; }
+  .k3-viewbar[aria-label="Управление рельефом"] { bottom: 63px; }
+}
+
+.k3-viewbar[aria-label="Масштаб карты"] button,
+.k3-viewbar[aria-label="Управление рельефом"] button { min-width: 44px; min-height: 44px; }
+.k3-viewbar button[aria-label="Приблизить"],
+.k3-viewbar button[aria-label="Отдалить"] { font-size: 19px; line-height: 1; }
