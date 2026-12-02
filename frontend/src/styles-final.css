@@ -1753,7 +1753,7 @@ html, body { background: var(--ink); }
   gap: clamp(24px, 3.4vw, 62px);
   padding: 104px var(--hero-edge) 52px;
   color: var(--bone);
-  background: radial-gradient(ellipse at 86% 32%, #231c38 0%, transparent 58%), var(--ink);
+  background: #151121;
   overflow: clip;
 }
 .hero-new-copy { position: relative; z-index: 2; }
