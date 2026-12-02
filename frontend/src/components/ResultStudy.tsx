@@ -30,26 +30,37 @@ export function ResultStudy() {
         const t = gsap.utils.clamp(0, 1, (value - start) / (end - start));
         return t * t * (3 - 2 * t);
       };
-      const update = ({ progress }: { progress: number }) => {
-        const frames = smooth(.22, .40, progress);
-        const mask = smooth(.61, .78, progress);
-        const arc = Math.sin(progress * Math.PI);
+      const playhead = { progress: 0 };
+      const update = () => {
+        const { progress } = playhead;
+        const frames = smooth(.18, .43, progress);
+        const mask = smooth(.56, .83, progress);
+        const eased = smooth(0, 1, progress);
+        const arc = Math.sin(eased * Math.PI);
+        const turn = Math.sin(eased * 2 * Math.PI);
         plate.style.setProperty("--study-frame", String(frames * (1 - mask)));
         plate.style.setProperty("--study-mask", String(mask));
-        plate.style.setProperty("--study-yaw", `${-10 * (1 - progress) + 10 * arc}deg`);
-        plate.style.setProperty("--study-pitch", `${6 * arc}deg`);
-        plate.style.setProperty("--study-scale", String(.95 + .05 * progress + .045 * arc));
-        plate.style.setProperty("--study-light", `${18 + 64 * progress}%`);
+        plate.style.setProperty("--study-yaw", `${-15 * (1 - eased) + 15 * arc + 7 * turn}deg`);
+        plate.style.setProperty("--study-pitch", `${10 * arc - 3 * turn}deg`);
+        plate.style.setProperty("--study-scale", String(.93 + .07 * eased + .075 * arc));
+        plate.style.setProperty("--study-light", `${8 + 84 * eased}%`);
+        plate.style.setProperty("--study-glow", String(arc));
         setLayer(progress < .31 ? "original" : progress < .695 ? "frames" : "vegetation");
       };
 
-      motion.current = ScrollTrigger.create({
-        trigger: chapter,
-        start: "top top+=98",
-        end: "bottom bottom",
+      const tween = gsap.to(playhead, {
+        progress: 1,
+        ease: "none",
         onUpdate: update,
-        onRefresh: update,
+        scrollTrigger: {
+          trigger: chapter,
+          start: "top top+=98",
+          end: "bottom bottom",
+          scrub: .6,
+        },
       });
+      motion.current = tween.scrollTrigger ?? null;
+      update();
 
       return () => {
         motion.current = null;

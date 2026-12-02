@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { AnalyzerPage } from "./components/AnalyzerPage";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/LandingPage";
@@ -9,7 +10,7 @@ const ConsolePage = lazy(() =>
 );
 import type { LayerMode } from "./lib/layers";
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 
 function readPath(): string {
   const value = window.location.pathname.replace(/\/+$/, "");
@@ -56,10 +57,11 @@ export default function App() {
       const media = root.querySelector<HTMLElement>(".hero-new-media");
       const copy = root.querySelector<HTMLElement>(".hero-new-copy");
       const controls = root.querySelector<HTMLElement>(".hero-new-controls");
-      const frame = root.querySelector<HTMLElement>("#layers .layers-frame");
-      const target = root.querySelector<HTMLElement>("#layers .layers-print");
-      if (flight && media && copy && controls && frame && target) {
-        const ease = gsap.parseEase("power2.inOut");
+      const comparison = root.querySelector<HTMLElement>("#layers");
+      const frame = comparison?.querySelector<HTMLElement>(".layers-frame");
+      const target = frame?.querySelector<HTMLElement>(".layers-print");
+      if (flight && media && copy && controls && comparison && frame && target) {
+        const ease = gsap.parseEase("sine.inOut");
         const surface = getComputedStyle(media);
         const yaw = parseFloat(surface.getPropertyValue("--plate-yaw"));
         const pitch = parseFloat(surface.getPropertyValue("--plate-pitch"));
@@ -69,27 +71,29 @@ export default function App() {
           media.style.visibility = progress > 0 ? "hidden" : "";
           frame.style.visibility = flying ? "hidden" : "";
           controls.style.visibility = flying || progress === 1 ? "hidden" : "";
-          copy.style.opacity = progress > 0 ? String(1 - ease(Math.min(1, progress * 2.5))) : "";
-          copy.inert = progress >= 0.4;
+          const copyFade = ease(gsap.utils.clamp(0, 1, (progress - .06) / .52));
+          copy.style.opacity = progress > 0 ? String(1 - copyFade) : "";
+          copy.inert = progress >= .58;
 
           if (!flying) return;
           const from = media.getBoundingClientRect();
           const to = target.getBoundingClientRect();
           const t = ease(progress);
           const interpolate = (first: number, last: number) => first + (last - first) * t;
-          const arc = Math.sin(progress * Math.PI);
+          const arc = Math.sin(t * Math.PI);
+          const turn = Math.sin(t * 2 * Math.PI);
           flight.style.setProperty("--flight-blend", String(t));
           flight.style.setProperty("--flight-arc", String(arc));
           flight.style.setProperty("--flight-light", `${15 + t * 70}%`);
           gsap.set(flight, {
-            top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end) - 62 * arc,
-            left: interpolate(from.left, to.left) - Math.min(115, from.width * .15) * arc,
-            width: interpolate(from.width, to.width) * (1 + .085 * arc),
-            height: interpolate(from.height, to.height) * (1 + .085 * arc),
+            top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end) - 112 * arc,
+            left: interpolate(from.left, to.left) - Math.min(136, from.width * .18) * arc,
+            width: interpolate(from.width, to.width) * (1 + .105 * arc),
+            height: interpolate(from.height, to.height) * (1 + .105 * arc),
             transformPerspective: 1300,
-            rotationY: yaw * (1 - t) + 18 * arc,
-            rotationX: pitch * (1 - t) + 20 * arc,
-            rotationZ: -8 * arc,
+            rotationY: yaw * (1 - t) + 18 * arc + 12 * turn,
+            rotationX: pitch * (1 - t) + 21 * arc,
+            rotationZ: -9 * arc,
           });
         };
         resetFlight = () => {
@@ -101,9 +105,12 @@ export default function App() {
           copy.inert = false;
         };
         ScrollTrigger.create({
-          trigger: "#layers",
-          start: "top 88%",
-          end: "top 13%",
+          trigger: comparison,
+          start: "top 97%",
+          end: () => {
+            const margin = parseFloat(getComputedStyle(comparison).scrollMarginTop) || 0;
+            return `top top+=${Math.max(window.innerHeight * .12, margin + 4)}`;
+          },
           onUpdate: setFlight,
           onRefresh: setFlight,
         });

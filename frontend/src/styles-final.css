@@ -2317,24 +2317,27 @@ html, body { background: var(--ink); }
   .result-overview .result-score { text-align: left; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-photo-surface { transition: transform .24s var(--ease); }
+  .hero-photo-surface { transition: transform .68s var(--ease); }
   .hero-photo-surface .optical-photo::before {
     content: "";
     position: absolute;
     z-index: 2;
-    inset: 0 0 auto;
-    height: 2px;
+    inset: 0;
     pointer-events: none;
-    background: linear-gradient(90deg, transparent, #e5d6ff 50%, transparent);
+    background: linear-gradient(113deg, transparent 31%, #dbc8ff2b 49%, #fff8f62e 53%, transparent 68%);
     transform: translateX(-105%);
-    animation: optical-glint .86s ease-out both;
+    animation: optical-glint 5.2s cubic-bezier(.36, 0, .35, 1) both;
   }
   .hero-photo-surface .optical-photo::after {
     box-shadow: inset 0 1px 0 #e7d7ff70;
     background: radial-gradient(ellipse at var(--plate-light, 50%) 0%, #fff8f616, transparent 56%);
   }
 }
-@keyframes optical-glint { 35% { opacity: 1; } to { transform: translateX(105%); opacity: 0; } }
+@keyframes optical-glint {
+  from { opacity: 0; }
+  32%, 62% { opacity: 1; }
+  to { transform: translateX(105%); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .layers-print > .layers-layer { transition: none; }
 }
@@ -2395,7 +2398,7 @@ html, body { background: var(--ink); }
 .study-layer { opacity: 0; pointer-events: none; }
 .study-layer.is-visible { opacity: 1; }
 .study-chapter[data-cinematic] {
-  min-height: 185svh;
+  min-height: 235svh;
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -2413,7 +2416,7 @@ html, body { background: var(--ink); }
   justify-self: center;
 }
 .study-chapter[data-cinematic] .study-print {
-  transform: rotateX(var(--study-pitch, 0deg)) rotateY(var(--study-yaw, -10deg)) scale(var(--study-scale, .95));
+  transform: rotateX(var(--study-pitch, 0deg)) rotateY(var(--study-yaw, -15deg)) scale(var(--study-scale, .93));
   border: 1px solid #b7a5cf78;
   border-radius: 4px;
   box-shadow: -10px 24px 42px #090711a0;
@@ -2423,7 +2426,9 @@ html, body { background: var(--ink); }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent calc(var(--study-light, 50%) - 13%), #f8ecff26 var(--study-light, 50%), transparent calc(var(--study-light, 50%) + 16%));
+  background: linear-gradient(115deg, transparent 27%, #eedcff3b 50%, transparent 72%);
+  transform: translateX(calc(var(--study-light, 8%) - 50%));
+  opacity: var(--study-glow, 0);
 }
 .study-chapter[data-cinematic] .study-frames { opacity: var(--study-frame, 0); }
 .study-chapter[data-cinematic] .study-mask { opacity: var(--study-mask, 0); }

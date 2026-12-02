@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { gsap } from "gsap";
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
@@ -14,7 +15,10 @@ type Props = {
 export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }: Props) {
   const [zoom, setZoom] = useState(false);
   const [compareOverride, setCompare] = useState<boolean | null>(null);
+  const comparisonScroll = useRef<gsap.core.Tween | null>(null);
   const compare = compareOverride ?? activeLayer !== "vegetation";
+
+  useEffect(() => () => { comparisonScroll.current?.kill(); }, []);
 
   const selectHeroLayer = (next: LayerMode) => {
     onLayerChange(next);
@@ -32,7 +36,13 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
     event.preventDefault();
     if (window.location.hash !== "#layers") window.history.pushState(null, "", "#layers");
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ behavior: "smooth" });
+    const scrollMargin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    comparisonScroll.current?.kill();
+    comparisonScroll.current = gsap.to(window, {
+      scrollTo: { y: target, offsetY: scrollMargin, autoKill: true },
+      duration: 2.2,
+      ease: "sine.inOut",
+    });
   };
 
   const movePhoto = (event: PointerEvent<HTMLDivElement>) => {
