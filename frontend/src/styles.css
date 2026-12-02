@@ -194,39 +194,6 @@ button {
   inset: 0;
   overflow: hidden;
 }
-.scene-fallback::before,
-.scene-fallback::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(201, 164, 106, 0.28);
-  transform: rotate(-18deg);
-}
-.scene-fallback::before {
-  width: min(52vw, 680px);
-  aspect-ratio: 1;
-  right: 4vw;
-  top: 18vh;
-  box-shadow:
-    0 0 0 40px rgba(143, 161, 122, 0.035),
-    0 0 0 90px rgba(201, 164, 106, 0.025);
-}
-.scene-fallback::after {
-  width: min(28vw, 360px);
-  aspect-ratio: 1;
-  right: 16vw;
-  top: 30vh;
-  border-color: rgba(194, 111, 82, 0.4);
-  transform: rotate(24deg);
-}
-.scene-fallback svg {
-  position: absolute;
-  right: 0;
-  top: 12vh;
-  width: min(64vw, 900px);
-  opacity: 0.5;
-}
-
 .header {
   position: fixed;
   top: 0;
@@ -1078,18 +1045,6 @@ main {
 
 /* ---------- transition veil ---------- */
 
-.veil {
-  position: fixed;
-  inset: 0;
-  z-index: 150;
-  display: none;
-  background: var(--bone);
-  clip-path: circle(0px at 50% 50%);
-  pointer-events: none;
-}
-
-/* ---------- analyzer ---------- */
-
 .analyzer {
   min-height: 100svh;
   background:
@@ -1572,40 +1527,6 @@ main {
   display: grid;
   gap: 18px;
   padding: 42px 0;
-}
-.scan-line {
-  height: 1px;
-  background: var(--line-soft);
-  position: relative;
-  overflow: hidden;
-}
-.scan-line::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 30%;
-  background: var(--ochre);
-  animation: scan 1.4s var(--ease) infinite;
-}
-@keyframes scan {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(360%); }
-}
-.loading-steps {
-  display: grid;
-  gap: 10px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-.loading-steps span {
-  display: flex;
-  gap: 10px;
-}
-.loading-steps span::before {
-  content: "○";
-  color: var(--ochre);
 }
 .error-box {
   border: 1px solid rgba(194, 111, 82, 0.5);

@@ -20,11 +20,14 @@ if exist ".venv\Scripts\python.exe" (
 ) else (
   echo Setup failed. Install Python 3.10+ from python.org and run START.bat again.
   pause
+  exit /b 1
 )
 
 :done
-if errorlevel 1 (
+set "kardonExit=%ERRORLEVEL%"
+if not "%kardonExit%"=="0" (
   echo.
   echo KARDON did not start. Check the message above.
   pause
 )
+exit /b %kardonExit%

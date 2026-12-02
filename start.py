@@ -57,7 +57,7 @@ def ensure_venv(args: argparse.Namespace) -> Path:
         target = venv_python(existing).resolve()
         if target != current:
             # Re-run inside the project environment so imports and uvicorn match.
-            os.execv(str(target), [str(target), str(Path(__file__).resolve()), *sys.argv[1:]])
+            raise SystemExit(run([str(target), str(Path(__file__).resolve()), *sys.argv[1:]]))
         return target
 
     base = ROOT / ".venv"
@@ -68,7 +68,7 @@ def ensure_venv(args: argparse.Namespace) -> Path:
     target = venv_python(base)
     if not target.exists():
         raise SystemExit("Virtual environment was created without a Python executable.")
-    os.execv(str(target), [str(target), str(Path(__file__).resolve()), *sys.argv[1:]])
+    raise SystemExit(run([str(target), str(Path(__file__).resolve()), *sys.argv[1:]]))
     return target
 
 
@@ -100,13 +100,11 @@ def ensure_frontend(args: argparse.Namespace) -> None:
             "`npm install && npm run build` in frontend/."
         )
     print("Building frontend ...")
-    run([npm, "install", "--no-audit", "--no-fund"])
-    run([npm, "run", "build"])
+    run([npm, "--prefix", str(frontend), "ci", "--no-audit", "--no-fund"])
+    run([npm, "--prefix", str(frontend), "run", "build"])
     dist = frontend / "dist"
     target = ROOT / "web" / "static"
-    if target.exists():
-        shutil.rmtree(target)
-    shutil.copytree(dist, target)
+    shutil.copytree(dist, target, dirs_exist_ok=True)
 
 
 def pick_port(host: str, preferred: int) -> int:
