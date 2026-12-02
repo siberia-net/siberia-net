@@ -390,25 +390,25 @@ export function ConsolePage({ onNavigate }: Props) {
           {menu(false)}
         </aside>
 
-        <section className={osm ? "k3-stage has-street-map" : "k3-stage"} aria-labelledby="k3-stage-title">
+        <section className={`k3-stage${mode === "map" ? " has-map-picker" : ""}${osm ? " has-street-map" : ""}`} aria-labelledby="k3-stage-title">
           <div className="k3-stage-head">
-            <div>
-              <h1 id="k3-stage-title">{osm ? "Карта улиц" : satellite ? "Каньонлендс" : activeDrone.drone_id}</h1>
-            </div>
-            {!satellite && !osm && (
-              <span className={`k3-state tone-text-${meta.tone}`}>
-                <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
-                {meta.label}
-              </span>
-            )}
+            <h1 id="k3-stage-title">
+              {osm ? "Улицы · OpenStreetMap" : satellite ? "Каньонлендс · Landsat 8" : mode === "map" ? "Условная местность" : activeDrone.drone_id}
+            </h1>
           </div>
 
           {mode === "map" ? (
-            <div className="k3-map-source" role="group" aria-label="Вид карты">
-              <button type="button" aria-pressed={mapSource === "scheme"} onClick={() => setMapSource("scheme")}>Схема</button>
-              <button type="button" aria-pressed={satellite} onClick={() => setMapSource("satellite")}>Спутник</button>
-              <button type="button" aria-pressed={mapSource === "terrain"} onClick={() => setMapSource("terrain")}>Рельеф</button>
-              <button type="button" aria-label="OpenStreetMap" aria-pressed={osm} onClick={() => setMapSource("osm")}>OSM</button>
+            <div className="k3-map-source k3-map-picker">
+              <div role="group" aria-label="Демонстрация">
+                <span>Демонстрация</span>
+                <button type="button" aria-pressed={mapSource === "scheme"} onClick={() => setMapSource("scheme")}>Схема</button>
+                <button type="button" aria-pressed={mapSource === "terrain"} onClick={() => setMapSource("terrain")}>Рельеф</button>
+              </div>
+              <div role="group" aria-label="Открытые карты и снимки">
+                <span>Атлас</span>
+                <button type="button" aria-label="Улицы · OpenStreetMap" aria-pressed={osm} onClick={() => setMapSource("osm")}>Улицы</button>
+                <button type="button" aria-label="Архивный снимок Landsat" aria-pressed={satellite} onClick={() => setMapSource("satellite")}>Landsat</button>
+              </div>
             </div>
           ) : (
             <div className="k3-map-source">
@@ -446,9 +446,9 @@ export function ConsolePage({ onNavigate }: Props) {
             )}
           </div>
 
-          {!satellite && !osm && <div className="k3-stage-label">
-            <span>{mode === "map" ? "Демонстрационная местность" : "Условная модель · квадрокоптер"}</span>
-            <span>{mode === "map" ? "" : VIEWS.find((item) => item.id === view)?.label}</span>
+          {mode === "drone" && <div className="k3-stage-label">
+            <span>Условная модель · квадрокоптер</span>
+            <span>{VIEWS.find((item) => item.id === view)?.label}</span>
           </div>}
 
           {satellite && <p className="k3-satellite-credit">Landsat 8 · 13 мая 2014 · NASA Earth Observatory / USGS</p>}
@@ -499,13 +499,13 @@ export function ConsolePage({ onNavigate }: Props) {
         <aside className="k3-info" aria-live="polite">
           {osm ? (
             <>
-              <h2 className="k3-info-place">OpenStreetMap</h2>
-              <p className="k3-info-note">Перетащите карту для обзора. Масштаб меняется колесом, жестом или кнопками.</p>
+              <h2 className="k3-info-place">Карта улиц</h2>
+              <p className="k3-info-note">Перетащите карту для обзора. Начальный вид открывается на Париже. Масштаб меняется колесом, жестом или кнопками.</p>
             </>
           ) : satellite ? (
             <>
               <h2 className="k3-info-place">Каньонлендс, Юта</h2>
-              <p className="k3-info-note">Архивный снимок извилины реки Колорадо. Метки демонстрационных аппаратов доступны на схеме и рельефе.</p>
+              <p className="k3-info-note">Архивный снимок извилины реки Колорадо. Дата и источник относятся к этому архивному кадру.</p>
               <dl className="k3-facts">
                 <div><dt>Спутник</dt><dd>Landsat 8</dd></div>
                 <div><dt>Снято</dt><dd>13 мая 2014</dd></div>
@@ -525,7 +525,7 @@ export function ConsolePage({ onNavigate }: Props) {
               </div>
               <dl className="k3-facts">
                 <div><dt>Набор данных</dt><dd>Демонстрационный парк</dd></div>
-                <div><dt>Представление</dt><dd>{mode === "drone" ? "Условная 3D-модель" : "Метка на рельефе"}</dd></div>
+
               </dl>
               <p className="k3-info-note">{mode === "drone" ? "Модель показывает общую форму квадрокоптера. Статус и заряд относятся к выбранной записи симуляции." : "Статус и заряд относятся к выбранной записи симуляции."}</p>
               {mode === "drone" && webgl && (

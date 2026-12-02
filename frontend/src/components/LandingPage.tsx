@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type PointerEvent } from "react";
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
@@ -8,23 +8,25 @@ type Props = {
   onOpenAnalyzer: () => void;
   activeLayer: LayerMode;
   onLayerChange: (mode: LayerMode) => void;
-  layers3d: boolean;
-  handoffComplete: boolean;
-  layersPast: boolean;
-  planet: ReactNode;
-  planetControls: ReactNode;
 };
 
-export function LandingPage({
-  onOpenAnalyzer,
-  activeLayer,
-  onLayerChange,
-  planet,
-  planetControls,
-}: Props) {
-  const open = () => onOpenAnalyzer();
+const EXPLANATIONS: Record<LayerMode, string> = {
+  original: "Классификатор оценивает весь снимок.",
+  frames: "Детектор выделяет предполагаемую область дыма.",
+  vegetation: "Маска оценивает растительность по цвету RGB.",
+};
+
+export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }: Props) {
   const [zoom, setZoom] = useState(false);
-  const [compare, setCompare] = useState(false);
+  const [compareOverride, setCompare] = useState<boolean | null>(null);
+  const [explanation, setExplanation] = useState<LayerMode>("original");
+  const compare = compareOverride ?? activeLayer !== "vegetation";
+
+  const selectHeroLayer = (next: LayerMode) => {
+    onLayerChange(next);
+    setCompare(null);
+    setZoom(false);
+  };
 
   const movePhoto = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
@@ -60,51 +62,55 @@ export function LandingPage({
             }}
           >
             <div className="hero-photo-surface">
-              <img
-                className="hero-new-base"
-                src={DEMO_IMAGES.original}
-                alt="Демонстрационный кадр с дымом на склоне"
-                width={1280}
-                height={960}
-                loading="eager"
-                fetchPriority="high"
-              />
-              <img
-                className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
-                src={DEMO_IMAGES.frames}
-                alt=""
-                aria-hidden="true"
-              />
-              <img
-                className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
-                src={DEMO_IMAGES.vegetation}
-                alt=""
-                aria-hidden="true"
-              />
+              <div className="optical-photo">
+                <img
+                  className="hero-new-base"
+                  src={DEMO_IMAGES.original}
+                  alt="Демонстрационный кадр с дымом на склоне"
+                  width={1280}
+                  height={960}
+                  loading="eager"
+                  fetchPriority="high"
+                />
+                <img
+                  className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+                  src={DEMO_IMAGES.frames}
+                  alt=""
+                  aria-hidden="true"
+                />
+                <img
+                  className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+                  src={DEMO_IMAGES.vegetation}
+                  alt=""
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
-          <div className="hero-new-controls">
-            <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
-            <span className="hero-source">Кадр из D-Fire</span>
+          <div className="hero-new-controls optical-controls">
+            <LayerToggle value={activeLayer} onChange={selectHeroLayer} label="Слои на первом экране" />
+            <a className="optical-jump" href="#layers" onClick={() => { setZoom(false); setCompare(true); }}>Сравнить кадр <span aria-hidden="true">↓</span></a>
           </div>
         </div>
 
-        <div className="hero-flight" id="hero-flight" aria-hidden="true">
-          <img src={DEMO_IMAGES.original} alt="" />
-          <img
-            className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
-            src={DEMO_IMAGES.frames}
-            alt=""
-          />
-          <img
-            className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
-            src={DEMO_IMAGES.vegetation}
-            alt=""
-          />
+        <div className="hero-flight" data-compare={compare} data-layer={activeLayer} aria-hidden="true">
+          <div className="optical-photo">
+            <img src={DEMO_IMAGES.original} alt="" />
+            <img
+              className={`hero-new-layer flight-frames${activeLayer === "frames" ? " is-visible" : ""}`}
+              src={DEMO_IMAGES.frames}
+              alt=""
+            />
+            <img
+              className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+              src={DEMO_IMAGES.vegetation}
+              alt=""
+            />
+          </div>
         </div>
       </section>
 
-      <section className="layers shell" id="layers">
+      <section className="layers shell" id="layers" tabIndex={-1}>
         <div className="layers-head">
           <h2 className="display display-lg">
             Что увидела <em>модель.</em>
@@ -163,18 +169,13 @@ export function LandingPage({
                 </>
               )}
             </div>
-            <span className="layers-corner tl" aria-hidden="true" />
-            <span className="layers-corner tr" aria-hidden="true" />
-            <span className="layers-corner bl" aria-hidden="true" />
-            <span className="layers-corner br" aria-hidden="true" />
-            <div className="layers-toolbar">
-              {!compare && (
-                <LayerToggle value={activeLayer} onChange={(next) => {
-                  onLayerChange(next);
-                  if (next !== "frames") setZoom(false);
-                }} label="Слои кадра" />
-              )}
-              <span className="layers-mode mono">{compare ? "Сравнение" : zoom ? "Рамка детектора · 92%" : ""}</span>
+            <div className="layers-toolbar optical-controls">
+              <LayerToggle value={activeLayer} onChange={(next) => {
+                onLayerChange(next);
+                setCompare(false);
+                setZoom(false);
+              }} label="Слои в просмотрщике" />
+
               <div className="layers-actions">
                 {!compare && (
                   <button
@@ -191,7 +192,8 @@ export function LandingPage({
                 <button
                   className="btn btn-primary"
                   type="button"
-                  onClick={() => setCompare((v) => !v)}
+                  aria-pressed={compare}
+                  onClick={() => { setZoom(false); setCompare(!compare); }}
                 >
                   {compare ? "К кадру" : "Сравнить"}
                 </button>
@@ -215,34 +217,18 @@ export function LandingPage({
             <h2 className="display display-xl reveal">
               Как читать <em>разметку</em>
             </h2>
-            <p className="body-copy reveal">
-              Классификатор оценивает весь снимок. Рамка показывает область, которую выделил детектор. Маска отмечает растительность.
-            </p>
-            <dl className="spec-list reveal">
-              <div>
-                <dt>Сцена</dt>
-                <dd>PyroVision RexNet1.0x</dd>
-              </div>
-              <div>
-                <dt>Огонь / дым</dt>
-                <dd>ViT-B/16 · 4 класса</dd>
-              </div>
-              <div>
-                <dt>Локализация</dt>
-                <dd>RetinaNet-R50-FPN</dd>
-              </div>
-              <div>
-                <dt>Растительность</dt>
-                <dd>ExG / VARI / GLI</dd>
-              </div>
-            </dl>
+            <LayerToggle value={explanation} onChange={setExplanation} label="Как читать разметку" />
+            <p className="body-copy optical-explanation" aria-live="polite">{EXPLANATIONS[explanation]}</p>
           </div>
 
-          <figure className="matter-planet" id="matter-planet">
-            <div className="matter-planet-art" role="img" aria-label="Трёхмерная модель минерала KARDON">
-              {planet}
+          <figure className="optical-study" data-layer={explanation}>
+            <div className="optical-study-surface">
+              <div className="optical-photo">
+                <img src={DEMO_IMAGES.original} alt="Демонстрационный кадр с дымом на склоне" loading="lazy" />
+                <img className={`hero-new-layer${explanation === "frames" ? " is-visible" : ""}`} src={DEMO_IMAGES.frames} alt="" loading="lazy" />
+                <img className={`hero-new-layer${explanation === "vegetation" ? " is-visible" : ""}`} src={DEMO_IMAGES.vegetation} alt="" loading="lazy" />
+              </div>
             </div>
-            {planetControls}
           </figure>
         </div>
       </section>
@@ -251,8 +237,14 @@ export function LandingPage({
         <h2 className="display display-lg">Снимок остаётся у вас</h2>
         <p className="body-copy">Анализ выполняется на вашем компьютере. Результат можно сохранить как отчёт PDF или JSON.</p>
         <details>
-          <summary>Как устроен анализ</summary>
+          <summary>Модели и технические детали</summary>
           <p>Классификатор оценивает весь снимок, детектор выделяет области огня и дыма, а индексы RGB оценивают растительность. Python запускает модели ONNX и сохраняет результаты локально в SQLite.</p>
+          <dl className="spec-list">
+            <div><dt>Сцена</dt><dd>PyroVision RexNet1.0x</dd></div>
+            <div><dt>Огонь и дым</dt><dd>ViT-B/16</dd></div>
+            <div><dt>Локализация</dt><dd>RetinaNet-R50-FPN</dd></div>
+            <div><dt>Растительность</dt><dd>ExG / VARI / GLI</dd></div>
+          </dl>
           <p>Модели учебные. Отсутствие сигнала не доказывает отсутствие пожара.</p>
         </details>
       </section>

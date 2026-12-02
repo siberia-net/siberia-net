@@ -5,10 +5,6 @@ import Lenis from "lenis";
 import { AnalyzerPage } from "./components/AnalyzerPage";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/LandingPage";
-import { SceneFallback } from "./components/SceneFallback";
-const SceneCanvas = lazy(() =>
-  import("./components/SceneCanvas").then((module) => ({ default: module.SceneCanvas })),
-);
 const ConsolePage = lazy(() =>
   import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
 );
@@ -16,8 +12,6 @@ import { useGraphicsQuality } from "./lib/quality";
 import type { LayerMode } from "./lib/layers";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const planetProgress = { current: 0.99 };
 
 function readPath(): string {
   const value = window.location.pathname.replace(/\/+$/, "");
@@ -31,18 +25,9 @@ export default function App() {
   const [reduced, setReduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [sceneFailed, setSceneFailed] = useState(false);
-  const [sceneEnabled, setSceneEnabled] = useState(false);
-  const [planetSpinning, setPlanetSpinning] = useState(true);
-  const [planetAngle, setPlanetAngle] = useState(0);
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 821px)").matches);
-  const [layersWide, setLayersWide] = useState(() => window.matchMedia("(min-width: 1200px)").matches);
   const [activeLayer, setActiveLayer] = useState<LayerMode>("original");
-  const [handoffComplete, setHandoffComplete] = useState(false);
-  const [layersPast, setLayersPast] = useState(false);
-  const { setting, setSetting, level, webgl, onSlowFrame } = useGraphicsQuality();
-  const layerProgress = useRef(0);
-  const handoff = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
+  const { setting, setSetting } = useGraphicsQuality();
   const veil = useRef<HTMLDivElement>(null);
   const lastPointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight * 0.6 });
   const transitioning = useRef(false);
@@ -54,13 +39,9 @@ export default function App() {
     const layout = window.matchMedia("(min-width: 821px)");
     const updateLayout = () => setWide(layout.matches);
     layout.addEventListener("change", updateLayout);
-    const layers = window.matchMedia("(min-width: 1200px)");
-    const updateLayers = () => setLayersWide(layers.matches);
-    layers.addEventListener("change", updateLayers);
     return () => {
       media.removeEventListener("change", update);
       layout.removeEventListener("change", updateLayout);
-      layers.removeEventListener("change", updateLayers);
     };
   }, []);
 
@@ -71,74 +52,6 @@ export default function App() {
     window.addEventListener("pointerdown", track, { passive: true });
     return () => window.removeEventListener("pointerdown", track);
   }, []);
-
-  useEffect(() => {
-    if (path !== "/") {
-      handoff.current = null;
-      return;
-    }
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const media = document.querySelector<HTMLElement>("#evidence .compare");
-      if (!media) {
-        handoff.current = null;
-        return;
-      }
-      const rect = media.getBoundingClientRect();
-      handoff.current = {
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-      };
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(measure);
-    };
-    measure();
-    const media = document.querySelector<HTMLElement>("#evidence .compare");
-    const observer = media ? new ResizeObserver(schedule) : null;
-    if (media && observer) observer.observe(media);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    document.fonts.ready.then(schedule).catch(() => undefined);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      observer?.disconnect();
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [path]);
-
-  useEffect(() => {
-    if (path !== "/") {
-      layerProgress.current = 0;
-      setHandoffComplete(false);
-      setLayersPast(false);
-    }
-  }, [path]);
-
-  useEffect(() => {
-    if (path !== "/") return;
-    const evidence = document.getElementById("evidence");
-    if (!evidence) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setLayersPast(entry.isIntersecting),
-      { rootMargin: "0px 0px -18% 0px" },
-    );
-    observer.observe(evidence);
-    return () => observer.disconnect();
-  }, [path]);
-
-  useEffect(() => {
-    if (path !== "/" || reduced || !webgl) return;
-    const planet = document.getElementById("matter-planet");
-    if (!planet) return;
-    const observer = new IntersectionObserver(([entry]) => setSceneEnabled(entry.isIntersecting));
-    observer.observe(planet);
-    return () => observer.disconnect();
-  }, [path, reduced, webgl]);
 
   useEffect(() => {
     const onPop = () => setPath(readPath());
@@ -187,14 +100,15 @@ export default function App() {
           const t = ease(progress);
           const interpolate = (first: number, last: number) => first + (last - first) * t;
           const lift = Math.sin(progress * Math.PI);
+          flight.style.setProperty("--flight-blend", String(t));
           gsap.set(flight, {
             top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end),
             left: interpolate(from.left, to.left),
             width: interpolate(from.width, to.width),
             height: interpolate(from.height, to.height),
             transformPerspective: 1100,
-            rotationY: -9 * lift,
-            rotationX: 4 * lift,
+            rotationY: -11 * (1 - t) - 6 * lift,
+            rotationX: 4 * (1 - t) + 3 * lift,
           });
         };
         resetFlight = () => {
@@ -257,21 +171,6 @@ export default function App() {
         repeat: -1,
       });
 
-      const layersRoot = document.getElementById("layers");
-      const evidenceRoot = document.getElementById("evidence");
-      if (layersRoot) {
-        ScrollTrigger.create({
-          trigger: layersRoot,
-          start: "top 78%",
-          endTrigger: evidenceRoot || layersRoot,
-          end: evidenceRoot ? "top 58%" : "bottom 42%",
-          scrub: true,
-          onUpdate: (self) => {
-            layerProgress.current = self.progress;
-          },
-        });
-      }
-
     }, root);
 
     const refresh = () => ScrollTrigger.refresh();
@@ -301,8 +200,6 @@ export default function App() {
       window.history.pushState({}, "", next);
     }
     setPath(next);
-    layerProgress.current = 0;
-    setHandoffComplete(false);
     window.setTimeout(() => window.scrollTo(0, 0), 40);
   };
 
@@ -346,22 +243,11 @@ export default function App() {
 
   const isLanding = path === "/";
   const isConsole = path === "/console";
-  const layers3d =
-    isLanding &&
-    layersWide &&
-    sceneEnabled &&
-    wide &&
-    !reduced &&
-    !sceneFailed &&
-    level !== "low";
-
-  const planetLive = isLanding && sceneEnabled && webgl && !reduced && !sceneFailed;
-
   return (
     <>
       <a
         className="skip-link"
-        href={isConsole ? "#main" : isLanding ? "#matter" : "#result-panel"}
+        href={isConsole ? "#main" : isLanding ? "#experience" : "#result-panel"}
       >
         Перейти к содержимому
       </a>
@@ -382,36 +268,6 @@ export default function App() {
           onOpenAnalyzer={() => navigate("/app")}
           activeLayer={activeLayer}
           onLayerChange={setActiveLayer}
-          layers3d={layers3d}
-          handoffComplete={handoffComplete}
-          layersPast={layersPast}
-          planet={planetLive ? (
-            <Suspense fallback={<SceneFallback />}>
-              <SceneCanvas
-                progress={planetProgress}
-                spinning={planetSpinning}
-                angle={planetAngle}
-                quality={level}
-                reduced={false}
-                webgl={webgl}
-                onSlowFrame={onSlowFrame}
-                onFailure={() => setSceneFailed(true)}
-                paused={false}
-                layers3d={false}
-                active={activeLayer}
-                layerProgress={layerProgress}
-                handoff={handoff}
-                onHandoff={setHandoffComplete}
-              />
-            </Suspense>
-          ) : <SceneFallback />}
-          planetControls={planetLive && (
-            <div className="planet-controls" role="group" aria-label="Вращение минерала">
-              <button type="button" aria-label="Повернуть влево" onClick={() => { setPlanetSpinning(false); setPlanetAngle((value) => value - Math.PI / 3); }}>←</button>
-              <button type="button" onClick={() => setPlanetSpinning((value) => !value)}>{planetSpinning ? "Пауза" : "Вращать"}</button>
-              <button type="button" aria-label="Повернуть вправо" onClick={() => { setPlanetSpinning(false); setPlanetAngle((value) => value + Math.PI / 3); }}>→</button>
-            </div>
-          )}
         />
       ) : (
         <div className="analyzer">

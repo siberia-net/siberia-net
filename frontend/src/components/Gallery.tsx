@@ -4,6 +4,7 @@ import { percent } from "../lib/format";
 import type { LayerMode } from "../lib/layers";
 import {
   GALLERY,
+  GALLERY_FRAME_ASPECT,
   detectionFocus,
   primaryDetection,
   type GalleryItem,
@@ -54,7 +55,7 @@ export function Gallery() {
     const motion = gsap.fromTo(
       element,
       { clipPath: side === "right" ? "inset(0 0 0 32%)" : "inset(0 32% 0 0)", opacity: 0.45 },
-      { clipPath: "inset(0 0 0 0)", opacity: 1, duration: 0.48, ease: "power3.out", clearProps: "clipPath,opacity" },
+      { clipPath: "inset(0 0 0 0)", opacity: 1, duration: 0.32, ease: "power3.out", clearProps: "clipPath,opacity" },
     );
     return () => { motion.kill(); };
   }, [index]);
@@ -66,7 +67,7 @@ export function Gallery() {
     setIndex(bounded);
     setModeState(GALLERY[bounded].frames_available ? "frames" : "original");
     setZoomed(false);
-    tabs.current[bounded]?.focus();
+    tabs.current[bounded]?.focus({ preventScroll: true });
   };
 
   const toggleZoom = () => {
@@ -81,10 +82,10 @@ export function Gallery() {
   };
 
   const stageStyle = {
+    aspectRatio: GALLERY_FRAME_ASPECT,
     "--zoom": isZoomed && focus ? focus.zoom : 1,
     "--origin-x": focus ? `${focus.originX}%` : "50%",
     "--origin-y": focus ? `${focus.originY}%` : "50%",
-    aspectRatio: `${item.width} / ${item.height}`,
   } as CSSProperties;
 
   const layers: Array<{ key: LayerMode; src?: string }> = [
@@ -190,7 +191,7 @@ export function Gallery() {
                   )}
                 </div>
                 <figcaption className="gallery-frame-bar">
-                  <span className="gallery-source">{item.source}</span>
+                  <span className="gallery-source">{item.source.replace(" PublicDataset", " · ")}</span>
                 </figcaption>
               </figure>
               <div className="gallery-actions">

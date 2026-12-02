@@ -271,15 +271,8 @@ export function AnalyzerPage(_props: Props) {
         )}
 
         {!working && analysis && (
-          <div className="result-toolbar">
-            <span className="mono">{fileName || analysis.source_id || "архивный кадр"}</span>
-            <button className="btn btn-small" onClick={resetToEmpty}>
-              Новый кадр
-            </button>
-          </div>
+          <ResultView analysis={analysis} source={fileName || analysis.source_id} onReset={resetToEmpty} />
         )}
-
-        {!working && analysis && <ResultView analysis={analysis} />}
 
         {!working && !analysis && status === "selected" && preview && (
           <div className="result-empty analyzer-empty">

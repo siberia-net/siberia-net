@@ -61,7 +61,7 @@ export function primaryDetection(item: GalleryItem): GalleryDetection | null {
   );
 }
 
-const FRAME_ASPECT = 3 / 2;
+export const GALLERY_FRAME_ASPECT = 16 / 9;
 
 export function detectionFocus(item: GalleryItem, detection: GalleryDetection) {
   const cx = (detection.x1 + detection.x2) / 2 / item.width;
@@ -74,11 +74,11 @@ export function detectionFocus(item: GalleryItem, detection: GalleryDetection) {
   let contentH = 1;
   let offsetX = 0;
   let offsetY = 0;
-  if (imageAspect > FRAME_ASPECT) {
-    contentH = FRAME_ASPECT / imageAspect;
+  if (imageAspect > GALLERY_FRAME_ASPECT) {
+    contentH = GALLERY_FRAME_ASPECT / imageAspect;
     offsetY = (1 - contentH) / 2;
   } else {
-    contentW = imageAspect / FRAME_ASPECT;
+    contentW = imageAspect / GALLERY_FRAME_ASPECT;
     offsetX = (1 - contentW) / 2;
   }
 
