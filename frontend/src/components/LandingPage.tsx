@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type MouseEvent, type PointerEvent } from
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
-import { GALLERY } from "../lib/gallery";
+import { ResultStudy } from "./ResultStudy";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
@@ -11,18 +11,9 @@ type Props = {
   onLayerChange: (mode: LayerMode) => void;
 };
 
-const hazeExample = GALLERY.find((item) => item.id === "haze");
-
-const EXPLANATIONS: Record<LayerMode, string> = {
-  original: "Классификатор оценивает весь снимок.",
-  frames: "Детектор отметил область как дым. Этот кадр требует проверки человеком.",
-  vegetation: "Маска оценивает растительность по цвету RGB.",
-};
-
 export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }: Props) {
   const [zoom, setZoom] = useState(false);
   const [compareOverride, setCompare] = useState<boolean | null>(null);
-  const [explanation, setExplanation] = useState<LayerMode>("original");
   const compare = compareOverride ?? activeLayer !== "vegetation";
 
   const selectHeroLayer = (next: LayerMode) => {
@@ -230,28 +221,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
 
       <Gallery />
 
-      {hazeExample && (
-        <section className="scene-section shell" id="matter">
-          <div className="matter-grid">
-            <div className="matter-copy">
-              <h2 className="display display-xl">
-                Как читать <em>результат</em>
-              </h2>
-              <LayerToggle value={explanation} onChange={setExplanation} label="Как читать разметку" />
-              <p className="body-copy optical-explanation" aria-live="polite">{EXPLANATIONS[explanation]}</p>
-            </div>
-
-            <figure className="study-example">
-              <div className="study-print">
-                <img src={hazeExample.images.original} alt={hazeExample.title} loading="lazy" decoding="async" />
-                {hazeExample.images.frames && <img className={`hero-new-layer${explanation === "frames" ? " is-visible" : ""}`} src={hazeExample.images.frames} alt="" loading="lazy" decoding="async" />}
-                {hazeExample.images.vegetation && <img className={`hero-new-layer${explanation === "vegetation" ? " is-visible" : ""}`} src={hazeExample.images.vegetation} alt="" loading="lazy" decoding="async" />}
-              </div>
-              <figcaption>{hazeExample.source.replace(" PublicDataset", " · ")}</figcaption>
-            </figure>
-          </div>
-        </section>
-      )}
+      <ResultStudy />
 
       <section className="method-summary" id="method">
         <div className="shell method-grid">
