@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type PointerEvent } from "react";
+import { useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
@@ -29,6 +29,19 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
     onLayerChange(next);
     setCompare(null);
     setZoom(false);
+  };
+
+  const openComparison = (event: MouseEvent<HTMLAnchorElement>) => {
+    setZoom(false);
+    setCompare(true);
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      !window.matchMedia("(min-width: 821px) and (prefers-reduced-motion: no-preference)").matches) return;
+    const target = document.getElementById("layers");
+    if (!target) return;
+    event.preventDefault();
+    if (window.location.hash !== "#layers") window.history.pushState(null, "", "#layers");
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: "smooth" });
   };
 
   const movePhoto = (event: PointerEvent<HTMLDivElement>) => {
@@ -93,7 +106,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
           </div>
           <div className="hero-new-controls optical-controls">
             <LayerToggle value={activeLayer} onChange={selectHeroLayer} label="Слои на первом экране" />
-            <a className="optical-jump" href="#layers" onClick={() => { setZoom(false); setCompare(true); }}>Сравнить кадр <span aria-hidden="true">↓</span></a>
+            <a className="optical-jump" href="#layers" onClick={openComparison}>Сравнить кадр <span aria-hidden="true">↓</span></a>
           </div>
         </div>
 
@@ -111,6 +124,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
               src={DEMO_IMAGES.vegetation}
               alt=""
             />
+            <span className="compare-handle flight-divider" />
           </div>
         </div>
       </section>

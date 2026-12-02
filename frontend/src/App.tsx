@@ -77,17 +77,19 @@ export default function App() {
           const to = target.getBoundingClientRect();
           const t = ease(progress);
           const interpolate = (first: number, last: number) => first + (last - first) * t;
-          const lift = Math.sin(progress * Math.PI);
+          const arc = Math.sin(progress * Math.PI);
           flight.style.setProperty("--flight-blend", String(t));
+          flight.style.setProperty("--flight-arc", String(arc));
+          flight.style.setProperty("--flight-light", `${15 + t * 70}%`);
           gsap.set(flight, {
-            top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end) - 30 * lift,
-            left: interpolate(from.left, to.left),
-            width: interpolate(from.width, to.width),
-            height: interpolate(from.height, to.height),
+            top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end) - 62 * arc,
+            left: interpolate(from.left, to.left) - Math.min(115, from.width * .15) * arc,
+            width: interpolate(from.width, to.width) * (1 + .085 * arc),
+            height: interpolate(from.height, to.height) * (1 + .085 * arc),
             transformPerspective: 1300,
-            rotationY: yaw * (1 - t) + 7 * lift,
-            rotationX: pitch * (1 - t) + 9 * lift,
-            rotationZ: -4 * lift,
+            rotationY: yaw * (1 - t) + 18 * arc,
+            rotationX: pitch * (1 - t) + 20 * arc,
+            rotationZ: -8 * arc,
           });
         };
         resetFlight = () => {
@@ -101,7 +103,7 @@ export default function App() {
         ScrollTrigger.create({
           trigger: "#layers",
           start: "top 88%",
-          end: "top 20%",
+          end: "top 13%",
           onUpdate: setFlight,
           onRefresh: setFlight,
         });

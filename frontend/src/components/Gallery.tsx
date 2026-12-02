@@ -33,7 +33,7 @@ export function Gallery() {
   const [zoomed, setZoomed] = useState(false);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const print = useRef<HTMLDivElement | null>(null);
-  const direction = useRef<"left" | "right" | null>(null);
+  const origin = useRef<DOMRect | null>(null);
   const item = GALLERY[index];
   const focusDetection = primaryDetection(item);
   const focus = focusDetection ? detectionFocus(item, focusDetection) : null;
@@ -47,15 +47,18 @@ export function Gallery() {
 
   // The image reveal adapts the clip-path transition from Codrops FullscreenClipEffect (MIT).
   useLayoutEffect(() => {
-    const side = direction.current;
-    direction.current = null;
+    const thumbnail = origin.current;
+    origin.current = null;
     const element = print.current;
-    if (!side || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!thumbnail || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    const frame = element.getBoundingClientRect();
+    const x = gsap.utils.clamp(20, 80, (thumbnail.left + thumbnail.width / 2 - frame.left) / frame.width * 100);
+    const y = gsap.utils.clamp(20, 80, (thumbnail.top + thumbnail.height / 2 - frame.top) / frame.height * 100);
     const motion = gsap.fromTo(
       element,
-      { clipPath: side === "right" ? "inset(0 0 0 32%)" : "inset(0 32% 0 0)", opacity: 0.45 },
-      { clipPath: "inset(0 0 0 0)", opacity: 1, duration: 0.32, ease: "power3.out", clearProps: "clipPath,opacity" },
+      { clipPath: `inset(${y - 19}% ${81 - x}% ${81 - y}% ${x - 19}%)` },
+      { clipPath: "inset(0 0 0 0)", duration: .46, ease: "power3.out", clearProps: "clipPath" },
     );
     return () => { motion.kill(); };
   }, [index]);
@@ -63,7 +66,7 @@ export function Gallery() {
   const choose = (next: number) => {
     const bounded = (next + GALLERY.length) % GALLERY.length;
     if (bounded === index) return;
-    direction.current = bounded > index ? "right" : "left";
+    origin.current = tabs.current[bounded]?.querySelector(".gallery-thumb-media")?.getBoundingClientRect() ?? null;
     setIndex(bounded);
     setModeState(GALLERY[bounded].frames_available ? "frames" : "original");
     setZoomed(false);
