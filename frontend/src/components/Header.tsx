@@ -43,7 +43,7 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
 
   return (
     <header
-      className={`header ${mode === "analyzer" ? "app-header" : ""} ${solid ? "is-solid" : ""}`}
+      className={`header ${mode === "analyzer" ? "app-header" : "landing-header"} ${solid ? "is-solid" : ""}`}
     >
       <div className="shell header-inner">
         <button className="brand" onClick={() => onNavigate("/")} aria-label="KARDON, на главную">
@@ -59,9 +59,8 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
         {mode === "landing" ? (
           <>
             <nav className="nav" aria-label="Разделы">
-              <button onClick={() => goSection("matter")}>Материя</button>
-              <button onClick={() => goSection("method")}>Метод</button>
-              <button onClick={() => goSection("evidence")}>Кадр</button>
+              <button onClick={() => goSection("layers")}>Сравнение</button>
+              <button onClick={() => goSection("gallery")}>Примеры</button>
               <button onClick={() => onNavigate("/console")}>Пульт</button>
               <button onClick={() => onNavigate("/app")}>Анализатор</button>
             </nav>
@@ -83,9 +82,8 @@ export function Header({ mode, onNavigate, quality, onQuality }: Props) {
           </>
         ) : (
           <div className="app-nav">
-            <button onClick={() => onNavigate("/")}>← О проекте</button>
             <span className="local-state">Локально · CPU</span>
-            <button onClick={() => onNavigate("/")}>На главную</button>
+            <button onClick={() => onNavigate("/")}>← На главную</button>
           </div>
         )}
       </div>

@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { QualityLevel } from "../lib/quality";
+import type { LayerMode } from "../lib/layers";
+import { PhotoLayers } from "./PhotoLayers";
 import { SceneFallback } from "./SceneFallback";
 import {
   coreFragment,
@@ -20,6 +22,11 @@ type Props = {
   onSlowFrame: () => void;
   onFailure: () => void;
   paused: boolean;
+  layers3d: boolean;
+  active: LayerMode;
+  layerProgress: { current: number };
+  handoff: MutableRefObject<{ left: number; top: number; width: number; height: number } | null>;
+  onHandoff: (value: boolean) => void;
 };
 
 function seeded(seed: number) {
@@ -132,11 +139,13 @@ function LivingCore({
     ringUniforms.uOpacity.value = Math.min(1, p * 3.5) * 0.48 * Math.max(0.3, presence);
 
     const orbit = p > 0.12 && p < 0.86 ? 1.9 : 0.72;
-    const targetX = desktop ? 1.18 + Math.sin(p * Math.PI) * orbit : 0;
+    const hero = Math.max(0, 1 - p / 0.06);
+    const targetX = desktop ? 1.18 + hero * 0.24 + Math.sin(p * Math.PI) * orbit : 0;
     const targetY = (desktop ? 0.08 : -0.32) + Math.sin(p * Math.PI) * 0.16;
     group.current.position.x += (targetX - group.current.position.x) * 0.035;
     group.current.position.y += (targetY - group.current.position.y) * 0.035;
-    const targetScale = (desktop ? 1.02 : 0.82) * (1 - p * 0.16) + breathe;
+    const targetScale =
+      (desktop ? 1.02 : 0.82) * (1 + hero * 0.8) * (1 - p * 0.16) + breathe;
     group.current.scale.setScalar(targetScale);
     group.current.rotation.y += delta * (reduced ? 0 : 0.1);
     group.current.rotation.x +=
@@ -227,6 +236,15 @@ function VisibleCanvas(props: Props & { onFail: () => void }) {
       }}
     >
       <LivingCore {...props} />
+      {props.layers3d && (
+        <PhotoLayers
+          active={props.active}
+          progress={props.layerProgress}
+          handoff={props.handoff}
+          onHandoff={props.onHandoff}
+          onReady={() => undefined}
+        />
+      )}
     </Canvas>
   );
 }

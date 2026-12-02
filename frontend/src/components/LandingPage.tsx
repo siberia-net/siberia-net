@@ -1,53 +1,190 @@
+import { useState, type CSSProperties } from "react";
 import { SplitLetters } from "./SplitLetters";
 import { CompareSlider } from "./CompareSlider";
+import { Gallery } from "./Gallery";
+import { LayerToggle } from "./LayerToggle";
+import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
   onOpenAnalyzer: () => void;
-  onOpenConsole: () => void;
+  activeLayer: LayerMode;
+  onLayerChange: (mode: LayerMode) => void;
+  layers3d: boolean;
+  handoffComplete: boolean;
+  layersPast: boolean;
 };
 
-export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
+export function LandingPage({
+  onOpenAnalyzer,
+  activeLayer,
+  onLayerChange,
+}: Props) {
   const open = () => onOpenAnalyzer();
+  const [zoom, setZoom] = useState(false);
+  const [compare, setCompare] = useState(false);
 
   return (
     <main id="experience">
-      <section className="hero shell" id="top">
-        <h1 className="hero-title" aria-label="KARDON">
-          <SplitLetters text="KARDON" />
-        </h1>
-        <p className="hero-serif">
-          материя кадра
-          <span>живая материя / локальный анализ</span>
-        </p>
+      <section className="hero-new" id="top">
+        <div className="hero-new-copy">
+          <h1 className="hero-new-title" aria-label="KARDON">
+            <SplitLetters text="KARDON" />
+          </h1>
+          <p className="hero-new-sub">Локальный анализ фотографий</p>
+          <button className="hero-new-cta" onClick={open}>
+            Анализировать фото
+          </button>
+        </div>
 
-        <div className="hero-bottom">
-          <p className="hero-lead">
-            <strong>KARDON</strong> читает обычную фотографию как полевой образец:
-            ищет огонь, дым и растительность, показывает рамки и честно называет
-            пределы моделей. Изображение остаётся на этом компьютере.
-          </p>
-          <div className="hero-actions">
-            <button className="btn btn-primary" onClick={open}>
-              Анализировать кадр <span aria-hidden="true">↗</span>
-            </button>
-            <a className="btn btn-ghost" href="#method">
-              Как это работает
-            </a>
+        <div className="hero-new-visual">
+          <div className="hero-new-media">
+            <img
+              className="hero-new-base"
+              src={DEMO_IMAGES.original}
+              alt="Демонстрационный кадр с дымом на склоне"
+              width={1280}
+              height={960}
+              loading="eager"
+              fetchPriority="high"
+            />
+            <img
+              className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+              src={DEMO_IMAGES.frames}
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+              src={DEMO_IMAGES.vegetation}
+              alt=""
+              aria-hidden="true"
+            />
+            <span className="hero-new-shade" aria-hidden="true" />
+          </div>
+          <div className="hero-new-controls">
+            <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
           </div>
         </div>
 
-        <div className="hero-meta mono">
-          <span>Локальный анализ изображений</span>
-          <span>Один кадр · PDF / JSON</span>
-          <span>Без регистрации</span>
-          <button className="hero-console-link" onClick={onOpenConsole}>
-            Пульт наблюдения <span aria-hidden="true">↗</span>
-          </button>
+        <div className="hero-flight" id="hero-flight" aria-hidden="true">
+          <img src={DEMO_IMAGES.original} alt="" />
+          <img
+            className={`hero-new-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+            src={DEMO_IMAGES.frames}
+            alt=""
+          />
+          <img
+            className={`hero-new-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+            src={DEMO_IMAGES.vegetation}
+            alt=""
+          />
+          <span className="hero-flight-shade" />
         </div>
-        <a className="scroll-cue" href="#matter" aria-label="Прокрутить к разделу о материи">
-          scroll / материя
-        </a>
       </section>
+
+      <section className="layers shell" id="layers">
+        <div className="layers-head">
+          <h2 className="display display-lg">
+            Что увидела <em>модель.</em>
+          </h2>
+          <p className="body-copy">
+            Один кадр и три ответа: оригинал, рамки детектора и маска
+            растительности. Переключайте слой, приблизьте область и проведите
+            границу сравнения, не теряя кадр из виду.
+          </p>
+        </div>
+
+        <div className="layers-work">
+          <div className="layers-frame">
+            <div
+              className={`layers-print${zoom && !compare ? " is-zoomed" : ""}${compare ? " is-compare" : ""}`}
+              style={
+                {
+                  "--zoom": zoom && !compare ? 1.5 : 1,
+                  "--origin-x": "58%",
+                  "--origin-y": "0%",
+                } as CSSProperties
+              }
+            >
+              {compare ? (
+                <CompareSlider
+                  before="/media/sample-smoke.webp"
+                  after="/media/sample-smoke-annotated.webp"
+                  altBefore="Демонстрационный кадр с дымом на склоне"
+                  altAfter="Кадр с рамками детектора дыма"
+                  beforeLabel="Оригинал"
+                  afterLabel="Рамки"
+                  initial={50}
+                />
+              ) : (
+                <>
+                  <img
+                    className="layers-layer is-base"
+                    src={DEMO_IMAGES.original}
+                    alt="Демонстрационный кадр с дымом"
+                  />
+                  <img
+                    className={`layers-layer${activeLayer === "frames" ? " is-visible" : ""}`}
+                    src={DEMO_IMAGES.frames}
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <img
+                    className={`layers-layer${activeLayer === "vegetation" ? " is-visible" : ""}`}
+                    src={DEMO_IMAGES.vegetation}
+                    alt=""
+                    aria-hidden="true"
+                  />
+                </>
+              )}
+            </div>
+            <span className="layers-corner tl" aria-hidden="true" />
+            <span className="layers-corner tr" aria-hidden="true" />
+            <span className="layers-corner bl" aria-hidden="true" />
+            <span className="layers-corner br" aria-hidden="true" />
+            <div className="layers-toolbar">
+              {!compare && (
+                <LayerToggle value={activeLayer} onChange={onLayerChange} label="Слои кадра" />
+              )}
+              <span className="layers-mode mono">{compare ? "Сравнение" : zoom ? "Рамка детектора · 92%" : ""}</span>
+              <div className="layers-actions">
+                {!compare && (
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={() => {
+                      setZoom((v) => !v);
+                      if (!zoom) onLayerChange("frames");
+                    }}
+                  >
+                    {zoom ? "Вернуться к кадру" : "Рассмотреть рамку"}
+                  </button>
+                )}
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={() => setCompare((v) => !v)}
+                >
+                  {compare ? "К кадру" : "Сравнить"}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="layers-caption mono">
+            <span>D-Fire 01276 · smoke 0.591 · detector 0.924</span>
+            <span>{compare ? "граница сравнения" : zoom ? "фрагмент детекции" : "весь кадр"}</span>
+          </div>
+          <p className="layers-status mono" aria-live="polite">
+            {compare
+              ? "Проведите границу между оригиналом и рамками."
+              : zoom
+                ? "Приближена фактическая область детекции."
+                : "Выберите слой или приблизьте область."}
+          </p>
+        </div>
+      </section>
+
+
 
       <section className="scene-section shell" id="matter">
         <div className="matter-grid">
@@ -56,10 +193,8 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
               Кадр — это <em>вещество</em>.
             </h2>
             <p className="body-copy reveal">
-              Модель видит не «картинку пожара», а распределение яркости, цвета и
-              фактуры. KARDON разделяет сигналы: классификатор оценивает сцену
-              целиком, детектор ищет локальные области, индексный анализ читает
-              растительность. Это разные ответы, и мы не смешиваем их в одну
+              Классификатор читает сцену целиком, детектор ищет локальную область,
+              индексы читают растительность. KARDON не смешивает эти ответы в одну
               красивую цифру.
             </p>
             <dl className="spec-list reveal">
@@ -84,20 +219,20 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
 
           <figure className="specimen reveal-clip">
             <img
-              src="/media/specimen-forest.webp"
-              alt="Зимний лес с признаками огня на демонстрационном кадре"
+              src={DEMO_IMAGES.original}
+              alt="Демонстрационный кадр с лесным пожаром и шлейфом дыма"
               loading="lazy"
             />
             <figcaption>
               <span>
-                демонстрационный кадр / реальный прогон
+                D-Fire PublicDataset01276
                 <br />
-                <b>нужна проверка · 37.5%</b>
+                <b>smoke 0.591 · detector 0.924</b>
               </span>
-              <span>1280 × 720</span>
+              <span>1280 × 960</span>
             </figcaption>
             <span className="specimen-note" aria-hidden="true">
-              specimen 01 / uncertain
+              фрагмент 01 / дым
             </span>
           </figure>
         </div>
@@ -112,7 +247,7 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
               <em>Ни одного выдуманного.</em>
             </h2>
             <p className="signal-caption reveal">
-              Один кадр, три выхода. Значения ниже — реальный прогон KARDON на
+              Один кадр, три выхода. Значения ниже: реальный прогон KARDON на
               D-Fire PublicDataset01276 (CC0). Это не точность модели и не
               операционное заключение, а то, что модели действительно вернули.
             </p>
@@ -137,7 +272,7 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
                 92.4%<small>detector confidence</small>
               </span>
               <span className="note">
-                Отдельный детектор локализует шлейф. Рамка — предположение модели,
+                Отдельный детектор локализует шлейф. Рамка остаётся предположением модели,
                 а не граница распространения.
               </span>
             </div>
@@ -148,7 +283,7 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
                 7.7%<small>class confidence</small>
               </span>
               <span className="note">
-                Низкий сигнал — тоже результат. KARDON не повышает его до «пожара»
+                Низкий сигнал тоже результат. KARDON не повышает его до «пожара»
                 ради убедительного экрана.
               </span>
             </div>
@@ -218,41 +353,22 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
         </div>
       </section>
 
-      <section className="scene-section shell" id="evidence">
-        <div className="evidence-head">
-          <h2 className="display display-lg reveal">
-            Смотрите не на <em>обещание</em>,
-            <br />
-            а на кадр.
-          </h2>
-          <div className="evidence-meta reveal">
-            D-Fire / PublicDataset01276
-            <br />
-            demo · real inference
-            <br />
-            smoke 0.591 · box 0.924
-          </div>
-        </div>
-        <div className="reveal-clip">
-          <CompareSlider
-            before="/media/sample-smoke.webp"
-            after="/media/sample-smoke-annotated.webp"
-            altBefore="Демонстрационный кадр с лесным пожаром и шлейфом дыма"
-            altAfter="Тот же кадр с рамкой дыма"
-            beforeLabel="Кадр"
-            afterLabel="Рамки модели"
-            initial={56}
-          />
-        </div>
-        <div className="compare-footer reveal" style={{ border: "1px solid var(--line)", borderTop: 0 }}>
-          <span>Потяните разделитель. Рамки и confidence — реальный вывод модели.</span>
+      <Gallery />
+
+      <section className="open-section shell" id="finale">
+        <div className="finale-steps mono reveal" aria-label="Путь анализа">
           <span>
-            <b>Не операционное заключение.</b> Требуется проверка человеком.
+            <b>01</b> Снимок
+          </span>
+          <i aria-hidden="true">→</i>
+          <span>
+            <b>02</b> Анализ
+          </span>
+          <i aria-hidden="true">→</i>
+          <span>
+            <b>03</b> Результат
           </span>
         </div>
-      </section>
-
-      <section className="open-section shell">
         <button className="open-cta" onClick={open} aria-label="Открыть анализатор KARDON">
           <span className="display display-xl reveal">
             Открыть
@@ -270,24 +386,14 @@ export function LandingPage({ onOpenAnalyzer, onOpenConsole }: Props) {
           <span>PDF / JSON</span>
           <span>Без регистрации</span>
         </div>
-        <div className="marquee" aria-hidden="true">
-          <div className="marquee-track">
-            <span>локально</span>
-            <span>без облака</span>
-            <span>огонь</span>
-            <span>дым</span>
-            <span>растительность</span>
-            <span>рамки</span>
-            <span>PDF / JSON</span>
-            <span>локально</span>
-            <span>без облака</span>
-            <span>огонь</span>
-            <span>дым</span>
-            <span>растительность</span>
-            <span>рамки</span>
-            <span>PDF / JSON</span>
-          </div>
-        </div>
+        <details className="finale-tech reveal">
+          <summary>Технические детали</summary>
+          <p>
+            Python-пайплайн, ONNX-модели и SQLite работают на этом компьютере.
+            Классификатор оценивает кадр целиком, детектор строит рамки, индексы
+            читают растительность. Изображение не отправляется в облако.
+          </p>
+        </details>
       </section>
 
       <footer className="footer shell">

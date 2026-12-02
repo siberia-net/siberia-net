@@ -135,7 +135,7 @@ export function ConsolePage({ onNavigate }: Props) {
         </button>
 
         <div className="k2-sector">
-          <span>Демо-сектор · Алтай</span>
+          <span>Демо-сектор · Алтай <b className="k2-sim">Симуляция</b></span>
           <small>57.12 N / 83.63 E</small>
         </div>
 
@@ -151,9 +151,14 @@ export function ConsolePage({ onNavigate }: Props) {
           {clock.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
         </time>
 
-        <button className="k2-exit" onClick={() => onNavigate("/")}>
-          На витрину
-        </button>
+        <div className="k2-top-actions">
+          <button className="k2-exit" onClick={() => onNavigate("/app")}>
+            Анализатор
+          </button>
+          <button className="k2-exit" onClick={() => onNavigate("/")}>
+            На витрину
+          </button>
+        </div>
       </header>
 
       <div className="k2-grid">

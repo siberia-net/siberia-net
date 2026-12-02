@@ -11,9 +11,7 @@ import {
 import { CATEGORY_RU, percent, shortDate } from "../lib/format";
 import { ResultView } from "./ResultView";
 
-type Props = {
-  onNavigate: (path: string) => void;
-};
+type Props = Record<string, never>;
 
 type Status = "idle" | "selected" | "working";
 
@@ -21,7 +19,7 @@ const ACCEPT = ".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff";
 const EXTENSIONS = ["jpg", "jpeg", "png", "webp", "bmp", "tif", "tiff"];
 const MAX_BYTES = 20 * 1024 * 1024;
 
-export function AnalyzerPage({ onNavigate }: Props) {
+export function AnalyzerPage(_props: Props) {
   const [archive, setArchive] = useState<ArchiveItem[]>([]);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [status, setStatus] = useState<Status>("idle");
@@ -35,7 +33,19 @@ export function AnalyzerPage({ onNavigate }: Props) {
   const [category, setCategory] = useState("all");
   const [file, setFile] = useState<File | null>(null);
   const previewRef = useRef<string | null>(null);
+  const fileInput = useRef<HTMLInputElement | null>(null);
   const working = status === "working";
+
+  const focusResult = () => {
+    if (!window.matchMedia("(max-width: 820px)").matches) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      const panel = document.getElementById("result-panel");
+      panel?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      const heading = panel?.querySelector<HTMLElement>(".result-head h1, .result-empty h1");
+      heading?.focus({ preventScroll: true });
+    }, 80);
+  };
 
   const refreshArchive = async () => {
     try {
@@ -104,11 +114,7 @@ export function AnalyzerPage({ onNavigate }: Props) {
         setPreviewUrl(null);
       }
       await refreshArchive();
-      if (window.matchMedia("(max-width: 820px)").matches) {
-        window.setTimeout(() => {
-          document.getElementById("result-panel")?.scrollIntoView({ behavior: "smooth" });
-        }, 120);
-      }
+      focusResult();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось выполнить анализ.");
       setStatus(file ? "selected" : "idle");
@@ -125,10 +131,20 @@ export function AnalyzerPage({ onNavigate }: Props) {
       setFileName(result.source_id || "архивный кадр");
       setPreviewUrl(null);
       setStatus("idle");
+      focusResult();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось открыть запись.");
       setStatus("idle");
     }
+  };
+
+  const resetToEmpty = () => {
+    setAnalysis(null);
+    setFile(null);
+    setFileName("");
+    setError(null);
+    setStatus("idle");
+    setPreviewUrl(null);
   };
 
   const categories = Array.from(new Set(archive.map((item) => item.category)));
@@ -141,63 +157,18 @@ export function AnalyzerPage({ onNavigate }: Props) {
 
   return (
     <main className="app-shell" id="analyzer">
-      <aside className="side" aria-label="Загрузка и архив">
-        <div className="side-section">
-          <div className="side-title mono">
-            <span>Новый кадр</span>
-            <b>локально</b>
-          </div>
-
-          <label
-            className={`drop ${dragging ? "is-over" : ""}`}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragging(false);
-              const dropped = event.dataTransfer.files[0];
-              if (dropped) acceptFile(dropped);
-            }}
-          >
-            <input
-              type="file"
-              accept={ACCEPT}
-              onChange={(event) => {
-                const selected = event.target.files?.[0];
-                if (selected) acceptFile(selected);
-              }}
-            />
-            <strong>Перетащите фотографию</strong>
-            <span>JPG · PNG · WEBP · TIFF / до 20 МБ</span>
-          </label>
-
-          {preview && (
-            <div className="preview">
-              <img src={preview} alt="Выбранный кадр" />
-              <div className="preview-meta">
-                <span>{fileName}</span>
-                <span>готов к анализу</span>
-              </div>
-            </div>
-          )}
-
-          <div className="side-actions">
-            <button
-              className="btn btn-primary"
-              onClick={() => run(false)}
-              disabled={!file || working}
-            >
-              {working ? "Анализ идёт" : "Проанализировать"}
-            </button>
-            <button className="btn" onClick={() => run(true)} disabled={working}>
-              Демонстрационный кадр
-            </button>
-          </div>
-        </div>
-
+      <input
+        ref={fileInput}
+        id="analyzer-file"
+        type="file"
+        accept={ACCEPT}
+        hidden
+        onChange={(event) => {
+          const selected = event.target.files?.[0];
+          if (selected) acceptFile(selected);
+        }}
+      />
+      <aside className="side" aria-label="Архив">
         <div className="side-section">
           <div className="side-title mono">
             <span>Архив</span>
@@ -282,7 +253,7 @@ export function AnalyzerPage({ onNavigate }: Props) {
 
         {working && (
           <div className="result-loading" role="status" aria-live="polite">
-            <div className="mono muted">Локальная инференция</div>
+            <div className="mono muted">Анализируем фото</div>
             <div className="scan-line" />
             <div className="loading-steps">
               <span>Кадр принят и проверен</span>
@@ -296,41 +267,74 @@ export function AnalyzerPage({ onNavigate }: Props) {
           </div>
         )}
 
+        {!working && analysis && (
+          <div className="result-toolbar">
+            <span className="mono">{fileName || analysis.source_id || "архивный кадр"}</span>
+            <button className="btn btn-small" onClick={resetToEmpty}>
+              Новый кадр
+            </button>
+          </div>
+        )}
+
         {!working && analysis && <ResultView analysis={analysis} />}
 
         {!working && !analysis && status === "selected" && preview && (
-          <div className="result-empty">
-            <div>
-              <h1 className="display display-lg" style={{ marginBottom: 18 }}>
-                Готов к <em>анализу</em>
+          <div className="result-empty analyzer-empty">
+            <div className="analyzer-empty-copy">
+              <h1 tabIndex={-1} className="display display-lg">
+                Фото готово
               </h1>
               <p>
-                Запустите модели или выберите другой кадр. Результат появится здесь
-                вместе с рамками, вероятностями и отчётом.
+                Запустите анализ. Результат откроется здесь вместе со слоями и
+                отчётом.
               </p>
-              <button className="btn btn-primary" onClick={() => run(false)}>
-                Запустить анализ
-              </button>
+              <div className="analyzer-empty-actions">
+                <button className="btn btn-primary" onClick={() => run(false)} disabled={working}>
+                  Анализировать фото
+                </button>
+                <button className="btn" onClick={() => fileInput.current?.click()}>
+                  Другой кадр
+                </button>
+              </div>
             </div>
+            <figure className="analyzer-plate">
+              <img src={preview} alt="Выбранный кадр" />
+              <figcaption className="mono">{fileName}</figcaption>
+            </figure>
           </div>
         )}
 
         {!working && !analysis && status !== "selected" && (
-          <div className="result-empty">
-            <div>
-              <h1 className="display display-lg" style={{ marginBottom: 18 }}>
-                Один кадр.
-                <br />
-                <em>Без облака.</em>
+          <div className="result-empty analyzer-empty analyzer-idle">
+            <div className="analyzer-empty-copy">
+              <h1 tabIndex={-1} className="display display-lg">
+                Анализ фотографий
               </h1>
-              <p>
-                Загрузите фотографию или откройте демонстрационный кадр. KARDON
-                покажет заключение, реальные рамки, растительность и ограничения
-                моделей.
-              </p>
-              <button className="btn btn-primary" onClick={() => run(true)}>
-                Открыть демонстрационный кадр
-              </button>
+              <p>Загрузите кадр или откройте готовый пример.</p>
+              <div className="analyzer-entry">
+                <label
+                  htmlFor="analyzer-file"
+                  className={`drop analyzer-drop ${dragging ? "is-over" : ""}`}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDragging(false);
+                    const dropped = event.dataTransfer.files[0];
+                    if (dropped) acceptFile(dropped);
+                  }}
+                >
+                  <strong>Выбрать фото</strong>
+                  <span>Перетащите сюда · JPG · PNG · WEBP · TIFF / до 20 МБ</span>
+                </label>
+                <button className="btn analyzer-demo" onClick={() => run(true)} disabled={working}>
+                  Открыть пример
+                </button>
+              </div>
+              <small>Локально · без облака · результат остаётся на компьютере</small>
             </div>
           </div>
         )}
@@ -339,9 +343,6 @@ export function AnalyzerPage({ onNavigate }: Props) {
           <span>
             <span className="brand-word">KARDON</span> · локальный анализ изображений
           </span>
-          <button className="btn btn-ghost" onClick={() => onNavigate("/")}>
-            О проекте
-          </button>
         </footer>
       </section>
     </main>
