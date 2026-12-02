@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Analysis } from "../lib/api";
 import { CATEGORY_RU, STATUS_RU, percent, shortDate } from "../lib/format";
 import { CompareSlider } from "./CompareSlider";
@@ -41,6 +41,7 @@ function Media({ analysis }: { analysis: Analysis }) {
     analysis.annotation_url ? "frames" : "original",
   );
   const hasMask = Boolean(analysis.mask_url);
+  const ratio = analysis.width > 0 && analysis.height > 0 ? analysis.width / analysis.height : 4 / 3;
   const disabledModes: LayerMode[] = [];
   if (!analysis.annotation_url) disabledModes.push("frames");
   if (!hasMask) disabledModes.push("vegetation");
@@ -53,35 +54,37 @@ function Media({ analysis }: { analysis: Analysis }) {
         label="Слои результата"
         disabledModes={disabledModes}
       />
-      {analysis.annotation_url && mode === "frames" ? (
-        <CompareSlider
-          before={analysis.image_url || ""}
-          after={analysis.annotation_url}
-          altBefore="Исходный кадр"
-          altAfter="Кадр с рамками найденных областей"
-          beforeLabel="Оригинал"
-          afterLabel="Рамки"
-          initial={48}
-        />
-      ) : (
-        <div className="compare">
-          <div className="compare-media">
-            <img
-              src={
-                mode === "vegetation" && analysis.mask_url
-                  ? analysis.mask_url
-                  : analysis.image_url
-              }
-              alt={
-                mode === "vegetation"
-                  ? "Слой растительности по RGB-индексам"
-                  : "Исходный кадр"
-              }
-              loading="lazy"
-            />
+      <div className="result-image-stage" style={{ "--result-ratio": ratio } as CSSProperties}>
+        {analysis.annotation_url && mode === "frames" ? (
+          <CompareSlider
+            before={analysis.image_url || ""}
+            after={analysis.annotation_url}
+            altBefore="Исходный кадр"
+            altAfter="Кадр с рамками найденных областей"
+            beforeLabel="Оригинал"
+            afterLabel="Рамки"
+            initial={48}
+          />
+        ) : (
+          <div className="compare" key={mode}>
+            <div className="compare-media">
+              <img
+                src={
+                  mode === "vegetation" && analysis.mask_url
+                    ? analysis.mask_url
+                    : analysis.image_url
+                }
+                alt={
+                  mode === "vegetation"
+                    ? "Слой растительности по RGB-индексам"
+                    : "Исходный кадр"
+                }
+                loading="lazy"
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       {(!analysis.annotation_url || !hasMask) && (
         <div className="result-layer-notes mono muted">
           {!analysis.annotation_url && <span>Рамок нет</span>}

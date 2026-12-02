@@ -313,7 +313,7 @@ export function AnalyzerPage(_props: Props) {
               <h1 tabIndex={-1} className="display display-lg">
                 Анализ фотографий
               </h1>
-              <p>Загрузите кадр или откройте готовый пример.</p>
+              <p>Проверьте, где на кадре видны дым, огонь и растительность.</p>
               <div className="analyzer-entry">
                 <label
                   htmlFor="analyzer-file"
@@ -334,13 +334,20 @@ export function AnalyzerPage(_props: Props) {
                     <path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" />
                   </svg>
                   <strong>Выбрать фото</strong>
-                  <span>Можно перетащить сюда. JPG, PNG, WEBP или TIFF до 20 МБ</span>
+                  <span>Можно перетащить сюда. JPG, PNG, WebP, BMP, TIFF · до 20 МБ</span>
                 </label>
-                <button className="btn analyzer-demo" onClick={() => run(true)} disabled={working}>
-                  Открыть пример
+                <button className="analyzer-demo-preview" onClick={() => run(true)} disabled={working}>
+                  <span className="analyzer-demo-image" aria-hidden="true">
+                    <img src={DEMO_IMAGES.original} alt="" width="1280" height="960" />
+                    <img className="analyzer-demo-overlay" src={DEMO_IMAGES.frames} alt="" width="1280" height="960" />
+                  </span>
+                  <span className="analyzer-demo-label">
+                    <span>Открыть пример<small>Дым на склоне</small></span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+                  </span>
                 </button>
               </div>
-              <small>Локально · без облака · результат остаётся на компьютере</small>
+              <small>Анализ выполняется на вашем компьютере.</small>
             </div>
           </div>
         )}
