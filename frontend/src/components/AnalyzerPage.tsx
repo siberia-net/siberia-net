@@ -327,8 +327,11 @@ export function AnalyzerPage(_props: Props) {
                     if (dropped) acceptFile(dropped);
                   }}
                 >
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" />
+                  </svg>
                   <strong>Выбрать фото</strong>
-                  <span>Перетащите сюда · JPG · PNG · WEBP · TIFF / до 20 МБ</span>
+                  <span>Можно перетащить сюда. JPG, PNG, WEBP или TIFF до 20 МБ</span>
                 </label>
                 <button className="btn analyzer-demo" onClick={() => run(true)} disabled={working}>
                   Открыть пример

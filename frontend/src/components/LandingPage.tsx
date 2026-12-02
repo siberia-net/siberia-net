@@ -182,6 +182,8 @@ export function LandingPage({
 
 
 
+      <Gallery />
+
       <section className="scene-section shell" id="matter">
         <div className="matter-grid">
           <div className="matter-copy">
@@ -272,84 +274,17 @@ export function LandingPage({
         </div>
       </section>
 
-      <section className="scene-section shell" id="method">
-        <div className="method-grid">
-          <div className="method-intro">
-            <h2 className="display display-xl reveal">
-              Всё считается
-              <br />
-              <em>здесь.</em>
-            </h2>
-            <p className="body-copy reveal">
-              Нет отправки снимка в облако и нет скрытого API. Python-пайплайн
-              запускает ONNX-модели локально, сохраняет результат в SQLite и
-              собирает отчёт. Сеть нужна только для загрузки интерфейса.
-            </p>
-            <p className="method-note reveal">
-              Модели учебные и не заменяют наземную проверку. Мы показываем это
-              рядом с результатом, а не в мелком тексте после красивой цифры.
-            </p>
-          </div>
-
-          <div className="pipeline reveal">
-            <span className="pipeline-line" aria-hidden="true" />
-            <div className="pipeline-step">
-              <span className="node" aria-hidden="true" />
-              <div>
-                <h3>Кадр</h3>
-                <p>Проверка формата, размера и качества изображения до инференции.</p>
-                <span className="tech">Pillow · RGB · quality heuristics</span>
-              </div>
-            </div>
-            <div className="pipeline-step">
-              <span className="node" aria-hidden="true" />
-              <div>
-                <h3>Классификаторы</h3>
-                <p>
-                  Сцена целиком и четыре класса fire/smoke. Результаты не
-                  подменяют друг друга.
-                </p>
-                <span className="tech">PyroVision RexNet1.0x · ViT-B/16 · ONNX</span>
-              </div>
-            </div>
-            <div className="pipeline-step">
-              <span className="node" aria-hidden="true" />
-              <div>
-                <h3>Локализация</h3>
-                <p>Отдельный детектор строит рамки огня и дыма, если они есть.</p>
-                <span className="tech">RetinaNet-R50-FPN · AP50 public 0.68 / 0.80</span>
-              </div>
-            </div>
-            <div className="pipeline-step">
-              <span className="node" aria-hidden="true" />
-              <div>
-                <h3>Отчёт</h3>
-                <p>
-                  Аннотированный кадр, JSON и PDF с ограничениями и предупреждениями.
-                </p>
-                <span className="tech">SQLite · fpdf2 · локальные файлы</span>
-              </div>
-            </div>
-          </div>
-        </div>
+      <section className="shell method-summary" id="method">
+        <h2 className="display display-lg">Снимок остаётся у вас</h2>
+        <p className="body-copy">Анализ выполняется на вашем компьютере. Результат можно сохранить как отчёт PDF или JSON.</p>
+        <details>
+          <summary>Как устроен анализ</summary>
+          <p>Классификатор оценивает весь снимок, детектор выделяет области огня и дыма, а индексы RGB оценивают растительность. Python запускает модели ONNX и сохраняет результаты локально в SQLite.</p>
+          <p>Модели учебные. Отсутствие сигнала не доказывает отсутствие пожара.</p>
+        </details>
       </section>
 
-      <Gallery />
-
       <section className="open-section shell" id="finale">
-        <div className="finale-steps mono reveal" aria-label="Путь анализа">
-          <span>
-            <b>01</b> Снимок
-          </span>
-          <i aria-hidden="true">→</i>
-          <span>
-            <b>02</b> Анализ
-          </span>
-          <i aria-hidden="true">→</i>
-          <span>
-            <b>03</b> Результат
-          </span>
-        </div>
         <button className="open-cta" onClick={open} aria-label="Открыть анализатор KARDON">
           <span className="display display-xl reveal">
             Открыть
@@ -361,20 +296,6 @@ export function LandingPage({
           </span>
           <span className="line" aria-hidden="true" />
         </button>
-        <div className="open-note mono reveal">
-          <span>Один кадр</span>
-          <span>Локально</span>
-          <span>PDF / JSON</span>
-          <span>Без регистрации</span>
-        </div>
-        <details className="finale-tech reveal">
-          <summary>Технические детали</summary>
-          <p>
-            Python-пайплайн, ONNX-модели и SQLite работают на этом компьютере.
-            Классификатор оценивает кадр целиком, детектор строит рамки, индексы
-            читают растительность. Изображение не отправляется в облако.
-          </p>
-        </details>
       </section>
 
       <footer className="footer shell">
@@ -388,9 +309,6 @@ export function LandingPage({
           <br />
           Не управление БПЛА и не наблюдение.
         </span>
-        <button className="btn btn-ghost" onClick={open}>
-          Начать анализ
-        </button>
       </footer>
     </main>
   );

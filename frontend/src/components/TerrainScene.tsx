@@ -1,3 +1,5 @@
+import { contours } from "d3-contour";
+import { ImprovedNoise } from "three/addons/math/ImprovedNoise.js";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -13,6 +15,8 @@ type TerrainProps = {
 };
 
 const OVERVIEW: [number, number, number] = [5.6, 6.9, 9.8];
+
+const groundNoise = new ImprovedNoise();
 
 function riverX(z: number) {
   return 0.58 * Math.sin(z * 0.62) + 0.2 * Math.sin(z * 1.75 + 0.7);
@@ -30,7 +34,9 @@ function heightAt(x: number, z: number) {
   const base = 0.14 + 0.045 * (Math.abs(x) / 5);
   const channel = 0.4 * Math.exp(-Math.pow(riverD / 0.32, 2));
   const bank = 0.14 * Math.exp(-Math.pow((riverD - 0.58) / 0.42, 2));
-  const grain = 0.035 * Math.sin(x * 1.45 + z * 0.9) + 0.018 * Math.cos(z * 2.4);
+  const land = Math.min(1, riverD / 0.75);
+  const grain = land * (groundNoise.noise(x * 0.7, z * 0.7, 3) * 0.28
+    + groundNoise.noise(x * 2.4, z * 2.4, 3) * 0.075);
   return base + ridge + south + bank + grain - channel;
 }
 
@@ -56,7 +62,7 @@ function buildTerrain() {
       .lerp(high, Math.max(0, t - 0.58));
     const slope = Math.abs(heightAt(x + 0.15, z) - y) + Math.abs(heightAt(x, z + 0.15) - y);
     color.lerp(shadeColor, Math.min(0.28, slope * 0.35));
-    color.offsetHSL(0, 0, Math.sin(y * 19) * 0.025);
+    color.offsetHSL(0, 0, groundNoise.noise(x * 3, z * 3, 5) * 0.07);
     colors.push(color.r, color.g, color.b);
   }
   geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -87,36 +93,28 @@ function buildRiver() {
 }
 
 function buildContours() {
-  const thresholds = [0.35, 0.6, 0.85, 1.1, 1.35, 1.6, 1.85, 2.1];
-  const positions: number[] = [];
-  const step = 0.16;
   const x0 = -5.9;
   const z0 = -4.1;
-  const nx = 74;
-  const nz = 52;
-  const value = (ix: number, iz: number) => heightAt(x0 + ix * step, z0 + iz * step);
-
-  for (const level of thresholds) {
-    for (let ix = 0; ix < nx; ix += 1) {
-      for (let iz = 0; iz < nz; iz += 1) {
-        const xa = x0 + ix * step;
-        const za = z0 + iz * step;
-        const h00 = value(ix, iz);
-        const h10 = value(ix + 1, iz);
-        const h11 = value(ix + 1, iz + 1);
-        const h01 = value(ix, iz + 1);
-        const points: number[] = [];
-        const edge = (ha: number, hb: number, ax: number, az: number, bx: number, bz: number) => {
-          if ((ha - level) * (hb - level) < 0) {
-            const t = (level - ha) / (hb - ha);
-            points.push(ax + (bx - ax) * t, level + 0.012, az + (bz - az) * t);
-          }
-        };
-        edge(h00, h10, xa, za, xa + step, za);
-        edge(h10, h11, xa + step, za, xa + step, za + step);
-        edge(h11, h01, xa + step, za + step, xa, za + step);
-        edge(h01, h00, xa, za + step, xa, za);
-        if (points.length >= 6) positions.push(...points.slice(0, 6));
+  const step = 0.1;
+  const nx = 119;
+  const nz = 83;
+  const heights = Array.from({ length: nx * nz }, (_, i) =>
+    heightAt(x0 + (i % nx) * step, z0 + Math.floor(i / nx) * step),
+  );
+  const lines = contours().size([nx, nz]).thresholds([0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7])(heights);
+  const positions: number[] = [];
+  for (const { coordinates, value } of lines) {
+    for (const polygon of coordinates) {
+      for (const ring of polygon) {
+        for (let i = 1; i < ring.length; i += 1) {
+          const [ax, az] = ring[i - 1];
+          const [bx, bz] = ring[i];
+          if (ax === bx && (ax === 0 || ax === nx) || az === bz && (az === 0 || az === nz)) continue;
+          positions.push(
+            x0 + (ax - 0.5) * step, value + 0.014, z0 + (az - 0.5) * step,
+            x0 + (bx - 0.5) * step, value + 0.014, z0 + (bz - 0.5) * step,
+          );
+        }
       }
     }
   }
@@ -259,10 +257,10 @@ export function TerrainScene({ drones, selectedId, onSelect, relief, reduced, fo
     >
       <color attach="background" args={["#100d1c"]} />
       <fog attach="fog" args={["#100d1c", 15, 30]} />
-      <ambientLight intensity={0.82} color="#dce7e4" />
+      <ambientLight intensity={0.54} color="#dce7e4" />
       <directionalLight
-        position={[6, 8, 5]}
-        intensity={3.1}
+        position={[-5, 6, 2]}
+        intensity={2.7}
         color="#fff1dc"
         castShadow
         shadow-mapSize={[1024, 1024]}

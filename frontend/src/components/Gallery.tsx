@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { gsap } from "gsap";
 import { CATEGORY_RU, percent } from "../lib/format";
 import type { LayerMode } from "../lib/layers";
@@ -23,7 +23,7 @@ function verdictNote(item: GalleryItem): string {
   if (item.category === "uncertain") {
     return "Детектор отметил область как дым. Нужна проверка человеком.";
   }
-  return "Детектор подтвердил дым. Рамка не является границей распространения.";
+  return "Детектор отметил область как дым. Рамка не является границей распространения.";
 }
 
 function modeNote(item: GalleryItem, mode: LayerMode): string {
@@ -46,9 +46,8 @@ export function Gallery() {
   const [modeState, setModeState] = useState<LayerMode>("frames");
   const [zoomed, setZoomed] = useState(false);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
-  const stage = useRef<HTMLDivElement | null>(null);
-  const flight = useRef<gsap.core.Tween | null>(null);
-  const flightNode = useRef<HTMLDivElement | null>(null);
+  const print = useRef<HTMLDivElement | null>(null);
+  const direction = useRef<"left" | "right" | null>(null);
   const item = GALLERY[index];
   const focusDetection = primaryDetection(item);
   const focus = focusDetection ? detectionFocus(item, focusDetection) : null;
@@ -77,67 +76,25 @@ export function Gallery() {
     }
   }, [disabledModes, item.frames_available, modeState]);
 
-  useEffect(
-    () => () => {
-      flight.current?.kill();
-      flightNode.current?.remove();
-    },
-    [],
-  );
+  // The image reveal adapts the clip-path transition from Codrops FullscreenClipEffect (MIT).
+  useLayoutEffect(() => {
+    const side = direction.current;
+    direction.current = null;
+    const element = print.current;
+    if (!side || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const startFlight = (next: number) => {
-    const target = stage.current?.querySelector<HTMLElement>(".gallery-print");
-    const source = tabs.current[next]?.querySelector<HTMLImageElement>("img");
-    if (!target || !source) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const from = source.getBoundingClientRect();
-    const to = target.getBoundingClientRect();
-    if (from.width < 2 || to.width < 2) return;
-
-    flight.current?.kill();
-    flightNode.current?.remove();
-
-    const node = document.createElement("div");
-    node.className = "gallery-flight";
-    node.style.left = `${from.left}px`;
-    node.style.top = `${from.top}px`;
-    node.style.width = `${from.width}px`;
-    node.style.height = `${from.height}px`;
-
-    const image = document.createElement("img");
-    image.src = GALLERY[next].images.original;
-    image.alt = "";
-    node.appendChild(image);
-    document.body.appendChild(node);
-    flightNode.current = node;
-
-    flight.current = gsap.fromTo(
-      node,
-      {
-        left: from.left,
-        top: from.top,
-        width: from.width,
-        height: from.height,
-      },
-      {
-        left: to.left,
-        top: to.top,
-        width: to.width,
-        height: to.height,
-        duration: 0.58,
-        ease: "power3.inOut",
-        onComplete: () => {
-          node.remove();
-          if (flightNode.current === node) flightNode.current = null;
-        },
-      },
+    const motion = gsap.fromTo(
+      element,
+      { clipPath: side === "right" ? "inset(0 0 0 32%)" : "inset(0 32% 0 0)", opacity: 0.45 },
+      { clipPath: "inset(0 0 0 0)", opacity: 1, duration: 0.48, ease: "power3.out", clearProps: "clipPath,opacity" },
     );
-  };
+    return () => { motion.kill(); };
+  }, [index]);
 
   const choose = (next: number) => {
     const bounded = (next + GALLERY.length) % GALLERY.length;
     if (bounded === index) return;
-    startFlight(bounded);
+    direction.current = bounded > index ? "right" : "left";
     setIndex(bounded);
     tabs.current[bounded]?.focus();
   };
@@ -154,6 +111,7 @@ export function Gallery() {
     "--zoom": isZoomed && focus ? focus.zoom : 1,
     "--origin-x": focus ? `${focus.originX}%` : "50%",
     "--origin-y": focus ? `${focus.originY}%` : "50%",
+    aspectRatio: `${item.width} / ${item.height}`,
   } as CSSProperties;
 
   const layers: Array<{ key: LayerMode; src?: string }> = [
@@ -167,7 +125,7 @@ export function Gallery() {
       <div className="gallery-inner shell">
         <div className="section-head">
           <h2 className="display display-lg" id="gallery-title">
-            Три кадра — три результата
+            Примеры анализа
           </h2>
         </div>
 
@@ -223,15 +181,9 @@ export function Gallery() {
           id="gallery-stage"
           role="tabpanel"
           aria-labelledby={`gallery-tab-${item.id}`}
-          ref={stage}
         >
           <figure className="gallery-frame">
-            <div className="gallery-frame-bar">
-              <span className="gallery-source">{item.source}</span>
-              {!item.frames_available && <span className="gallery-no-frame">Рамок нет</span>}
-            </div>
-
-            <div className="gallery-print" key={item.id} style={stageStyle}>
+            <div className="gallery-print" ref={print} key={item.id} style={stageStyle}>
               {layers.map((layer) =>
                 layer.src ? (
                   <img
@@ -263,6 +215,10 @@ export function Gallery() {
                 </span>
               )}
             </div>
+            <figcaption className="gallery-frame-bar">
+              <span className="gallery-source">{item.source}</span>
+              {!item.frames_available && <span className="gallery-no-frame">Рамок нет</span>}
+            </figcaption>
           </figure>
 
           <div className="gallery-actions">
