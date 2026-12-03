@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import objectsData from "../data/objects.json";
+import reviewedObjects from "../data/objects-reviewed.json";
 import { percent } from "../lib/format";
 import {
   copyDemoProject,
@@ -9,7 +10,7 @@ import {
 } from "../lib/api";
 
 type ObjectsJson = typeof objectsData;
-type Detection = ObjectsJson["detections"][number];
+type Detection = Omit<ObjectsJson["detections"][number], "confidence"> & { confidence: number | null };
 
 const CLASS_ORDER = ["person", "car", "truck", "bus", "motorcycle", "bicycle"];
 
@@ -46,29 +47,33 @@ function ObjectBoxes({
   onSelect?: (finding: Detection) => void;
   limit?: number;
 }) {
-  const shown = limit ? [...detections].sort((a, b) => b.confidence - a.confidence).slice(0, limit) : detections;
+  const shown = limit ? [...detections].sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0)).slice(0, limit) : detections;
   return (
     <>
-      {shown.map((finding) => (
-        <button
-          type="button"
-          key={finding.id}
-          className={`task-box${activeId === finding.id ? " is-active" : ""}`}
-          style={{
-            left: `${(finding.x1 / width) * 100}%`,
-            top: `${(finding.y1 / height) * 100}%`,
-            width: `${((finding.x2 - finding.x1) / width) * 100}%`,
-            height: `${((finding.y2 - finding.y1) / height) * 100}%`,
-            "--box-color": CLASS_COLOR[finding.class_name] || "#a8c39a",
-          } as CSSProperties}
-          aria-label={`${CLASS_RU[finding.class_name]}, уверенность ${percent(finding.confidence, 1)}`}
-          aria-pressed={activeId === finding.id}
-          tabIndex={onSelect ? 0 : -1}
-          onClick={onSelect ? () => onSelect(finding) : undefined}
-        >
-          <span>{CLASS_RU[finding.class_name]} · {percent(finding.confidence, 0)}</span>
-        </button>
-      ))}
+      {shown.map((finding) => {
+        const name = CLASS_RU[finding.class_name];
+        const score = finding.confidence;
+        return (
+          <button
+            type="button"
+            key={finding.id}
+            className={`task-box${activeId === finding.id ? " is-active" : ""}`}
+            style={{
+              left: `${(finding.x1 / width) * 100}%`,
+              top: `${(finding.y1 / height) * 100}%`,
+              width: `${((finding.x2 - finding.x1) / width) * 100}%`,
+              height: `${((finding.y2 - finding.y1) / height) * 100}%`,
+              "--box-color": CLASS_COLOR[finding.class_name] || "#a8c39a",
+            } as CSSProperties}
+            aria-label={score === null ? `${name}, ручная разметка` : `${name}, уверенность ${percent(score, 1)}`}
+            aria-pressed={activeId === finding.id}
+            tabIndex={onSelect ? 0 : -1}
+            onClick={onSelect ? () => onSelect(finding) : undefined}
+          >
+            <span>{name}{score === null ? "" : ` · ${percent(score, 0)}`}</span>
+          </button>
+        );
+      })}
     </>
   );
 }
@@ -290,11 +295,18 @@ export function IndustrySpreads() {
 
 export function ObjectsDemo() {
   const [filter, setFilter] = useState("all");
-  const [frames, setFrames] = useState(true);
+  const [layer, setLayer] = useState<"reviewed" | "model" | "original">("reviewed");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const detections = objectsData.detections;
-  const counts = objectsData.counts;
-  const classes = CLASS_ORDER.filter((name) => counts[name as keyof typeof counts] > 0);
+  const detections = layer === "model" ? objectsData.detections : reviewedObjects.street.detections;
+  const counts = Object.fromEntries(CLASS_ORDER.map((name) => [
+    name, detections.filter((finding) => finding.class_name === name).length,
+  ]));
+  const classes = CLASS_ORDER.filter((name) => counts[name] > 0);
+  const chooseLayer = (next: typeof layer) => {
+    setLayer(next);
+    setFilter("all");
+    setActiveId(null);
+  };
   const visible = useMemo(
     () => filter === "all" ? detections : detections.filter((item) => item.class_name === filter),
     [filter, detections],
@@ -322,18 +334,18 @@ export function ObjectsDemo() {
       <header className="live-demo-head">
         <div>
           <p className="mono task-kicker">Живое демо</p>
-          <h2 className="display display-lg">Кадр и <em>список находок</em></h2>
+          <h2 className="display display-lg">Люди и <em>транспорт</em></h2>
         </div>
         <p className="body-copy">
-          Нажмите строку — подсветится рамка. Нажмите рамку — выберется строка.
-          Работает мышью, клавиатурой и при уменьшенном движении.
+          Выберите объект на фото или в списке. Во вкладке «Модель» видны исходные рамки детектора.
         </p>
       </header>
 
       <div className="live-demo-toolbar">
         <div className="objects-filter" role="group" aria-label="Слой демонстрационного кадра">
-          <button type="button" className={frames ? "is-active" : ""} aria-pressed={frames} onClick={() => setFrames(true)}>Рамки</button>
-          <button type="button" className={!frames ? "is-active" : ""} aria-pressed={!frames} onClick={() => setFrames(false)}>Оригинал</button>
+          <button type="button" className={layer === "reviewed" ? "is-active" : ""} aria-pressed={layer === "reviewed"} onClick={() => chooseLayer("reviewed")}>Ручная разметка</button>
+          <button type="button" className={layer === "model" ? "is-active" : ""} aria-pressed={layer === "model"} onClick={() => chooseLayer("model")}>Модель</button>
+          <button type="button" className={layer === "original" ? "is-active" : ""} aria-pressed={layer === "original"} onClick={() => chooseLayer("original")}>Оригинал</button>
         </div>
         <div className="objects-classes" role="group" aria-label="Фильтр демонстрации по классам">
           <button type="button" className={filter === "all" ? "is-active" : ""} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
@@ -342,7 +354,7 @@ export function ObjectsDemo() {
           {classes.map((name) => (
             <button type="button" key={name} className={filter === name ? "is-active" : ""} aria-pressed={filter === name} onClick={() => setFilter(name)}>
               <i style={{ background: CLASS_COLOR[name] }} aria-hidden="true" />
-              {CLASS_RU[name]} <span>{counts[name as keyof typeof counts]}</span>
+              {CLASS_RU[name]} <span>{counts[name]}</span>
             </button>
           ))}
         </div>
@@ -352,19 +364,22 @@ export function ObjectsDemo() {
         <figure className="live-demo-stage">
           <div className="task-print" style={{ "--task-ratio": `${objectsData.width} / ${objectsData.height}` } as CSSProperties}>
             <img src="/media/objects-street.webp" alt="Улица с людьми и транспортом" loading="lazy" decoding="async" />
-            {frames && (
+            {layer !== "original" && (
               <ObjectBoxes
                 detections={visible}
                 width={objectsData.width}
                 height={objectsData.height}
                 activeId={activeId}
-                onSelect={(finding) => setActiveId(finding.id)}
+                onSelect={(finding) => {
+                  setActiveId(finding.id);
+                  document.getElementById(`demo-row-${finding.id}`)?.scrollIntoView({ block: "nearest" });
+                }}
               />
             )}
           </div>
           <figcaption className="task-caption mono">
             <span>Wilfredo Rodríguez · Wikimedia CC0</span>
-            <span>{active ? `${CLASS_RU[active.class_name]} · ${percent(active.confidence, 1)}` : "подготовленный пример"}</span>
+            <span>{active ? CLASS_RU[active.class_name] : "Улица Веласкес"}</span>
           </figcaption>
         </figure>
 
@@ -394,17 +409,18 @@ export function ObjectsDemo() {
                 <i className="objects-row-dot" style={{ background: CLASS_COLOR[finding.class_name] }} aria-hidden="true" />
                 <span className="objects-row-class">
                   <b>{CLASS_RU[finding.class_name]}</b>
-                  <small className="mono">рамка {Math.round(finding.x1)}:{Math.round(finding.y1)}</small>
                 </span>
-                <span className="objects-row-score">
-                  <b>{percent(finding.confidence, 1)}</b>
-                  <small>уверенность</small>
-                </span>
+                {finding.confidence !== null && (
+                  <span className="objects-row-score">
+                    <b>{percent(finding.confidence, 1)}</b>
+                    <small>оценка модели</small>
+                  </span>
+                )}
               </button>
             ))}
           </div>
           <p className="live-demo-note mono">
-            Рамки — фактический вывод YOLOS-tiny. Оценки не откалиброваны.
+            {layer === "model" ? "Исходный вывод YOLOS-tiny" : "Ручная разметка демонстрационного кадра"}
           </p>
         </div>
       </div>
@@ -413,33 +429,38 @@ export function ObjectsDemo() {
 }
 
 export function ReviewDemo() {
-  const ranked = useMemo(
-    () => [...objectsData.detections].sort((a, b) => b.confidence - a.confidence).slice(0, 6),
-    [],
-  );
-  const [activeId, setActiveId] = useState<string | null>(ranked[0]?.id || null);
+  const scene = reviewedObjects.avenue;
+  const [activeIndex, setActiveIndex] = useState(0);
   const [status, setStatus] = useState<"idle" | "working" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
   const [copy, setCopy] = useState<Project | null>(null);
-  const active = ranked.find((entry) => entry.id === activeId) || ranked[0];
+  const active = scene.detections[activeIndex];
+  const select = (index: number) => {
+    if (status === "working" || index < 0 || index >= scene.detections.length) return;
+    setActiveIndex(index);
+    setStatus("idle");
+    setMessage("");
+  };
 
   const markForReview = async () => {
-    if (!active) return;
+    const expected = active.model_box;
+    if (!expected || status === "working") return;
     setStatus("working");
     setMessage("Создаём рабочую копию демопроекта…");
     try {
       const key = `kardon-demo-${new Date().toISOString().slice(0, 10)}`;
       const project = await copyDemoProject(key);
       const items = project.series.flatMap((series) => series.items);
-      const item = items.find((entry) => entry.status === "ready" && entry.source_name.includes("objects-street"))
-        || items.find((entry) => entry.status === "ready");
+      const item = items.find((entry) => entry.status === "ready" && entry.source_name === "objects-avenue.webp");
       if (!item?.analysis_id) throw new Error("В рабочей копии нет готового кадра.");
       const analysis = await getAnalysis(item.analysis_id);
-      const index = analysis.detections.findIndex(
-        (entry) => entry.class_name === active.class_name && Math.abs(entry.confidence - active.confidence) < 0.03,
-      );
-      if (index < 0) throw new Error("Находка не совпала с рабочей копией.");
-      await saveReview(analysis.analysis_id, index, "defer", "Отмечено на главной: требует проверки");
+      const points = ["x1", "y1", "x2", "y2"] as const;
+      const matches = analysis.detections
+        .map((entry, index) => ({ entry, index }))
+        .filter(({ entry }) => entry.class_name === active.class_name
+          && points.every((key) => Math.abs(entry[key] - expected[key]) < 3));
+      if (matches.length !== 1) throw new Error("Эта рамка больше не совпадает с находкой в рабочей копии.");
+      await saveReview(analysis.analysis_id, matches[0].index, "defer", "Отмечено на главной: требует проверки");
       setCopy(project);
       setStatus("saved");
       setMessage("Сохранено в рабочей копии: находка отложена до проверки.");
@@ -454,81 +475,53 @@ export function ReviewDemo() {
       <div className="shell">
         <header className="review-demo-head">
           <div>
-            <p className="mono task-kicker">Проверьте находку</p>
-            <h2 className="display display-lg">Рамка, строка, <em>решение</em></h2>
+            <h2 className="display display-lg">Проверьте <em>находку</em></h2>
           </div>
           <p className="body-copy">
-            Выберите рамку на снимке. Справа появится та же находка. Отметка
-            «требует проверки» сохраняется в отдельной рабочей копии демопроекта,
-            а не в общем примере.
+            Выберите объект на проспекте Боливара. Находку модели можно отложить для проверки в своей копии проекта.
           </p>
         </header>
 
         <div className="review-demo-work">
           <figure className="review-demo-stage">
-            <div className="task-print" style={{ "--task-ratio": `${objectsData.width} / ${objectsData.height}` } as CSSProperties}>
-              <img src="/media/objects-street.webp" alt="Улица с людьми и транспортом, подготовленный пример" loading="lazy" decoding="async" />
+            <div className="task-print" style={{ "--task-ratio": `${scene.width} / ${scene.height}` } as CSSProperties}>
+              <img src="/media/objects-avenue.webp" alt="Пешеходы и припаркованные машины на проспекте Боливара" loading="lazy" decoding="async" />
               <ObjectBoxes
-                detections={ranked}
-                width={objectsData.width}
-                height={objectsData.height}
-                activeId={activeId}
-                onSelect={(finding) => {
-                  setActiveId(finding.id);
-                  setStatus("idle");
-                }}
+                detections={scene.detections}
+                width={scene.width}
+                height={scene.height}
+                activeId={active.id}
+                onSelect={(finding) => select(scene.detections.findIndex((entry) => entry.id === finding.id))}
               />
             </div>
             <figcaption className="task-caption mono">
-              <span>Porlamar, Venezuela · Wikimedia CC0</span>
-              <span>6 самых уверенных рамок</span>
+              <span>Avenida Bolívar · Wikimedia CC0</span>
+              <span>Ручная разметка демоснимка</span>
             </figcaption>
           </figure>
 
           <div className="review-demo-panel">
-            <div className="review-demo-list" role="listbox" aria-label="Находки для проверки">
-              {ranked.map((finding, index) => (
+            <div className="review-demo-action" aria-live="polite">
+              <p className="mono">Объект {activeIndex + 1} из {scene.detections.length}</p>
+              <h3>{CLASS_RU[active.class_name]}</h3>
+              <p>{active.model_box ? "Есть соответствующая рамка детектора." : "Объект отмечен вручную."}</p>
+              <div className="review-demo-controls">
+                <button type="button" onClick={() => select(activeIndex - 1)} disabled={activeIndex === 0 || status === "working"}>
+                  ← Предыдущий
+                </button>
+                <button type="button" onClick={() => select(activeIndex + 1)} disabled={activeIndex === scene.detections.length - 1 || status === "working"}>
+                  Следующий →
+                </button>
+              </div>
+              {active.model_box && (
                 <button
                   type="button"
-                  key={finding.id}
-                  role="option"
-                  aria-selected={finding.id === activeId}
-                  className={`objects-row${finding.id === activeId ? " is-active" : ""}`}
-                  onClick={() => {
-                    setActiveId(finding.id);
-                    setStatus("idle");
-                  }}
-                  onFocus={() => setActiveId(finding.id)}
+                  className="btn btn-primary"
+                  onClick={() => void markForReview()}
+                  disabled={status === "working" || status === "saved"}
                 >
-                  <span className="objects-row-index mono">{String(index + 1).padStart(2, "0")}</span>
-                  <i className="objects-row-dot" style={{ background: CLASS_COLOR[finding.class_name] }} aria-hidden="true" />
-                  <span className="objects-row-class">
-                    <b>{CLASS_RU[finding.class_name]}</b>
-                    <small className="mono">рамка {Math.round(finding.x1)}:{Math.round(finding.y1)}</small>
-                  </span>
-                  <span className="objects-row-score">
-                    <b>{percent(finding.confidence, 1)}</b>
-                    <small>уверенность</small>
-                  </span>
+                  {status === "working" ? "Сохраняем…" : "Отметить: требует проверки"}
                 </button>
-              ))}
-            </div>
-
-            <div className="review-demo-action" aria-live="polite">
-              {active && (
-                <>
-                  <p className="mono">ВЫБРАНО</p>
-                  <h3>{CLASS_RU[active.class_name]} · {percent(active.confidence, 1)}</h3>
-                  <p>Координаты рамки: {Math.round(active.x1)}, {Math.round(active.y1)} → {Math.round(active.x2)}, {Math.round(active.y2)}</p>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => void markForReview()}
-                    disabled={status === "working"}
-                  >
-                    {status === "working" ? "Сохраняем…" : "Отметить: требует проверки"}
-                  </button>
-                </>
               )}
               {message && <p className={`review-demo-status is-${status}`}>{message}</p>}
               {copy && status === "saved" && (
