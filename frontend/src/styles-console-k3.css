@@ -653,54 +653,12 @@
   padding: 90px 40px 80px;
 }
 
-.k3-fallback svg {
-  width: min(560px, 72%);
-  overflow: visible;
-}
-
-.k3-fallback g {
-  display: none;
-}
-
-.k3-fallback.is-perspective .fb-persp,
-.k3-fallback.is-side .fb-side,
-.k3-fallback.is-top .fb-top {
+.k3-fallback img {
   display: block;
-}
-
-.k3-fallback .fb-body {
-  fill: #252a25;
-  stroke: #3b4338;
-  stroke-width: 1.4;
-}
-
-.k3-fallback .fb-shadow {
-  fill: rgba(0, 0, 0, 0.42);
-}
-
-.k3-fallback .fb-arm {
-  fill: none;
-  stroke: #343c33;
-  stroke-width: 10;
-  stroke-linecap: round;
-}
-
-.k3-fallback .fb-canopy {
-  fill: #111511;
-  stroke: #4b5548;
-  stroke-width: 1;
-}
-
-.k3-fallback .fb-rotor {
-  fill: none;
-  stroke: #a8b8bd;
-  stroke-width: 1.6;
-}
-
-.k3-fallback .fb-lens {
-  fill: #090b09;
-  stroke: #6e5639;
-  stroke-width: 2;
+  width: min(100%, 900px);
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .k3-fallback-label {
@@ -898,10 +856,6 @@
 
   .k3-stats {
     grid-template-columns: 1fr 1fr;
-  }
-
-  .k3-fallback svg {
-    width: 88%;
   }
 
   .k3-fallback {

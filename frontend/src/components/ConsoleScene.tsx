@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import * as THREE from "three";
+import { DisplayDrone } from "./DisplayDrone";
 export type ConsoleView = "perspective" | "side" | "top";
 export type ConsolePart = "shell" | "rotors" | "camera";
 
@@ -12,155 +13,11 @@ type Props = {
   custom?: THREE.Object3D;
 };
 
-const BODY = new THREE.MeshStandardMaterial({
-  color: "#737987",
-  roughness: 0.58,
-  metalness: 0.36,
-});
-const DARK = new THREE.MeshStandardMaterial({
-  color: "#141c22",
-  roughness: 0.7,
-  metalness: 0.24,
-});
-const BRONZE = new THREE.MeshStandardMaterial({
-  color: "#ae91ca",
-  roughness: 0.4,
-  metalness: 0.62,
-});
-const ACCENT = new THREE.MeshStandardMaterial({ color: "#ccb2ec", emissive: "#624585", emissiveIntensity: 0.28, roughness: 0.46 });
-const GLASS = new THREE.MeshStandardMaterial({
-  color: "#0b1116",
-  roughness: 0.1,
-  metalness: 0.65,
-});
-
 const CAMERA: Record<ConsoleView, [number, number, number]> = {
   perspective: [4.15, 2.55, 5.15],
   side: [0, 1.0, 7.0],
-  top: [0, 7.4, 0.02],
+  top: [0, 7.9, 0.02],
 };
-
-function makeShell() {
-  const shape = new THREE.Shape();
-  shape.moveTo(-0.31, -0.6);
-  shape.lineTo(0.31, -0.6);
-  shape.lineTo(0.47, -0.25);
-  shape.lineTo(0.42, 0.42);
-  shape.lineTo(0.26, 0.63);
-  shape.lineTo(-0.26, 0.63);
-  shape.lineTo(-0.42, 0.42);
-  shape.lineTo(-0.47, -0.25);
-  shape.closePath();
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: true, bevelSize: 0.045, bevelThickness: 0.045, bevelSegments: 2 });
-  geometry.rotateX(-Math.PI / 2);
-  return geometry;
-}
-
-function Rotor({ x, z, reduced, highlighted }: { x: number; z: number; reduced: boolean; highlighted: boolean }) {
-  const blades = useRef<THREE.Group>(null);
-  useFrame((_, delta) => {
-    if (blades.current && !reduced && !highlighted) blades.current.rotation.y += Math.min(delta, 0.06) * 5;
-  });
-  return (
-    <group position={[x, 0.16, z]}>
-      <mesh material={BRONZE} position={[0, 0.02, 0]}>
-        <cylinderGeometry args={[0.06, 0.075, 0.12, 14]} />
-      </mesh>
-      <group ref={blades} position={[0, 0.13, 0]}>
-        <mesh material={DARK} rotation={[0, 0.35, 0]}>
-          <boxGeometry args={[0.5, 0.012, 0.045]} />
-        </mesh>
-        <mesh material={DARK} rotation={[0, 1.92, 0]}>
-          <boxGeometry args={[0.5, 0.012, 0.045]} />
-        </mesh>
-      </group>
-      <mesh material={highlighted ? ACCENT : BODY} position={[0, 0.115, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.27, 0.012, 8, 36]} />
-      </mesh>
-    </group>
-  );
-}
-
-function Drone({ view, reduced, part }: Props) {
-  const group = useRef<THREE.Group>(null);
-  const shell = useMemo(makeShell, []);
-
-  useFrame((state, delta) => {
-    if (!group.current) return;
-    const targetY = view === "top" ? 0 : view === "side" ? 0.34 : 0.18;
-    group.current.rotation.y = THREE.MathUtils.lerp(
-      group.current.rotation.y,
-      view === "top" ? 0 : view === "side" ? 0.36 : -0.34,
-      reduced ? 1 : 1 - Math.exp(-3.8 * delta),
-    );
-    if (!reduced) {
-      const height = targetY + Math.sin(state.clock.elapsedTime * 0.74) * 0.045;
-      group.current.position.y = THREE.MathUtils.damp(group.current.position.y, height, 3.8, delta);
-    } else {
-      group.current.position.y = targetY;
-    }
-  });
-
-  return (
-    <group ref={group} position={[0, 0.18, 0]}>
-      <mesh geometry={shell} material={DARK} position={[0, -0.14, 0]} castShadow />
-      <mesh geometry={shell} material={part === "shell" ? ACCENT : BODY} position={[0, 0.01, 0]} scale={[0.94, 0.58, 0.93]} castShadow />
-      <mesh material={BRONZE} position={[0, 0.14, -0.07]}>
-        <boxGeometry args={[0.04, 0.012, 0.73]} />
-      </mesh>
-
-      {[
-        [0.62, 0.62],
-        [-0.62, 0.62],
-        [0.62, -0.62],
-        [-0.62, -0.62],
-      ].map(([x, z]) => (
-        <mesh
-          key={`${x}:${z}`}
-          material={BODY}
-          position={[x * 0.52, 0.02, z * 0.52]}
-          rotation={[0, Math.atan2(x, z), 0]}
-          castShadow
-        >
-          <boxGeometry args={[0.09, 0.075, 1.05]} />
-        </mesh>
-      ))}
-
-      <Rotor x={0.62} z={0.62} reduced={reduced} highlighted={part === "rotors"} />
-      <Rotor x={-0.62} z={0.62} reduced={reduced} highlighted={part === "rotors"} />
-      <Rotor x={0.62} z={-0.62} reduced={reduced} highlighted={part === "rotors"} />
-      <Rotor x={-0.62} z={-0.62} reduced={reduced} highlighted={part === "rotors"} />
-
-      <group position={[0, -0.085, 0.68]}>
-        <mesh material={part === "camera" ? ACCENT : DARK}>
-          <boxGeometry args={[0.26, 0.22, 0.23]} />
-        </mesh>
-        <mesh material={GLASS} position={[0, -0.01, 0.13]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.075, 0.075, 0.04, 20]} />
-        </mesh>
-        <mesh material={DARK} position={[0, -0.17, 0.04]} rotation={[0.5, 0, 0]}>
-          <boxGeometry args={[0.2, 0.02, 0.18]} />
-        </mesh>
-      </group>
-
-      <group position={[0, -0.26, 0]}>
-        <mesh material={DARK} position={[0.35, 0, 0]}>
-          <boxGeometry args={[0.035, 0.03, 0.72]} />
-        </mesh>
-        <mesh material={DARK} position={[-0.35, 0, 0]}>
-          <boxGeometry args={[0.035, 0.03, 0.72]} />
-        </mesh>
-        {[0.35, -0.35].map((x) =>
-          [0.26, -0.26].map((z) => (
-            <mesh key={`${x}:${z}`} material={BRONZE} position={[x, 0.09, z]}>
-              <cylinderGeometry args={[0.018, 0.018, 0.2, 10]} />
-            </mesh>
-          )),
-        )}
-      </group>
-    </group>
-  );
-}
 
 function CameraRig({ view, reduced, part }: Props) {
   const { camera } = useThree();
@@ -185,7 +42,7 @@ function CameraRig({ view, reduced, part }: Props) {
     const turn = move.to.theta - move.from.theta;
     move.to.theta = move.from.theta + Math.atan2(Math.sin(turn), Math.cos(turn));
     move.focusFrom = center.current.z;
-    move.focusTo = part === "camera" ? 0.48 : 0;
+    move.focusTo = part === "camera" ? 0.73 : 0;
     move.elapsed = reduced ? duration : 0;
   }, [camera, part, reduced, view]);
 
@@ -273,7 +130,7 @@ function Stage({ withFloor, reduced }: { withFloor: boolean; reduced: boolean })
   );
 }
 
-export function ConsoleScene({ view, reduced, part, custom }: Props) {
+export function ConsoleScene({ view, reduced, part, custom, onInspect }: Props & { onInspect: (part: ConsolePart) => void }) {
   return (
     <Canvas
       shadows
@@ -289,8 +146,8 @@ export function ConsoleScene({ view, reduced, part, custom }: Props) {
         </>
       ) : (
         <>
-          <group name="model" scale={1.2}>
-            <Drone view={view} reduced={reduced} part={part} />
+          <group name="model" scale={1.12}>
+            <DisplayDrone view={view} reduced={reduced} part={part} onInspect={onInspect} />
           </group>
           <CameraRig view={view} reduced={reduced} part={part} />
         </>

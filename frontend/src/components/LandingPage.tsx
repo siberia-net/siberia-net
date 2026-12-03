@@ -4,6 +4,7 @@ import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
 import { ResultStudy } from "./ResultStudy";
+import { PhotoInspection } from "./PhotoInspection";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
@@ -231,6 +232,8 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
       </section>
 
 
+
+      <PhotoInspection />
 
       <Gallery />
 
