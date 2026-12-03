@@ -28,6 +28,13 @@ for candidate in (str(APP), str(ROOT)):
         sys.path.insert(0, candidate)
 
 import storage  # noqa: E402
+from lab.objects import (  # noqa: E402
+    DEFAULT_THRESHOLD as OBJECTS_THRESHOLD,
+    MODEL_ID as OBJECTS_MODEL_ID,
+    ObjectsModelUnavailable,
+    analyze_objects,
+    demo_source as objects_demo_source,
+)
 from vision.pipeline import ALLOWED_SUFFIXES, analyze_image  # noqa: E402
 from web.swarm_api import router as swarm_router  # noqa: E402
 
@@ -49,7 +56,9 @@ MODEL_FILES = (
     ROOT / "models" / "vit_fire_smoke.onnx",
     ROOT / "models" / "fire_smoke_retinanet.onnx",
 )
+OBJECTS_MODEL_FILE = ROOT / "models" / "yolos_tiny.onnx"
 _analyze_lock = threading.Lock()
+_objects_lock = threading.Lock()
 
 for folder in (UPLOADS, ANNOTATED, REPORTS):
     folder.mkdir(parents=True, exist_ok=True)
@@ -129,6 +138,28 @@ def _analyze(path: Path, source_id: str):
         return analyze_image(path, source_id=source_id, persist=True)
 
 
+def _analyze_objects(path: Path, source_id: str, origin: str = "inference"):
+    with _objects_lock:
+        return analyze_objects(path, source_id=source_id, origin=origin, persist=True)
+
+
+async def _save_upload(file: UploadFile) -> Path:
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in ALLOWED_SUFFIXES:
+        raise HTTPException(
+            status_code=400,
+            detail="Формат не поддерживается. Нужен JPG, PNG, WEBP, BMP или TIFF.",
+        )
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Файл пустой.")
+    if len(content) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Файл больше 20 МБ.")
+    target = UPLOADS / f"{uuid.uuid4().hex}{suffix}"
+    target.write_bytes(content)
+    return target
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {
@@ -138,6 +169,8 @@ def health() -> dict:
         "db": str(storage.DEFAULT_DB),
         "models_present": all(path.exists() for path in MODEL_FILES),
         "demo_available": any(path.exists() for path in DEMO_CANDIDATES),
+        "objects_model_present": OBJECTS_MODEL_FILE.exists(),
+        "objects_demo_available": objects_demo_source() is not None,
     }
 
 
@@ -214,6 +247,85 @@ async def analyze_demo() -> dict:
     except Exception as exc:
         target.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail=f"Анализ не выполнен: {exc}") from exc
+    return _payload(item)
+
+
+@app.post("/api/analyze/objects")
+async def analyze_objects_upload(file: UploadFile = File(...)) -> dict:
+    target = await _save_upload(file)
+    try:
+        item = await run_in_threadpool(
+            _analyze_objects, target, file.filename or target.name
+        )
+    except ObjectsModelUnavailable as exc:
+        target.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=503,
+            detail="Детектор объектов недоступен: не найдены веса yolos_tiny.onnx.",
+        ) from exc
+    except ValueError as exc:
+        target.unlink(missing_ok=True)
+        if "cannot read image" in str(exc):
+            raise HTTPException(
+                status_code=422,
+                detail="Не удалось открыть изображение. Выберите другой файл.",
+            ) from exc
+        LOGGER.exception("object analysis failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Анализ объектов не выполнен. Попробуйте другой файл.",
+        ) from exc
+    except Exception as exc:
+        target.unlink(missing_ok=True)
+        LOGGER.exception("object analysis failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Анализ объектов не выполнен. Попробуйте другой файл.",
+        ) from exc
+    return _payload(item)
+
+
+@app.post("/api/analyze/objects/demo")
+async def analyze_objects_demo() -> dict:
+    if not OBJECTS_MODEL_FILE.exists():
+        raise HTTPException(
+            status_code=503,
+            detail="Детектор объектов недоступен: не найдены веса yolos_tiny.onnx.",
+        )
+    source = objects_demo_source()
+    if source is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Демонстрационный кадр с людьми и транспортом не найден.",
+        )
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    existing = storage.find_by_sha(
+        digest, model_id=OBJECTS_MODEL_ID, threshold=OBJECTS_THRESHOLD
+    )
+    if existing is not None:
+        return _payload(existing)
+    target = UPLOADS / f"demo-objects-{uuid.uuid4().hex}{source.suffix.lower()}"
+    shutil.copyfile(source, target)
+    try:
+        item = await run_in_threadpool(
+            _analyze_objects,
+            target,
+            "Пример · Porlamar, Venezuela · Wikimedia CC0",
+            "demo",
+        )
+    except ObjectsModelUnavailable as exc:
+        target.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=503,
+            detail="Детектор объектов недоступен: не найдены веса yolos_tiny.onnx.",
+        ) from exc
+    except Exception as exc:
+        target.unlink(missing_ok=True)
+        LOGGER.exception("object demo analysis failed")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Анализ объектов не выполнен: {exc}",
+        ) from exc
     return _payload(item)
 
 

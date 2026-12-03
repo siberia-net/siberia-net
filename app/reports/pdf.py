@@ -50,6 +50,7 @@ CATEGORY_LABEL = {
     "uncertain": "НЕОПРЕДЕЛЁННЫЙ РЕЗУЛЬТАТ",
     "clear": "СИГНАЛ НЕ ОБНАРУЖЕН",
     "unavailable": "МОДЕЛЬ НЕДОСТУПНА",
+    "objects": "ОБЪЕКТЫ · ЛЮДИ И ТРАНСПОРТ",
 }
 CATEGORY_COLOR = {
     "wildfire": RED,
@@ -59,6 +60,7 @@ CATEGORY_COLOR = {
     "uncertain": AMBER,
     "clear": GREEN,
     "unavailable": GRAY,
+    "objects": ACCENT,
 }
 STATUS_LABEL = {
     "complete": "завершён",
@@ -202,7 +204,9 @@ def build_report(
     pdf.set_x(pdf.l_margin + 6)
     pdf.set_font("Sans", size=8)
     pdf.set_text_color(*MUTED)
-    if item.detections:
+    if item.category == "objects":
+        pdf.cell(0, 4, f"Детекция объектов · найдено рамок: {len(item.detections)}", new_x="LMARGIN", new_y="NEXT")
+    elif item.detections:
         pdf.cell(0, 4, f"Классификация кадра · рамки учебного детектора: {len(item.detections)}", new_x="LMARGIN", new_y="NEXT")
     elif item.model.task == "classification":
         pdf.cell(0, 4, "Классификация всего кадра · локализация отсутствует", new_x="LMARGIN", new_y="NEXT")
@@ -221,9 +225,13 @@ def build_report(
         pdf.cell(
             0,
             4,
-            f"уверенность модели · порог {item.model.threshold:.2f}"
-            if item.model.threshold is not None
-            else "уверенность модели",
+            (
+                f"уверенность лучшей рамки · порог {item.model.threshold:.2f}"
+                if item.category == "objects" and item.model.threshold is not None
+                else f"уверенность модели · порог {item.model.threshold:.2f}"
+                if item.model.threshold is not None
+                else "уверенность модели"
+            ),
             new_x="LMARGIN",
             new_y="NEXT",
         )
@@ -245,7 +253,7 @@ def build_report(
     if components:
         parts = [
             f"{name}: {(components.get(name) or {}).get('status', '—')}"
-            for name in ("quality", "classification", "fire_smoke", "localization", "vegetation", "uncertainty")
+            for name in ("quality", "classification", "fire_smoke", "localization", "vegetation", "uncertainty", "objects")
         ]
         _kv(pdf, "Компоненты", " · ".join(parts))
     fire_smoke = (components.get("fire_smoke") or {})
