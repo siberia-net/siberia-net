@@ -6,6 +6,7 @@ import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { AnalyzerPage } from "./components/AnalyzerPage";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/LandingPage";
+import { WorkspacePage } from "./components/WorkspacePage";
 const ConsolePage = lazy(() =>
   import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
 );
@@ -17,6 +18,7 @@ function readPath(): string {
   const value = window.location.pathname.replace(/\/+$/, "");
   if (value === "/app") return "/app";
   if (value === "/console") return "/console";
+  if (value === "/workspace") return "/workspace";
   return "/";
 }
 
@@ -216,7 +218,9 @@ export default function App() {
         ? "KARDON — пульт оператора"
         : path === "/app"
           ? "KARDON — анализатор"
-          : "KARDON — материя кадра";
+          : path === "/workspace"
+            ? "KARDON — рабочее пространство"
+            : "KARDON — материя кадра";
   }, [path]);
 
   const navigate = (next: string) => {
@@ -252,17 +256,18 @@ export default function App() {
 
   const isLanding = path === "/";
   const isConsole = path === "/console";
+  const isWorkspace = path === "/workspace";
   return (
     <>
       <a
         className="skip-link"
-        href={isConsole ? "#main" : isLanding ? "#experience" : "#result-panel"}
+        href={isConsole ? "#main" : isLanding ? "#experience" : isWorkspace ? "#workspace-main" : "#result-panel"}
       >
         Перейти к содержимому
       </a>
       {!isConsole && (
         <Header
-          mode={isLanding ? "landing" : "analyzer"}
+          mode={isLanding ? "landing" : isWorkspace ? "workspace" : "analyzer"}
           onNavigate={navigate}
         />
       )}
@@ -276,6 +281,8 @@ export default function App() {
           activeLayer={activeLayer}
           onLayerChange={setActiveLayer}
         />
+      ) : isWorkspace ? (
+        <WorkspacePage onNavigate={navigate} />
       ) : (
         <div className="analyzer">
           <AnalyzerPage initialExample={example} />

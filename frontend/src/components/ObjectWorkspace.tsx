@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import type { Analysis } from "../lib/api";
+import type { Analysis, ReviewDecision, Reviews } from "../lib/api";
 import {
   OBJECT_CLASS_COLOR,
   OBJECT_CLASS_RU,
@@ -17,12 +17,19 @@ type ObjectsComponent = {
 
 type Finding = {
   id: string;
+  index: number;
   class_name: string;
   confidence: number;
   x1: number;
   y1: number;
   x2: number;
   y2: number;
+};
+
+const REVIEW_LABEL: Record<ReviewDecision, string> = {
+  confirm: "Подтверждено",
+  error: "Ошибка",
+  defer: "Отложено",
 };
 
 const CLASS_ORDER = ["person", "car", "truck", "bus", "motorcycle", "bicycle"];
@@ -35,16 +42,21 @@ export function ObjectWorkspace({
   analysis,
   source,
   onReset,
+  reviews,
+  onReview,
 }: {
   analysis: Analysis;
   source: string;
   onReset: () => void;
+  reviews?: Reviews;
+  onReview?: (index: number, decision: ReviewDecision) => void;
 }) {
   const objects = (analysis.components?.objects || {}) as ObjectsComponent;
   const findings = useMemo<Finding[]>(
     () =>
       analysis.detections.map((detection, index) => ({
         id: `f${index + 1}`,
+        index,
         ...detection,
       })),
     [analysis.detections],
@@ -287,6 +299,11 @@ export function ObjectWorkspace({
                     <b>{percent(finding.confidence, 1)}</b>
                     <small>уверенность</small>
                   </span>
+                  {reviews?.[String(finding.index)] && (
+                    <span className={`objects-review is-${reviews[String(finding.index)].decision}`}>
+                      {REVIEW_LABEL[reviews[String(finding.index)].decision]}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -301,6 +318,20 @@ export function ObjectWorkspace({
                 <span className="mono">
                   {Math.round(active.x1)}, {Math.round(active.y1)} → {Math.round(active.x2)}, {Math.round(active.y2)}
                 </span>
+                {onReview && (
+                  <span className="objects-review-actions" role="group" aria-label="Проверка находки">
+                    {(["confirm", "error", "defer"] as ReviewDecision[]).map((decision) => (
+                      <button
+                        type="button"
+                        key={decision}
+                        className={reviews?.[String(active.index)]?.decision === decision ? "is-active" : ""}
+                        onClick={() => onReview(active.index, decision)}
+                      >
+                        {REVIEW_LABEL[decision]}
+                      </button>
+                    ))}
+                  </span>
+                )}
               </>
             ) : (
               <span className="mono">Выберите строку или рамку на снимке</span>
