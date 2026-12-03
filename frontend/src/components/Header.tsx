@@ -34,11 +34,19 @@ export function Header({ mode, onNavigate }: Props) {
         </button>
 
         {mode === "landing" ? (
-          <nav className="nav" aria-label="Разделы">
-            <button onClick={() => goSection("layers")}>Сравнение</button>
-            <button onClick={() => goSection("gallery")}>Примеры</button>
-            <button onClick={() => onNavigate("/console")}>Пульт</button>
+          <nav className="nav" aria-label="Главная">
+            <button onClick={() => goSection("capabilities")}>Возможности</button>
+            <button onClick={() => goSection("industries")}>Отрасли</button>
+            <button onClick={() => goSection("live-demo")}>Демо</button>
             <button onClick={() => onNavigate("/app")}>Анализатор</button>
+            <details className="tools-menu">
+              <summary>Инструменты</summary>
+              <div className="tools-menu-panel">
+                <button onClick={() => onNavigate("/console")}>
+                  Пульт<span>демонстрационный раздел</span>
+                </button>
+              </div>
+            </details>
           </nav>
         ) : (
           <div className="app-nav">

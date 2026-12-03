@@ -22,6 +22,9 @@ function readPath(): string {
 
 export default function App() {
   const [path, setPath] = useState(readPath);
+  const [example, setExample] = useState<string | null>(
+    () => new URLSearchParams(window.location.search).get("example"),
+  );
   const [reduced, setReduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -46,6 +49,7 @@ export default function App() {
       navigation.current?.skipTransition();
       navigation.current = null;
       setPath(readPath());
+      setExample(new URLSearchParams(window.location.search).get("example"));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -220,9 +224,13 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
       return;
     }
+    const [rawPath, rawQuery = ""] = next.split("?");
+    const nextPath = rawPath.replace(/\/+$/, "") || "/";
+    const nextExample = new URLSearchParams(rawQuery).get("example");
     const enter = () => {
       window.history.pushState({}, "", next);
-      setPath(next);
+      setPath(nextPath);
+      setExample(nextExample);
       window.scrollTo({ top: 0, behavior: "instant" });
     };
     navigation.current?.skipTransition();
@@ -270,7 +278,7 @@ export default function App() {
         />
       ) : (
         <div className="analyzer">
-          <AnalyzerPage />
+          <AnalyzerPage initialExample={example} />
         </div>
       )}
     </>

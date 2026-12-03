@@ -5,6 +5,7 @@ import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
 import { ResultStudy } from "./ResultStudy";
 import { PhotoInspection } from "./PhotoInspection";
+import { Deliverables, IndustrySpreads, ObjectsDemo, TaskSwitch } from "./LandingSections";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
@@ -63,16 +64,24 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
     plate.style.setProperty("--plate-light", `${x * 100}%`);
   };
 
+  const goDemo = () => {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    document.getElementById("live-demo")?.scrollIntoView({ behavior });
+  };
+
   return (
     <main id="experience">
       <section className="hero-new" id="top">
-        <h1 className="hero-title">Разбор <em>снимка</em></h1>
+        <h1 className="hero-title">Снимок становится <em>отчётом</em></h1>
         <div className="hero-new-copy">
-          <p>Дым, огонь и растительность. Анализ на вашем компьютере.</p>
-          <button className="hero-new-cta" onClick={open}>
-            Анализировать фото
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
-          </button>
+          <p>Дым, огонь, растительность и техника. Разбор на вашем компьютере, без отправки в облако.</p>
+          <div className="hero-actions">
+            <button className="hero-new-cta" onClick={open}>
+              Открыть анализатор
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+            </button>
+            <button className="hero-secondary" onClick={goDemo}>Посмотреть демо</button>
+          </div>
         </div>
 
         <div className="hero-figure">
@@ -138,6 +147,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
       </section>
 
       <div className="hero-bridge" aria-hidden="true" />
+
       <section className="layers shell" id="layers" tabIndex={-1}>
         <div className="layers-head">
           <h2 className="display display-lg">
@@ -235,13 +245,19 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
         </div>
       </section>
 
+      <TaskSwitch />
 
+      <IndustrySpreads />
 
       <PhotoInspection />
+
+      <ObjectsDemo />
 
       <Gallery />
 
       <ResultStudy />
+
+      <Deliverables />
 
       <section className="method-summary" id="method">
         <div className="shell method-grid">

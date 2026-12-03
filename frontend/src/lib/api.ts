@@ -69,6 +69,8 @@ export type Health = {
   db: string;
   models_present: boolean;
   demo_available: boolean;
+  objects_model_present?: boolean;
+  objects_demo_available?: boolean;
 };
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -110,4 +112,14 @@ export async function analyzeFile(file: File): Promise<Analysis> {
 
 export function analyzeDemo(): Promise<Analysis> {
   return request<Analysis>("/api/analyze/demo", { method: "POST" });
+}
+
+export async function analyzeObjectsFile(file: File): Promise<Analysis> {
+  const form = new FormData();
+  form.append("file", file);
+  return request<Analysis>("/api/analyze/objects", { method: "POST", body: form });
+}
+
+export function analyzeObjectsDemo(): Promise<Analysis> {
+  return request<Analysis>("/api/analyze/objects/demo", { method: "POST" });
 }

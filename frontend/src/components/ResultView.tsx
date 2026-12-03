@@ -36,10 +36,12 @@ function resultTitle(category: string): string {
   return CATEGORY_RU[category] || category;
 }
 
-function Media({ analysis }: { analysis: Analysis }) {
-  const [mode, setMode] = useState<LayerMode>(
-    analysis.annotation_url ? "frames" : "original",
-  );
+function Media({ analysis, initialLayer }: { analysis: Analysis; initialLayer?: LayerMode }) {
+  const [mode, setMode] = useState<LayerMode>(() => {
+    if (initialLayer === "vegetation" && analysis.mask_url) return "vegetation";
+    if (initialLayer === "frames" && analysis.annotation_url) return "frames";
+    return analysis.annotation_url ? "frames" : "original";
+  });
   const hasMask = Boolean(analysis.mask_url);
   const ratio = analysis.width > 0 && analysis.height > 0 ? analysis.width / analysis.height : 4 / 3;
   const disabledModes: LayerMode[] = [];
@@ -91,7 +93,13 @@ export function ResultView({
   analysis,
   source,
   onReset,
-}: { analysis: Analysis; source: string; onReset: () => void }) {
+  initialLayer,
+}: {
+  analysis: Analysis;
+  source: string;
+  onReset: () => void;
+  initialLayer?: LayerMode;
+}) {
   const [copied, setCopied] = useState(false);
   const components = (analysis.components || {}) as Components;
   const probabilities = components.fire_smoke?.probabilities || {};
@@ -123,7 +131,7 @@ export function ResultView({
         </div>
       </header>
 
-      <Media analysis={analysis} />
+      <Media analysis={analysis} initialLayer={initialLayer} />
 
       <div className="result-photo-footer">
         <span className="result-photo-source" title={source}>{source || "Загрузка"} · {analysis.width} × {analysis.height}</span>
