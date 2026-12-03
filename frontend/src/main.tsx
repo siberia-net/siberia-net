@@ -7,6 +7,7 @@ import "./styles-objects.css";
 import "./styles-workspace.css";
 import "./styles-project.css";
 import "./styles-landing-v3.css";
+import "./styles-glass.css";
 
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   document.documentElement.classList.add("js-motion");
