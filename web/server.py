@@ -7,6 +7,7 @@ reuses the same local vision pipeline, SQLite archive and PDF report builder.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import shutil
 import threading
@@ -17,7 +18,7 @@ from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Query, Upload
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +90,23 @@ class ReportIn(BaseModel):
     title: str = "Отчёт по осмотру"
     project_id: str | None = None
     note: str = ""
+    template_id: str | None = None
+    sections: list[str] = Field(default_factory=list)
+    frame_order: list[str] = Field(default_factory=list)
+    comparisons: list[list[str]] = Field(default_factory=list)
+
+
+class FilterIn(BaseModel):
+    name: str
+    payload: dict = Field(default_factory=dict)
+
+
+class DemoCopyIn(BaseModel):
+    key: str
+
+
+class ModelSelectIn(BaseModel):
+    model_key: str
 
 
 @app.middleware("http")
@@ -145,6 +163,9 @@ def _payload(item) -> dict:
 
 def _summary(item) -> dict:
     annotation = _resolve(item.annotation_path)
+    classes: dict[str, int] = {}
+    for detection in item.detections:
+        classes[detection.class_name] = classes.get(detection.class_name, 0) + 1
     return {
         "analysis_id": item.analysis_id,
         "created_at": item.created_at,
@@ -154,6 +175,7 @@ def _summary(item) -> dict:
         "status": item.status,
         "image_url": f"/api/analysis/{item.analysis_id}/image",
         "findings": len(item.detections),
+        "classes": classes,
         "annotation_url": (
             f"/api/analysis/{item.analysis_id}/annotation"
             if annotation and annotation.exists()
@@ -189,9 +211,74 @@ async def _save_upload(file: UploadFile) -> Path:
     return target
 
 
+@app.get("/api/models")
+def model_catalog() -> dict:
+    from lab.detector import MODELS, ONNX_META, ONNX_PATH, TARGET_CLASSES
+
+    selected = workspace.get_setting("objects_model", "yolos-tiny")
+    meta = {}
+    if ONNX_META.exists():
+        try:
+            meta = json.loads(ONNX_META.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            meta = {}
+    entries = [{
+        "key": "yolos-tiny",
+        "title": "YOLOS-tiny · COCO",
+        "model_id": MODELS.get("yolos-tiny", "hustvl/yolos-tiny"),
+        "license": "Apache-2.0",
+        "classes": list(TARGET_CLASSES),
+        "present": ONNX_PATH.exists(),
+        "verified": True,
+        "runtime": "ONNX Runtime · CPU",
+        "device": "cpu",
+        "threshold": meta.get("threshold", 0.85),
+        "latency_ms": meta.get("latency_ms"),
+        "sha256": meta.get("sha256", ""),
+        "note": "Основная версия. Результаты прошлых анализов сохраняют свой паспорт модели.",
+    }]
+    candidate_dir = ROOT / "models" / "candidates"
+    if candidate_dir.exists():
+        for meta_path in sorted(candidate_dir.glob("*.json")):
+            try:
+                payload = json.loads(meta_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            onnx = ROOT / "models" / payload.get("file", "")
+            entries.append({
+                "key": payload.get("key", meta_path.stem),
+                "title": payload.get("title", meta_path.stem),
+                "model_id": payload.get("model_id", ""),
+                "license": payload.get("license", ""),
+                "classes": payload.get("classes", []),
+                "present": onnx.exists(),
+                "verified": bool(payload.get("verified")),
+                "runtime": payload.get("runtime", "ONNX Runtime · CPU"),
+                "device": payload.get("device", "cpu"),
+                "threshold": payload.get("threshold", 0.5),
+                "latency_ms": payload.get("latency_ms"),
+                "sha256": payload.get("sha256", ""),
+                "note": payload.get("note", ""),
+            })
+    return {"selected": selected, "items": entries}
+
+
+@app.post("/api/models/select")
+def model_select(payload: ModelSelectIn) -> dict:
+    catalog = model_catalog()["items"]
+    entry = next((item for item in catalog if item["key"] == payload.model_key), None)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Модель не установлена.")
+    if not entry["present"]:
+        raise HTTPException(status_code=409, detail="Веса модели не найдены.")
+    if not entry["verified"]:
+        raise HTTPException(status_code=409, detail="Кандидат ещё не прошёл проверку и не может быть выбран.")
+    workspace.set_setting("objects_model", entry["key"])
+    return {"selected": entry["key"], "model": entry}
+
+
 @app.get("/api/health")
-def health() -> dict:
-    return {
+def health() -> dict:    return {
         "ok": True,
         "app": "KARDON",
         "version": APP_VERSION,
@@ -402,6 +489,8 @@ def _project_payload(project_id: str) -> dict:
         _enrich_series(workspace.get_series(series["id"]))
         for series in project["series"]
     ]
+    project["is_demo"] = project["name"] == _DEMO_PROJECT_NAME
+    project["is_copy"] = project["name"].startswith(f"{_DEMO_PROJECT_NAME} · рабочая копия")
     return project
 
 
@@ -474,6 +563,52 @@ def _ensure_demo_project() -> str:
 @app.get("/api/demo-project")
 def demo_project() -> dict:
     return _project_payload(_ensure_demo_project())
+
+
+@app.get("/api/demo-project/preview")
+def demo_project_preview() -> dict:
+    project = _project_payload(_ensure_demo_project())
+    return {**project, "is_copy": False}
+
+
+@app.post("/api/demo-project/copy")
+def demo_project_copy(payload: DemoCopyIn) -> dict:
+    key = (payload.key or "").strip()[:120]
+    if not key:
+        raise HTTPException(status_code=422, detail="Не указан ключ рабочей копии.")
+    existing = workspace.get_demo_copy(key)
+    if existing:
+        try:
+            project = _project_payload(existing)
+            return {**project, "is_copy": True}
+        except HTTPException:
+            pass
+    source = _ensure_demo_project()
+    project = workspace.copy_project(source, f"{_DEMO_PROJECT_NAME} · рабочая копия")
+    workspace.set_demo_copy(key, project["id"])
+    return {**_project_payload(project["id"]), "is_copy": True}
+
+
+@app.get("/api/projects/{project_id}/filters")
+def project_filters(project_id: str) -> dict:
+    return {"items": workspace.list_filters(project_id)}
+
+
+@app.post("/api/projects/{project_id}/filters")
+def project_filter_save(project_id: str, payload: FilterIn) -> dict:
+    if workspace.get_project(project_id) is None:
+        raise HTTPException(status_code=404, detail="Проект не найден.")
+    return workspace.save_filter(project_id, payload.name, payload.payload)
+
+
+@app.delete("/api/filters/{filter_id}")
+def project_filter_delete(filter_id: str) -> dict:
+    return {"deleted": workspace.delete_filter(filter_id)}
+
+
+@app.get("/api/report-templates")
+def report_templates() -> dict:
+    return {"items": workspace.list_report_templates()}
 
 
 @app.post("/api/projects/{project_id}/series")
@@ -573,6 +708,16 @@ def save_review(analysis_id: str, payload: ReviewIn) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@app.delete("/api/analysis/{analysis_id}/reviews/{index}")
+def undo_analysis_review(analysis_id: str, index: int) -> dict:
+    if storage.get(analysis_id) is None:
+        raise HTTPException(status_code=404, detail="Анализ не найден.")
+    result = workspace.undo_review(analysis_id, index)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Для этой находки нет решения, которое можно отменить.")
+    return result
+
+
 @app.post("/api/reports")
 def create_report(payload: ReportIn) -> dict:
     from reports.bundle import build_bundle
@@ -580,6 +725,17 @@ def create_report(payload: ReportIn) -> dict:
     unique = list(dict.fromkeys(payload.analysis_ids))
     if not unique:
         raise HTTPException(status_code=400, detail="Не выбрано ни одного кадра.")
+    if payload.frame_order:
+        ordered = [entry for entry in payload.frame_order if entry in unique]
+        unique = ordered + [entry for entry in unique if entry not in ordered]
+    sections = list(payload.sections)
+    template = None
+    if payload.template_id:
+        template = workspace.get_report_template(payload.template_id)
+        if template is None:
+            raise HTTPException(status_code=404, detail="Шаблон отчёта не найден.")
+        if not sections:
+            sections = list(template["payload"].get("sections") or [])
     items = []
     for analysis_id in unique:
         analysis = storage.get(analysis_id)

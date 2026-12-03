@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Analysis, ReviewDecision, Reviews } from "../lib/api";
 import {
   OBJECT_CLASS_COLOR,
@@ -44,12 +44,14 @@ export function ObjectWorkspace({
   onReset,
   reviews,
   onReview,
+  initialIndex,
 }: {
   analysis: Analysis;
   source: string;
   onReset: () => void;
   reviews?: Reviews;
   onReview?: (index: number, decision: ReviewDecision) => void;
+  initialIndex?: number | null;
 }) {
   const objects = (analysis.components?.objects || {}) as ObjectsComponent;
   const findings = useMemo<Finding[]>(
@@ -101,6 +103,19 @@ export function ObjectWorkspace({
     rowRefs.current.get(next.id)?.focus({ preventScroll: true });
     rowRefs.current.get(next.id)?.scrollIntoView({ block: "nearest" });
   };
+
+  useEffect(() => {
+    if (initialIndex === null || initialIndex === undefined) return;
+    const finding = findings[initialIndex];
+    if (!finding) return;
+    setActiveId(finding.id);
+    setFrames(true);
+    setFilter("all");
+    window.requestAnimationFrame(() => {
+      rowRefs.current.get(finding.id)?.scrollIntoView({ block: "nearest" });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialIndex, analysis.analysis_id]);
 
   const ratio = analysis.width > 0 && analysis.height > 0
     ? analysis.width / analysis.height

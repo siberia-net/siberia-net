@@ -1,27 +1,60 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  copyDemoProject,
   createProject,
   createReport,
   createSeries,
+  deleteFilter,
   getAnalysis,
-  getDemoProject,
+  getDemoPreview,
+  getModels,
   getProject,
   getProjects,
   getQueue,
+  getReportTemplates,
+  getSavedFilters,
   retrySeriesItem,
+  saveFilter,
   saveReview,
+  selectModel,
+  undoReview,
   uploadSeriesBatch,
   type Analysis,
+  type ModelEntry,
   type Project,
   type QueueItem,
   type ReportResult,
+  type ReportTemplate,
+  type ReviewDecision,
   type Reviews,
+  type SavedFilter,
   type SeriesItem,
 } from "../lib/api";
 import { shortDate } from "../lib/format";
+import { CompareSlider } from "./CompareSlider";
 import { ObjectWorkspace } from "./ObjectWorkspace";
+import { ReviewDesk } from "./ReviewDesk";
 
-type Tab = "projects" | "analysis" | "queue" | "compare" | "reports";
+type Tab = "projects" | "analysis" | "queue" | "compare" | "reports" | "settings";
+type ProjectView = "overview" | "photos" | "review";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "projects", label: "Проекты" },
@@ -29,6 +62,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "queue", label: "Очередь" },
   { id: "compare", label: "Сравнение" },
   { id: "reports", label: "Отчёты" },
+  { id: "settings", label: "Настройки" },
 ];
 
 const STATUS_RU: Record<SeriesItem["status"], string> = {
@@ -38,22 +72,85 @@ const STATUS_RU: Record<SeriesItem["status"], string> = {
   error: "ошибка",
 };
 
+type ReadyItem = SeriesItem & { series_name: string };
+
 function statusClass(status: SeriesItem["status"]): string {
   return `workspace-status is-${status}`;
 }
 
+function openIndex(item: ReadyItem): number | null {
+  const total = item.summary?.findings ?? 0;
+  const done = Object.keys(item.reviews || {}).length;
+  if (done >= total) return null;
+  for (let index = 0; index < total; index += 1) {
+    if (!item.reviews?.[String(index)]) return index;
+  }
+  return null;
+}
+
+function totalFindings(items: ReadyItem[]): number {
+  return items.reduce((sum, item) => sum + (item.summary?.findings || 0), 0);
+}
+
+function SortableFrameRow({
+  item,
+  index,
+  onMove,
+}: {
+  item: ReadyItem;
+  index: number;
+  onMove: (id: string, delta: number) => void;
+}) {
+  const id = item.analysis_id as string;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`report-order-row${isDragging ? " is-dragging" : ""}`}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+    >
+      <button className="drag-handle" aria-label={`Перетащить кадр ${index + 1}`} {...attributes} {...listeners}>
+        ⠿
+      </button>
+      <span className="mono">{String(index + 1).padStart(2, "0")}</span>
+      {item.summary?.image_url ? <img src={item.summary.image_url} alt="" /> : <span />}
+      <span>{item.source_name}</span>
+      <span>
+        <button aria-label="Выше" onClick={() => onMove(id, -1)}>↑</button>
+        <button aria-label="Ниже" onClick={() => onMove(id, 1)}>↓</button>
+      </span>
+    </div>
+  );
+}
+
+function reviewedCount(items: ReadyItem[]): number {
+  return items.reduce((sum, item) => sum + Object.keys(item.reviews || {}).length, 0);
+}
+
 export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [tab, setTab] = useState<Tab>("projects");
+  const [view, setView] = useState<ProjectView>("overview");
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [reviews, setReviews] = useState<Reviews>({});
   const [queue, setQueue] = useState<QueueItem[]>([]);
-  const [compare, setCompare] = useState<string[]>([]);
+  const [compare, setCompare] = useState<string[]>(["", ""]);
+  const [compareMode, setCompareMode] = useState<"side" | "slider">("side");
   const [selected, setSelected] = useState<string[]>([]);
-  const [reportTitle, setReportTitle] = useState("Отчёт по осмотру");
+  const [reportTitle, setReportTitle] = useState("Осмотр объекта");
   const [reportNote, setReportNote] = useState("");
   const [report, setReport] = useState<ReportResult | null>(null);
+  const [templates, setTemplates] = useState<ReportTemplate[]>([]);
+  const [templateId, setTemplateId] = useState<string>("");
+  const [filters, setFilters] = useState<SavedFilter[]>([]);
+  const [filterSeries, setFilterSeries] = useState("all");
+  const [filterClass, setFilterClass] = useState("all");
+  const [filterReview, setFilterReview] = useState("all");
+  const [filterName, setFilterName] = useState("");
+  const [models, setModels] = useState<{ selected: string; items: ModelEntry[] } | null>(null);
+  const [saveState, setSaveState] = useState("");
+  const [initialIndex, setInitialIndex] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [newProject, setNewProject] = useState({ name: "", description: "" });
@@ -61,46 +158,55 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showSeriesForm, setShowSeriesForm] = useState(false);
 
-  const ready = useMemo(
+  const items = useMemo<ReadyItem[]>(
     () =>
-      (project?.series || [])
-        .flatMap((series) =>
-          series.items.map((item) => ({ ...item, series_name: series.name })),
-        )
-        .filter((item) => item.status === "ready" && item.analysis_id && item.summary),
+      (project?.series || []).flatMap((series) =>
+        series.items.map((item) => ({ ...item, series_name: series.name })),
+      ),
     [project],
   );
+  const ready = useMemo(
+    () => items.filter((item) => item.status === "ready" && item.analysis_id && item.summary),
+    [items],
+  );
+  const demoReadOnly = Boolean(project?.is_demo && !project.is_copy);
+  const firstOpen = ready.find((item) => openIndex(item) !== null) || null;
 
   async function refreshProjects(): Promise<void> {
     try {
       const data = await getProjects();
       setProjects(data.items);
-      if (project) {
-        const fresh = data.items.find((entry) => entry.id === project.id);
-        if (fresh) setProject(await getProject(fresh.id));
-      }
     } catch (exc) {
       setError(String(exc));
     }
   }
 
+  async function loadProject(id: string): Promise<Project | null> {
+    const fresh = await getProject(id);
+    setProject(fresh);
+    setAnalysis(null);
+    setReviews({});
+    setCompare(["", ""]);
+    setSelected([]);
+    setReport(null);
+    setView("overview");
+    return fresh;
+  }
+
   useEffect(() => {
-    const demo = new URLSearchParams(window.location.search).get("demo");
-    if (demo) {
-      setBusy(true);
-      getDemoProject()
-        .then((fresh) => {
-          setProject(fresh);
-          setProjects((current) => {
-            const rest = current.filter((entry) => entry.id !== fresh.id);
-            return [fresh, ...rest];
-          });
-        })
-        .catch((exc) => setError(String(exc)))
-        .finally(() => setBusy(false));
-    } else {
-      void refreshProjects();
+    void refreshProjects();
+    const params = new URLSearchParams(window.location.search);
+    const projectId = params.get("project");
+    if (projectId) {
+      void openProject(projectId);
+    } else if (params.get("demo")) {
+      getDemoPreview()
+        .then((preview) => setProject(preview))
+        .catch((exc) => setError(String(exc)));
     }
+    getReportTemplates()
+      .then((data) => setTemplates(data.items))
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -126,20 +232,24 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
   }, [tab, project?.id]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, [tab]);
+    if (tab !== "settings" || models) return;
+    getModels().then(setModels).catch((exc) => setError(String(exc)));
+  }, [tab, models]);
+
+  useEffect(() => {
+    if (!project || view !== "photos") return;
+    getSavedFilters(project.id)
+      .then((data) => setFilters(data.items))
+      .catch(() => undefined);
+  }, [project?.id, view]);
 
   async function openProject(id: string): Promise<void> {
     setBusy(true);
     setError("");
     try {
-      const fresh = await getProject(id);
-      setProject(fresh);
-      setAnalysis(null);
-      setCompare([]);
-      setSelected([]);
-      setReport(null);
+      await loadProject(id);
       setTab("projects");
+      window.scrollTo({ top: 0, behavior: "instant" });
     } catch (exc) {
       setError(String(exc));
     } finally {
@@ -219,18 +329,103 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
     }
   }
 
-  async function review(index: number, decision: "confirm" | "error" | "defer"): Promise<void> {
-    if (!analysis) return;
+  async function openReview(item: ReadyItem, index: number | null): Promise<void> {
+    if (!item.analysis_id) return;
+    setBusy(true);
+    setError("");
+    setView("review");
+    setSaveState("");
+    setInitialIndex(index);
     try {
-      const saved = await saveReview(analysis.analysis_id, index, decision);
+      const fresh = await getAnalysis(item.analysis_id);
+      setAnalysis(fresh);
+      setReviews(fresh.reviews || {});
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function decide(index: number, decision: ReviewDecision, note: string): Promise<void> {
+    if (!analysis) return;
+    if (demoReadOnly) {
+      setError("Это общий демонстрационный проект. Создайте рабочую копию, чтобы менять решения.");
+      return;
+    }
+    setSaveState("Сохраняем…");
+    try {
+      const saved = await saveReview(analysis.analysis_id, index, decision, note);
       setReviews((current) => ({ ...current, [String(index)]: saved }));
+      setSaveState(`Сохранено · ${new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`);
+    } catch (exc) {
+      setSaveState("Не сохранено");
+      setError(String(exc));
+    }
+  }
+
+  async function undo(): Promise<void> {
+    if (!analysis) return;
+    const index = Object.keys(reviews).map(Number).sort((a, b) => b - a)[0];
+    if (index === undefined) return;
+    setSaveState("Отменяем…");
+    try {
+      await undoReview(analysis.analysis_id, index);
+      const fresh = await getAnalysis(analysis.analysis_id);
+      setReviews(fresh.reviews || {});
+      setSaveState("Последнее решение отменено");
+    } catch (exc) {
+      setSaveState("Не удалось отменить");
+      setError(String(exc));
+    }
+  }
+
+  async function startCopy(): Promise<void> {
+    setBusy(true);
+    setError("");
+    try {
+      const key = `kardon-demo-${new Date().toISOString().slice(0, 10)}`;
+      const copy = await copyDemoProject(key);
+      setProject(copy);
+      setView("overview");
+      setTab("projects");
+      window.history.replaceState({}, "", "/workspace");
+      await refreshProjects();
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCurrentFilter(): Promise<void> {
+    if (!project || !filterName.trim()) return;
+    try {
+      const created = await saveFilter(project.id, filterName, {
+        series: filterSeries,
+        class: filterClass,
+        review: filterReview,
+      });
+      setFilters((current) => [created, ...current]);
+      setFilterName("");
     } catch (exc) {
       setError(String(exc));
     }
   }
 
-  function toggle(list: string[], id: string): string[] {
-    return list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
+  function applyFilter(filter: SavedFilter): void {
+    setFilterSeries(filter.payload.series || "all");
+    setFilterClass(filter.payload.class || "all");
+    setFilterReview(filter.payload.review || "all");
+  }
+
+  async function removeFilter(id: string): Promise<void> {
+    try {
+      await deleteFilter(id);
+      setFilters((current) => current.filter((entry) => entry.id !== id));
+    } catch (exc) {
+      setError(String(exc));
+    }
   }
 
   async function buildReport(): Promise<void> {
@@ -243,6 +438,9 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
         title: reportTitle,
         project_id: project.id,
         note: reportNote,
+        template_id: templateId || undefined,
+        frame_order: selected,
+        comparisons: compare.filter(Boolean).length === 2 ? [compare] : [],
       });
       setReport(result);
     } catch (exc) {
@@ -252,7 +450,66 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
     }
   }
 
-  const compared = compare.map((id) => ready.find((item) => item.analysis_id === id)).filter(Boolean) as SeriesItem[];
+  async function chooseModel(key: string): Promise<void> {
+    try {
+      const data = await selectModel(key);
+      setModels((current) => (current ? { ...current, selected: data.selected } : current));
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
+  function toggleSelected(id: string): void {
+    setSelected((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+  }
+
+  function moveSelected(id: string, delta: number): void {
+    setSelected((current) => {
+      const index = current.indexOf(id);
+      const next = index + delta;
+      if (index < 0 || next < 0 || next >= current.length) return current;
+      const copy = [...current];
+      [copy[index], copy[next]] = [copy[next], copy[index]];
+      return copy;
+    });
+  }
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function onDragEnd(event: DragEndEvent): void {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setSelected((current) => {
+      const from = current.indexOf(String(active.id));
+      const to = current.indexOf(String(over.id));
+      if (from < 0 || to < 0) return current;
+      return arrayMove(current, from, to);
+    });
+  }
+
+  const filtered = useMemo(() => {
+    return ready.filter((item) => {
+      if (filterSeries !== "all" && item.series_id !== filterSeries) return false;
+      if (filterClass !== "all" && !(item.summary?.classes?.[filterClass] || 0)) return false;
+      if (filterReview === "pending" && openIndex(item) === null) return false;
+      if (filterReview === "reviewed" && Object.keys(item.reviews || {}).length === 0) return false;
+      if (filterReview === "empty" && (item.summary?.findings || 0) > 0) return false;
+      return true;
+    });
+  }, [ready, filterSeries, filterClass, filterReview]);
+
+  const compared = compare
+    .map((id) => ready.find((item) => item.analysis_id === id))
+    .filter(Boolean) as ReadyItem[];
+  const reviewItems = items.map((item) =>
+    analysis && item.analysis_id === analysis.analysis_id ? { ...item, reviews } : item,
+  );
+  const selectedItems = selected
+    .map((id) => ready.find((item) => item.analysis_id === id))
+    .filter(Boolean) as ReadyItem[];
 
   return (
     <main className="workspace" id="workspace-main">
@@ -262,7 +519,9 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
             <p className="mono workspace-kicker">KARDON · РАБОЧЕЕ ПРОСТРАНСТВО</p>
             <h1>{project ? project.name : "Проекты осмотров"}</h1>
           </div>
-          <button className="btn ghost" onClick={() => onNavigate("/app")}>Открыть анализатор</button>
+          <div className="workspace-head-actions">
+            {project && <button className="btn ghost" onClick={() => onNavigate("/app")}>Открыть анализатор</button>}
+          </div>
         </header>
 
         <nav className="workspace-tabs" role="tablist" aria-label="Разделы рабочего пространства">
@@ -286,13 +545,23 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
           </p>
         )}
 
+        {project?.is_demo && !project.is_copy && tab === "projects" && (
+          <div className="demo-banner">
+            <p>
+              Общий демонстрационный проект: смотреть можно всем, решения проверки не сохраняются.
+              Создайте рабочую копию, чтобы отметить находки.
+            </p>
+            <button className="btn" disabled={busy} onClick={() => void startCopy()}>
+              Создать рабочую копию
+            </button>
+          </div>
+        )}
+
         {tab === "projects" && !project && (
           <section className="workspace-section" aria-labelledby="projects-title">
             <div className="workspace-section-head">
               <h2 id="projects-title">Проекты</h2>
-              <button className="btn" onClick={() => setShowProjectForm((value) => !value)}>
-                Новый проект
-              </button>
+              <button className="btn" onClick={() => setShowProjectForm((value) => !value)}>Новый проект</button>
             </div>
             {showProjectForm && (
               <form
@@ -325,14 +594,19 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
             {projects.length === 0 ? (
               <div className="workspace-empty">
                 <h3>Пока нет проектов</h3>
-                <p>Создайте проект, добавьте серию снимков и запустите разбор пачки.</p>
-                <button className="btn" onClick={() => setShowProjectForm(true)}>Создать первый проект</button>
+                <p>Создайте проект или откройте демонстрационный пример с главной.</p>
+                <div className="workspace-actions">
+                  <button className="btn" onClick={() => setShowProjectForm(true)}>Создать проект</button>
+                  <button className="btn ghost" onClick={() => getDemoPreview().then(setProject)}>Открыть пример</button>
+                </div>
               </div>
             ) : (
               <div className="workspace-projects">
                 {projects.map((entry) => (
                   <button key={entry.id} className="workspace-project" onClick={() => void openProject(entry.id)}>
-                    <span className="mono">{entry.series_count} серии</span>
+                    <span className="mono">
+                      {entry.is_copy ? "Рабочая копия" : entry.is_demo ? "Пример" : `${entry.series_count} серии`}
+                    </span>
                     <b>{entry.name}</b>
                     <span>{entry.description || "Без описания"}</span>
                     <span className="workspace-project-stats">
@@ -349,25 +623,29 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
           <section className="workspace-section" aria-labelledby="project-title">
             <div className="workspace-section-head">
               <div>
-                <button className="link-back" onClick={() => { setProject(null); setAnalysis(null); }}>
-                  ← Все проекты
-                </button>
-                <h2 id="project-title">Обзор проекта</h2>
-                <p>{project.description || "Описание не заполнено"}</p>
+                <button className="link-back" onClick={() => { setProject(null); setAnalysis(null); }}>← Все проекты</button>
+                <h2 id="project-title">{view === "overview" ? "Обзор проекта" : view === "photos" ? "Снимки" : "На проверке"}</h2>
               </div>
-              <button className="btn" onClick={() => setShowSeriesForm((value) => !value)}>Новая серия</button>
+              <div className="workspace-actions">
+                {project.is_copy && <span className="mono workspace-note">Рабочая копия</span>}
+                {view === "overview" && <button className="btn" onClick={() => setShowSeriesForm((value) => !value)}>Новая серия</button>}
+                {view === "review" && firstOpen && (
+                  <button className="btn" onClick={() => void openReview(firstOpen, openIndex(firstOpen))}>Продолжить проверку</button>
+                )}
+              </div>
             </div>
 
-            <div className="workspace-stats">
-              <div><b>{project.stats.photos}</b><span>фото</span></div>
-              <div><b>{project.stats.ready}</b><span>готово</span></div>
-              <div><b>{project.stats.waiting}</b><span>в очереди</span></div>
-              <div><b>{project.stats.errors}</b><span>ошибок</span></div>
-              <div><b>{project.stats.findings}</b><span>находок</span></div>
-              <div><b>{project.stats.pending_review}</b><span>ждут проверки</span></div>
-            </div>
+            <nav className="project-subnav" aria-label="Разделы проекта">
+              <button className={view === "overview" ? "is-active" : ""} onClick={() => setView("overview")}>Обзор</button>
+              <button className={view === "photos" ? "is-active" : ""} onClick={() => setView("photos")}>
+                Снимки<span className="count">{ready.length}</span>
+              </button>
+              <button className={view === "review" ? "is-active" : ""} onClick={() => setView("review")}>
+                На проверке<span className="count">{totalFindings(ready) - reviewedCount(ready)}</span>
+              </button>
+            </nav>
 
-            {showSeriesForm && (
+            {showSeriesForm && view === "overview" && (
               <form
                 className="workspace-form"
                 onSubmit={(event) => {
@@ -380,7 +658,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                   <input
                     value={newSeries.name}
                     onChange={(event) => setNewSeries({ ...newSeries, name: event.target.value })}
-                    placeholder="Осмотр в мае"
+                    placeholder="Повторный осмотр в июле"
                     required
                   />
                 </label>
@@ -396,82 +674,193 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
               </form>
             )}
 
-            {project.series.length === 0 ? (
-              <div className="workspace-empty">
-                <h3>В проекте нет серий</h3>
-                <p>Серия объединяет снимки одного выезда. Начните с «Осмотр в мае».</p>
-                <button className="btn" onClick={() => setShowSeriesForm(true)}>Добавить серию</button>
-              </div>
-            ) : (
-              <div className="workspace-series">
-                {project.series.map((series) => (
-                  <article
-                    key={series.id}
-                    className="workspace-series-card"
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                      event.dataTransfer.dropEffect = "copy";
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      void upload(series.id, event.dataTransfer.files);
-                    }}
-                  >
-                    <header>
-                      <div>
-                        <p className="mono">{series.captured_at || shortDate(series.created_at)}</p>
-                        <h3>{series.name}</h3>
+            {view === "overview" && (
+              <div className="project-overview">
+                <div className="project-next">
+                  <p className="mono">СЛЕДУЮЩИЙ ШАГ</p>
+                  <h3>{firstOpen ? "Есть находки, которые ждут проверки" : "Все находки проверены"}</h3>
+                  <p>
+                    {firstOpen
+                      ? `Открыт кадр «${firstOpen.source_name}» из серии «${firstOpen.series_name}».`
+                      : "Можно собрать отчёт или добавить новую серию снимков."}
+                  </p>
+                  <div className="project-next-meta">
+                    <span>{totalFindings(ready)} находок</span>
+                    <span>{reviewedCount(ready)} проверено</span>
+                    <span>{totalFindings(ready) - reviewedCount(ready)} открыто</span>
+                  </div>
+                  {firstOpen ? (
+                    <button className="btn" onClick={() => void openReview(firstOpen, openIndex(firstOpen))}>
+                      Продолжить проверку
+                    </button>
+                  ) : (
+                    <button className="btn" onClick={() => setTab("reports")}>Перейти к отчёту</button>
+                  )}
+                </div>
+                <div className="workspace-stats">
+                  <div><b>{project.stats.photos}</b><span>фото</span></div>
+                  <div><b>{project.stats.ready}</b><span>готово</span></div>
+                  <div><b>{project.stats.waiting}</b><span>в очереди</span></div>
+                  <div><b>{project.stats.errors}</b><span>ошибок</span></div>
+                  <div><b>{project.stats.findings}</b><span>находок</span></div>
+                  <div><b>{project.stats.pending_review}</b><span>ждут проверки</span></div>
+                </div>
+                <div className="workspace-series">
+                  {project.series.map((series) => (
+                    <article key={series.id} className="workspace-series-card">
+                      <header>
+                        <div>
+                          <p className="mono">{series.captured_at || shortDate(series.created_at)}</p>
+                          <h3>{series.name}</h3>
+                        </div>
+                        <span className="mono">{series.ready}/{series.photos} готово</span>
+                      </header>
+                      <div className="workspace-series-actions">
+                        <label className="btn small">
+                          Добавить снимки
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/bmp,image/tiff"
+                            multiple
+                            hidden
+                            onChange={(event) => {
+                              void upload(series.id, event.target.files);
+                              event.target.value = "";
+                            }}
+                          />
+                        </label>
+                        {series.errors > 0 && <span className="workspace-note">{series.errors} с ошибкой</span>}
                       </div>
-                      <span className="mono">{series.ready}/{series.photos} готово</span>
-                    </header>
-                    <div className="workspace-series-actions">
-                      <label className="btn small">
-                        Добавить снимки
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,image/bmp,image/tiff"
-                          multiple
-                          hidden
-                          onChange={(event) => {
-                            void upload(series.id, event.target.files);
-                            event.target.value = "";
-                          }}
-                        />
-                      </label>
-                      <span className="workspace-note">или перетащите файлы в серию</span>
-                      {series.errors > 0 && <span className="workspace-note">{series.errors} с ошибкой</span>}
-                    </div>
-                    {series.items.length === 0 ? (
-                      <p className="workspace-note">Снимков пока нет. Перетащите пачку или выберите файлы.</p>
-                    ) : (
-                      <ul className="workspace-items">
-                        {series.items.map((item) => (
-                          <li key={item.id}>
-                            <div className="workspace-thumb">
-                              {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
-                            </div>
-                            <div className="workspace-item-body">
-                              <b>{item.source_name}</b>
-                              <span className={statusClass(item.status)}>{STATUS_RU[item.status]}</span>
-                              {item.status === "ready" && item.analysis_id ? (
-                                <button className="link" onClick={() => void openAnalysis(item.analysis_id as string)}>
-                                  Проверить находки
-                                </button>
-                              ) : null}
-                              {item.status === "error" ? (
-                                <>
-                                  <span className="workspace-note">{item.error}</span>
-                                  <button className="link" onClick={() => void retry(item)}>Повторить</button>
-                                </>
-                              ) : null}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </article>
-                ))}
+                      {series.items.length === 0 ? (
+                        <p className="workspace-note">Снимков пока нет. Перетащите пачку или выберите файлы.</p>
+                      ) : (
+                        <ul className="workspace-items">
+                          {series.items.map((item) => (
+                            <li key={item.id}>
+                              <div className="workspace-thumb">
+                                {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                              </div>
+                              <div className="workspace-item-body">
+                                <b>{item.source_name}</b>
+                                <span className={statusClass(item.status)}>{STATUS_RU[item.status]}</span>
+                                {item.status === "ready" && item.analysis_id ? (
+                                  <button className="link" onClick={() => void openAnalysis(item.analysis_id as string)}>Открыть кадр</button>
+                                ) : null}
+                                {item.status === "error" ? (
+                                  <>
+                                    <span className="workspace-note">{item.error}</span>
+                                    <button className="link" onClick={() => void retry(item)}>Повторить</button>
+                                  </>
+                                ) : null}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  ))}
+                </div>
               </div>
+            )}
+
+            {view === "photos" && (
+              <div className="photos-toolbar">
+                <div className="photos-filter-row">
+                  <label>
+                    Серия
+                    <select value={filterSeries} onChange={(event) => setFilterSeries(event.target.value)}>
+                      <option value="all">Все серии</option>
+                      {project.series.map((series) => (
+                        <option key={series.id} value={series.id}>{series.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Класс
+                    <select value={filterClass} onChange={(event) => setFilterClass(event.target.value)}>
+                      <option value="all">Все классы</option>
+                      <option value="person">Человек</option>
+                      <option value="car">Автомобиль</option>
+                      <option value="truck">Грузовик</option>
+                      <option value="bus">Автобус</option>
+                      <option value="motorcycle">Мотоцикл</option>
+                      <option value="bicycle">Велосипед</option>
+                    </select>
+                  </label>
+                  <label>
+                    Проверка
+                    <select value={filterReview} onChange={(event) => setFilterReview(event.target.value)}>
+                      <option value="all">Любая</option>
+                      <option value="pending">Есть открытые</option>
+                      <option value="reviewed">Есть решения</option>
+                      <option value="empty">Без находок</option>
+                    </select>
+                  </label>
+                  <span className="mono workspace-note">Показано: {filtered.length}</span>
+                </div>
+                <div className="photos-saved">
+                  {filters.map((filter) => (
+                    <span key={filter.id} className="photos-saved">
+                      <button className="chip" onClick={() => applyFilter(filter)}>{filter.name}</button>
+                      <button className="chip chip-remove" aria-label={`Удалить фильтр ${filter.name}`} onClick={() => void removeFilter(filter.id)}>×</button>
+                    </span>
+                  ))}
+                  <input
+                    className="filter-name"
+                    placeholder="Название фильтра"
+                    value={filterName}
+                    onChange={(event) => setFilterName(event.target.value)}
+                  />
+                  <button className="chip" disabled={!filterName.trim()} onClick={() => void saveCurrentFilter()}>Сохранить фильтр</button>
+                </div>
+                {selected.length > 0 && (
+                  <div className="workspace-actions">
+                    <span className="mono">Выбрано кадров: {selected.length}</span>
+                    <button className="btn" onClick={() => { setTab("reports"); setView("overview"); }}>Добавить в отчёт</button>
+                    <button className="btn ghost" onClick={() => setSelected([])}>Снять выбор</button>
+                  </div>
+                )}
+                <div className="photos-grid">
+                  {filtered.map((item) => (
+                    <article key={item.id} className={`photos-card${selected.includes(item.analysis_id as string) ? " is-selected" : ""}`}>
+                      <input
+                        className="photos-check"
+                        type="checkbox"
+                        checked={selected.includes(item.analysis_id as string)}
+                        aria-label={`Выбрать ${item.source_name}`}
+                        onChange={() => toggleSelected(item.analysis_id as string)}
+                      />
+                      {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                      <b>{item.source_name}</b>
+                      <footer>
+                        <span>{item.series_name}</span>
+                        <span>{item.summary?.findings || 0} находок</span>
+                        <span>{Object.keys(item.reviews || {}).length} проверено</span>
+                      </footer>
+                      <div className="workspace-item-body">
+                        <button className="link" onClick={() => void openReview(item, openIndex(item))}>Проверить</button>
+                        <button className="link" onClick={() => void openAnalysis(item.analysis_id as string)}>В анализатор</button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                {filtered.length === 0 && <div className="workspace-empty"><h3>Ничего не найдено</h3><p>Измените фильтры или сохраните новый набор.</p></div>}
+              </div>
+            )}
+
+            {view === "review" && (
+              <ReviewDesk
+                key={analysis?.analysis_id || "empty"}
+                items={reviewItems}
+                active={analysis}
+                reviews={reviews}
+                initialIndex={initialIndex}
+                saveState={saveState}
+                canUndo={Object.keys(reviews).length > 0}
+                onOpen={(item, index) => void openReview(item, index ?? null)}
+                onReview={(index, decision, note) => void decide(index, decision, note)}
+                onUndo={() => void undo()}
+              />
             )}
           </section>
         )}
@@ -487,12 +876,12 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                   source={analysis.source_id}
                   onReset={() => setAnalysis(null)}
                   reviews={reviews}
-                  onReview={(index, decision) => void review(index, decision)}
+                  onReview={(index, decision) => void decide(index, decision, "")}
                 />
               </>
             ) : (
               <div className="workspace-empty">
-                <h3>Выберите кадр для проверки</h3>
+                <h3>Выберите кадр для анализа</h3>
                 <p>Откройте готовый снимок из проекта — находки, рамки и решения хранятся в архиве.</p>
                 {ready.length > 0 ? (
                   <div className="workspace-pick">
@@ -518,9 +907,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                 <h2 id="queue-title">Очередь</h2>
                 <p>Состояния сохраняются в базе. После перезагрузки видно фактический результат.</p>
               </div>
-              <button className="btn ghost" onClick={() => getQueue(project?.id).then((data) => setQueue(data.items))}>
-                Обновить
-              </button>
+              <button className="btn ghost" onClick={() => getQueue(project?.id).then((data) => setQueue(data.items))}>Обновить</button>
             </div>
             {queue.length === 0 ? (
               <div className="workspace-empty">
@@ -574,6 +961,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                           const next = [...compare];
                           next[slot] = event.target.value;
                           setCompare(next);
+                          if (!next[0] || !next[1]) setCompareMode("side");
                         }}
                       >
                         <option value="">Выберите кадр</option>
@@ -585,19 +973,42 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                       </select>
                     </label>
                   ))}
+                  <label>
+                    Режим
+                    <select value={compareMode} onChange={(event) => setCompareMode(event.target.value as "side" | "slider")}>
+                      <option value="side">Рядом</option>
+                      <option value="slider" disabled={compared.length !== 2}>Ползунок</option>
+                    </select>
+                  </label>
                 </div>
-                <div className="workspace-compare">
-                  {compared.map((item) => (
-                    <figure key={item.analysis_id}>
-                      <img src={item.summary?.image_url} alt={`Снимок ${item.source_name}`} />
-                      <figcaption>
-                        <b>{item.source_name}</b>
-                        <span className="mono">{shortDate(item.summary?.created_at || "")} · {item.series_name}</span>
-                        <span>Находок: {item.summary?.findings ?? "—"}</span>
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
+                {compared.length === 2 && compareMode === "slider" ? (
+                  <div className="workspace-slider">
+                    <CompareSlider
+                      before={compared[0].summary?.image_url || ""}
+                      after={compared[1].summary?.image_url || ""}
+                      altBefore={compared[0].source_name}
+                      altAfter={compared[1].source_name}
+                      beforeLabel={compared[0].series_name}
+                      afterLabel={compared[1].series_name}
+                    />
+                    <p className="workspace-note">
+                      Ползунок имеет смысл только при близких ракурсах. Сдвиг изображения не является измерением изменений.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="workspace-compare">
+                    {compared.map((item) => (
+                      <figure key={item.analysis_id}>
+                        <img src={item.summary?.image_url} alt={`Снимок ${item.source_name}`} />
+                        <figcaption>
+                          <b>{item.source_name}</b>
+                          <span className="mono">{shortDate(item.summary?.created_at || "")} · {item.series_name}</span>
+                          <span>Находок: {item.summary?.findings ?? "—"}</span>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
                 {compared.length === 2 && (
                   <div className="workspace-actions">
                     <p className="workspace-note">
@@ -607,6 +1018,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                       className="btn"
                       onClick={() => {
                         setSelected(compared.map((item) => item.analysis_id as string));
+                        setTemplateId("");
                         setTab("reports");
                       }}
                     >
@@ -623,9 +1035,28 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
           <section className="workspace-section" aria-labelledby="reports-title">
             <div className="workspace-section-head">
               <div>
-                <h2 id="reports-title">Отчёт</h2>
-                <p>Выберите кадры и порядок. В отчёт попадут только отмеченные записи.</p>
+                <h2 id="reports-title">Отчёты</h2>
+                <p>Шаблон задаёт структуру, порядок кадров и комментарии задаёте вы.</p>
               </div>
+            </div>
+            <div className="templates" role="group" aria-label="Шаблоны отчётов">
+              {templates.map((template) => (
+                <button
+                  key={template.id}
+                  className={`template-card${templateId === template.id ? " is-active" : ""}`}
+                  onClick={() => {
+                    setTemplateId(template.id);
+                    if (template.payload.title) setReportTitle(template.payload.title);
+                    if (template.payload.comparison && compared.length === 2) {
+                      setSelected(compared.map((item) => item.analysis_id as string));
+                    }
+                  }}
+                >
+                  <span className="mono">{template.payload.comparison ? "СРАВНЕНИЕ" : "ОДИН ОСМОТР"}</span>
+                  <b>{template.name}</b>
+                  <p>{template.description}</p>
+                </button>
+              ))}
             </div>
             {ready.length === 0 ? (
               <div className="workspace-empty">
@@ -640,7 +1071,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                       <input
                         type="checkbox"
                         checked={selected.includes(item.analysis_id as string)}
-                        onChange={() => setSelected(toggle(selected, item.analysis_id as string))}
+                        onChange={() => toggleSelected(item.analysis_id as string)}
                       />
                       {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
                       <span>{item.source_name}</span>
@@ -649,8 +1080,32 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                 </div>
                 <div className="workspace-report-form">
                   <p className="mono">ВЫБРАНО КАДРОВ: {selected.length}</p>
+                  {selectedItems.length > 0 && (
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      modifiers={[restrictToVerticalAxis]}
+                      onDragEnd={onDragEnd}
+                    >
+                      <SortableContext
+                        items={selectedItems.map((item) => item.analysis_id as string)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        <div className="report-order" aria-label="Порядок кадров">
+                          {selectedItems.map((item, index) => (
+                            <SortableFrameRow
+                              key={item.analysis_id}
+                              item={item}
+                              index={index}
+                              onMove={moveSelected}
+                            />
+                          ))}
+                        </div>
+                      </SortableContext>
+                    </DndContext>
+                  )}
                   <label>
-                    Заголовок
+                    Титул
                     <input value={reportTitle} onChange={(event) => setReportTitle(event.target.value)} />
                   </label>
                   <label>
@@ -670,17 +1125,60 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                         <a href={report.json_url}>JSON</a>
                         <a href={report.zip_url}>ZIP</a>
                       </div>
-                      <object
-                        className="workspace-pdf"
-                        data={`${report.pdf_url}?inline=1`}
-                        type="application/pdf"
-                        aria-label="Предпросмотр PDF-отчёта"
-                      >
+                      <object className="workspace-pdf" data={`${report.pdf_url}?inline=1`} type="application/pdf" aria-label="Предпросмотр PDF-отчёта">
                         <a href={report.pdf_url}>Открыть PDF</a>
                       </object>
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "settings" && (
+          <section className="workspace-section" aria-labelledby="settings-title">
+            <div className="workspace-section-head">
+              <div>
+                <h2 id="settings-title">Модели</h2>
+                <p>Локальный детектор объектов. Прошлые результаты сохраняют паспорт модели, с которой получены.</p>
+              </div>
+            </div>
+            {!models ? (
+              <p className="workspace-note">Читаем реестр моделей…</p>
+            ) : (
+              <div className="models-list">
+                {models.items.map((model) => (
+                  <article key={model.key} className={`model-row${models.selected === model.key ? " is-selected" : ""}`}>
+                    <div>
+                      <h3>
+                        {model.title}
+                        <span className={`model-badge${model.present && model.verified ? " is-ok" : ""}`}>
+                          {model.present && model.verified ? "доступна" : !model.present ? "нет весов" : "не проверена"}
+                        </span>
+                      </h3>
+                      <p>{model.model_id} · {model.license} · {model.device.toUpperCase()}</p>
+                      <p>Классы: {model.classes.join(", ")} · порог {model.threshold}</p>
+                      <p>
+                        {model.runtime}
+                        {model.latency_ms ? ` · ${Math.round(model.latency_ms)} мс/кадр` : ""}
+                        {model.sha256 ? ` · SHA-256 ${model.sha256.slice(0, 12)}…` : ""}
+                      </p>
+                      {model.note && <p>{model.note}</p>}
+                    </div>
+                    {models.selected === model.key ? (
+                      <span className="mono">Выбрана</span>
+                    ) : (
+                      <button
+                        className="btn"
+                        disabled={!model.present || !model.verified}
+                        onClick={() => void chooseModel(model.key)}
+                      >
+                        Выбрать
+                      </button>
+                    )}
+                  </article>
+                ))}
               </div>
             )}
           </section>

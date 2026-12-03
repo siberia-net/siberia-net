@@ -69,6 +69,7 @@ export type ArchiveItem = {
   image_url: string;
   annotation_url: string | null;
   findings?: number;
+  classes?: Record<string, number>;
 };
 
 export type ArchiveResponse = {
@@ -134,6 +135,43 @@ export type Project = {
   stats: ProjectStats;
   series_count: number;
   series: Series[];
+  is_demo?: boolean;
+  is_copy?: boolean;
+};
+
+export type SavedFilter = {
+  id: string;
+  project_id: string;
+  name: string;
+  payload: Record<string, string>;
+  created_at: string;
+};
+
+export type ReportTemplate = {
+  id: string;
+  name: string;
+  description: string;
+  payload: {
+    title?: string;
+    sections?: string[];
+    comparison?: boolean;
+  };
+};
+
+export type ModelEntry = {
+  key: string;
+  title: string;
+  model_id: string;
+  license: string;
+  classes: string[];
+  present: boolean;
+  verified: boolean;
+  runtime: string;
+  device: string;
+  threshold: number | null;
+  latency_ms?: number | null;
+  sha256?: string;
+  note?: string;
 };
 
 export type QueueItem = SeriesItem & {
@@ -220,6 +258,68 @@ export function getProject(id: string): Promise<Project> {
   return request<Project>(`/api/projects/${encodeURIComponent(id)}`);
 }
 
+export function getDemoPreview(): Promise<Project & { is_copy: boolean }> {
+  return request<Project & { is_copy: boolean }>("/api/demo-project/preview");
+}
+
+export function copyDemoProject(key: string): Promise<Project & { is_copy: boolean }> {
+  return request<Project & { is_copy: boolean }>("/api/demo-project/copy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+  });
+}
+
+export function getSavedFilters(projectId: string): Promise<{ items: SavedFilter[] }> {
+  return request<{ items: SavedFilter[] }>(
+    `/api/projects/${encodeURIComponent(projectId)}/filters`,
+  );
+}
+
+export function saveFilter(
+  projectId: string,
+  name: string,
+  payload: Record<string, string>,
+): Promise<SavedFilter> {
+  return request<SavedFilter>(`/api/projects/${encodeURIComponent(projectId)}/filters`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, payload }),
+  });
+}
+
+export function deleteFilter(filterId: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/api/filters/${encodeURIComponent(filterId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function getReportTemplates(): Promise<{ items: ReportTemplate[] }> {
+  return request<{ items: ReportTemplate[] }>("/api/report-templates");
+}
+
+export function getModels(): Promise<{ selected: string; items: ModelEntry[] }> {
+  return request<{ selected: string; items: ModelEntry[] }>("/api/models");
+}
+
+export function selectModel(modelKey: string): Promise<{ selected: string }> {
+  return request<{ selected: string }>("/api/models/select", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model_key: modelKey }),
+  });
+}
+
+export function undoReview(
+  analysisId: string,
+  index: number,
+): Promise<{ restored: Review | null; history_left: number }> {
+  return request<{ restored: Review | null; history_left: number }>(
+    `/api/analysis/${encodeURIComponent(analysisId)}/reviews/${index}`,
+    { method: "DELETE" },
+  );
+}
+
 export function getDemoProject(): Promise<Project> {
   return request<Project>("/api/demo-project");
 }
@@ -278,6 +378,9 @@ export function createReport(payload: {
   title: string;
   project_id?: string;
   note?: string;
+  template_id?: string | null;
+  frame_order?: string[];
+  comparisons?: string[][];
 }): Promise<ReportResult> {
   return request<ReportResult>("/api/reports", {
     method: "POST",

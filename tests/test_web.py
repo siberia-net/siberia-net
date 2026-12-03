@@ -126,6 +126,72 @@ def test_demo_project_is_ready_and_reviewed(tmp_path, monkeypatch):
     assert len(again["series"]) == 2
 
 
+def test_filters_undo_demo_copy_and_template_report(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
+    client = TestClient(app)
+    demo = client.get("/api/demo-project").json()
+    demo_ids = {
+        item["analysis_id"]
+        for series in demo["series"]
+        for item in series["items"]
+    }
+
+    copied = client.post("/api/demo-project/copy", json={"key": "tab-a"})
+    assert copied.status_code == 200
+    project = copied.json()
+    assert project["is_copy"] is True
+    assert project["id"] != demo["id"]
+    copy_ids = {
+        item["analysis_id"]
+        for series in project["series"]
+        for item in series["items"]
+    }
+    assert copy_ids and copy_ids.isdisjoint(demo_ids)
+    assert project["stats"]["ready"] == 2
+
+    same = client.post("/api/demo-project/copy", json={"key": "tab-a"})
+    assert same.json()["id"] == project["id"]
+
+    analysis_id = next(iter(copy_ids))
+    review = client.delete(f"/api/analysis/{analysis_id}/reviews/0")
+    assert review.status_code == 200
+    assert review.json()["restored"] is None
+    assert "0" not in client.get(f"/api/analysis/{analysis_id}/reviews").json()["items"]
+    assert client.delete(f"/api/analysis/{analysis_id}/reviews/0").status_code == 404
+    # исходный общий пример не затронут
+    shared = client.get(f"/api/demo-project").json()
+    shared_id = next(
+        item["analysis_id"] for series in shared["series"] for item in series["items"]
+    )
+    assert "0" in client.get(f"/api/analysis/{shared_id}/reviews").json()["items"]
+
+    saved = client.post(
+        f"/api/projects/{project['id']}/filters",
+        json={"name": "Только люди", "payload": {"class": "person", "status": "pending"}},
+    )
+    assert saved.status_code == 200
+    filters = client.get(f"/api/projects/{project['id']}/filters").json()["items"]
+    assert filters[0]["payload"]["class"] == "person"
+    assert client.delete(f"/api/filters/{filters[0]['id']}").json()["deleted"] is True
+
+    templates = client.get("/api/report-templates").json()["items"]
+    assert {entry["id"] for entry in templates} >= {
+        "template-object-inspection", "template-two-visits",
+    }
+    ordered = sorted(copy_ids, reverse=True)
+    report = client.post(
+        "/api/reports",
+        json={
+            "analysis_ids": ordered,
+            "title": "Проверка шаблона",
+            "template_id": "template-object-inspection",
+            "frame_order": ordered,
+        },
+    )
+    assert report.status_code == 200
+    assert report.json()["frames"] == 2
+
+
 def test_workspace_project_batch_review_and_report(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
     client = TestClient(app)
