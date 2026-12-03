@@ -22,6 +22,10 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
   const compare = compareOverride ?? activeLayer !== "vegetation";
 
   useEffect(() => () => { comparisonScroll.current?.kill(); }, []);
+  useEffect(() => {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target?.closest("#experience")) target.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
 
   const selectHeroLayer = (next: LayerMode) => {
     onLayerChange(next);
