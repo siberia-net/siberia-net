@@ -218,7 +218,7 @@ const INDUSTRIES = [
     note: "Отсутствие сигнала не доказывает отсутствие пожара.",
     image: "/media/gallery-smoke.webp",
     overlay: "/media/gallery-smoke-annotated.webp",
-    link: "/?case=smoke#gallery",
+    link: "/workspace?demo=vegetation",
     action: "Открыть кадр",
   },
   {
@@ -230,7 +230,7 @@ const INDUSTRIES = [
     note: "Подходит для оценки видимого зелёного покрова.",
     image: "/media/gallery-landscape.webp",
     overlay: "/media/gallery-landscape-mask.webp",
-    link: "/?case=landscape#gallery",
+    link: "/workspace?demo=vegetation",
     action: "Открыть маску",
   },
   {
@@ -242,8 +242,8 @@ const INDUSTRIES = [
     note: "Вывод можно проверить вручную в демонстрации.",
     image: "/media/objects-street.webp",
     overlay: null,
-    link: "/app?example=objects",
-    action: "Открыть пример",
+    link: "/workspace?demo=objects",
+    action: "Открыть проект",
   },
 ] as const;
 

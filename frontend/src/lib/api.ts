@@ -259,12 +259,19 @@ export function getProject(id: string): Promise<Project> {
   return request<Project>(`/api/projects/${encodeURIComponent(id)}`);
 }
 
-export function getDemoPreview(): Promise<Project & { is_copy: boolean }> {
-  return request<Project & { is_copy: boolean }>("/api/demo-project/preview");
+export function getDemoPreview(
+  kind: "objects" | "vegetation" = "objects",
+): Promise<Project & { is_copy: boolean }> {
+  const prefix = kind === "vegetation" ? "/api/demo-project/vegetation" : "/api/demo-project";
+  return request<Project & { is_copy: boolean }>(`${prefix}/preview`);
 }
 
-export function copyDemoProject(key: string): Promise<Project & { is_copy: boolean }> {
-  return request<Project & { is_copy: boolean }>("/api/demo-project/copy", {
+export function copyDemoProject(
+  key: string,
+  kind: "objects" | "vegetation" = "objects",
+): Promise<Project & { is_copy: boolean }> {
+  const prefix = kind === "vegetation" ? "/api/demo-project/vegetation" : "/api/demo-project";
+  return request<Project & { is_copy: boolean }>(`${prefix}/copy`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key }),

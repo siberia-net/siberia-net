@@ -6,12 +6,13 @@ import csv
 import io
 import json
 import shutil
+import tempfile
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 from fpdf import FPDF
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from reports.pdf import (
     ACCENT,
@@ -47,6 +48,71 @@ def _frames(items: list[dict]) -> list[tuple[FrameAnalysis, dict]]:
     return result
 
 
+BOX_COLORS = {
+    "person": "#a8c39a",
+    "car": "#e0b563",
+    "truck": "#d98a75",
+    "bus": "#8fb3cb",
+    "motorcycle": "#c9a46a",
+    "bicycle": "#b79cc9",
+}
+
+
+def _label_font(size: int) -> ImageFont.ImageFont:
+    for name in ("arial.ttf", "DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def _draw_boxes(picture: Image.Image, analysis: FrameAnalysis) -> None:
+    if analysis.category != "objects" or not analysis.detections:
+        return
+    draw = ImageDraw.Draw(picture)
+    scale_x = picture.width / max(analysis.width, 1)
+    scale_y = picture.height / max(analysis.height, 1)
+    line = max(4, picture.width // 300)
+    font = _label_font(max(18, picture.width // 50))
+    for detection in analysis.detections:
+        x1 = max(0, detection.x1 * scale_x)
+        y1 = max(0, detection.y1 * scale_y)
+        x2 = min(picture.width, detection.x2 * scale_x)
+        y2 = min(picture.height, detection.y2 * scale_y)
+        color = BOX_COLORS.get(detection.class_name, "#ffffff")
+        draw.rectangle((x1, y1, x2, y2), outline=color, width=line)
+        label = f"{detection.class_name} {detection.confidence * 100:.0f}%"
+        text_box = draw.textbbox((0, 0), label, font=font)
+        text_w = text_box[2] - text_box[0] + 14
+        text_h = text_box[3] - text_box[1] + 8
+        ty = y1 - text_h if y1 - text_h > 0 else y1
+        draw.rectangle((x1, ty, x1 + text_w, ty + text_h), fill=color)
+        draw.text((x1 + 6, ty + 3), label, fill="#171319", font=font)
+
+
+def _pdf_copy(
+    image: Path,
+    tmp: Path,
+    analysis: FrameAnalysis | None = None,
+    max_side: int = 1600,
+    quality: int = 82,
+) -> Path:
+    if not image.exists():
+        return image
+    try:
+        with Image.open(image) as src:
+            picture = ImageOps.exif_transpose(src).convert("RGB")
+            if analysis is not None:
+                _draw_boxes(picture, analysis)
+            picture.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+            target = tmp / f"{image.stem}-{max_side}.jpg"
+            picture.save(target, "JPEG", quality=quality, optimize=True)
+            return target
+    except Exception:
+        return image
+
+
 def _pdf(
     frames: list[tuple[FrameAnalysis, dict]],
     out: Path,
@@ -66,6 +132,8 @@ def _pdf(
     pdf.add_font("Mono", "B", _first(MONO_BOLD_CANDIDATES) or _first(MONO_CANDIDATES) or sans)
     pdf.set_auto_page_break(auto=True, margin=20)
     pdf.set_margins(14, 14, 14)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="kardon-pdf-", dir=str(out.parent)))
 
     pdf.add_page()
     pdf.set_font("Mono", "B", 10)
@@ -132,7 +200,7 @@ def _pdf(
         max_height = 0.0
         for slot, analysis_id in enumerate(ids):
             item = by_id[analysis_id]
-            image = Path(item.image_path)
+            image = _pdf_copy(Path(item.image_path), tmp, item)
             width = 84.0
             height = 56.0
             if image.exists():
@@ -170,7 +238,7 @@ def _pdf(
         _kv(pdf, "Категория", CATEGORY_LABEL.get(item.category, item.category))
         _kv(pdf, "Модель", item.model.model_id)
         _kv(pdf, "Порог", "—" if item.model.threshold is None else f"{item.model.threshold:.2f}")
-        image = Path(item.image_path)
+        image = _pdf_copy(Path(item.image_path), tmp, item)
         if image.exists():
             try:
                 pdf.image(str(image), w=110)
@@ -199,6 +267,7 @@ def _pdf(
 
     out.parent.mkdir(parents=True, exist_ok=True)
     pdf.output(str(out))
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 def _csv(frames: list[tuple[FrameAnalysis, dict]], out: Path) -> None:

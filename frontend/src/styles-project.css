@@ -252,8 +252,19 @@
 @media (max-width: 760px) {
   .project-subnav { overflow-x: auto; }
   .project-subnav button { flex: none; padding: 9px 11px; font-size: 11px; }
+  .workspace-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; }
+  .workspace-tabs button { flex: none; padding: 7px 7px; font-size: 10px; }
+  .workspace.is-reviewing { padding-top: 72px; }
+  .workspace.is-reviewing .workspace-head,
+  .workspace.is-reviewing .workspace-section-head { display: none; }
+  .workspace.is-reviewing .workspace-shell { gap: 6px; }
+  .workspace.is-reviewing .project-subnav { margin: 0; }
   .review-desk { grid-template-columns: 1fr; }
-  .review-queue { grid-auto-flow: column; grid-auto-columns: 132px; max-height: none; overflow-x: auto; border-right: 0; border-bottom: 1px solid rgba(243, 239, 232, 0.12); }
+  .review-stage { order: 1; }
+  .review-panel { order: 2; }
+  .review-queue { order: 3; display: flex; gap: 4px; overflow-x: auto; border-right: 0; border-top: 1px solid rgba(243, 239, 232, 0.12); border-bottom: 0; }
+  .review-queue > p { display: none; }
+  .review-queue button { flex: 0 0 190px; }
   .review-queue button { grid-template-columns: 36px minmax(0, 1fr); }
   .review-queue img { width: 36px; height: 28px; }
   .review-frame { --review-max-height: 320px; }

@@ -144,16 +144,6 @@ export function ReviewDesk({
               </dl>
             </div>
 
-            <label className="review-note">
-              Комментарий к находке
-              <textarea
-                value={note || review?.note || ""}
-                onChange={(event) => setNote(event.target.value)}
-                rows={3}
-                placeholder="Например: человек у края кадра, проверить по оригиналу"
-              />
-            </label>
-
             <div className="review-actions" role="group" aria-label="Решение по находке">
               {DECISIONS.map((entry) => (
                 <button
@@ -166,6 +156,16 @@ export function ReviewDesk({
                 </button>
               ))}
             </div>
+
+            <label className="review-note">
+              Комментарий к находке
+              <textarea
+                value={note || review?.note || ""}
+                onChange={(event) => setNote(event.target.value)}
+                rows={3}
+                placeholder="Например: человек у края кадра, проверить по оригиналу"
+              />
+            </label>
 
             <div className="review-nav">
               <button

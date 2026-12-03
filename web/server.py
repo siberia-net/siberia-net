@@ -525,8 +525,13 @@ def _project_payload(project_id: str) -> dict:
         _enrich_series(workspace.get_series(series["id"]))
         for series in project["series"]
     ]
-    project["is_demo"] = project["name"] == _DEMO_PROJECT_NAME
-    project["is_copy"] = project["name"].startswith(f"{_DEMO_PROJECT_NAME} · рабочая копия")
+    project["is_demo"] = project["name"] in {
+        _DEMO_PROJECT_NAME, _VEG_DEMO_PROJECT_NAME,
+    }
+    project["is_copy"] = any(
+        project["name"].startswith(f"{name} · рабочая копия")
+        for name in (_DEMO_PROJECT_NAME, _VEG_DEMO_PROJECT_NAME)
+    )
     return project
 
 
@@ -536,11 +541,13 @@ def project_detail(project_id: str) -> dict:
 
 
 _DEMO_PROJECT_NAME = "Демонстрационный осмотр: Порламар"
+_VEG_DEMO_PROJECT_NAME = "Экологический осмотр: растительность"
 _DEMO_SERIES = (
     ("Осмотр в мае", "2026-05-14", "objects-street.webp"),
     ("Повторный осмотр в июне", "2026-06-18", "objects-avenue.webp"),
 )
 _demo_project_lock = threading.Lock()
+_veg_demo_lock = threading.Lock()
 
 
 def _ensure_demo_project() -> str:
@@ -596,6 +603,52 @@ def _ensure_demo_project() -> str:
         return project["id"]
 
 
+def _ensure_vegetation_demo() -> str:
+    existing = next(
+        (
+            entry
+            for entry in workspace.list_projects()
+            if entry["name"] == _VEG_DEMO_PROJECT_NAME
+        ),
+        None,
+    )
+    if existing is not None:
+        return existing["id"]
+    with _veg_demo_lock:
+        existing = next(
+            (
+                entry
+                for entry in workspace.list_projects()
+                if entry["name"] == _VEG_DEMO_PROJECT_NAME
+            ),
+            None,
+        )
+        if existing is not None:
+            return existing["id"]
+        project = workspace.create_project(
+            _VEG_DEMO_PROJECT_NAME,
+            "Публичный пример: RGB-анализ растительности, маска и отчёт по одному выезду.",
+        )
+        source = ROOT / "web" / "static" / "media" / "sample-smoke.webp"
+        if source.exists():
+            series = workspace.create_series(
+                project["id"], "Осмотр растительности", "2026-05-21"
+            )
+            target = UPLOADS / f"demo-veg-{uuid.uuid4().hex}{source.suffix.lower()}"
+            shutil.copyfile(source, target)
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            item = workspace.add_pending(series["id"], source.name, str(target), digest)
+            workspace.mark_processing(item["id"])
+            try:
+                analysis = _analyze(target, "Пример · растительность · D-Fire PublicDataset")
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.exception("vegetation demo analysis failed")
+                workspace.mark_error(item["id"], f"Анализ не выполнен: {exc}")
+            else:
+                workspace.mark_ready(item["id"], analysis.analysis_id)
+        return project["id"]
+
+
 @app.get("/api/demo-project")
 def demo_project() -> dict:
     return _project_payload(_ensure_demo_project())
@@ -605,6 +658,32 @@ def demo_project() -> dict:
 def demo_project_preview() -> dict:
     project = _project_payload(_ensure_demo_project())
     return {**project, "is_copy": False}
+
+
+@app.get("/api/demo-project/vegetation/preview")
+def vegetation_demo_preview() -> dict:
+    project = _project_payload(_ensure_vegetation_demo())
+    return {**project, "is_copy": False}
+
+
+@app.post("/api/demo-project/vegetation/copy")
+def vegetation_demo_copy(payload: DemoCopyIn) -> dict:
+    key = (payload.key or "").strip()[:120]
+    if not key:
+        raise HTTPException(status_code=422, detail="Не указан ключ рабочей копии.")
+    tag = f"veg:{key}"
+    existing = workspace.get_demo_copy(tag)
+    if existing:
+        try:
+            return {**_project_payload(existing), "is_copy": True}
+        except HTTPException:
+            pass
+    source = _ensure_vegetation_demo()
+    project = workspace.copy_project(
+        source, f"{_VEG_DEMO_PROJECT_NAME} · рабочая копия"
+    )
+    workspace.set_demo_copy(tag, project["id"])
+    return {**_project_payload(project["id"]), "is_copy": True}
 
 
 @app.post("/api/demo-project/copy")

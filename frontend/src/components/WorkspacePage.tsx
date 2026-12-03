@@ -51,6 +51,7 @@ import {
 import { shortDate } from "../lib/format";
 import { CompareSlider } from "./CompareSlider";
 import { ObjectWorkspace } from "./ObjectWorkspace";
+import { ResultView } from "./ResultView";
 import { ReviewDesk } from "./ReviewDesk";
 
 type Tab = "projects" | "analysis" | "queue" | "compare" | "reports" | "settings";
@@ -73,6 +74,25 @@ const STATUS_RU: Record<SeriesItem["status"], string> = {
 };
 
 type ReadyItem = SeriesItem & { series_name: string };
+
+type StoredWorkspace = {
+  projectId: string;
+  tab: Tab;
+  view: ProjectView;
+  analysisId?: string;
+  index?: number | null;
+};
+
+const WORKSPACE_KEY = "kardon.workspace.v1";
+
+function readStoredWorkspace(): StoredWorkspace | null {
+  try {
+    const raw = window.localStorage.getItem(WORKSPACE_KEY);
+    return raw ? (JSON.parse(raw) as StoredWorkspace) : null;
+  } catch {
+    return null;
+  }
+}
 
 function statusClass(status: SeriesItem["status"]): string {
   return `workspace-status is-${status}`;
@@ -200,19 +220,39 @@ export function WorkspacePage() {
   useEffect(() => {
     void refreshProjects();
     const params = new URLSearchParams(window.location.search);
-    const projectId = params.get("project");
-    if (projectId) {
-      void openProject(projectId);
+    const stored = readStoredWorkspace();
+    const projectParam = params.get("project");
+    if (projectParam) {
+      void openProject(projectParam, stored?.projectId === projectParam ? stored : null);
     } else if (params.get("demo")) {
-      getDemoPreview()
+      const kind = params.get("demo") === "vegetation" ? "vegetation" : "objects";
+      getDemoPreview(kind)
         .then((preview) => setProject(preview))
         .catch((exc) => setError(String(exc)));
+    } else if (stored?.projectId) {
+      void openProject(stored.projectId, stored);
     }
     getReportTemplates()
       .then((data) => setTemplates(data.items))
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!project) return;
+    const payload: StoredWorkspace = {
+      projectId: project.id,
+      tab,
+      view,
+      analysisId: analysis?.analysis_id,
+      index: initialIndex,
+    };
+    try {
+      window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify(payload));
+    } catch {
+      // приватный режим может запрещать storage
+    }
+  }, [project?.id, tab, view, analysis?.analysis_id, initialIndex]);
 
   useEffect(() => {
     if (!project || project.stats.waiting === 0) return;
@@ -247,12 +287,30 @@ export function WorkspacePage() {
       .catch(() => undefined);
   }, [project?.id, view]);
 
-  async function openProject(id: string): Promise<void> {
+  async function openProject(id: string, restore?: StoredWorkspace | null): Promise<void> {
     setBusy(true);
     setError("");
     try {
       await loadProject(id);
-      setTab("projects");
+      if (restore) {
+        setTab(restore.tab);
+        setView(restore.view);
+        setInitialIndex(restore.index ?? null);
+        if (restore.analysisId) {
+          try {
+            const fresh = await getAnalysis(restore.analysisId);
+            setAnalysis(fresh);
+            setReviews(fresh.reviews || {});
+          } catch {
+            setTab("projects");
+          }
+        }
+      } else {
+        setTab("projects");
+      }
+      if (window.location.pathname === "/workspace") {
+        window.history.replaceState({}, "", `/workspace?project=${id}`);
+      }
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch (exc) {
       setError(String(exc));
@@ -325,6 +383,7 @@ export function WorkspacePage() {
       const fresh = await getAnalysis(id);
       setAnalysis(fresh);
       setReviews(fresh.reviews || {});
+      setInitialIndex(null);
       setTab("analysis");
     } catch (exc) {
       setError(String(exc));
@@ -389,11 +448,12 @@ export function WorkspacePage() {
     setError("");
     try {
       const key = `kardon-demo-${new Date().toISOString().slice(0, 10)}`;
-      const copy = await copyDemoProject(key);
+      const kind = project?.name.includes("растительность") ? "vegetation" : "objects";
+      const copy = await copyDemoProject(key, kind);
       setProject(copy);
       setView("overview");
       setTab("projects");
-      window.history.replaceState({}, "", "/workspace");
+      window.history.replaceState({}, "", `/workspace?project=${copy.id}`);
       await refreshProjects();
     } catch (exc) {
       setError(String(exc));
@@ -532,7 +592,7 @@ export function WorkspacePage() {
     .filter(Boolean) as ReadyItem[];
 
   return (
-    <main className="workspace" id="workspace-main">
+    <main className={`workspace${tab === "projects" && view === "review" ? " is-reviewing" : ""}`} id="workspace-main">
       <div className="shell workspace-shell">
         <header className="workspace-head">
           <h1>{project ? project.name : "Проекты осмотров"}</h1>
@@ -878,13 +938,21 @@ export function WorkspacePage() {
             {analysis ? (
               <>
                 <button className="link-back" onClick={() => setAnalysis(null)}>← К списку кадров</button>
-                <ObjectWorkspace
-                  analysis={analysis}
-                  source={analysis.source_id}
-                  onReset={() => setAnalysis(null)}
-                  reviews={reviews}
-                  onReview={(index, decision) => void decide(index, decision, "")}
-                />
+                {analysis.category === "objects" ? (
+                  <ObjectWorkspace
+                    analysis={analysis}
+                    source={analysis.source_id}
+                    onReset={() => setAnalysis(null)}
+                    reviews={reviews}
+                    onReview={(index, decision) => void decide(index, decision, "")}
+                  />
+                ) : (
+                  <ResultView
+                    analysis={analysis}
+                    source={analysis.source_id}
+                    onReset={() => setAnalysis(null)}
+                  />
+                )}
               </>
             ) : (
               <div className="workspace-empty">
@@ -1127,10 +1195,10 @@ export function WorkspacePage() {
                       <h3>{report.title}</h3>
                       <p>{report.frames} кадров · {report.findings} находок</p>
                       <div className="workspace-report-links">
-                        <a href={report.pdf_url}>PDF</a>
+                        <a href={report.pdf_url}>PDF для отправки</a>
                         <a href={report.csv_url}>CSV</a>
                         <a href={report.json_url}>JSON</a>
-                        <a href={report.zip_url}>ZIP</a>
+                        <a href={report.zip_url}>ZIP с оригиналами</a>
                       </div>
                       <object className="workspace-pdf" data={`${report.pdf_url}?inline=1`} type="application/pdf" aria-label="Предпросмотр PDF-отчёта">
                         <a href={report.pdf_url}>Открыть PDF</a>
