@@ -100,3 +100,31 @@
   .landing-final-actions .hero-new-cta,
   .landing-final-actions .hero-secondary { width: 100%; justify-content: center; }
 }
+
+
+.landing-scroll-progress {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 81;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #986cce, #e0c3f6);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.gallery .section-head {
+  position: relative;
+  border-top-color: transparent;
+}
+
+.gallery .section-head::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: rgba(31, 21, 42, .24);
+  transform: scaleX(var(--gallery-line, 1));
+  transform-origin: left center;
+  pointer-events: none;
+}

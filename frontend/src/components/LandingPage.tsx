@@ -5,6 +5,7 @@ import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
 import { ResultStudy } from "./ResultStudy";
 import { PhotoInspection } from "./PhotoInspection";
+import { useLandingScroll } from "./useLandingScroll";
 import { Deliverables, IndustrySpreads, ObjectsDemo, ReviewDemo, TaskSwitch, TwoVisits } from "./LandingSections";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
@@ -15,6 +16,8 @@ type Props = {
 };
 
 export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }: Props) {
+  const page = useRef<HTMLElement>(null);
+  useLandingScroll(page);
   const [zoom, setZoom] = useState(false);
   const [compareOverride, setCompare] = useState<boolean | null>(null);
   const comparisonScroll = useRef<gsap.core.Tween | null>(null);
@@ -70,7 +73,8 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
   };
 
   return (
-    <main id="experience">
+    <main id="experience" ref={page}>
+      <div className="landing-scroll-progress" aria-hidden="true" />
       <section className="hero-new" id="top">
         <h1 className="hero-title">Снимки <em>с БПЛА</em></h1>
         <div className="hero-new-copy">

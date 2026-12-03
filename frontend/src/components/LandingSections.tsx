@@ -264,16 +264,18 @@ export function IndustrySpreads() {
           {INDUSTRIES.map((item, index) => (
             <article className={`industry-spread${index % 2 ? " is-reversed" : ""}`} key={item.id}>
               <figure className="industry-media">
-                <img src={item.image} alt={item.title} loading="lazy" decoding="async" />
-                {item.overlay && <img className="industry-overlay" src={item.overlay} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
-                {item.id === "infrastructure" && (
-                  <ObjectBoxes
-                    detections={objectsData.detections}
-                    width={objectsData.width}
-                    height={objectsData.height}
-                    limit={10}
-                  />
-                )}
+                <div className="industry-camera">
+                  <img src={item.image} alt={item.title} loading="lazy" decoding="async" />
+                  {item.overlay && <img className="industry-overlay" src={item.overlay} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
+                  {item.id === "infrastructure" && (
+                    <ObjectBoxes
+                      detections={objectsData.detections}
+                      width={objectsData.width}
+                      height={objectsData.height}
+                      limit={10}
+                    />
+                  )}
+                </div>
               </figure>
               <div className="industry-copy">
                 <p className="industry-meta">{item.label}</p>
