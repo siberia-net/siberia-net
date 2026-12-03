@@ -44,8 +44,10 @@ function heightAt(x: number, z: number) {
   const land = Math.min(1, riverD / 0.75);
   const grain = land * (groundNoise.noise(x * 0.7, z * 0.7, 3) * 0.28
     + groundNoise.noise(x * 2.4, z * 2.4, 3) * 0.075);
+  const foothills = 0.48 * Math.exp(-((x - 3.6) ** 2 / 6 + (z + 2.4) ** 2 / 3))
+    + 0.39 * Math.exp(-((x + 4.8) ** 2 / 5 + (z - 1.8) ** 2 / 4));
   const valley = THREE.MathUtils.smoothstep(riverD, 0.1, 1.08);
-  return base + ridge * (0.25 + 0.75 * valley) + south + bank + grain - channel;
+  return base + ridge * (0.25 + 0.75 * valley) + south + bank + grain + foothills - channel;
 }
 
 function buildTerrain() {
@@ -53,10 +55,10 @@ function buildTerrain() {
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors: number[] = [];
-  const low = new THREE.Color("#343a50");
-  const mid = new THREE.Color("#56645f");
-  const high = new THREE.Color("#9da9a2");
-  const shadeColor = new THREE.Color("#292640");
+  const low = new THREE.Color("#434940");
+  const mid = new THREE.Color("#66715b");
+  const high = new THREE.Color("#b5a68e");
+  const shadeColor = new THREE.Color("#403a38");
   const edgeColor = new THREE.Color("#100d1c");
 
   for (let i = 0; i < pos.count; i += 1) {
@@ -68,10 +70,10 @@ function buildTerrain() {
     const color = low
       .clone()
       .lerp(mid, Math.min(1, t * 1.8))
-      .lerp(high, Math.max(0, t - 0.58));
+      .lerp(high, THREE.MathUtils.smoothstep(t, 0.46, 1));
     const slope = Math.abs(heightAt(x + 0.15, z) - y) + Math.abs(heightAt(x, z + 0.15) - y);
     color.lerp(shadeColor, Math.min(0.28, slope * 0.35));
-    color.offsetHSL(0, 0, groundNoise.noise(x * 3, z * 3, 5) * 0.07);
+    color.offsetHSL(0, 0, groundNoise.noise(x * 3, z * 3, 5) * 0.085);
     const rim = Math.max(Math.abs(x) / (FIELD_WIDTH / 2), Math.abs(z) / (FIELD_DEPTH / 2));
     color.lerp(edgeColor, THREE.MathUtils.smoothstep(rim, 0.78, 1) * 0.88);
     colors.push(color.r, color.g, color.b);

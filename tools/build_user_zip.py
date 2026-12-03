@@ -36,6 +36,10 @@ INCLUDE_FILES = [
     "models/README.md",
     "docs/WEB_GUIDE.md",
     "docs/FRONTEND_NOTICES.md",
+    "docs/MODEL_INSTALL.md",
+    "app/lab/__init__.py",
+    "app/lab/detector.py",
+    "app/lab/objects.py",
 ]
 MODEL_FILES = [
     "models/registry.json",
@@ -61,8 +65,10 @@ The first run creates .venv and installs the web dependencies. If Python 3.10+
 is missing on Windows, START.bat tries the bundled uv bootstrap. Node.js is
 not needed for the ready build in web/static.
 
-This frontend preview ships without ONNX weights. To enable the models after
-the first start, use the project environment to run: python tools/fetch_model.py --all
+The included object demo replays recorded detector output. New images
+require local model weights. See docs/MODEL_INSTALL.md for setup details.
+Fire/smoke weights can be installed from the project environment:
+python tools/fetch_model.py --all
 OpenStreetMap loads its public tiles online. Image analysis runs locally. The detector and
 vegetation model are educational; the absence of a signal does not prove the
 absence of fire.

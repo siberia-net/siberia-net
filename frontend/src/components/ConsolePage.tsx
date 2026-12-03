@@ -9,7 +9,9 @@ import {
 import "../styles-console.css";
 import "../styles-console-k3.css";
 import type { ConsolePart, ConsoleView } from "./ConsoleScene";
+import type { LocalModel } from "../lib/local-model";
 import type { TerrainCommand } from "./TerrainScene";
+import { revealMedia } from "../lib/reveal";
 
 const StreetMap = lazy(() => import("./StreetMap"));
 import { FlatMap } from "./FlatMap";
@@ -34,9 +36,9 @@ const TerrainScene = lazy(() =>
 );
 
 const PARTS: { id: ConsolePart; label: string; view: ConsoleView; description: string }[] = [
-  { id: "shell", label: "Корпус", view: "perspective", description: "Корпус связывает четыре луча модели и закрывает условный отсек." },
+  { id: "shell", label: "Корпус", view: "perspective", description: "Светлая обшивка, тёмное основание и шарниры лучей." },
   { id: "rotors", label: "Винты", view: "top", description: "Вид сверху показывает расположение четырёх винтов. Для осмотра они остановлены." },
-  { id: "camera", label: "Камера", view: "perspective", description: "Фронтальный модуль обозначает место камеры в этой модели." },
+  { id: "camera", label: "Камера", view: "perspective", description: "На крупном плане видны линза, металлическая оправа и подвес." },
 ];
 
 const VIEWS: { id: ConsoleView; label: string }[] = [
@@ -70,49 +72,13 @@ function hasWebGL() {
 
 function DroneFallback({ view, loading }: { view: ConsoleView; loading?: boolean }) {
   return (
-    <div className={`k3-fallback is-${view}`}>
-      <svg viewBox="0 0 400 320" role="img" aria-label="Статичная схема демонстрационного аппарата">
-        <g className="fb-persp">
-          <ellipse className="fb-shadow" cx="205" cy="245" rx="112" ry="20" />
-          <path className="fb-body" d="M126 152 165 133 232 130 271 151 254 183 177 205 136 185Z" />
-          <path className="fb-arm" d="M146 154 96 116M254 154l50-38M146 176l-50 38M254 176l50 38" />
-          <g className="fb-rotor">
-            <ellipse cx="92" cy="112" rx="35" ry="8" />
-            <ellipse cx="308" cy="112" rx="35" ry="8" />
-            <ellipse cx="92" cy="218" rx="35" ry="8" />
-            <ellipse cx="308" cy="218" rx="35" ry="8" />
-          </g>
-          <path className="fb-canopy" d="M157 151l79-14 8 6-80 16Z" />
-          <circle className="fb-lens" cx="194" cy="190" r="9" />
-        </g>
-        <g className="fb-side">
-          <ellipse className="fb-shadow" cx="200" cy="250" rx="118" ry="15" />
-          <path className="fb-arm" d="M112 176 64 134M288 176l48-42" />
-          <path className="fb-body" d="M111 174 133 150h113l43 20-14 30H128Z" />
-          <path className="fb-canopy" d="M139 154h104l17 8H137Z" />
-          <g className="fb-rotor">
-            <ellipse cx="58" cy="128" rx="38" ry="6" />
-            <ellipse cx="342" cy="128" rx="38" ry="6" />
-            <path d="M20 128h76M304 128h76" />
-          </g>
-          <circle className="fb-lens" cx="256" cy="186" r="9" />
-          <path className="fb-arm" d="M154 206v28M246 206v28M130 236h48M222 236h48" />
-        </g>
-        <g className="fb-top">
-          <ellipse className="fb-shadow" cx="200" cy="172" rx="120" ry="86" />
-          <path className="fb-arm" d="M154 132 92 82M246 132l62-50M154 208l-62 50M246 208l62 50" />
-          <path className="fb-body" d="M174 109h52l20 32v59l-20 34h-52l-20-34v-59Z" />
-          <path className="fb-canopy" d="M195 119h10v92h-10Z" />
-          <circle className="fb-lens" cx="200" cy="140" r="8" />
-          <g className="fb-rotor">
-            <circle cx="80" cy="68" r="38" />
-            <circle cx="320" cy="68" r="38" />
-            <circle cx="80" cy="272" r="38" />
-            <circle cx="320" cy="272" r="38" />
-            <path d="M52 68h56M292 68h56M52 272h56M292 272h56" />
-          </g>
-        </g>
-      </svg>
+    <div className="k3-fallback">
+      <img
+        src={`/media/demo-drone-${view}.webp`}
+        alt={`Демонстрационная модель · ${VIEWS.find((item) => item.id === view)?.label}`}
+        width={900}
+        height={660}
+      />
       <span className="k3-fallback-label">
         {loading ? "Готовим сцену" : "Статичный вид · WebGL недоступен"}
       </span>
@@ -176,7 +142,7 @@ export function ConsolePage({ onNavigate }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"map" | "drone">("map");
   const [relief, setRelief] = useState(false);
-  const [mapSource, setMapSource] = useState<"scheme" | "terrain" | "satellite" | "osm">("scheme");
+  const [mapSource, setMapSource] = useState<"scheme" | "terrain" | "satellite" | "osm">("satellite");
   const [terrainCommand, setTerrainCommand] = useState<TerrainCommand | null>(null);
   const [mapFocus, setMapFocus] = useState(false);
   const [view, setView] = useState<ConsoleView>("perspective");
@@ -184,6 +150,38 @@ export function ConsolePage({ onNavigate }: Props) {
   const [drawer, setDrawer] = useState(false);
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reduced, setReduced] = useState(false);
+  const [localModel, setLocalModel] = useState<LocalModel | null>(null);
+  const [modelBusy, setModelBusy] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
+  const modelRequest = useRef(0);
+
+  useEffect(() => () => localModel?.dispose(), [localModel]);
+  useEffect(() => () => { modelRequest.current += 1; }, []);
+
+  const openLocalModel = async (file: File) => {
+    const request = ++modelRequest.current;
+    setModelBusy(true);
+    setModelError(null);
+    try {
+      const { loadLocalModel } = await import("../lib/local-model");
+      const next = await loadLocalModel(file);
+      if (request !== modelRequest.current) {
+        next.dispose();
+        return;
+      }
+      setPart(null);
+      setView("perspective");
+      setLocalModel(next);
+    } catch (error) {
+      if (request === modelRequest.current) {
+        setModelError(error instanceof Error && error.name === "ModelFileError"
+          ? error.message
+          : "Не удалось открыть модель. Экспортируйте GLB 2.0 со встроенными текстурами.");
+      }
+    } finally {
+      if (request === modelRequest.current) setModelBusy(false);
+    }
+  };
   const drawerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -284,6 +282,10 @@ export function ConsolePage({ onNavigate }: Props) {
   const terrainAction = (type: TerrainCommand["type"]) => {
     setTerrainCommand({ type });
   };
+  const inspectPart = (id: ConsolePart) => {
+    setPart(id);
+    setView(PARTS.find((part) => part.id === id)?.view ?? "perspective");
+  };
 
   const choose = (id: string) => {
     setSelectedId(id);
@@ -309,6 +311,18 @@ export function ConsolePage({ onNavigate }: Props) {
     if (drawer) setDrawer(false);
   };
 
+  const switchSource = (next: typeof mapSource) => {
+    if (next !== mapSource) void revealMedia("console", () => setMapSource(next));
+  };
+  const openOverview = () => {
+    if (mode === "map") showOverview();
+    else void revealMedia("console", showOverview);
+  };
+  const openModel = () => {
+    if (mode === "drone") showFleet();
+    else void revealMedia("console", showFleet);
+  };
+
   const menu = (mobile = false) => (
     <div className="k3-menu-inner">
       {mobile && (
@@ -331,7 +345,7 @@ export function ConsolePage({ onNavigate }: Props) {
           type="button"
           className={`k3-nav ${mode === "map" ? "is-active" : ""}`}
           aria-pressed={mode === "map"}
-          onClick={showOverview}
+          onClick={openOverview}
         >
           Карта
 
@@ -340,7 +354,7 @@ export function ConsolePage({ onNavigate }: Props) {
           type="button"
           className={`k3-nav ${mode === "drone" ? "is-active" : ""}`}
           aria-pressed={mode === "drone"}
-          onClick={showFleet}
+          onClick={openModel}
         >
           Карточка аппарата
         </button>
@@ -404,7 +418,7 @@ export function ConsolePage({ onNavigate }: Props) {
         <section className={`k3-stage${mode === "map" ? " has-map-picker" : ""}${osm ? " has-street-map" : ""}${flat && !osm && !satellite ? " has-scheme" : ""}`} aria-labelledby="k3-stage-title">
           <div className="k3-stage-head">
             <h1 id="k3-stage-title">
-              {osm ? "Улицы · OpenStreetMap" : satellite ? "Каньонлендс · Landsat 8" : mode === "map" ? "Условная местность" : activeDrone.drone_id}
+              {osm ? "Улицы · OpenStreetMap" : satellite ? "Каньонлендс · Landsat 8" : mode === "map" ? "Условная местность" : localModel ? "Своя 3D-модель" : activeDrone.drone_id}
             </h1>
           </div>
 
@@ -412,24 +426,28 @@ export function ConsolePage({ onNavigate }: Props) {
             <div className="k3-map-source k3-map-picker">
               <div role="group" aria-label="Демонстрация">
                 <span>Демонстрация</span>
-                <button type="button" aria-pressed={mapSource === "scheme"} onClick={() => setMapSource("scheme")}>Схема</button>
-                <button type="button" aria-pressed={mapSource === "terrain"} onClick={() => setMapSource("terrain")}>Рельеф</button>
+                <button type="button" aria-pressed={mapSource === "scheme"} onClick={() => switchSource("scheme")}>Схема</button>
+                <button type="button" aria-pressed={mapSource === "terrain"} onClick={() => switchSource("terrain")}>Рельеф</button>
               </div>
               <div role="group" aria-label="Открытые карты и снимки">
                 <span>Атлас</span>
-                <button type="button" aria-label="Улицы · OpenStreetMap" aria-pressed={osm} onClick={() => setMapSource("osm")}>Улицы</button>
-                <button type="button" aria-label="Архивный снимок Landsat" aria-pressed={satellite} onClick={() => setMapSource("satellite")}>Landsat</button>
+                <button type="button" aria-label="Улицы · OpenStreetMap" aria-pressed={osm} onClick={() => switchSource("osm")}>Улицы</button>
+                <button type="button" aria-label="Архивный снимок Landsat" aria-pressed={satellite} onClick={() => switchSource("satellite")}>Landsat</button>
               </div>
             </div>
           ) : (
             <div className="k3-map-source">
-              <button type="button" onClick={() => { setMode("map"); setMapSource("terrain"); setMapFocus(true); }}>
-                ← Показать на рельефе
-              </button>
+              {localModel ? (
+                <button type="button" onClick={openOverview}>← Вернуться к карте</button>
+              ) : (
+                <button type="button" onClick={() => { void revealMedia("console", () => { setMode("map"); setMapSource("terrain"); setMapFocus(true); }); }}>
+                  ← Показать на рельефе
+                </button>
+              )}
             </div>
           )}
 
-          <div className={`k3-scene is-${satellite ? "satellite" : mode}`}>
+          <div className={`k3-scene is-${satellite ? "satellite" : mode}`} key={mode === "map" ? mapSource : "model"}>
             {osm ? (
               <Suspense fallback={<p className="k3-street-status" role="status">Открываем карту…</p>}>
                 <StreetMap onOpenScheme={() => setMapSource("scheme")} />
@@ -450,7 +468,7 @@ export function ConsolePage({ onNavigate }: Props) {
               <DroneFallback view={view} loading />
             ) : webgl ? (
               <Suspense fallback={<DroneFallback view={view} loading />}>
-                <ConsoleScene view={view} reduced={reduced} part={part} />
+                <ConsoleScene view={view} reduced={reduced} part={part} custom={localModel?.object} onInspect={inspectPart} />
               </Suspense>
             ) : (
               <DroneFallback view={view} />
@@ -458,7 +476,7 @@ export function ConsolePage({ onNavigate }: Props) {
           </div>
 
           {mode === "drone" && <div className="k3-stage-label">
-            <span>Условная модель · квадрокоптер</span>
+            <span>{localModel ? "Локальный предпросмотр GLB" : "Демонстрационная модель · квадрокоптер"}</span>
             <span>{VIEWS.find((item) => item.id === view)?.label}</span>
           </div>}
 
@@ -486,10 +504,10 @@ export function ConsolePage({ onNavigate }: Props) {
             </div>
           )}
 
-          {mode === "drone" && webgl && (
+          {mode === "drone" && webgl && !localModel && (
             <div className="k3-part-controls" role="group" aria-label="Детали модели">
               {PARTS.map((item) => (
-                <button key={item.id} type="button" aria-pressed={part === item.id} onClick={() => { setPart(item.id); setView(item.view); }}>{item.label}</button>
+                <button key={item.id} type="button" aria-pressed={part === item.id} onClick={() => inspectPart(item.id)}>{item.label}</button>
               ))}
             </div>
           )}
@@ -524,23 +542,53 @@ export function ConsolePage({ onNavigate }: Props) {
             </>
           ) : (
             <>
-              <h2>{activeDrone.drone_id}</h2>
-              <p className={`k3-status tone-text-${meta.tone}`}>
-                <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
-                {meta.label}
-              </p>
-              <div className={`k3-battery tone-${batteryTone(battery)}`}>
-                <div><strong>{battery}%</strong><span>заряд</span></div>
-                <i style={{ width: `${Math.max(3, Math.min(100, battery))}%` }} />
-              </div>
-              {mode === "drone" && webgl && (
+              {mode === "drone" && localModel ? <h2>Своя модель</h2> : (
+                <>
+                  <h2>{activeDrone.drone_id}</h2>
+                  <p className={`k3-status tone-text-${meta.tone}`}>
+                    <i className={`k3-dot tone-${meta.tone}`} aria-hidden="true" />
+                    {meta.label}
+                  </p>
+                  <div className={`k3-battery tone-${batteryTone(battery)}`}>
+                    <div><strong>{battery}%</strong><span>заряд</span></div>
+                    <i style={{ width: `${Math.max(3, Math.min(100, battery))}%` }} />
+                  </div>
+                </>
+              )}
+              {mode === "drone" && webgl && !localModel && (
                 <div className="k3-part-inspector">
                   <h3>Детали модели</h3>
                   <p aria-live="polite">{PARTS.find((item) => item.id === part)?.description ?? "Выберите деталь, чтобы рассмотреть её крупнее."}</p>
                 </div>
               )}
               {mode === "map" && (
-                <button type="button" className="k3-secondary" onClick={showFleet}>Карточка аппарата</button>
+                <button type="button" className="k3-secondary" onClick={openModel}>Карточка аппарата</button>
+              )}
+              {mode === "drone" && (
+                <div className="k3-local-model">
+                  {!localModel && <h3>Своя 3D-модель</h3>}
+                  <p>{localModel
+                    ? "Перетащите для вращения, колесо или щипок меняют масштаб."
+                    : "GLB 2.0 до 25 МБ. Файл открывается только в браузере и хранится до выхода из «Пульта»."}</p>
+                  {localModel && <p className="k3-local-model-name">{localModel.name}</p>}
+                  {webgl ? (
+                    <label className="k3-secondary k3-model-upload">
+                      <input type="file" accept=".glb,model/gltf-binary" aria-label="Загрузить 3D-модель" disabled={modelBusy} onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) void openLocalModel(file);
+                      }} />
+                      {modelBusy ? "Открываем модель…" : localModel ? "Заменить GLB" : "Загрузить GLB"}
+                    </label>
+                  ) : <p>Для своей модели нужен WebGL.</p>}
+                  {localModel && <button className="k3-secondary" type="button" disabled={modelBusy} onClick={() => {
+                    setLocalModel(null);
+                    setPart(null);
+                    setView("perspective");
+                    setModelError(null);
+                  }}>Вернуть демонстрационную модель</button>}
+                  {modelError && <p role="alert" className="k3-model-error">{modelError}</p>}
+                </div>
               )}
             </>
           )}

@@ -1,0 +1,1247 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  copyDemoProject,
+  createProject,
+  createReport,
+  createSeries,
+  deleteFilter,
+  getAnalysis,
+  getDemoPreview,
+  getModels,
+  getProject,
+  getProjects,
+  getQueue,
+  getReportTemplates,
+  getSavedFilters,
+  retrySeriesItem,
+  saveFilter,
+  saveReview,
+  selectModel,
+  undoReview,
+  uploadSeriesBatch,
+  type Analysis,
+  type ModelEntry,
+  type Project,
+  type QueueItem,
+  type ReportResult,
+  type ReportTemplate,
+  type ReviewDecision,
+  type Reviews,
+  type SavedFilter,
+  type SeriesItem,
+} from "../lib/api";
+import { shortDate } from "../lib/format";
+import { ObjectWorkspace } from "./ObjectWorkspace";
+import { ResultView } from "./ResultView";
+import { ReviewDesk } from "./ReviewDesk";
+
+type Tab = "projects" | "analysis" | "queue" | "compare" | "reports" | "settings";
+type ProjectView = "overview" | "photos" | "review";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "projects", label: "Проекты" },
+  { id: "analysis", label: "Разбор кадра" },
+  { id: "queue", label: "Очередь" },
+  { id: "compare", label: "Сравнение" },
+  { id: "reports", label: "Отчёты" },
+  { id: "settings", label: "Настройки" },
+];
+
+const STATUS_RU: Record<SeriesItem["status"], string> = {
+  pending: "ожидает",
+  processing: "обрабатывается",
+  ready: "готов",
+  error: "ошибка",
+};
+
+type ReadyItem = SeriesItem & { series_name: string };
+
+type StoredWorkspace = {
+  projectId: string;
+  tab: Tab;
+  view: ProjectView;
+  analysisId?: string;
+  index?: number | null;
+};
+
+const WORKSPACE_KEY = "kardon.workspace.v1";
+
+function readStoredWorkspace(): StoredWorkspace | null {
+  try {
+    const raw = window.localStorage.getItem(WORKSPACE_KEY);
+    return raw ? (JSON.parse(raw) as StoredWorkspace) : null;
+  } catch {
+    return null;
+  }
+}
+
+function statusClass(status: SeriesItem["status"]): string {
+  return `workspace-status is-${status}`;
+}
+
+function openIndex(item: ReadyItem): number | null {
+  const total = item.summary?.findings ?? 0;
+  const done = Object.keys(item.reviews || {}).length;
+  if (done >= total) return null;
+  for (let index = 0; index < total; index += 1) {
+    if (!item.reviews?.[String(index)]) return index;
+  }
+  return null;
+}
+
+function totalFindings(items: ReadyItem[]): number {
+  return items.reduce((sum, item) => sum + (item.summary?.findings || 0), 0);
+}
+
+function SortableFrameRow({
+  item,
+  index,
+  onMove,
+}: {
+  item: ReadyItem;
+  index: number;
+  onMove: (id: string, delta: number) => void;
+}) {
+  const id = item.analysis_id as string;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`report-order-row${isDragging ? " is-dragging" : ""}`}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+    >
+      <button className="drag-handle" aria-label={`Перетащить кадр ${index + 1}`} {...attributes} {...listeners}>
+        ⠿
+      </button>
+      <span className="mono">{String(index + 1).padStart(2, "0")}</span>
+      {item.summary?.image_url ? <img src={item.summary.image_url} alt="" /> : <span />}
+      <span>{item.source_name}</span>
+      <span>
+        <button aria-label="Выше" onClick={() => onMove(id, -1)}>↑</button>
+        <button aria-label="Ниже" onClick={() => onMove(id, 1)}>↓</button>
+      </span>
+    </div>
+  );
+}
+
+function reviewedCount(items: ReadyItem[]): number {
+  return items.reduce((sum, item) => sum + Object.keys(item.reviews || {}).length, 0);
+}
+
+export function WorkspacePage() {
+  const [tab, setTab] = useState<Tab>("projects");
+  const [view, setView] = useState<ProjectView>("overview");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [project, setProject] = useState<Project | null>(null);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [reviews, setReviews] = useState<Reviews>({});
+  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [compare, setCompare] = useState<string[]>(["", ""]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [reportTitle, setReportTitle] = useState("Осмотр объекта");
+  const [reportNote, setReportNote] = useState("");
+  const [report, setReport] = useState<ReportResult | null>(null);
+  const [templates, setTemplates] = useState<ReportTemplate[]>([]);
+  const [templateId, setTemplateId] = useState<string>("");
+  const [filters, setFilters] = useState<SavedFilter[]>([]);
+  const [filterSeries, setFilterSeries] = useState("all");
+  const [filterClass, setFilterClass] = useState("all");
+  const [filterReview, setFilterReview] = useState("all");
+  const [filterName, setFilterName] = useState("");
+  const [models, setModels] = useState<{
+    selected: string;
+    selected_vegetation?: string;
+    items: ModelEntry[];
+  } | null>(null);
+  const [saveState, setSaveState] = useState("");
+  const [initialIndex, setInitialIndex] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [newProject, setNewProject] = useState({ name: "", description: "" });
+  const [newSeries, setNewSeries] = useState({ name: "", captured_at: "" });
+  const [showProjectForm, setShowProjectForm] = useState(false);
+  const [showSeriesForm, setShowSeriesForm] = useState(false);
+
+  const items = useMemo<ReadyItem[]>(
+    () =>
+      (project?.series || []).flatMap((series) =>
+        series.items.map((item) => ({ ...item, series_name: series.name })),
+      ),
+    [project],
+  );
+  const ready = useMemo(
+    () => items.filter((item) => item.status === "ready" && item.analysis_id && item.summary),
+    [items],
+  );
+  const demoReadOnly = Boolean(project?.is_demo && !project.is_copy);
+  const firstOpen = ready.find((item) => openIndex(item) !== null) || null;
+
+  async function refreshProjects(): Promise<void> {
+    try {
+      const data = await getProjects();
+      setProjects(data.items);
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
+  async function loadProject(id: string): Promise<Project | null> {
+    const fresh = await getProject(id);
+    setProject(fresh);
+    setAnalysis(null);
+    setReviews({});
+    setCompare(["", ""]);
+    setSelected([]);
+    setReport(null);
+    setView("overview");
+    return fresh;
+  }
+
+  useEffect(() => {
+    void refreshProjects();
+    const params = new URLSearchParams(window.location.search);
+    const stored = readStoredWorkspace();
+    const projectParam = params.get("project");
+    if (projectParam) {
+      void openProject(projectParam, stored?.projectId === projectParam ? stored : null);
+    } else if (params.get("demo")) {
+      const kind = params.get("demo") === "vegetation" ? "vegetation" : "objects";
+      getDemoPreview(kind)
+        .then((preview) => setProject(preview))
+        .catch((exc) => setError(String(exc)));
+    } else if (stored?.projectId) {
+      void openProject(stored.projectId, stored);
+    }
+    getReportTemplates()
+      .then((data) => setTemplates(data.items))
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!project) return;
+    const payload: StoredWorkspace = {
+      projectId: project.id,
+      tab,
+      view,
+      analysisId: analysis?.analysis_id,
+      index: initialIndex,
+    };
+    try {
+      window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify(payload));
+    } catch {
+      // приватный режим может запрещать storage
+    }
+  }, [project?.id, tab, view, analysis?.analysis_id, initialIndex]);
+
+  useEffect(() => {
+    if (!project || project.stats.waiting === 0) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const fresh = await getProject(project.id);
+        setProject(fresh);
+        if (fresh.stats.waiting === 0) window.clearInterval(timer);
+      } catch {
+        // следующий тик повторит попытку
+      }
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [project?.id, project?.stats.waiting]);
+
+  useEffect(() => {
+    if (tab !== "queue") return;
+    getQueue(project?.id)
+      .then((data) => setQueue(data.items))
+      .catch((exc) => setError(String(exc)));
+  }, [tab, project?.id]);
+
+  useEffect(() => {
+    if (tab !== "settings" || models) return;
+    getModels().then(setModels).catch((exc) => setError(String(exc)));
+  }, [tab, models]);
+
+  useEffect(() => {
+    if (!project || view !== "photos") return;
+    getSavedFilters(project.id)
+      .then((data) => setFilters(data.items))
+      .catch(() => undefined);
+  }, [project?.id, view]);
+
+  async function openProject(id: string, restore?: StoredWorkspace | null): Promise<void> {
+    setBusy(true);
+    setError("");
+    try {
+      await loadProject(id);
+      if (restore) {
+        setTab(restore.tab);
+        setView(restore.view);
+        setInitialIndex(restore.index ?? null);
+        if (restore.analysisId) {
+          try {
+            const fresh = await getAnalysis(restore.analysisId);
+            setAnalysis(fresh);
+            setReviews(fresh.reviews || {});
+          } catch {
+            setTab("projects");
+          }
+        }
+      } else {
+        setTab("projects");
+      }
+      if (window.location.pathname === "/workspace") {
+        window.history.replaceState({}, "", `/workspace?project=${id}`);
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitProject(): Promise<void> {
+    if (!newProject.name.trim()) return;
+    setBusy(true);
+    try {
+      const created = await createProject(newProject.name, newProject.description);
+      setNewProject({ name: "", description: "" });
+      setShowProjectForm(false);
+      await refreshProjects();
+      await openProject(created.id);
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitSeries(): Promise<void> {
+    if (!project || !newSeries.name.trim()) return;
+    setBusy(true);
+    try {
+      await createSeries(project.id, newSeries.name, newSeries.captured_at);
+      setNewSeries({ name: "", captured_at: "" });
+      setShowSeriesForm(false);
+      setProject(await getProject(project.id));
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function upload(seriesId: string, files: FileList | null): Promise<void> {
+    if (!files || files.length === 0) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await uploadSeriesBatch(seriesId, Array.from(files));
+      setProject(await getProject(result.series.project_id));
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retry(item: SeriesItem): Promise<void> {
+    setBusy(true);
+    try {
+      await retrySeriesItem(item.id);
+      if (project) setProject(await getProject(project.id));
+      setQueue((await getQueue(project?.id)).items);
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openAnalysis(id: string): Promise<void> {
+    setBusy(true);
+    try {
+      const fresh = await getAnalysis(id);
+      setAnalysis(fresh);
+      setReviews(fresh.reviews || {});
+      setInitialIndex(null);
+      setTab("analysis");
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openReview(item: ReadyItem, index: number | null): Promise<void> {
+    if (!item.analysis_id) return;
+    setBusy(true);
+    setError("");
+    setView("review");
+    setSaveState("");
+    setInitialIndex(index);
+    try {
+      const fresh = await getAnalysis(item.analysis_id);
+      setAnalysis(fresh);
+      setReviews(fresh.reviews || {});
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function decide(index: number, decision: ReviewDecision, note: string): Promise<void> {
+    if (!analysis) return;
+    if (demoReadOnly) {
+      setError("Это общий демонстрационный проект. Создайте рабочую копию, чтобы менять решения.");
+      return;
+    }
+    setSaveState("Сохраняем…");
+    try {
+      const saved = await saveReview(analysis.analysis_id, index, decision, note);
+      setReviews((current) => ({ ...current, [String(index)]: saved }));
+      setSaveState(`Сохранено · ${new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`);
+    } catch (exc) {
+      setSaveState("Не сохранено");
+      setError(String(exc));
+    }
+  }
+
+  async function undo(): Promise<void> {
+    if (!analysis) return;
+    const index = Object.keys(reviews).map(Number).sort((a, b) => b - a)[0];
+    if (index === undefined) return;
+    setSaveState("Отменяем…");
+    try {
+      await undoReview(analysis.analysis_id, index);
+      const fresh = await getAnalysis(analysis.analysis_id);
+      setReviews(fresh.reviews || {});
+      setSaveState("Последнее решение отменено");
+    } catch (exc) {
+      setSaveState("Не удалось отменить");
+      setError(String(exc));
+    }
+  }
+
+  async function startCopy(): Promise<void> {
+    setBusy(true);
+    setError("");
+    try {
+      const key = `kardon-demo-${new Date().toISOString().slice(0, 10)}`;
+      const kind = project?.name.includes("растительность") ? "vegetation" : "objects";
+      const copy = await copyDemoProject(key, kind);
+      setProject(copy);
+      setView("overview");
+      setTab("projects");
+      window.history.replaceState({}, "", `/workspace?project=${copy.id}`);
+      await refreshProjects();
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCurrentFilter(): Promise<void> {
+    if (!project || !filterName.trim()) return;
+    try {
+      const created = await saveFilter(project.id, filterName, {
+        series: filterSeries,
+        class: filterClass,
+        review: filterReview,
+      });
+      setFilters((current) => [created, ...current]);
+      setFilterName("");
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
+  function applyFilter(filter: SavedFilter): void {
+    setFilterSeries(filter.payload.series || "all");
+    setFilterClass(filter.payload.class || "all");
+    setFilterReview(filter.payload.review || "all");
+  }
+
+  async function removeFilter(id: string): Promise<void> {
+    try {
+      await deleteFilter(id);
+      setFilters((current) => current.filter((entry) => entry.id !== id));
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
+  async function buildReport(): Promise<void> {
+    if (!project || selected.length === 0) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await createReport({
+        analysis_ids: selected,
+        title: reportTitle,
+        project_id: project.id,
+        note: reportNote,
+        template_id: templateId || undefined,
+        frame_order: selected,
+        comparisons: compare.filter(Boolean).length === 2 ? [compare] : [],
+      });
+      setReport(result);
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function chooseModel(key: string): Promise<void> {
+    try {
+      const data = await selectModel(key);
+      setModels((current) =>
+        current
+          ? {
+              ...current,
+              ...(data.task === "vegetation"
+                ? { selected_vegetation: data.selected }
+                : { selected: data.selected }),
+            }
+          : current,
+      );
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
+  function modelSelected(model: ModelEntry): boolean {
+    if (!models) return false;
+    return (model.task || "detection") === "vegetation"
+      ? models.selected_vegetation === model.key
+      : models.selected === model.key;
+  }
+
+  function toggleSelected(id: string): void {
+    setSelected((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+  }
+
+  function moveSelected(id: string, delta: number): void {
+    setSelected((current) => {
+      const index = current.indexOf(id);
+      const next = index + delta;
+      if (index < 0 || next < 0 || next >= current.length) return current;
+      const copy = [...current];
+      [copy[index], copy[next]] = [copy[next], copy[index]];
+      return copy;
+    });
+  }
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function onDragEnd(event: DragEndEvent): void {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setSelected((current) => {
+      const from = current.indexOf(String(active.id));
+      const to = current.indexOf(String(over.id));
+      if (from < 0 || to < 0) return current;
+      return arrayMove(current, from, to);
+    });
+  }
+
+  const filtered = useMemo(() => {
+    return ready.filter((item) => {
+      if (filterSeries !== "all" && item.series_id !== filterSeries) return false;
+      if (filterClass !== "all" && !(item.summary?.classes?.[filterClass] || 0)) return false;
+      if (filterReview === "pending" && openIndex(item) === null) return false;
+      if (filterReview === "reviewed" && Object.keys(item.reviews || {}).length === 0) return false;
+      if (filterReview === "empty" && (item.summary?.findings || 0) > 0) return false;
+      return true;
+    });
+  }, [ready, filterSeries, filterClass, filterReview]);
+
+  const compared = compare
+    .map((id) => ready.find((item) => item.analysis_id === id))
+    .filter(Boolean) as ReadyItem[];
+  const reviewItems = items.map((item) =>
+    analysis && item.analysis_id === analysis.analysis_id ? { ...item, reviews } : item,
+  );
+  const selectedItems = selected
+    .map((id) => ready.find((item) => item.analysis_id === id))
+    .filter(Boolean) as ReadyItem[];
+
+  return (
+    <main className={`workspace${tab === "projects" && view === "review" ? " is-reviewing" : ""}`} id="workspace-main">
+      <div className="shell workspace-shell">
+        <header className="workspace-head">
+          <h1>{project ? project.name : "Проекты осмотров"}</h1>
+        </header>
+
+        <nav className="workspace-tabs" role="tablist" aria-label="Разделы рабочего пространства">
+          {TABS.map((entry) => (
+            <button
+              key={entry.id}
+              role="tab"
+              aria-selected={tab === entry.id}
+              className={tab === entry.id ? "is-active" : ""}
+              onClick={() => setTab(entry.id)}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </nav>
+
+        {error && (
+          <p className="workspace-alert" role="alert">
+            {error}
+            <button type="button" onClick={() => setError("")}>Закрыть</button>
+          </p>
+        )}
+
+        {project?.is_demo && !project.is_copy && tab === "projects" && (
+          <div className="demo-banner">
+            <p>
+              Это общий пример. Для проверки находок создайте рабочую копию.
+            </p>
+            <button className="btn" disabled={busy} onClick={() => void startCopy()}>
+              Создать рабочую копию
+            </button>
+          </div>
+        )}
+
+        {tab === "projects" && !project && (
+          <section className="workspace-section" aria-labelledby="projects-title">
+            <div className="workspace-section-head">
+              <h2 id="projects-title">Проекты</h2>
+              <button className="btn" onClick={() => setShowProjectForm((value) => !value)}>Новый проект</button>
+            </div>
+            {showProjectForm && (
+              <form
+                className="workspace-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void submitProject();
+                }}
+              >
+                <label>
+                  Название
+                  <input
+                    value={newProject.name}
+                    onChange={(event) => setNewProject({ ...newProject, name: event.target.value })}
+                    placeholder="Например, ЛЭП Север"
+                    required
+                  />
+                </label>
+                <label>
+                  Описание
+                  <input
+                    value={newProject.description}
+                    onChange={(event) => setNewProject({ ...newProject, description: event.target.value })}
+                    placeholder="Что и зачем осматриваем"
+                  />
+                </label>
+                <button className="btn" disabled={busy}>Создать проект</button>
+              </form>
+            )}
+            {projects.length === 0 ? (
+              <div className="workspace-empty">
+                <h3>Пока нет проектов</h3>
+                <p>Создайте проект или откройте демонстрационный пример с главной.</p>
+                <div className="workspace-actions">
+                  <button className="btn" onClick={() => setShowProjectForm(true)}>Создать проект</button>
+                  <button className="btn ghost" onClick={() => getDemoPreview().then(setProject)}>Открыть пример</button>
+                </div>
+              </div>
+            ) : (
+              <div className="workspace-projects">
+                {projects.map((entry) => (
+                  <button key={entry.id} className="workspace-project" onClick={() => void openProject(entry.id)}>
+                    <span className="mono">
+                      {entry.is_copy ? "Рабочая копия" : entry.is_demo ? "Пример" : `${entry.series_count} серии`}
+                    </span>
+                    <b>{entry.name}</b>
+                    <span>{entry.description || "Без описания"}</span>
+                    <span className="workspace-project-stats">
+                      {entry.stats.photos} фото · {entry.stats.ready} готово · {entry.stats.findings} находок
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "projects" && project && (
+          <section className="workspace-section" aria-labelledby="project-title">
+            <div className="workspace-section-head">
+              <div>
+                <button className="link-back" onClick={() => { setProject(null); setAnalysis(null); }}>← Все проекты</button>
+                <h2 id="project-title">{view === "overview" ? "Обзор проекта" : view === "photos" ? "Снимки" : "На проверке"}</h2>
+              </div>
+              <div className="workspace-actions">
+                {project.is_copy && <span className="mono workspace-note">Рабочая копия</span>}
+                {view === "overview" && <button className="btn" onClick={() => setShowSeriesForm((value) => !value)}>Новая серия</button>}
+                {view === "review" && firstOpen && (
+                  <button className="btn" onClick={() => void openReview(firstOpen, openIndex(firstOpen))}>Продолжить проверку</button>
+                )}
+              </div>
+            </div>
+
+            <nav className="project-subnav" aria-label="Разделы проекта">
+              <button className={view === "overview" ? "is-active" : ""} onClick={() => setView("overview")}>Обзор</button>
+              <button className={view === "photos" ? "is-active" : ""} onClick={() => setView("photos")}>
+                Снимки<span className="count">{ready.length}</span>
+              </button>
+              <button className={view === "review" ? "is-active" : ""} onClick={() => setView("review")}>
+                На проверке<span className="count">{totalFindings(ready) - reviewedCount(ready)}</span>
+              </button>
+            </nav>
+
+            {showSeriesForm && view === "overview" && (
+              <form
+                className="workspace-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void submitSeries();
+                }}
+              >
+                <label>
+                  Название серии
+                  <input
+                    value={newSeries.name}
+                    onChange={(event) => setNewSeries({ ...newSeries, name: event.target.value })}
+                    placeholder="Повторный осмотр в июле"
+                    required
+                  />
+                </label>
+                <label>
+                  Дата съёмки
+                  <input
+                    type="date"
+                    value={newSeries.captured_at}
+                    onChange={(event) => setNewSeries({ ...newSeries, captured_at: event.target.value })}
+                  />
+                </label>
+                <button className="btn" disabled={busy}>Добавить серию</button>
+              </form>
+            )}
+
+            {view === "overview" && (
+              <div className="project-overview">
+                <div className="project-next">
+                  <h3>{firstOpen ? "Находки на проверке" : "Все находки проверены"}</h3>
+                  <p>
+                    {firstOpen
+                      ? `Следующий кадр — «${firstOpen.source_name}» из серии «${firstOpen.series_name}».`
+                      : "Можно собрать отчёт или добавить новую серию снимков."}
+                  </p>
+                  {firstOpen ? (
+                    <button className="btn" onClick={() => void openReview(firstOpen, openIndex(firstOpen))}>
+                      Продолжить проверку
+                    </button>
+                  ) : (
+                    <button className="btn" onClick={() => setTab("reports")}>Перейти к отчёту</button>
+                  )}
+                </div>
+                <div className="workspace-stats">
+                  <div><b>{project.stats.photos}</b><span>фото</span></div>
+                  <div><b>{project.stats.ready}</b><span>готово</span></div>
+                  <div><b>{project.stats.waiting}</b><span>в очереди</span></div>
+                  <div><b>{project.stats.errors}</b><span>ошибок</span></div>
+                  <div><b>{project.stats.findings}</b><span>находок</span></div>
+                  <div><b>{project.stats.pending_review}</b><span>ждут проверки</span></div>
+                </div>
+                <div className="workspace-series">
+                  {project.series.map((series) => (
+                    <article key={series.id} className="workspace-series-card">
+                      <header>
+                        <div>
+                          <p className="mono">{series.captured_at || shortDate(series.created_at)}</p>
+                          <h3>{series.name}</h3>
+                        </div>
+                        <span className="mono">{series.ready}/{series.photos} готово</span>
+                      </header>
+                      <div className="workspace-series-actions">
+                        <label className="btn small">
+                          Добавить снимки
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/bmp,image/tiff"
+                            multiple
+                            hidden
+                            onChange={(event) => {
+                              void upload(series.id, event.target.files);
+                              event.target.value = "";
+                            }}
+                          />
+                        </label>
+                        {series.errors > 0 && <span className="workspace-note">{series.errors} с ошибкой</span>}
+                      </div>
+                      {series.items.length === 0 ? (
+                        <p className="workspace-note">Снимков пока нет. Перетащите пачку или выберите файлы.</p>
+                      ) : (
+                        <ul className="workspace-items">
+                          {series.items.map((item) => (
+                            <li key={item.id}>
+                              <div className="workspace-thumb">
+                                {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                              </div>
+                              <div className="workspace-item-body">
+                                <b>{item.source_name}</b>
+                                <span className={statusClass(item.status)}>{STATUS_RU[item.status]}</span>
+                                {item.status === "ready" && item.analysis_id ? (
+                                  <button className="link" onClick={() => void openAnalysis(item.analysis_id as string)}>Открыть кадр</button>
+                                ) : null}
+                                {item.status === "error" ? (
+                                  <>
+                                    <span className="workspace-note">{item.error}</span>
+                                    <button className="link" onClick={() => void retry(item)}>Повторить</button>
+                                  </>
+                                ) : null}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {view === "photos" && (
+              <div className="photos-toolbar">
+                <div className="photos-filter-row">
+                  <label>
+                    Серия
+                    <select value={filterSeries} onChange={(event) => setFilterSeries(event.target.value)}>
+                      <option value="all">Все серии</option>
+                      {project.series.map((series) => (
+                        <option key={series.id} value={series.id}>{series.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Класс
+                    <select value={filterClass} onChange={(event) => setFilterClass(event.target.value)}>
+                      <option value="all">Все классы</option>
+                      <option value="person">Человек</option>
+                      <option value="car">Автомобиль</option>
+                      <option value="truck">Грузовик</option>
+                      <option value="bus">Автобус</option>
+                      <option value="motorcycle">Мотоцикл</option>
+                      <option value="bicycle">Велосипед</option>
+                    </select>
+                  </label>
+                  <label>
+                    Проверка
+                    <select value={filterReview} onChange={(event) => setFilterReview(event.target.value)}>
+                      <option value="all">Любая</option>
+                      <option value="pending">Есть открытые</option>
+                      <option value="reviewed">Есть решения</option>
+                      <option value="empty">Без находок</option>
+                    </select>
+                  </label>
+                  <span className="mono workspace-note">Показано: {filtered.length}</span>
+                </div>
+                <div className="photos-saved">
+                  {filters.map((filter) => (
+                    <span key={filter.id} className="photos-saved">
+                      <button className="chip" onClick={() => applyFilter(filter)}>{filter.name}</button>
+                      <button className="chip chip-remove" aria-label={`Удалить фильтр ${filter.name}`} onClick={() => void removeFilter(filter.id)}>×</button>
+                    </span>
+                  ))}
+                  <input
+                    className="filter-name"
+                    placeholder="Название фильтра"
+                    value={filterName}
+                    onChange={(event) => setFilterName(event.target.value)}
+                  />
+                  <button className="chip" disabled={!filterName.trim()} onClick={() => void saveCurrentFilter()}>Сохранить фильтр</button>
+                </div>
+                {selected.length > 0 && (
+                  <div className="workspace-actions">
+                    <span className="mono">Выбрано кадров: {selected.length}</span>
+                    <button className="btn" onClick={() => { setTab("reports"); setView("overview"); }}>Добавить в отчёт</button>
+                    <button className="btn ghost" onClick={() => setSelected([])}>Снять выбор</button>
+                  </div>
+                )}
+                <div className="photos-grid">
+                  {filtered.map((item) => (
+                    <article key={item.id} className={`photos-card${selected.includes(item.analysis_id as string) ? " is-selected" : ""}`}>
+                      <input
+                        className="photos-check"
+                        type="checkbox"
+                        checked={selected.includes(item.analysis_id as string)}
+                        aria-label={`Выбрать ${item.source_name}`}
+                        onChange={() => toggleSelected(item.analysis_id as string)}
+                      />
+                      {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                      <b>{item.source_name}</b>
+                      <footer>
+                        <span>{item.series_name}</span>
+                        <span>{item.summary?.findings || 0} находок</span>
+                        <span>{Object.keys(item.reviews || {}).length} проверено</span>
+                      </footer>
+                      <div className="workspace-item-body">
+                        <button className="link" onClick={() => void openReview(item, openIndex(item))}>Проверить</button>
+                        <button className="link" onClick={() => void openAnalysis(item.analysis_id as string)}>В анализатор</button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                {filtered.length === 0 && <div className="workspace-empty"><h3>Ничего не найдено</h3><p>Измените фильтры или сохраните новый набор.</p></div>}
+              </div>
+            )}
+
+            {view === "review" && (
+              <ReviewDesk
+                key={analysis?.analysis_id || "empty"}
+                items={reviewItems}
+                active={analysis}
+                reviews={reviews}
+                initialIndex={initialIndex}
+                saveState={saveState}
+                canUndo={Object.keys(reviews).length > 0}
+                onOpen={(item, index) => void openReview(item, index ?? null)}
+                onReview={(index, decision, note) => void decide(index, decision, note)}
+                onUndo={() => void undo()}
+              />
+            )}
+          </section>
+        )}
+
+        {tab === "analysis" && (
+          <section className="workspace-section" aria-labelledby="analysis-title">
+            <h2 id="analysis-title" className="visually-hidden">Проверка находок</h2>
+            {analysis ? (
+              <>
+                <button className="link-back" onClick={() => setAnalysis(null)}>← К списку кадров</button>
+                {analysis.category === "objects" ? (
+                  <ObjectWorkspace
+                    analysis={analysis}
+                    source={analysis.source_id}
+                    onReset={() => setAnalysis(null)}
+                    reviews={reviews}
+                    onReview={(index, decision) => void decide(index, decision, "")}
+                  />
+                ) : (
+                  <ResultView
+                    analysis={analysis}
+                    source={analysis.source_id}
+                    onReset={() => setAnalysis(null)}
+                  />
+                )}
+              </>
+            ) : (
+              <div className="workspace-empty">
+                <h3>Выберите кадр для анализа</h3>
+                <p>Откройте готовый снимок из проекта — находки, рамки и решения хранятся в архиве.</p>
+                {ready.length > 0 ? (
+                  <div className="workspace-pick">
+                    {ready.map((item) => (
+                      <button key={item.id} onClick={() => void openAnalysis(item.analysis_id as string)}>
+                        {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                        <span>{item.source_name}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <button className="btn" onClick={() => setTab("projects")}>Перейти к проектам</button>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "queue" && (
+          <section className="workspace-section" aria-labelledby="queue-title">
+            <div className="workspace-section-head">
+              <div>
+                <h2 id="queue-title">Очередь</h2>
+                <p>Состояния сохраняются в базе. После перезагрузки видно фактический результат.</p>
+              </div>
+              <button className="btn ghost" onClick={() => getQueue(project?.id).then((data) => setQueue(data.items))}>Обновить</button>
+            </div>
+            {queue.length === 0 ? (
+              <div className="workspace-empty">
+                <h3>Очередь пуста</h3>
+                <p>Добавьте снимки в серию — обработка начнётся сразу.</p>
+              </div>
+            ) : (
+              <ul className="workspace-queue">
+                {queue.map((item) => (
+                  <li key={item.id}>
+                    <div>
+                      <b>{item.source_name}</b>
+                      <span className="mono">{item.project_name} · {item.series_name}</span>
+                      {item.error ? <span className="workspace-note">{item.error}</span> : null}
+                    </div>
+                    <span className={statusClass(item.status)}>{STATUS_RU[item.status]}</span>
+                    <span className="mono">{shortDate(item.updated_at)}</span>
+                    {item.status === "error" && <button className="link" onClick={() => void retry(item)}>Повторить</button>}
+                    {item.status === "ready" && item.analysis_id && (
+                      <button className="link" onClick={() => void openAnalysis(item.analysis_id as string)}>Открыть</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {tab === "compare" && (
+          <section className="workspace-section" aria-labelledby="compare-title">
+            <div className="workspace-section-head">
+              <div>
+                <h2 id="compare-title">Сравнение осмотров</h2>
+                <p>Выберите два снимка, чтобы рассмотреть их рядом.</p>
+              </div>
+            </div>
+            {ready.length < 2 ? (
+              <div className="workspace-empty">
+                <h3>Нужны два готовых кадра</h3>
+                <p>Добавьте снимки в серии и дождитесь завершения анализа.</p>
+              </div>
+            ) : (
+              <>
+                <div className="workspace-compare-selects">
+                  {[0, 1].map((slot) => (
+                    <label key={slot}>
+                      {slot === 0 ? "Кадр до" : "Кадр после"}
+                      <select
+                        value={compare[slot] || ""}
+                        onChange={(event) => {
+                          const next = [...compare];
+                          next[slot] = event.target.value;
+                          setCompare(next);
+                        }}
+                      >
+                        <option value="">Выберите кадр</option>
+                        {ready.map((item) => (
+                          <option
+                            key={item.analysis_id}
+                            value={item.analysis_id as string}
+                            disabled={item.analysis_id === compare[1 - slot]}
+                          >
+                            {item.source_name} · {item.series_name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <div className="workspace-compare">
+                  {compared.map((item) => (
+                    <figure key={item.analysis_id}>
+                      <img src={item.summary?.image_url} alt={`Снимок ${item.source_name}`} />
+                      <figcaption>
+                        <b>{item.source_name}</b>
+                        <span className="mono">
+                          {project?.series.find((series) => series.id === item.series_id)?.captured_at || "Дата съёмки не указана"} · {item.series_name}
+                        </span>
+                        <span>Находок: {item.summary?.findings ?? "—"}</span>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+                {compared.length === 2 && (
+                  <div className="workspace-actions">
+                    <p className="workspace-note">
+                      Разные ракурсы и условия съёмки меняют число находок. Это не подтверждает изменение на объекте.
+                    </p>
+                    <button
+                      className="btn"
+                      onClick={() => {
+                        setSelected(compared.map((item) => item.analysis_id as string));
+                        setTemplateId("");
+                        setTab("reports");
+                      }}
+                    >
+                      Добавить пару в отчёт
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {tab === "reports" && (
+          <section className="workspace-section" aria-labelledby="reports-title">
+            <div className="workspace-section-head">
+              <div>
+                <h2 id="reports-title">Отчёты</h2>
+                <p>Шаблон задаёт структуру, порядок кадров и комментарии задаёте вы.</p>
+              </div>
+            </div>
+            <div className="templates" role="group" aria-label="Шаблоны отчётов">
+              {templates.map((template) => (
+                <button
+                  key={template.id}
+                  className={`template-card${templateId === template.id ? " is-active" : ""}`}
+                  onClick={() => {
+                    setTemplateId(template.id);
+                    if (template.payload.title) setReportTitle(template.payload.title);
+                    if (template.payload.comparison && compared.length === 2) {
+                      setSelected(compared.map((item) => item.analysis_id as string));
+                    }
+                  }}
+                >
+                  <span className="mono">{template.payload.comparison ? "СРАВНЕНИЕ" : "ОДИН ОСМОТР"}</span>
+                  <b>{template.name}</b>
+                  <p>{template.description}</p>
+                </button>
+              ))}
+            </div>
+            {ready.length === 0 ? (
+              <div className="workspace-empty">
+                <h3>Нет готовых кадров</h3>
+                <p>Сначала обработайте серию в проекте.</p>
+              </div>
+            ) : (
+              <div className="workspace-report">
+                <div className="workspace-report-pick">
+                  {ready.map((item) => (
+                    <label key={item.analysis_id} className={selected.includes(item.analysis_id as string) ? "is-checked" : ""}>
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(item.analysis_id as string)}
+                        onChange={() => toggleSelected(item.analysis_id as string)}
+                      />
+                      {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                      <span>{item.source_name}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="workspace-report-form">
+                  <p className="mono">ВЫБРАНО КАДРОВ: {selected.length}</p>
+                  {selectedItems.length > 0 && (
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      modifiers={[restrictToVerticalAxis]}
+                      onDragEnd={onDragEnd}
+                    >
+                      <SortableContext
+                        items={selectedItems.map((item) => item.analysis_id as string)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        <div className="report-order" aria-label="Порядок кадров">
+                          {selectedItems.map((item, index) => (
+                            <SortableFrameRow
+                              key={item.analysis_id}
+                              item={item}
+                              index={index}
+                              onMove={moveSelected}
+                            />
+                          ))}
+                        </div>
+                      </SortableContext>
+                    </DndContext>
+                  )}
+                  <label>
+                    Титул
+                    <input value={reportTitle} onChange={(event) => setReportTitle(event.target.value)} />
+                  </label>
+                  <label>
+                    Комментарий
+                    <textarea value={reportNote} onChange={(event) => setReportNote(event.target.value)} rows={3} />
+                  </label>
+                  <button className="btn" disabled={busy || selected.length === 0} onClick={() => void buildReport()}>
+                    Сформировать отчёт
+                  </button>
+                  {report && (
+                    <div className="workspace-report-result">
+                      <h3>{report.title}</h3>
+                      <p>{report.frames} кадров · {report.findings} находок</p>
+                      <div className="workspace-report-links">
+                        <a href={report.pdf_url}>PDF для отправки</a>
+                        <a href={report.csv_url}>CSV</a>
+                        <a href={report.json_url}>JSON</a>
+                        <a href={report.zip_url}>ZIP с оригиналами</a>
+                      </div>
+                      <object className="workspace-pdf" data={`${report.pdf_url}?inline=1`} type="application/pdf" aria-label="Предпросмотр PDF-отчёта">
+                        <a href={report.pdf_url}>Открыть PDF</a>
+                      </object>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "settings" && (
+          <section className="workspace-section" aria-labelledby="settings-title">
+            <div className="workspace-section-head">
+              <div>
+                <h2 id="settings-title">Модели</h2>
+                <p>Локальные модели объектов и растительности. Прошлые результаты сохраняют паспорт модели, с которой получены.</p>
+              </div>
+            </div>
+            {!models ? (
+              <p className="workspace-note">Читаем реестр моделей…</p>
+            ) : (
+              <div className="models-list">
+                {models.items.map((model) => (
+                  <article key={model.key} className={`model-row${modelSelected(model) ? " is-selected" : ""}`}>
+                    <div>
+                      <h3>
+                        {model.title}
+                        <span className={`model-badge${model.present && model.verified ? " is-ok" : ""}`}>
+                          {model.present && model.verified ? "доступна" : !model.present ? "нет весов" : "не проверена"}
+                        </span>
+                      </h3>
+                      <p>{model.model_id} · {model.license} · {model.device.toUpperCase()}</p>
+                      <p>
+                        Классы: {model.classes.join(", ")}
+                        {model.threshold != null ? ` · порог ${model.threshold}` : ""}
+                      </p>
+                      <p>
+                        {model.runtime}
+                        {model.latency_ms ? ` · ${Math.round(model.latency_ms)} мс/кадр` : ""}
+                        {model.sha256 ? ` · SHA-256 ${model.sha256.slice(0, 12)}…` : ""}
+                      </p>
+                      {model.note && <p>{model.note}</p>}
+                    </div>
+                    {modelSelected(model) ? (
+                      <span className="mono">Выбрана</span>
+                    ) : (
+                      <button
+                        className="btn"
+                        disabled={!model.present || !model.verified}
+                        onClick={() => void chooseModel(model.key)}
+                      >
+                        Выбрать
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

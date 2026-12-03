@@ -36,10 +36,12 @@ function resultTitle(category: string): string {
   return CATEGORY_RU[category] || category;
 }
 
-function Media({ analysis }: { analysis: Analysis }) {
-  const [mode, setMode] = useState<LayerMode>(
-    analysis.annotation_url ? "frames" : "original",
-  );
+function Media({ analysis, initialLayer }: { analysis: Analysis; initialLayer?: LayerMode }) {
+  const [mode, setMode] = useState<LayerMode>(() => {
+    if (initialLayer === "vegetation" && analysis.mask_url) return "vegetation";
+    if (initialLayer === "frames" && analysis.annotation_url) return "frames";
+    return analysis.annotation_url ? "frames" : "original";
+  });
   const hasMask = Boolean(analysis.mask_url);
   const ratio = analysis.width > 0 && analysis.height > 0 ? analysis.width / analysis.height : 4 / 3;
   const disabledModes: LayerMode[] = [];
@@ -55,33 +57,25 @@ function Media({ analysis }: { analysis: Analysis }) {
         disabledModes={disabledModes}
       />
       <div className="result-image-stage" style={{ "--result-ratio": ratio } as CSSProperties}>
-        {analysis.annotation_url && mode === "frames" ? (
-          <CompareSlider
-            before={analysis.image_url || ""}
-            after={analysis.annotation_url}
-            altBefore="Исходный кадр"
-            altAfter="Кадр с рамками найденных областей"
-            beforeLabel="Оригинал"
-            afterLabel="Рамки"
-            initial={48}
-          />
-        ) : (
-          <div className="compare" key={mode}>
-            <div className="compare-media">
-              <img
-                src={
-                  mode === "vegetation" && analysis.mask_url
-                    ? analysis.mask_url
-                    : analysis.image_url
-                }
-                alt={
-                  mode === "vegetation"
-                    ? "Слой растительности по RGB-индексам"
-                    : "Исходный кадр"
-                }
-                loading="lazy"
-              />
-            </div>
+        <div className="result-base compare-media" aria-hidden={mode !== "original"}>
+          <img src={analysis.image_url} alt="Исходный кадр" />
+        </div>
+        {analysis.annotation_url && (
+          <div className={`result-pane${mode === "frames" ? " is-active" : ""}`} inert={mode !== "frames"} aria-hidden={mode !== "frames"}>
+            <CompareSlider
+              before={analysis.image_url || ""}
+              after={analysis.annotation_url}
+              altBefore="Исходный кадр"
+              altAfter="Кадр с рамками найденных областей"
+              beforeLabel="Оригинал"
+              afterLabel="Рамки"
+              initial={48}
+            />
+          </div>
+        )}
+        {analysis.mask_url && (
+          <div className={`result-pane result-mask compare-media${mode === "vegetation" ? " is-active" : ""}`} inert={mode !== "vegetation"} aria-hidden={mode !== "vegetation"}>
+            <img src={analysis.mask_url} alt="Слой растительности по RGB-индексам" />
           </div>
         )}
       </div>
@@ -99,7 +93,13 @@ export function ResultView({
   analysis,
   source,
   onReset,
-}: { analysis: Analysis; source: string; onReset: () => void }) {
+  initialLayer,
+}: {
+  analysis: Analysis;
+  source: string;
+  onReset: () => void;
+  initialLayer?: LayerMode;
+}) {
   const [copied, setCopied] = useState(false);
   const components = (analysis.components || {}) as Components;
   const probabilities = components.fire_smoke?.probabilities || {};
@@ -122,7 +122,7 @@ export function ResultView({
   };
 
   return (
-    <article aria-live="polite">
+    <article className="result-view" aria-live="polite">
       <header className="result-head result-overview">
         <h1 tabIndex={-1}>{resultTitle(analysis.category)}</h1>
         <div className="result-score">
@@ -131,7 +131,7 @@ export function ResultView({
         </div>
       </header>
 
-      <Media analysis={analysis} />
+      <Media analysis={analysis} initialLayer={initialLayer} />
 
       <div className="result-photo-footer">
         <span className="result-photo-source" title={source}>{source || "Загрузка"} · {analysis.width} × {analysis.height}</span>

@@ -31,6 +31,7 @@ ANALYSIS_CATEGORIES = (
     "clear",
     "uncertain",
     "unavailable",
+    "objects",
 )
 MODEL_TASKS = ("classification", "detection", "none")
 LOCALIZATION_MODES = ("none", "bbox")
