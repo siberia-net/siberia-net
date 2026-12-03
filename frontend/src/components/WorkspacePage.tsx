@@ -405,7 +405,18 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
             ) : (
               <div className="workspace-series">
                 {project.series.map((series) => (
-                  <article key={series.id} className="workspace-series-card">
+                  <article
+                    key={series.id}
+                    className="workspace-series-card"
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "copy";
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      void upload(series.id, event.dataTransfer.files);
+                    }}
+                  >
                     <header>
                       <div>
                         <p className="mono">{series.captured_at || shortDate(series.created_at)}</p>
@@ -427,6 +438,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                           }}
                         />
                       </label>
+                      <span className="workspace-note">или перетащите файлы в серию</span>
                       {series.errors > 0 && <span className="workspace-note">{series.errors} с ошибкой</span>}
                     </div>
                     {series.items.length === 0 ? (
