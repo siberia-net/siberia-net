@@ -58,7 +58,7 @@ type ProjectView = "overview" | "photos" | "review";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "projects", label: "Проекты" },
-  { id: "analysis", label: "Анализатор" },
+  { id: "analysis", label: "Разбор кадра" },
   { id: "queue", label: "Очередь" },
   { id: "compare", label: "Сравнение" },
   { id: "reports", label: "Отчёты" },
@@ -127,7 +127,7 @@ function reviewedCount(items: ReadyItem[]): number {
   return items.reduce((sum, item) => sum + Object.keys(item.reviews || {}).length, 0);
 }
 
-export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => void }) {
+export function WorkspacePage() {
   const [tab, setTab] = useState<Tab>("projects");
   const [view, setView] = useState<ProjectView>("overview");
   const [projects, setProjects] = useState<Project[]>([]);
@@ -535,13 +535,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
     <main className="workspace" id="workspace-main">
       <div className="shell workspace-shell">
         <header className="workspace-head">
-          <div>
-            <p className="mono workspace-kicker">KARDON · РАБОЧЕЕ ПРОСТРАНСТВО</p>
-            <h1>{project ? project.name : "Проекты осмотров"}</h1>
-          </div>
-          <div className="workspace-head-actions">
-            {project && <button className="btn ghost" onClick={() => onNavigate("/app")}>Открыть анализатор</button>}
-          </div>
+          <h1>{project ? project.name : "Проекты осмотров"}</h1>
         </header>
 
         <nav className="workspace-tabs" role="tablist" aria-label="Разделы рабочего пространства">
@@ -568,8 +562,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
         {project?.is_demo && !project.is_copy && tab === "projects" && (
           <div className="demo-banner">
             <p>
-              Общий демонстрационный проект: смотреть можно всем, решения проверки не сохраняются.
-              Создайте рабочую копию, чтобы отметить находки.
+              Это общий пример. Для проверки находок создайте рабочую копию.
             </p>
             <button className="btn" disabled={busy} onClick={() => void startCopy()}>
               Создать рабочую копию
@@ -697,18 +690,12 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
             {view === "overview" && (
               <div className="project-overview">
                 <div className="project-next">
-                  <p className="mono">СЛЕДУЮЩИЙ ШАГ</p>
-                  <h3>{firstOpen ? "Есть находки, которые ждут проверки" : "Все находки проверены"}</h3>
+                  <h3>{firstOpen ? "Находки на проверке" : "Все находки проверены"}</h3>
                   <p>
                     {firstOpen
-                      ? `Открыт кадр «${firstOpen.source_name}» из серии «${firstOpen.series_name}».`
+                      ? `Следующий кадр — «${firstOpen.source_name}» из серии «${firstOpen.series_name}».`
                       : "Можно собрать отчёт или добавить новую серию снимков."}
                   </p>
-                  <div className="project-next-meta">
-                    <span>{totalFindings(ready)} находок</span>
-                    <span>{reviewedCount(ready)} проверено</span>
-                    <span>{totalFindings(ready) - reviewedCount(ready)} открыто</span>
-                  </div>
                   {firstOpen ? (
                     <button className="btn" onClick={() => void openReview(firstOpen, openIndex(firstOpen))}>
                       Продолжить проверку

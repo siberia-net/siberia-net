@@ -72,19 +72,15 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
   return (
     <main id="experience">
       <section className="hero-new" id="top">
-        <h1 className="hero-title">Снимок становится <em>отчётом</em></h1>
+        <h1 className="hero-title">Снимки <em>с БПЛА</em></h1>
         <div className="hero-new-copy">
-          <p>Дым, растительность и техника на снимках с выезда. Проверка находок, сравнение осмотров и отчёт — на вашем компьютере.</p>
+          <p>Разберите снимки, проверьте находки и соберите отчёт по осмотру на своём компьютере.</p>
           <div className="hero-actions">
             <a className="hero-new-cta" href="/workspace?demo=1">
               Открыть демопроект
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
             </a>
-            <button className="hero-secondary" onClick={goReport}>Посмотреть пример отчёта</button>
-            <a className="hero-workspace-link" href="/app">
-              Анализатор
-              <span aria-hidden="true">→</span>
-            </a>
+            <button className="hero-secondary" onClick={goReport}>Пример отчёта</button>
           </div>
         </div>
 

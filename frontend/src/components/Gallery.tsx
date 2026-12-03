@@ -38,8 +38,11 @@ function prepareImage(images: Map<string, Promise<void>>, src?: string) {
 }
 
 export function Gallery() {
-  const [index, setIndex] = useState(0);
-  const [modeState, setModeState] = useState<LayerMode>("frames");
+  const [index, setIndex] = useState(() => {
+    const example = new URLSearchParams(window.location.search).get("case");
+    return Math.max(0, GALLERY.findIndex((item) => item.id === example));
+  });
+  const [modeState, setModeState] = useState<LayerMode>(() => GALLERY[index].frames_available ? "frames" : "vegetation");
   const [zoomed, setZoomed] = useState(false);
   const [outgoing, setOutgoing] = useState<{ src: string; scale: number; origin: string } | null>(null);
   const [busy, setBusy] = useState(false);

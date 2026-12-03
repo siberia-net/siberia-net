@@ -33,7 +33,7 @@
   cursor: pointer;
 }
 
-.k3-brand-word { font: 500 20px/1 var(--sans); letter-spacing: .02em; }
+.k3-brand-word { font: 650 16px/1 var(--display-font); letter-spacing: -.045em; }
 .k3-brand-page {
   padding-left: 10px;
   border-left: 1px solid var(--line);
@@ -1080,8 +1080,9 @@
 }
 .k3-info h2 {
   display: block;
-  font: 400 clamp(1.7rem, 3.2vw, 2.65rem)/1.04 var(--serif);
+  font: 650 clamp(1.3rem, 2.45vw, 2.5rem)/1.1 var(--display-font);
   letter-spacing: -.025em;
+  overflow-wrap: anywhere;
 }
 .k3-info .tone-text-green { color: var(--moss); }
 .k3-info .tone-text-amber { color: var(--ochre); }

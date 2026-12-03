@@ -531,24 +531,21 @@ main {
   font-weight: 400;
 }
 .display {
-  font-family: var(--sans);
-  font-weight: 500;
-  line-height: 0.94;
+  font-family: var(--display-font);
+  font-weight: 650;
+  line-height: 1.04;
   letter-spacing: -0.045em;
   margin: 0;
 }
 .display em {
-  font-family: var(--serif);
   font-style: normal;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  color: var(--ochre);
+  color: var(--headline-accent, #d8c1f0);
 }
 .display-xl {
-  font-size: clamp(3.2rem, 8.2vw, 8.6rem);
+  font-size: clamp(2.5rem, 5.7vw, 5.8rem);
 }
 .display-lg {
-  font-size: clamp(2.8rem, 5.8vw, 6rem);
+  font-size: clamp(2rem, 4.55vw, 4.9rem);
 }
 .body-copy {
   max-width: 540px;

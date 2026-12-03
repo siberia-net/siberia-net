@@ -282,7 +282,7 @@ export default function App() {
           onLayerChange={setActiveLayer}
         />
       ) : isWorkspace ? (
-        <WorkspacePage onNavigate={navigate} />
+        <WorkspacePage />
       ) : (
         <div className="analyzer">
           <AnalyzerPage initialExample={example} />

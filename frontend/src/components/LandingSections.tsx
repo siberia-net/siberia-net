@@ -78,7 +78,7 @@ const TASKS = [
     id: "fire",
     label: "Дым и огонь",
     kicker: "Пожарная безопасность",
-    title: "Дым виден раньше, чем очаг",
+    title: "Рамка детектора",
     copy: "Классификатор оценивает кадр целиком, детектор обводит область дыма. Рамка не является границей распространения.",
     image: "/media/sample-smoke.webp",
     overlay: "/media/sample-smoke-annotated.webp",
@@ -97,7 +97,7 @@ const TASKS = [
     id: "vegetation",
     label: "Растительность",
     kicker: "RGB-анализ",
-    title: "Доля растительности без лишних обещаний",
+    title: "Маска растительности",
     copy: "Маска строится по цветовым индексам ExG, VARI и GLI. Это не NDVI и не агродиагноз: результат показывает, какую часть кадра занимает зелёный покров.",
     image: "/media/sample-smoke.webp",
     overlay: "/media/sample-smoke-mask.webp",
@@ -107,7 +107,6 @@ const TASKS = [
     facts: [
       ["Растительность", "33,3% кадра"],
       ["Метод", "ExG · VARI · GLI"],
-      ["Спутниковые снимки", "не используются"],
     ],
     link: "/app?example=vegetation",
     source: "Тот же кадр · RGB-индексы",
@@ -116,7 +115,7 @@ const TASKS = [
     id: "objects",
     label: "Объекты",
     kicker: "Люди и транспорт",
-    title: "Люди и техника на одном кадре",
+    title: "Найденные объекты",
     copy: "Локальный детектор COCO показывает рамки, класс и уверенность каждой находки. Классов шесть: человек, автомобиль, грузовик, автобус, мотоцикл, велосипед.",
     image: "/media/objects-street.webp",
     overlay: null,
@@ -152,12 +151,7 @@ export function TaskSwitch() {
   return (
     <section className="task-switch shell" id="capabilities">
       <div className="task-switch-copy">
-        <p className="mono task-kicker">Возможности</p>
-        <h2 className="display display-lg">Выберите <em>задачу</em></h2>
-        <p className="body-copy">
-          Три режима одного анализатора. Переключите задачу — кадр, слой и
-          фактический результат меняются на месте.
-        </p>
+        <h2 className="display display-lg">Что видно <em>на снимке</em></h2>
 
         <div className="task-tabs" role="tablist" aria-label="Задачи анализа" onKeyDown={onTabs}>
           {TASKS.map((item, index) => (
@@ -172,9 +166,7 @@ export function TaskSwitch() {
               className={index === active ? "is-active" : ""}
               onClick={() => setActive(index)}
             >
-              <span className="mono">0{index + 1}</span>
               <b>{item.label}</b>
-              <small>{item.kicker}</small>
             </button>
           ))}
         </div>
@@ -189,7 +181,7 @@ export function TaskSwitch() {
         </div>
 
         <a className="task-link" href={task.link}>
-          Открыть этот пример в анализаторе
+          Открыть в анализаторе
           <span aria-hidden="true">↗</span>
         </a>
       </div>
@@ -219,42 +211,39 @@ export function TaskSwitch() {
 const INDUSTRIES = [
   {
     id: "ecology",
-    number: "01",
     label: "Экология",
     title: "Дым на склоне",
     task: "Проверить кадр с выезда и увидеть, где детектор отметил дым.",
-    result: "Классификатор: дым 59,1%. Уверенность рамки: 92,4%.",
+    result: "Дым по классификатору — 56,9%. Уверенность рамки — 74,0%.",
     note: "Отсутствие сигнала не доказывает отсутствие пожара.",
-    image: "/media/sample-smoke.webp",
-    overlay: "/media/sample-smoke-annotated.webp",
-    link: "/app?example=smoke",
-    status: "Работает",
+    image: "/media/gallery-smoke.webp",
+    overlay: "/media/gallery-smoke-annotated.webp",
+    link: "/?case=smoke#gallery",
+    action: "Открыть кадр",
   },
   {
     id: "agro",
-    number: "02",
     label: "Агро",
-    title: "Зелёный покров по RGB",
+    title: "Доля растительности",
     task: "Оценить, какую часть снимка занимает растительность.",
-    result: "33,3% кадра по ExG, VARI и GLI. Это RGB-анализ, не NDVI.",
-    note: "Не заменяет агрономическую диагностику и съёмку в ИК.",
-    image: "/media/sample-smoke.webp",
-    overlay: "/media/sample-smoke-mask.webp",
-    link: "/app?example=vegetation",
-    status: "Работает",
+    result: "39,0% на примере пейзажа. Маска рассчитана по RGB-индексам.",
+    note: "Подходит для оценки видимого зелёного покрова.",
+    image: "/media/gallery-landscape.webp",
+    overlay: "/media/gallery-landscape-mask.webp",
+    link: "/?case=landscape#gallery",
+    action: "Открыть маску",
   },
   {
     id: "infrastructure",
-    number: "03",
     label: "Инфраструктура",
     title: "Осмотр площадки по фото",
     task: "Найти людей и технику на отдельном гражданском снимке.",
-    result: "10 человек, 2 автомобиля, 1 мотоцикл. Порог 0.85 выбран по замеру precision и recall.",
-    note: "Детектор COCO учебный. Отчёт по постоянным осмотрам — в разработке.",
+    result: "На этом уличном кадре детектор отметил 10 человек, 2 автомобиля и мотоцикл.",
+    note: "Вывод можно проверить вручную в демонстрации.",
     image: "/media/objects-street.webp",
     overlay: null,
     link: "/app?example=objects",
-    status: "Детекция работает · отчёт в разработке",
+    action: "Открыть пример",
   },
 ] as const;
 
@@ -263,8 +252,7 @@ export function IndustrySpreads() {
     <section className="industries" id="industries">
       <div className="shell">
         <header className="industries-head">
-          <p className="mono task-kicker">Для отраслей</p>
-          <h2 className="display display-lg">Один снимок, <em>разные решения</em></h2>
+          <h2 className="display display-lg">Задачи <em>по отраслям</em></h2>
         </header>
 
         <div className="industry-list">
@@ -283,18 +271,14 @@ export function IndustrySpreads() {
                 )}
               </figure>
               <div className="industry-copy">
-                <div className="industry-meta mono">
-                  <span>{item.number}</span>
-                  <span>{item.label}</span>
-                  <span className={item.status.startsWith("Работает") ? "is-ready" : "is-wip"}>{item.status}</span>
-                </div>
+                <p className="industry-meta">{item.label}</p>
                 <h3>{item.title}</h3>
                 <dl>
                   <div><dt>Задача</dt><dd>{item.task}</dd></div>
                   <div><dt>Результат</dt><dd>{item.result}</dd></div>
                 </dl>
                 <p className="industry-note">{item.note}</p>
-                <a className="text-link" href={item.link}>Открыть пример <span aria-hidden="true">↗</span></a>
+                <a className="text-link" href={item.link}>{item.action} <span aria-hidden="true">↗</span></a>
               </div>
             </article>
           ))}
@@ -585,22 +569,12 @@ export function TwoVisits() {
       <div className="shell">
         <header className="two-visits-head">
           <div>
-            <p className="mono task-kicker">Два выезда</p>
-            <h2 className="display display-lg">Что изменилось <em>между съёмками</em></h2>
+            <h2 className="display display-lg">Две съёмки <em>Порламара</em></h2>
           </div>
           <p className="body-copy">
-            Даты, источник и результат остаются рядом с каждым кадром. Это два
-            разных места Порламара: ползунок здесь не применяется, потому что
-            ракурсы не совпадают.
+            Две точки съёмки показаны рядом. Под каждым кадром — дата, источник и находки.
           </p>
         </header>
-
-        <div className="two-visits-modes" role="group" aria-label="Режим сравнения">
-          <button type="button" className="is-active" aria-pressed="true">Рядом</button>
-          <button type="button" disabled aria-pressed="false" title="Ракурсы разные: наложение введёт в заблуждение">
-            Ползунок · ракурсы не совпадают
-          </button>
-        </div>
 
         <div className="two-visits-grid">
           {VISITS.map((visit) => (
@@ -610,7 +584,6 @@ export function TwoVisits() {
                 <span className="mono">{visit.label} · {visit.date}</span>
                 <b>{visit.source}</b>
                 <p>{visit.findings}</p>
-                <a href="/app?example=objects">Открыть кадр в анализаторе ↗</a>
               </figcaption>
             </figure>
           ))}

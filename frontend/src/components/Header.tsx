@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Props = {
   mode: "landing" | "analyzer" | "workspace";
@@ -7,6 +7,7 @@ type Props = {
 
 export function Header({ mode, onNavigate }: Props) {
   const [solid, setSolid] = useState(mode !== "landing");
+  const menu = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     if (mode !== "landing") {
@@ -20,6 +21,7 @@ export function Header({ mode, onNavigate }: Props) {
   }, [mode]);
 
   const goSection = (id: string) => {
+    if (menu.current) menu.current.open = false;
     const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     document.getElementById(id)?.scrollIntoView({ behavior });
   };
@@ -35,30 +37,35 @@ export function Header({ mode, onNavigate }: Props) {
 
         {mode === "landing" ? (
           <nav className="nav" aria-label="Главная">
-            <button onClick={() => goSection("capabilities")}>Возможности</button>
-            <button onClick={() => goSection("industries")}>Отрасли</button>
-            <button onClick={() => goSection("live-demo")}>Живое демо</button>
-            <button onClick={() => goSection("deliverables")}>Пример отчёта</button>
+            <button className="nav-section" onClick={() => goSection("capabilities")}>Возможности</button>
+            <button className="nav-section" onClick={() => goSection("industries")}>Отрасли</button>
+            <button className="nav-section" onClick={() => goSection("live-demo")}>Живое демо</button>
+            <button className="nav-section" onClick={() => goSection("deliverables")}>Пример отчёта</button>
             <button className="nav-cta" onClick={() => onNavigate("/workspace")} aria-label="Открыть рабочее пространство">
-              <span className="cta-long">Открыть рабочее пространство</span>
-              <span className="cta-short">Кабинет</span>
+              Кабинет
             </button>
-            <details className="tools-menu">
-              <summary>Инструменты</summary>
+            <details className="tools-menu" ref={menu} onKeyDown={(event) => {
+              if (event.key !== "Escape" || !event.currentTarget.open) return;
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }}>
+              <summary><span className="nav-tools-wide">Инструменты</span><span className="nav-tools-compact">Меню</span></summary>
               <div className="tools-menu-panel">
-                <button onClick={() => onNavigate("/console")}>
-                  Пульт<span>демонстрационный раздел</span>
-                </button>
+                <button className="tools-section" onClick={() => goSection("capabilities")}>Возможности</button>
+                <button className="tools-section" onClick={() => goSection("industries")}>Отрасли</button>
+                <button className="tools-section" onClick={() => goSection("live-demo")}>Живое демо</button>
+                <button className="tools-section" onClick={() => goSection("deliverables")}>Пример отчёта</button>
+                <button onClick={() => onNavigate("/app")}>Анализатор</button>
+                <button onClick={() => onNavigate("/console")}>Пульт</button>
               </div>
             </details>
           </nav>
         ) : (
           <div className="app-nav">
-            <span className="workspace-header-label mono" aria-hidden="true">
-              {mode === "workspace" ? "РАБОЧЕЕ ПРОСТРАНСТВО" : ""}
-            </span>
-            <button onClick={() => onNavigate("/")}>← На главную</button>
-            <button onClick={() => onNavigate("/app")}>Анализатор</button>
+            <button onClick={() => onNavigate("/")}>На главную</button>
+            {mode === "workspace"
+              ? <button onClick={() => onNavigate("/app")}>Анализатор</button>
+              : <button onClick={() => onNavigate("/workspace")}>Кабинет</button>}
           </div>
         )}
       </div>

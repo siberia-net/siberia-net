@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Analysis, ReviewDecision, Reviews, SeriesItem } from "../lib/api";
 import { OBJECT_CLASS_COLOR, OBJECT_CLASS_RU, percent, shortDate } from "../lib/format";
 
@@ -46,7 +46,7 @@ export function ReviewDesk({
   const finding = findings[selected] || null;
   const review = finding ? reviews[String(selected)] : undefined;
 
-  const ratio = active && active.width > 0 ? active.width / active.height : 4 / 3;
+  const ratio = active && active.width > 0 && active.height > 0 ? active.width / active.height : 4 / 3;
 
   const progress = useMemo(
     () =>
@@ -97,7 +97,7 @@ export function ReviewDesk({
               </div>
               <span className="mono">ПОРОГ {active.model.threshold?.toFixed(2) ?? "—"}</span>
             </div>
-            <figure className="review-frame" style={{ aspectRatio: String(ratio) }}>
+            <figure className="review-frame" style={{ "--review-ratio": ratio } as CSSProperties}>
               <img src={active.image_url} alt={`Снимок ${active.source_id}`} />
               {findings.map((detection, index) => (
                 <button
