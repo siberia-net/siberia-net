@@ -1,0 +1,51 @@
+{
+  "street": {
+    "width": 1600,
+    "height": 929,
+    "detections": [
+      {"id": "street-4", "class_name": "person", "confidence": null, "x1": 494, "y1": 543, "x2": 602, "y2": 868, "model_box": null},
+      {"id": "street-16", "class_name": "car", "confidence": null, "x1": 879, "y1": 545, "x2": 1272, "y2": 848, "model_box": null},
+      {"id": "street-18", "class_name": "motorcycle", "confidence": null, "x1": 346, "y1": 648, "x2": 440, "y2": 815, "model_box": null},
+      {"id": "street-12", "class_name": "person", "confidence": null, "x1": 1394, "y1": 538, "x2": 1463, "y2": 771, "model_box": null},
+      {"id": "street-15", "class_name": "car", "confidence": null, "x1": 760, "y1": 601, "x2": 932, "y2": 754, "model_box": null},
+      {"id": "street-1", "class_name": "person", "confidence": null, "x1": 67, "y1": 553, "x2": 176, "y2": 805, "model_box": null},
+      {"id": "street-2", "class_name": "person", "confidence": null, "x1": 150, "y1": 562, "x2": 211, "y2": 757, "model_box": null},
+      {"id": "street-3", "class_name": "person", "confidence": null, "x1": 248, "y1": 589, "x2": 316, "y2": 770, "model_box": null},
+      {"id": "street-5", "class_name": "person", "confidence": null, "x1": 594, "y1": 566, "x2": 633, "y2": 719, "model_box": null},
+      {"id": "street-6", "class_name": "person", "confidence": null, "x1": 630, "y1": 557, "x2": 693, "y2": 738, "model_box": null},
+      {"id": "street-7", "class_name": "person", "confidence": null, "x1": 698, "y1": 565, "x2": 726, "y2": 603, "model_box": null},
+      {"id": "street-8", "class_name": "person", "confidence": null, "x1": 742, "y1": 574, "x2": 767, "y2": 605, "model_box": null},
+      {"id": "street-9", "class_name": "person", "confidence": null, "x1": 769, "y1": 571, "x2": 803, "y2": 633, "model_box": null},
+      {"id": "street-10", "class_name": "person", "confidence": null, "x1": 843, "y1": 556, "x2": 894, "y2": 616, "model_box": null},
+      {"id": "street-11", "class_name": "person", "confidence": null, "x1": 897, "y1": 577, "x2": 924, "y2": 606, "model_box": null},
+      {"id": "street-13", "class_name": "person", "confidence": null, "x1": 1442, "y1": 628, "x2": 1475, "y2": 761, "model_box": null},
+      {"id": "street-14", "class_name": "car", "confidence": null, "x1": 655, "y1": 598, "x2": 789, "y2": 716, "model_box": null},
+      {"id": "street-17", "class_name": "car", "confidence": null, "x1": 1254, "y1": 580, "x2": 1342, "y2": 728, "model_box": null},
+      {"id": "street-19", "class_name": "motorcycle", "confidence": null, "x1": 414, "y1": 674, "x2": 497, "y2": 792, "model_box": null}
+    ]
+  },
+  "avenue": {
+    "width": 1600,
+    "height": 1062,
+    "detections": [
+      {"id": "avenue-1", "class_name": "person", "confidence": null, "x1": 282, "y1": 500, "x2": 469, "y2": 922, "model_box": {"x1": 273.7, "y1": 499.1, "x2": 488.7, "y2": 925.5}},
+      {"id": "avenue-2", "class_name": "car", "confidence": null, "x1": 393, "y1": 514, "x2": 728, "y2": 784, "model_box": null},
+      {"id": "avenue-3", "class_name": "car", "confidence": null, "x1": 1074, "y1": 550, "x2": 1600, "y2": 894, "model_box": {"x1": 1078.3, "y1": 553.1, "x2": 1599.9, "y2": 891.2}},
+      {"id": "avenue-4", "class_name": "person", "confidence": null, "x1": 0, "y1": 488, "x2": 61, "y2": 831, "model_box": null},
+      {"id": "avenue-5", "class_name": "person", "confidence": null, "x1": 4, "y1": 502, "x2": 84, "y2": 659, "model_box": null},
+      {"id": "avenue-6", "class_name": "person", "confidence": null, "x1": 721, "y1": 591, "x2": 752, "y2": 706, "model_box": null},
+      {"id": "avenue-7", "class_name": "person", "confidence": null, "x1": 810, "y1": 598, "x2": 859, "y2": 704, "model_box": {"x1": 812.1, "y1": 601.7, "x2": 857.3, "y2": 700.4}},
+      {"id": "avenue-8", "class_name": "person", "confidence": null, "x1": 862, "y1": 595, "x2": 908, "y2": 706, "model_box": {"x1": 861.2, "y1": 600.7, "x2": 911.6, "y2": 711.1}},
+      {"id": "avenue-9", "class_name": "car", "confidence": null, "x1": 729, "y1": 612, "x2": 794, "y2": 687, "model_box": {"x1": 734.3, "y1": 614.8, "x2": 795.4, "y2": 684.5}},
+      {"id": "avenue-10", "class_name": "car", "confidence": null, "x1": 772, "y1": 611, "x2": 815, "y2": 675, "model_box": null},
+      {"id": "avenue-11", "class_name": "car", "confidence": null, "x1": 803, "y1": 611, "x2": 832, "y2": 659, "model_box": null},
+      {"id": "avenue-12", "class_name": "car", "confidence": null, "x1": 1006, "y1": 574, "x2": 1240, "y2": 764, "model_box": {"x1": 1006.4, "y1": 573.7, "x2": 1241.0, "y2": 761.6}},
+      {"id": "avenue-13", "class_name": "car", "confidence": null, "x1": 988, "y1": 572, "x2": 1124, "y2": 697, "model_box": {"x1": 986.8, "y1": 574.6, "x2": 1133.4, "y2": 692.4}},
+      {"id": "avenue-14", "class_name": "car", "confidence": null, "x1": 963, "y1": 589, "x2": 1048, "y2": 695, "model_box": {"x1": 963.6, "y1": 589.2, "x2": 1060.7, "y2": 688.9}},
+      {"id": "avenue-15", "class_name": "car", "confidence": null, "x1": 936, "y1": 602, "x2": 998, "y2": 681, "model_box": {"x1": 934.0, "y1": 602.9, "x2": 1000.0, "y2": 679.1}},
+      {"id": "avenue-16", "class_name": "car", "confidence": null, "x1": 920, "y1": 604, "x2": 977, "y2": 669, "model_box": {"x1": 915.4, "y1": 604.8, "x2": 973.2, "y2": 666.3}},
+      {"id": "avenue-17", "class_name": "car", "confidence": null, "x1": 910, "y1": 606, "x2": 945, "y2": 657, "model_box": {"x1": 909.2, "y1": 607.1, "x2": 948.1, "y2": 656.3}},
+      {"id": "avenue-18", "class_name": "car", "confidence": null, "x1": 898, "y1": 610, "x2": 925, "y2": 649, "model_box": null}
+    ]
+  }
+}

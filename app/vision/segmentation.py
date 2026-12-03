@@ -53,6 +53,17 @@ def _save_mask(img: Image.Image, mask: np.ndarray, path: Path) -> None:
     out.save(path, quality=90)
 
 
+def _sidecar_meta(path: Path) -> dict:
+    sidecar = path.with_suffix(".json")
+    if not sidecar.exists():
+        return {}
+    try:
+        value = json.loads(sidecar.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 class VegetationSegmenter:
     def __init__(self, model_path: str | Path | None = None) -> None:
         self.model_path = Path(model_path or default_model_path())
@@ -74,17 +85,30 @@ class VegetationSegmenter:
         self.input_name = self.session.get_inputs()[0].name
         shape = self.session.get_inputs()[0].shape
         self.size = int(shape[2]) if isinstance(shape[2], int) else INPUT_SIZE
+        out_shape = self.session.get_outputs()[0].shape
+        self.out_channels = int(out_shape[1]) if len(out_shape) > 1 and isinstance(out_shape[1], int) else 150
         self.output_name = self.session.get_outputs()[0].name
+        meta = _sidecar_meta(self.model_path)
+        self.model_id = str(meta.get("model_id") or "Intel/dpt-large-ade")
+        self.license = str(meta.get("license") or "Apache-2.0")
+        self.method = str(meta.get("method") or "dpt-large-ade20k-semantic")
+        self.threshold = float(meta.get("threshold", 0.5))
+        declared = meta.get("out_channels")
+        if isinstance(declared, int) and declared > 0:
+            self.out_channels = declared
+        self.note = str(meta.get("note") or "")
 
     def info(self) -> dict:
         size_mb = self.model_path.stat().st_size / 1_048_576
         return {
-            "model_id": "Intel/dpt-large-ade",
-            "license": "Apache-2.0",
+            "model_id": self.model_id,
+            "license": self.license,
+            "method": self.method,
             "input_size": self.size,
             "size_mb": round(size_mb, 1),
             "providers": self.providers,
-            "classes": list(VEGETATION_CLASSES.values()),
+            "classes": ["vegetation"] if self.out_channels == 1 else list(VEGETATION_CLASSES.values()),
+            "threshold": self.threshold if self.out_channels == 1 else None,
         }
 
     def predict(self, img: Image.Image, mask_path: str | Path | None = None) -> dict:
@@ -93,58 +117,75 @@ class VegetationSegmenter:
         started = time.perf_counter()
         rgb = img.convert("RGB").resize((self.size, self.size), Image.Resampling.BILINEAR)
         arr = np.asarray(rgb, dtype=np.float32) / 255.0
-        arr = (arr - 0.5) / 0.5
+        arr = (arr - np.array([0.485, 0.456, 0.406], dtype=np.float32)) / np.array(
+            [0.229, 0.224, 0.225], dtype=np.float32
+        )
         tensor = np.ascontiguousarray(np.transpose(arr, (2, 0, 1))[None, ...])
         logits = self.session.run([self.output_name], {self.input_name: tensor})[0]
         if logits.ndim == 4:
             logits = logits[0]
-        labels = logits.argmax(axis=0).astype(np.uint8)
-        mask = np.isin(labels, list(VEGETATION_CLASSES))
-        # маска в исходном разрешении (nearest, чтобы не размывать границы)
-        full = np.asarray(
-            Image.fromarray(mask.astype(np.uint8) * 255).resize(
-                img.size, Image.Resampling.NEAREST
-            )
-        ) > 127
-        fraction = float(full.mean())
-        names = np.asarray(list(VEGETATION_CLASSES), dtype=np.uint8)
-        counts = np.bincount(labels.reshape(-1), minlength=150)
-        total = float(labels.size)
-        class_fractions = {
-            VEGETATION_CLASSES[cid]: round(float(counts[cid] / total), 4)
-            for cid in VEGETATION_CLASSES
-            if counts[cid]
-        }
-        ground = {
-            GROUND_CLASSES[cid]: round(float(counts[cid] / total), 4)
-            for cid in GROUND_CLASSES
-            if counts[cid]
-        }
+        if self.out_channels == 1:
+            probability = 1.0 / (1.0 + np.exp(-logits[0]))
+            mask = probability >= self.threshold
+            full = np.asarray(
+                Image.fromarray(mask.astype(np.uint8) * 255).resize(
+                    img.size, Image.Resampling.NEAREST
+                )
+            ) > 127
+            fraction = float(full.mean())
+            class_fractions = {"vegetation": round(fraction, 4)}
+            ground: dict = {}
+            labels = mask.astype(np.uint8)
+        else:
+            labels = logits.argmax(axis=0).astype(np.uint8)
+            mask = np.isin(labels, list(VEGETATION_CLASSES))
+            # маска в исходном разрешении (nearest, чтобы не размывать границы)
+            full = np.asarray(
+                Image.fromarray(mask.astype(np.uint8) * 255).resize(
+                    img.size, Image.Resampling.NEAREST
+                )
+            ) > 127
+            fraction = float(full.mean())
+            counts = np.bincount(labels.reshape(-1), minlength=150)
+            total = float(labels.size)
+            class_fractions = {
+                VEGETATION_CLASSES[cid]: round(float(counts[cid] / total), 4)
+                for cid in VEGETATION_CLASSES
+                if counts[cid]
+            }
+            ground = {
+                GROUND_CLASSES[cid]: round(float(counts[cid] / total), 4)
+                for cid in GROUND_CLASSES
+                if counts[cid]
+            }
         if mask_path is not None:
             try:
                 _save_mask(img, full, Path(mask_path))
             except OSError:
                 mask_path = None
-        return {
-            "method": "dpt-large-ade20k-semantic",
-            "model_id": "Intel/dpt-large-ade",
-            "license": "Apache-2.0",
+        result = {
+            "method": self.method,
+            "model_id": self.model_id,
+            "license": self.license,
             "vegetation_fraction": round(fraction, 4),
             "vegetation_classes": class_fractions,
             "ground_classes": ground,
             "mask_path": str(mask_path) if mask_path is not None else None,
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "providers": self.providers,
-            "note": (
+            "note": self.note or (
                 "Семантическая сегментация ADE20K: tree/grass/plant/flower/palm. "
                 "Не NDVI, не диагноз болезней и не оценка урожайности."
             ),
         }
+        if self.out_channels == 1:
+            result["threshold"] = self.threshold
+        return result
 
 
-def load_segmenter() -> tuple[VegetationSegmenter | None, str | None]:
+def load_segmenter(model_path: str | Path | None = None) -> tuple[VegetationSegmenter | None, str | None]:
     try:
-        return VegetationSegmenter(), None
+        return VegetationSegmenter(model_path), None
     except SegmentationUnavailable as exc:
         return None, str(exc)
     except Exception as exc:  # повреждённый файл, ORT

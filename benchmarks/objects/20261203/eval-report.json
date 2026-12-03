@@ -1,0 +1,4556 @@
+{
+ "dataset": "COCO val2017",
+ "iou": 0.5,
+ "model": "hustvl/yolos-tiny",
+ "image_count": {
+  "dev": 30,
+  "test": 15
+ },
+ "dev_sweep": [
+  {
+   "threshold": 0.3,
+   "images": 30,
+   "predicted": 568,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 83,
+     "fp": 288,
+     "fn": 50,
+     "precision": 0.2237,
+     "recall": 0.6241,
+     "small_gt": 75,
+     "small_tp": 32,
+     "overlap_gt": 20,
+     "overlap_tp": 16
+    },
+    "car": {
+     "gt": 70,
+     "tp": 42,
+     "fp": 112,
+     "fn": 28,
+     "precision": 0.2727,
+     "recall": 0.6,
+     "small_gt": 50,
+     "small_tp": 22,
+     "overlap_gt": 10,
+     "overlap_tp": 7
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 2,
+     "fp": 12,
+     "fn": 4,
+     "precision": 0.1429,
+     "recall": 0.3333,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 6,
+     "fp": 3,
+     "fn": 2,
+     "precision": 0.6667,
+     "recall": 0.75,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 2,
+     "fp": 4,
+     "fn": 3,
+     "precision": 0.3333,
+     "recall": 0.4,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 13,
+     "fn": 1,
+     "precision": 0.0714,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 136,
+     "fp": 432,
+     "fn": 88,
+     "precision": 0.2394,
+     "recall": 0.6071,
+     "f1": 0.3434,
+     "small_gt": 131,
+     "small_tp": 55,
+     "overlap_gt": 30,
+     "overlap_tp": 23
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 35,
+     "fp": 57,
+     "fn": 9
+    },
+    "mixed": {
+     "tp": 58,
+     "fp": 118,
+     "fn": 16
+    },
+    "vehicles": {
+     "tp": 15,
+     "fp": 90,
+     "fn": 27
+    },
+    "small": {
+     "tp": 28,
+     "fp": 167,
+     "fn": 36
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 19,
+     "tp": 12,
+     "fp": 7,
+     "fn": 1
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 8,
+     "tp": 5,
+     "fp": 3,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 44,
+     "tp": 12,
+     "fp": 32,
+     "fn": 1
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 21,
+     "tp": 6,
+     "fp": 15,
+     "fn": 5
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 26,
+     "tp": 7,
+     "fp": 19,
+     "fn": 3
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 17,
+     "tp": 4,
+     "fp": 13,
+     "fn": 1
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 30,
+     "tp": 10,
+     "fp": 20,
+     "fn": 1
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 29,
+     "tp": 12,
+     "fp": 17,
+     "fn": 3
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 6,
+     "tp": 3,
+     "fp": 3,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 5,
+     "tp": 4,
+     "fp": 1,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 43,
+     "tp": 7,
+     "fp": 36,
+     "fn": 5
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 20,
+     "tp": 11,
+     "fp": 9,
+     "fn": 2
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 35,
+     "tp": 3,
+     "fp": 32,
+     "fn": 3
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 31,
+     "tp": 4,
+     "fp": 27,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 3,
+     "tp": 1,
+     "fp": 2,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 13,
+     "tp": 4,
+     "fp": 9,
+     "fn": 4
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 22,
+     "tp": 2,
+     "fp": 20,
+     "fn": 8
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 24,
+     "tp": 8,
+     "fp": 16,
+     "fn": 0
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 5,
+     "tp": 0,
+     "fp": 5,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 22,
+     "tp": 6,
+     "fp": 16,
+     "fn": 7
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 53,
+     "tp": 7,
+     "fp": 46,
+     "fn": 6
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 57,
+     "tp": 3,
+     "fp": 54,
+     "fn": 10
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 34,
+     "tp": 4,
+     "fp": 30,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  {
+   "threshold": 0.4,
+   "images": 30,
+   "predicted": 494,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 82,
+     "fp": 244,
+     "fn": 51,
+     "precision": 0.2515,
+     "recall": 0.6165,
+     "small_gt": 75,
+     "small_tp": 31,
+     "overlap_gt": 20,
+     "overlap_tp": 16
+    },
+    "car": {
+     "gt": 70,
+     "tp": 40,
+     "fp": 92,
+     "fn": 30,
+     "precision": 0.303,
+     "recall": 0.5714,
+     "small_gt": 50,
+     "small_tp": 21,
+     "overlap_gt": 10,
+     "overlap_tp": 7
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 2,
+     "fp": 11,
+     "fn": 4,
+     "precision": 0.1538,
+     "recall": 0.3333,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 6,
+     "fp": 2,
+     "fn": 2,
+     "precision": 0.75,
+     "recall": 0.75,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 2,
+     "fp": 2,
+     "fn": 3,
+     "precision": 0.5,
+     "recall": 0.4,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 10,
+     "fn": 1,
+     "precision": 0.0909,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 133,
+     "fp": 361,
+     "fn": 91,
+     "precision": 0.2692,
+     "recall": 0.5938,
+     "f1": 0.3705,
+     "small_gt": 131,
+     "small_tp": 53,
+     "overlap_gt": 30,
+     "overlap_tp": 23
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 34,
+     "fp": 47,
+     "fn": 10
+    },
+    "mixed": {
+     "tp": 57,
+     "fp": 93,
+     "fn": 17
+    },
+    "vehicles": {
+     "tp": 14,
+     "fp": 73,
+     "fn": 28
+    },
+    "small": {
+     "tp": 28,
+     "fp": 148,
+     "fn": 36
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 17,
+     "tp": 11,
+     "fp": 6,
+     "fn": 2
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 8,
+     "tp": 5,
+     "fp": 3,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 39,
+     "tp": 12,
+     "fp": 27,
+     "fn": 1
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 17,
+     "tp": 6,
+     "fp": 11,
+     "fn": 5
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 22,
+     "tp": 7,
+     "fp": 15,
+     "fn": 3
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 12,
+     "tp": 4,
+     "fp": 8,
+     "fn": 1
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 25,
+     "tp": 10,
+     "fp": 15,
+     "fn": 1
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 23,
+     "tp": 12,
+     "fp": 11,
+     "fn": 3
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 6,
+     "tp": 3,
+     "fp": 3,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 5,
+     "tp": 4,
+     "fp": 1,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 40,
+     "tp": 7,
+     "fp": 33,
+     "fn": 5
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 17,
+     "tp": 10,
+     "fp": 7,
+     "fn": 3
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 23,
+     "tp": 2,
+     "fp": 21,
+     "fn": 4
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 29,
+     "tp": 4,
+     "fp": 25,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 3,
+     "tp": 1,
+     "fp": 2,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 11,
+     "tp": 4,
+     "fp": 7,
+     "fn": 4
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 20,
+     "tp": 2,
+     "fp": 18,
+     "fn": 8
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 22,
+     "tp": 8,
+     "fp": 14,
+     "fn": 0
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 19,
+     "tp": 6,
+     "fp": 13,
+     "fn": 7
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 50,
+     "tp": 7,
+     "fp": 43,
+     "fn": 6
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 53,
+     "tp": 3,
+     "fp": 50,
+     "fn": 10
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 32,
+     "tp": 4,
+     "fp": 28,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  {
+   "threshold": 0.5,
+   "images": 30,
+   "predicted": 406,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 81,
+     "fp": 182,
+     "fn": 52,
+     "precision": 0.308,
+     "recall": 0.609,
+     "small_gt": 75,
+     "small_tp": 30,
+     "overlap_gt": 20,
+     "overlap_tp": 16
+    },
+    "car": {
+     "gt": 70,
+     "tp": 40,
+     "fp": 75,
+     "fn": 30,
+     "precision": 0.3478,
+     "recall": 0.5714,
+     "small_gt": 50,
+     "small_tp": 21,
+     "overlap_gt": 10,
+     "overlap_tp": 7
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 2,
+     "fp": 6,
+     "fn": 4,
+     "precision": 0.25,
+     "recall": 0.3333,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 6,
+     "fp": 1,
+     "fn": 2,
+     "precision": 0.8571,
+     "recall": 0.75,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 2,
+     "fp": 2,
+     "fn": 3,
+     "precision": 0.5,
+     "recall": 0.4,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 8,
+     "fn": 1,
+     "precision": 0.1111,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 132,
+     "fp": 274,
+     "fn": 92,
+     "precision": 0.3251,
+     "recall": 0.5893,
+     "f1": 0.419,
+     "small_gt": 131,
+     "small_tp": 52,
+     "overlap_gt": 30,
+     "overlap_tp": 23
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 34,
+     "fp": 33,
+     "fn": 10
+    },
+    "mixed": {
+     "tp": 57,
+     "fp": 64,
+     "fn": 17
+    },
+    "vehicles": {
+     "tp": 14,
+     "fp": 57,
+     "fn": 28
+    },
+    "small": {
+     "tp": 27,
+     "fp": 120,
+     "fn": 37
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 17,
+     "tp": 11,
+     "fp": 6,
+     "fn": 2
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 8,
+     "tp": 5,
+     "fp": 3,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 28,
+     "tp": 12,
+     "fp": 16,
+     "fn": 1
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 14,
+     "tp": 6,
+     "fp": 8,
+     "fn": 5
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 18,
+     "tp": 7,
+     "fp": 11,
+     "fn": 3
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 10,
+     "tp": 4,
+     "fp": 6,
+     "fn": 1
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 19,
+     "tp": 10,
+     "fp": 9,
+     "fn": 1
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 20,
+     "tp": 12,
+     "fp": 8,
+     "fn": 3
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 4,
+     "tp": 3,
+     "fp": 1,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 30,
+     "tp": 7,
+     "fp": 23,
+     "fn": 5
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 16,
+     "tp": 10,
+     "fp": 6,
+     "fn": 3
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 17,
+     "tp": 2,
+     "fp": 15,
+     "fn": 4
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 25,
+     "tp": 4,
+     "fp": 21,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 2,
+     "tp": 1,
+     "fp": 1,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 10,
+     "tp": 4,
+     "fp": 6,
+     "fn": 4
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 16,
+     "tp": 2,
+     "fp": 14,
+     "fn": 8
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 20,
+     "tp": 8,
+     "fp": 12,
+     "fn": 0
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 16,
+     "tp": 5,
+     "fp": 11,
+     "fn": 8
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 46,
+     "tp": 7,
+     "fp": 39,
+     "fn": 6
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 41,
+     "tp": 3,
+     "fp": 38,
+     "fn": 10
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 24,
+     "tp": 4,
+     "fp": 20,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  {
+   "threshold": 0.6,
+   "images": 30,
+   "predicted": 324,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 77,
+     "fp": 129,
+     "fn": 56,
+     "precision": 0.3738,
+     "recall": 0.5789,
+     "small_gt": 75,
+     "small_tp": 27,
+     "overlap_gt": 20,
+     "overlap_tp": 16
+    },
+    "car": {
+     "gt": 70,
+     "tp": 39,
+     "fp": 58,
+     "fn": 31,
+     "precision": 0.4021,
+     "recall": 0.5571,
+     "small_gt": 50,
+     "small_tp": 20,
+     "overlap_gt": 10,
+     "overlap_tp": 7
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 2,
+     "fp": 2,
+     "fn": 4,
+     "precision": 0.5,
+     "recall": 0.3333,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 6,
+     "fp": 0,
+     "fn": 2,
+     "precision": 1.0,
+     "recall": 0.75,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 2,
+     "fp": 1,
+     "fn": 3,
+     "precision": 0.6667,
+     "recall": 0.4,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 7,
+     "fn": 1,
+     "precision": 0.125,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 127,
+     "fp": 197,
+     "fn": 97,
+     "precision": 0.392,
+     "recall": 0.567,
+     "f1": 0.4635,
+     "small_gt": 131,
+     "small_tp": 48,
+     "overlap_gt": 30,
+     "overlap_tp": 23
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 33,
+     "fp": 28,
+     "fn": 11
+    },
+    "mixed": {
+     "tp": 56,
+     "fp": 42,
+     "fn": 18
+    },
+    "vehicles": {
+     "tp": 13,
+     "fp": 42,
+     "fn": 29
+    },
+    "small": {
+     "tp": 25,
+     "fp": 85,
+     "fn": 39
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 17,
+     "tp": 11,
+     "fp": 6,
+     "fn": 2
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 7,
+     "tp": 5,
+     "fp": 2,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 24,
+     "tp": 11,
+     "fp": 13,
+     "fn": 2
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 13,
+     "tp": 6,
+     "fp": 7,
+     "fn": 5
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 15,
+     "tp": 7,
+     "fp": 8,
+     "fn": 3
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 6,
+     "tp": 3,
+     "fp": 3,
+     "fn": 2
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 15,
+     "tp": 10,
+     "fp": 5,
+     "fn": 1
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 18,
+     "tp": 12,
+     "fp": 6,
+     "fn": 3
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 23,
+     "tp": 7,
+     "fp": 16,
+     "fn": 5
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 14,
+     "tp": 10,
+     "fp": 4,
+     "fn": 3
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 12,
+     "tp": 1,
+     "fp": 11,
+     "fn": 5
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 21,
+     "tp": 4,
+     "fp": 17,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 2,
+     "tp": 1,
+     "fp": 1,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 8,
+     "tp": 4,
+     "fp": 4,
+     "fn": 4
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 11,
+     "tp": 2,
+     "fp": 9,
+     "fn": 8
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 15,
+     "tp": 8,
+     "fp": 7,
+     "fn": 0
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 12,
+     "tp": 5,
+     "fp": 7,
+     "fn": 8
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 40,
+     "tp": 6,
+     "fp": 34,
+     "fn": 7
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 26,
+     "tp": 2,
+     "fp": 24,
+     "fn": 11
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 17,
+     "tp": 4,
+     "fp": 13,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  {
+   "threshold": 0.7,
+   "images": 30,
+   "predicted": 256,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 74,
+     "fp": 84,
+     "fn": 59,
+     "precision": 0.4684,
+     "recall": 0.5564,
+     "small_gt": 75,
+     "small_tp": 24,
+     "overlap_gt": 20,
+     "overlap_tp": 15
+    },
+    "car": {
+     "gt": 70,
+     "tp": 36,
+     "fp": 45,
+     "fn": 34,
+     "precision": 0.4444,
+     "recall": 0.5143,
+     "small_gt": 50,
+     "small_tp": 17,
+     "overlap_gt": 10,
+     "overlap_tp": 6
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 2,
+     "fp": 1,
+     "fn": 4,
+     "precision": 0.6667,
+     "recall": 0.3333,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 5,
+     "fp": 0,
+     "fn": 3,
+     "precision": 1.0,
+     "recall": 0.625,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 1,
+     "fp": 1,
+     "fn": 4,
+     "precision": 0.5,
+     "recall": 0.2,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 6,
+     "fn": 1,
+     "precision": 0.1429,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 119,
+     "fp": 137,
+     "fn": 105,
+     "precision": 0.4648,
+     "recall": 0.5312,
+     "f1": 0.4958,
+     "small_gt": 131,
+     "small_tp": 42,
+     "overlap_gt": 30,
+     "overlap_tp": 21
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 32,
+     "fp": 20,
+     "fn": 12
+    },
+    "mixed": {
+     "tp": 50,
+     "fp": 33,
+     "fn": 24
+    },
+    "vehicles": {
+     "tp": 13,
+     "fp": 32,
+     "fn": 29
+    },
+    "small": {
+     "tp": 24,
+     "fp": 52,
+     "fn": 40
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 15,
+     "tp": 11,
+     "fp": 4,
+     "fn": 2
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 7,
+     "tp": 5,
+     "fp": 2,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 19,
+     "tp": 10,
+     "fp": 9,
+     "fn": 3
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 11,
+     "tp": 6,
+     "fp": 5,
+     "fn": 5
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 13,
+     "tp": 7,
+     "fp": 6,
+     "fn": 3
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 5,
+     "tp": 2,
+     "fp": 3,
+     "fn": 3
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 13,
+     "tp": 8,
+     "fp": 5,
+     "fn": 3
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 13,
+     "tp": 11,
+     "fp": 2,
+     "fn": 4
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 21,
+     "tp": 6,
+     "fp": 15,
+     "fn": 6
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 11,
+     "tp": 9,
+     "fp": 2,
+     "fn": 4
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 10,
+     "tp": 1,
+     "fp": 9,
+     "fn": 5
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 16,
+     "tp": 4,
+     "fp": 12,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 8,
+     "tp": 4,
+     "fp": 4,
+     "fn": 4
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 9,
+     "tp": 2,
+     "fp": 7,
+     "fn": 8
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 12,
+     "tp": 8,
+     "fp": 4,
+     "fn": 0
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 11,
+     "tp": 5,
+     "fp": 6,
+     "fn": 8
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 24,
+     "tp": 5,
+     "fp": 19,
+     "fn": 8
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 19,
+     "tp": 2,
+     "fp": 17,
+     "fn": 11
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 10,
+     "tp": 4,
+     "fp": 6,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  {
+   "threshold": 0.75,
+   "images": 30,
+   "predicted": 225,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 71,
+     "fp": 69,
+     "fn": 62,
+     "precision": 0.5071,
+     "recall": 0.5338,
+     "small_gt": 75,
+     "small_tp": 21,
+     "overlap_gt": 20,
+     "overlap_tp": 15
+    },
+    "car": {
+     "gt": 70,
+     "tp": 34,
+     "fp": 36,
+     "fn": 36,
+     "precision": 0.4857,
+     "recall": 0.4857,
+     "small_gt": 50,
+     "small_tp": 16,
+     "overlap_gt": 10,
+     "overlap_tp": 6
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 2,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 5,
+     "fp": 0,
+     "fn": 3,
+     "precision": 1.0,
+     "recall": 0.625,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 1,
+     "fp": 1,
+     "fn": 4,
+     "precision": 0.5,
+     "recall": 0.2,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 5,
+     "fn": 1,
+     "precision": 0.1667,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 114,
+     "fp": 111,
+     "fn": 110,
+     "precision": 0.5067,
+     "recall": 0.5089,
+     "f1": 0.5078,
+     "small_gt": 131,
+     "small_tp": 38,
+     "overlap_gt": 30,
+     "overlap_tp": 21
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 32,
+     "fp": 16,
+     "fn": 12
+    },
+    "mixed": {
+     "tp": 48,
+     "fp": 30,
+     "fn": 26
+    },
+    "vehicles": {
+     "tp": 12,
+     "fp": 24,
+     "fn": 30
+    },
+    "small": {
+     "tp": 22,
+     "fp": 41,
+     "fn": 42
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 13,
+     "tp": 11,
+     "fp": 2,
+     "fn": 2
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 6,
+     "tp": 5,
+     "fp": 1,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 19,
+     "tp": 10,
+     "fp": 9,
+     "fn": 3
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 10,
+     "tp": 6,
+     "fp": 4,
+     "fn": 5
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 11,
+     "tp": 6,
+     "fp": 5,
+     "fn": 4
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 5,
+     "tp": 2,
+     "fp": 3,
+     "fn": 3
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 12,
+     "tp": 8,
+     "fp": 4,
+     "fn": 3
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 12,
+     "tp": 10,
+     "fp": 2,
+     "fn": 5
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 20,
+     "tp": 6,
+     "fp": 14,
+     "fn": 6
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 11,
+     "tp": 9,
+     "fp": 2,
+     "fn": 4
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 7,
+     "tp": 1,
+     "fp": 6,
+     "fn": 5
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 12,
+     "tp": 4,
+     "fp": 8,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 7,
+     "tp": 3,
+     "fp": 4,
+     "fn": 5
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 8,
+     "tp": 2,
+     "fp": 6,
+     "fn": 8
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 10,
+     "tp": 8,
+     "fp": 2,
+     "fn": 0
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 11,
+     "tp": 5,
+     "fp": 6,
+     "fn": 8
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 16,
+     "tp": 3,
+     "fp": 13,
+     "fn": 10
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 17,
+     "tp": 2,
+     "fp": 15,
+     "fn": 11
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 9,
+     "tp": 4,
+     "fp": 5,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  {
+   "threshold": 0.8,
+   "images": 30,
+   "predicted": 189,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 64,
+     "fp": 51,
+     "fn": 69,
+     "precision": 0.5565,
+     "recall": 0.4812,
+     "small_gt": 75,
+     "small_tp": 18,
+     "overlap_gt": 20,
+     "overlap_tp": 12
+    },
+    "car": {
+     "gt": 70,
+     "tp": 34,
+     "fp": 28,
+     "fn": 36,
+     "precision": 0.5484,
+     "recall": 0.4857,
+     "small_gt": 50,
+     "small_tp": 16,
+     "overlap_gt": 10,
+     "overlap_tp": 6
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 1,
+     "fp": 0,
+     "fn": 5,
+     "precision": 1.0,
+     "recall": 0.1667,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 5,
+     "fp": 0,
+     "fn": 3,
+     "precision": 1.0,
+     "recall": 0.625,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 1,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.2,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 4,
+     "fn": 1,
+     "precision": 0.2,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 106,
+     "fp": 83,
+     "fn": 118,
+     "precision": 0.5608,
+     "recall": 0.4732,
+     "f1": 0.5133,
+     "small_gt": 131,
+     "small_tp": 35,
+     "overlap_gt": 30,
+     "overlap_tp": 18
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 27,
+     "fp": 12,
+     "fn": 17
+    },
+    "mixed": {
+     "tp": 47,
+     "fp": 22,
+     "fn": 27
+    },
+    "vehicles": {
+     "tp": 12,
+     "fp": 19,
+     "fn": 30
+    },
+    "small": {
+     "tp": 20,
+     "fp": 30,
+     "fn": 44
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 11,
+     "tp": 9,
+     "fp": 2,
+     "fn": 4
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 5,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 14,
+     "tp": 7,
+     "fp": 7,
+     "fn": 6
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 9,
+     "tp": 6,
+     "fp": 3,
+     "fn": 5
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 10,
+     "tp": 6,
+     "fp": 4,
+     "fn": 4
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 4,
+     "tp": 2,
+     "fp": 2,
+     "fn": 3
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 11,
+     "tp": 7,
+     "fp": 4,
+     "fn": 4
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 10,
+     "tp": 10,
+     "fp": 0,
+     "fn": 5
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 17,
+     "tp": 6,
+     "fp": 11,
+     "fn": 6
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 10,
+     "tp": 9,
+     "fp": 1,
+     "fn": 4
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 5,
+     "tp": 1,
+     "fp": 4,
+     "fn": 5
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 11,
+     "tp": 4,
+     "fp": 7,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 6,
+     "tp": 3,
+     "fp": 3,
+     "fn": 5
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 7,
+     "tp": 2,
+     "fp": 5,
+     "fn": 8
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 7,
+     "tp": 6,
+     "fp": 1,
+     "fn": 2
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 10,
+     "tp": 5,
+     "fp": 5,
+     "fn": 8
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 11,
+     "tp": 3,
+     "fp": 8,
+     "fn": 10
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 13,
+     "tp": 2,
+     "fp": 11,
+     "fn": 11
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 9,
+     "tp": 4,
+     "fp": 5,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  {
+   "threshold": 0.85,
+   "images": 30,
+   "predicted": 159,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 62,
+     "fp": 31,
+     "fn": 71,
+     "precision": 0.6667,
+     "recall": 0.4662,
+     "small_gt": 75,
+     "small_tp": 17,
+     "overlap_gt": 20,
+     "overlap_tp": 12
+    },
+    "car": {
+     "gt": 70,
+     "tp": 34,
+     "fp": 21,
+     "fn": 36,
+     "precision": 0.6182,
+     "recall": 0.4857,
+     "small_gt": 50,
+     "small_tp": 16,
+     "overlap_gt": 10,
+     "overlap_tp": 6
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 1,
+     "fp": 0,
+     "fn": 5,
+     "precision": 1.0,
+     "recall": 0.1667,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 5,
+     "fp": 0,
+     "fn": 3,
+     "precision": 1.0,
+     "recall": 0.625,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 1,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.2,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 3,
+     "fn": 1,
+     "precision": 0.25,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 104,
+     "fp": 55,
+     "fn": 120,
+     "precision": 0.6541,
+     "recall": 0.4643,
+     "f1": 0.5431,
+     "small_gt": 131,
+     "small_tp": 34,
+     "overlap_gt": 30,
+     "overlap_tp": 18
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 26,
+     "fp": 10,
+     "fn": 18
+    },
+    "mixed": {
+     "tp": 46,
+     "fp": 14,
+     "fn": 28
+    },
+    "vehicles": {
+     "tp": 12,
+     "fp": 13,
+     "fn": 30
+    },
+    "small": {
+     "tp": 20,
+     "fp": 18,
+     "fn": 44
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 11,
+     "tp": 9,
+     "fp": 2,
+     "fn": 4
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 5,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 11,
+     "tp": 6,
+     "fp": 5,
+     "fn": 7
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 9,
+     "tp": 6,
+     "fp": 3,
+     "fn": 5
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 7,
+     "tp": 6,
+     "fp": 1,
+     "fn": 4
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 4,
+     "tp": 2,
+     "fp": 2,
+     "fn": 3
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 11,
+     "tp": 7,
+     "fp": 4,
+     "fn": 4
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 10,
+     "tp": 10,
+     "fp": 0,
+     "fn": 5
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 13,
+     "tp": 6,
+     "fp": 7,
+     "fn": 6
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 8,
+     "tp": 8,
+     "fp": 0,
+     "fn": 5
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 3,
+     "tp": 1,
+     "fp": 2,
+     "fn": 5
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 9,
+     "tp": 4,
+     "fp": 5,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 5,
+     "tp": 3,
+     "fp": 2,
+     "fn": 5
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 6,
+     "tp": 2,
+     "fp": 4,
+     "fn": 8
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 7,
+     "tp": 6,
+     "fp": 1,
+     "fn": 2
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 9,
+     "tp": 5,
+     "fp": 4,
+     "fn": 8
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 7,
+     "tp": 3,
+     "fp": 4,
+     "fn": 10
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 8,
+     "tp": 2,
+     "fp": 6,
+     "fn": 11
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 7,
+     "tp": 4,
+     "fp": 3,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  {
+   "threshold": 0.9,
+   "images": 30,
+   "predicted": 123,
+   "classes": {
+    "person": {
+     "gt": 133,
+     "tp": 53,
+     "fp": 18,
+     "fn": 80,
+     "precision": 0.7465,
+     "recall": 0.3985,
+     "small_gt": 75,
+     "small_tp": 12,
+     "overlap_gt": 20,
+     "overlap_tp": 10
+    },
+    "car": {
+     "gt": 70,
+     "tp": 29,
+     "fp": 14,
+     "fn": 41,
+     "precision": 0.6744,
+     "recall": 0.4143,
+     "small_gt": 50,
+     "small_tp": 14,
+     "overlap_gt": 10,
+     "overlap_tp": 5
+    },
+    "truck": {
+     "gt": 6,
+     "tp": 1,
+     "fp": 0,
+     "fn": 5,
+     "precision": 1.0,
+     "recall": 0.1667,
+     "small_gt": 3,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bus": {
+     "gt": 8,
+     "tp": 5,
+     "fp": 0,
+     "fn": 3,
+     "precision": 1.0,
+     "recall": 0.625,
+     "small_gt": 1,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "motorcycle": {
+     "gt": 5,
+     "tp": 1,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.2,
+     "small_gt": 0,
+     "small_tp": 0,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "bicycle": {
+     "gt": 2,
+     "tp": 1,
+     "fp": 1,
+     "fn": 1,
+     "precision": 0.5,
+     "recall": 0.5,
+     "small_gt": 2,
+     "small_tp": 1,
+     "overlap_gt": 0,
+     "overlap_tp": 0
+    },
+    "__micro": {
+     "gt": 224,
+     "tp": 90,
+     "fp": 33,
+     "fn": 134,
+     "precision": 0.7317,
+     "recall": 0.4018,
+     "f1": 0.5187,
+     "small_gt": 131,
+     "small_tp": 27,
+     "overlap_gt": 30,
+     "overlap_tp": 15
+    }
+   },
+   "buckets": {
+    "crowd": {
+     "tp": 21,
+     "fp": 2,
+     "fn": 23
+    },
+    "mixed": {
+     "tp": 41,
+     "fp": 9,
+     "fn": 33
+    },
+    "vehicles": {
+     "tp": 10,
+     "fp": 10,
+     "fn": 32
+    },
+    "small": {
+     "tp": 18,
+     "fp": 12,
+     "fn": 46
+    },
+    "empty": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "per_image": [
+    {
+     "file_name": "000000102411.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 9,
+     "tp": 8,
+     "fp": 1,
+     "fn": 5
+    },
+    {
+     "file_name": "000000153229.jpg",
+     "bucket": "crowd",
+     "gt": 7,
+     "predicted": 5,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000183391.jpg",
+     "bucket": "crowd",
+     "gt": 13,
+     "predicted": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 10
+    },
+    {
+     "file_name": "000000203389.jpg",
+     "bucket": "crowd",
+     "gt": 11,
+     "predicted": 6,
+     "tp": 5,
+     "fp": 1,
+     "fn": 6
+    },
+    {
+     "file_name": "000000005037.jpg",
+     "bucket": "mixed",
+     "gt": 10,
+     "predicted": 5,
+     "tp": 4,
+     "fp": 1,
+     "fn": 6
+    },
+    {
+     "file_name": "000000086220.jpg",
+     "bucket": "mixed",
+     "gt": 5,
+     "predicted": 3,
+     "tp": 1,
+     "fp": 2,
+     "fn": 4
+    },
+    {
+     "file_name": "000000124798.jpg",
+     "bucket": "mixed",
+     "gt": 11,
+     "predicted": 9,
+     "tp": 7,
+     "fp": 2,
+     "fn": 4
+    },
+    {
+     "file_name": "000000162858.jpg",
+     "bucket": "mixed",
+     "gt": 15,
+     "predicted": 9,
+     "tp": 9,
+     "fp": 0,
+     "fn": 6
+    },
+    {
+     "file_name": "000000202339.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1
+    },
+    {
+     "file_name": "000000243867.jpg",
+     "bucket": "mixed",
+     "gt": 4,
+     "predicted": 4,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000301376.jpg",
+     "bucket": "mixed",
+     "gt": 12,
+     "predicted": 9,
+     "tp": 5,
+     "fp": 4,
+     "fn": 7
+    },
+    {
+     "file_name": "000000338905.jpg",
+     "bucket": "mixed",
+     "gt": 13,
+     "predicted": 8,
+     "tp": 8,
+     "fp": 0,
+     "fn": 5
+    },
+    {
+     "file_name": "000000006723.jpg",
+     "bucket": "vehicles",
+     "gt": 6,
+     "predicted": 3,
+     "tp": 1,
+     "fp": 2,
+     "fn": 5
+    },
+    {
+     "file_name": "000000057149.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000093154.jpg",
+     "bucket": "vehicles",
+     "gt": 12,
+     "predicted": 9,
+     "tp": 4,
+     "fp": 5,
+     "fn": 8
+    },
+    {
+     "file_name": "000000154000.jpg",
+     "bucket": "vehicles",
+     "gt": 3,
+     "predicted": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "file_name": "000000225532.jpg",
+     "bucket": "vehicles",
+     "gt": 8,
+     "predicted": 4,
+     "tp": 3,
+     "fp": 1,
+     "fn": 5
+    },
+    {
+     "file_name": "000000326627.jpg",
+     "bucket": "vehicles",
+     "gt": 10,
+     "predicted": 2,
+     "tp": 0,
+     "fp": 2,
+     "fn": 10
+    },
+    {
+     "file_name": "000000000885.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 7,
+     "tp": 6,
+     "fp": 1,
+     "fn": 2
+    },
+    {
+     "file_name": "000000028993.jpg",
+     "bucket": "small",
+     "gt": 9,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 9
+    },
+    {
+     "file_name": "000000078565.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 6,
+     "tp": 3,
+     "fp": 3,
+     "fn": 10
+    },
+    {
+     "file_name": "000000143572.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 7,
+     "tp": 3,
+     "fp": 4,
+     "fn": 10
+    },
+    {
+     "file_name": "000000203931.jpg",
+     "bucket": "small",
+     "gt": 13,
+     "predicted": 5,
+     "tp": 2,
+     "fp": 3,
+     "fn": 11
+    },
+    {
+     "file_name": "000000294695.jpg",
+     "bucket": "small",
+     "gt": 8,
+     "predicted": 5,
+     "tp": 4,
+     "fp": 1,
+     "fn": 4
+    },
+    {
+     "file_name": "000000000285.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000058111.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000113403.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000172977.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000229997.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "file_name": "000000287667.jpg",
+     "bucket": "empty",
+     "gt": 0,
+     "predicted": 0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  }
+ ],
+ "test": {
+  "threshold": 0.85,
+  "images": 15,
+  "predicted": 96,
+  "classes": {
+   "person": {
+    "gt": 84,
+    "tp": 31,
+    "fp": 28,
+    "fn": 53,
+    "precision": 0.5254,
+    "recall": 0.369,
+    "small_gt": 68,
+    "small_tp": 19,
+    "overlap_gt": 10,
+    "overlap_tp": 8
+   },
+   "car": {
+    "gt": 38,
+    "tp": 12,
+    "fp": 12,
+    "fn": 26,
+    "precision": 0.5,
+    "recall": 0.3158,
+    "small_gt": 26,
+    "small_tp": 3,
+    "overlap_gt": 2,
+    "overlap_tp": 1
+   },
+   "truck": {
+    "gt": 2,
+    "tp": 0,
+    "fp": 0,
+    "fn": 2,
+    "precision": null,
+    "recall": 0.0,
+    "small_gt": 2,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "bus": {
+    "gt": 1,
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": null,
+    "recall": 0.0,
+    "small_gt": 0,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "motorcycle": {
+    "gt": 9,
+    "tp": 6,
+    "fp": 5,
+    "fn": 3,
+    "precision": 0.5455,
+    "recall": 0.6667,
+    "small_gt": 1,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "bicycle": {
+    "gt": 2,
+    "tp": 1,
+    "fp": 1,
+    "fn": 1,
+    "precision": 0.5,
+    "recall": 0.5,
+    "small_gt": 1,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "__micro": {
+    "gt": 136,
+    "tp": 50,
+    "fp": 46,
+    "fn": 86,
+    "precision": 0.5208,
+    "recall": 0.3676,
+    "f1": 0.431,
+    "small_gt": 98,
+    "small_tp": 22,
+    "overlap_gt": 12,
+    "overlap_tp": 9
+   }
+  },
+  "buckets": {
+   "crowd": {
+    "tp": 18,
+    "fp": 8,
+    "fn": 5
+   },
+   "mixed": {
+    "tp": 17,
+    "fp": 23,
+    "fn": 45
+   },
+   "vehicles": {
+    "tp": 6,
+    "fp": 4,
+    "fn": 8
+   },
+   "small": {
+    "tp": 9,
+    "fp": 11,
+    "fn": 28
+   },
+   "empty": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   }
+  },
+  "per_image": [
+   {
+    "file_name": "000000236426.jpg",
+    "bucket": "crowd",
+    "gt": 13,
+    "predicted": 13,
+    "tp": 10,
+    "fp": 3,
+    "fn": 3
+   },
+   {
+    "file_name": "000000246963.jpg",
+    "bucket": "crowd",
+    "gt": 10,
+    "predicted": 13,
+    "tp": 8,
+    "fp": 5,
+    "fn": 2
+   },
+   {
+    "file_name": "000000098392.jpg",
+    "bucket": "mixed",
+    "gt": 10,
+    "predicted": 6,
+    "tp": 3,
+    "fp": 3,
+    "fn": 7
+   },
+   {
+    "file_name": "000000213255.jpg",
+    "bucket": "mixed",
+    "gt": 8,
+    "predicted": 6,
+    "tp": 4,
+    "fp": 2,
+    "fn": 4
+   },
+   {
+    "file_name": "000000356387.jpg",
+    "bucket": "mixed",
+    "gt": 19,
+    "predicted": 13,
+    "tp": 7,
+    "fp": 6,
+    "fn": 12
+   },
+   {
+    "file_name": "000000433515.jpg",
+    "bucket": "mixed",
+    "gt": 25,
+    "predicted": 15,
+    "tp": 3,
+    "fp": 12,
+    "fn": 22
+   },
+   {
+    "file_name": "000000078823.jpg",
+    "bucket": "vehicles",
+    "gt": 3,
+    "predicted": 2,
+    "tp": 2,
+    "fp": 0,
+    "fn": 1
+   },
+   {
+    "file_name": "000000124277.jpg",
+    "bucket": "vehicles",
+    "gt": 5,
+    "predicted": 2,
+    "tp": 1,
+    "fp": 1,
+    "fn": 4
+   },
+   {
+    "file_name": "000000227511.jpg",
+    "bucket": "vehicles",
+    "gt": 6,
+    "predicted": 6,
+    "tp": 3,
+    "fp": 3,
+    "fn": 3
+   },
+   {
+    "file_name": "000000057760.jpg",
+    "bucket": "small",
+    "gt": 13,
+    "predicted": 9,
+    "tp": 6,
+    "fp": 3,
+    "fn": 7
+   },
+   {
+    "file_name": "000000134886.jpg",
+    "bucket": "small",
+    "gt": 11,
+    "predicted": 7,
+    "tp": 1,
+    "fp": 6,
+    "fn": 10
+   },
+   {
+    "file_name": "000000207844.jpg",
+    "bucket": "small",
+    "gt": 13,
+    "predicted": 4,
+    "tp": 2,
+    "fp": 2,
+    "fn": 11
+   },
+   {
+    "file_name": "000000085576.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000163611.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000238866.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   }
+  ]
+ },
+ "chosen_threshold": 0.85,
+ "test_at_default": {
+  "threshold": 0.5,
+  "images": 15,
+  "predicted": 235,
+  "classes": {
+   "person": {
+    "gt": 84,
+    "tp": 43,
+    "fp": 111,
+    "fn": 41,
+    "precision": 0.2792,
+    "recall": 0.5119,
+    "small_gt": 68,
+    "small_tp": 31,
+    "overlap_gt": 10,
+    "overlap_tp": 9
+   },
+   "car": {
+    "gt": 38,
+    "tp": 18,
+    "fp": 38,
+    "fn": 20,
+    "precision": 0.3214,
+    "recall": 0.4737,
+    "small_gt": 26,
+    "small_tp": 7,
+    "overlap_gt": 2,
+    "overlap_tp": 1
+   },
+   "truck": {
+    "gt": 2,
+    "tp": 0,
+    "fp": 2,
+    "fn": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "small_gt": 2,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "bus": {
+    "gt": 1,
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "small_gt": 0,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "motorcycle": {
+    "gt": 9,
+    "tp": 7,
+    "fp": 12,
+    "fn": 2,
+    "precision": 0.3684,
+    "recall": 0.7778,
+    "small_gt": 1,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "bicycle": {
+    "gt": 2,
+    "tp": 1,
+    "fp": 2,
+    "fn": 1,
+    "precision": 0.3333,
+    "recall": 0.5,
+    "small_gt": 1,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "__micro": {
+    "gt": 136,
+    "tp": 70,
+    "fp": 165,
+    "fn": 66,
+    "precision": 0.2979,
+    "recall": 0.5147,
+    "f1": 0.3774,
+    "small_gt": 98,
+    "small_tp": 38,
+    "overlap_gt": 12,
+    "overlap_tp": 10
+   }
+  },
+  "buckets": {
+   "crowd": {
+    "tp": 19,
+    "fp": 21,
+    "fn": 4
+   },
+   "mixed": {
+    "tp": 30,
+    "fp": 78,
+    "fn": 32
+   },
+   "vehicles": {
+    "tp": 8,
+    "fp": 16,
+    "fn": 6
+   },
+   "small": {
+    "tp": 13,
+    "fp": 50,
+    "fn": 24
+   },
+   "empty": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   }
+  },
+  "per_image": [
+   {
+    "file_name": "000000236426.jpg",
+    "bucket": "crowd",
+    "gt": 13,
+    "predicted": 21,
+    "tp": 11,
+    "fp": 10,
+    "fn": 2
+   },
+   {
+    "file_name": "000000246963.jpg",
+    "bucket": "crowd",
+    "gt": 10,
+    "predicted": 19,
+    "tp": 8,
+    "fp": 11,
+    "fn": 2
+   },
+   {
+    "file_name": "000000098392.jpg",
+    "bucket": "mixed",
+    "gt": 10,
+    "predicted": 14,
+    "tp": 5,
+    "fp": 9,
+    "fn": 5
+   },
+   {
+    "file_name": "000000213255.jpg",
+    "bucket": "mixed",
+    "gt": 8,
+    "predicted": 13,
+    "tp": 5,
+    "fp": 8,
+    "fn": 3
+   },
+   {
+    "file_name": "000000356387.jpg",
+    "bucket": "mixed",
+    "gt": 19,
+    "predicted": 42,
+    "tp": 11,
+    "fp": 31,
+    "fn": 8
+   },
+   {
+    "file_name": "000000433515.jpg",
+    "bucket": "mixed",
+    "gt": 25,
+    "predicted": 39,
+    "tp": 9,
+    "fp": 30,
+    "fn": 16
+   },
+   {
+    "file_name": "000000078823.jpg",
+    "bucket": "vehicles",
+    "gt": 3,
+    "predicted": 3,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000124277.jpg",
+    "bucket": "vehicles",
+    "gt": 5,
+    "predicted": 8,
+    "tp": 1,
+    "fp": 7,
+    "fn": 4
+   },
+   {
+    "file_name": "000000227511.jpg",
+    "bucket": "vehicles",
+    "gt": 6,
+    "predicted": 13,
+    "tp": 4,
+    "fp": 9,
+    "fn": 2
+   },
+   {
+    "file_name": "000000057760.jpg",
+    "bucket": "small",
+    "gt": 13,
+    "predicted": 23,
+    "tp": 8,
+    "fp": 15,
+    "fn": 5
+   },
+   {
+    "file_name": "000000134886.jpg",
+    "bucket": "small",
+    "gt": 11,
+    "predicted": 19,
+    "tp": 2,
+    "fp": 17,
+    "fn": 9
+   },
+   {
+    "file_name": "000000207844.jpg",
+    "bucket": "small",
+    "gt": 13,
+    "predicted": 21,
+    "tp": 3,
+    "fp": 18,
+    "fn": 10
+   },
+   {
+    "file_name": "000000085576.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000163611.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000238866.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   }
+  ]
+ },
+ "test_at_070": {
+  "threshold": 0.7,
+  "images": 15,
+  "predicted": 168,
+  "classes": {
+   "person": {
+    "gt": 84,
+    "tp": 37,
+    "fp": 77,
+    "fn": 47,
+    "precision": 0.3246,
+    "recall": 0.4405,
+    "small_gt": 68,
+    "small_tp": 25,
+    "overlap_gt": 10,
+    "overlap_tp": 9
+   },
+   "car": {
+    "gt": 38,
+    "tp": 13,
+    "fp": 20,
+    "fn": 25,
+    "precision": 0.3939,
+    "recall": 0.3421,
+    "small_gt": 26,
+    "small_tp": 4,
+    "overlap_gt": 2,
+    "overlap_tp": 1
+   },
+   "truck": {
+    "gt": 2,
+    "tp": 0,
+    "fp": 2,
+    "fn": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "small_gt": 2,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "bus": {
+    "gt": 1,
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": null,
+    "recall": 0.0,
+    "small_gt": 0,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "motorcycle": {
+    "gt": 9,
+    "tp": 7,
+    "fp": 9,
+    "fn": 2,
+    "precision": 0.4375,
+    "recall": 0.7778,
+    "small_gt": 1,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "bicycle": {
+    "gt": 2,
+    "tp": 1,
+    "fp": 2,
+    "fn": 1,
+    "precision": 0.3333,
+    "recall": 0.5,
+    "small_gt": 1,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "__micro": {
+    "gt": 136,
+    "tp": 58,
+    "fp": 110,
+    "fn": 78,
+    "precision": 0.3452,
+    "recall": 0.4265,
+    "f1": 0.3816,
+    "small_gt": 98,
+    "small_tp": 29,
+    "overlap_gt": 12,
+    "overlap_tp": 10
+   }
+  },
+  "buckets": {
+   "crowd": {
+    "tp": 19,
+    "fp": 13,
+    "fn": 4
+   },
+   "mixed": {
+    "tp": 22,
+    "fp": 53,
+    "fn": 40
+   },
+   "vehicles": {
+    "tp": 6,
+    "fp": 7,
+    "fn": 8
+   },
+   "small": {
+    "tp": 11,
+    "fp": 37,
+    "fn": 26
+   },
+   "empty": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   }
+  },
+  "per_image": [
+   {
+    "file_name": "000000236426.jpg",
+    "bucket": "crowd",
+    "gt": 13,
+    "predicted": 18,
+    "tp": 11,
+    "fp": 7,
+    "fn": 2
+   },
+   {
+    "file_name": "000000246963.jpg",
+    "bucket": "crowd",
+    "gt": 10,
+    "predicted": 14,
+    "tp": 8,
+    "fp": 6,
+    "fn": 2
+   },
+   {
+    "file_name": "000000098392.jpg",
+    "bucket": "mixed",
+    "gt": 10,
+    "predicted": 8,
+    "tp": 3,
+    "fp": 5,
+    "fn": 7
+   },
+   {
+    "file_name": "000000213255.jpg",
+    "bucket": "mixed",
+    "gt": 8,
+    "predicted": 8,
+    "tp": 4,
+    "fp": 4,
+    "fn": 4
+   },
+   {
+    "file_name": "000000356387.jpg",
+    "bucket": "mixed",
+    "gt": 19,
+    "predicted": 31,
+    "tp": 10,
+    "fp": 21,
+    "fn": 9
+   },
+   {
+    "file_name": "000000433515.jpg",
+    "bucket": "mixed",
+    "gt": 25,
+    "predicted": 28,
+    "tp": 5,
+    "fp": 23,
+    "fn": 20
+   },
+   {
+    "file_name": "000000078823.jpg",
+    "bucket": "vehicles",
+    "gt": 3,
+    "predicted": 2,
+    "tp": 2,
+    "fp": 0,
+    "fn": 1
+   },
+   {
+    "file_name": "000000124277.jpg",
+    "bucket": "vehicles",
+    "gt": 5,
+    "predicted": 3,
+    "tp": 1,
+    "fp": 2,
+    "fn": 4
+   },
+   {
+    "file_name": "000000227511.jpg",
+    "bucket": "vehicles",
+    "gt": 6,
+    "predicted": 8,
+    "tp": 3,
+    "fp": 5,
+    "fn": 3
+   },
+   {
+    "file_name": "000000057760.jpg",
+    "bucket": "small",
+    "gt": 13,
+    "predicted": 18,
+    "tp": 7,
+    "fp": 11,
+    "fn": 6
+   },
+   {
+    "file_name": "000000134886.jpg",
+    "bucket": "small",
+    "gt": 11,
+    "predicted": 13,
+    "tp": 1,
+    "fp": 12,
+    "fn": 10
+   },
+   {
+    "file_name": "000000207844.jpg",
+    "bucket": "small",
+    "gt": 13,
+    "predicted": 17,
+    "tp": 3,
+    "fp": 14,
+    "fn": 10
+   },
+   {
+    "file_name": "000000085576.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000163611.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000238866.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   }
+  ]
+ },
+ "test_at_080": {
+  "threshold": 0.8,
+  "images": 15,
+  "predicted": 127,
+  "classes": {
+   "person": {
+    "gt": 84,
+    "tp": 35,
+    "fp": 51,
+    "fn": 49,
+    "precision": 0.407,
+    "recall": 0.4167,
+    "small_gt": 68,
+    "small_tp": 23,
+    "overlap_gt": 10,
+    "overlap_tp": 9
+   },
+   "car": {
+    "gt": 38,
+    "tp": 12,
+    "fp": 14,
+    "fn": 26,
+    "precision": 0.4615,
+    "recall": 0.3158,
+    "small_gt": 26,
+    "small_tp": 3,
+    "overlap_gt": 2,
+    "overlap_tp": 1
+   },
+   "truck": {
+    "gt": 2,
+    "tp": 0,
+    "fp": 0,
+    "fn": 2,
+    "precision": null,
+    "recall": 0.0,
+    "small_gt": 2,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "bus": {
+    "gt": 1,
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": null,
+    "recall": 0.0,
+    "small_gt": 0,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "motorcycle": {
+    "gt": 9,
+    "tp": 7,
+    "fp": 6,
+    "fn": 2,
+    "precision": 0.5385,
+    "recall": 0.7778,
+    "small_gt": 1,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "bicycle": {
+    "gt": 2,
+    "tp": 1,
+    "fp": 1,
+    "fn": 1,
+    "precision": 0.5,
+    "recall": 0.5,
+    "small_gt": 1,
+    "small_tp": 0,
+    "overlap_gt": 0,
+    "overlap_tp": 0
+   },
+   "__micro": {
+    "gt": 136,
+    "tp": 55,
+    "fp": 72,
+    "fn": 81,
+    "precision": 0.4331,
+    "recall": 0.4044,
+    "f1": 0.4183,
+    "small_gt": 98,
+    "small_tp": 26,
+    "overlap_gt": 12,
+    "overlap_tp": 10
+   }
+  },
+  "buckets": {
+   "crowd": {
+    "tp": 19,
+    "fp": 10,
+    "fn": 4
+   },
+   "mixed": {
+    "tp": 20,
+    "fp": 34,
+    "fn": 42
+   },
+   "vehicles": {
+    "tp": 6,
+    "fp": 4,
+    "fn": 8
+   },
+   "small": {
+    "tp": 10,
+    "fp": 24,
+    "fn": 27
+   },
+   "empty": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   }
+  },
+  "per_image": [
+   {
+    "file_name": "000000236426.jpg",
+    "bucket": "crowd",
+    "gt": 13,
+    "predicted": 16,
+    "tp": 11,
+    "fp": 5,
+    "fn": 2
+   },
+   {
+    "file_name": "000000246963.jpg",
+    "bucket": "crowd",
+    "gt": 10,
+    "predicted": 13,
+    "tp": 8,
+    "fp": 5,
+    "fn": 2
+   },
+   {
+    "file_name": "000000098392.jpg",
+    "bucket": "mixed",
+    "gt": 10,
+    "predicted": 6,
+    "tp": 3,
+    "fp": 3,
+    "fn": 7
+   },
+   {
+    "file_name": "000000213255.jpg",
+    "bucket": "mixed",
+    "gt": 8,
+    "predicted": 7,
+    "tp": 4,
+    "fp": 3,
+    "fn": 4
+   },
+   {
+    "file_name": "000000356387.jpg",
+    "bucket": "mixed",
+    "gt": 19,
+    "predicted": 22,
+    "tp": 10,
+    "fp": 12,
+    "fn": 9
+   },
+   {
+    "file_name": "000000433515.jpg",
+    "bucket": "mixed",
+    "gt": 25,
+    "predicted": 19,
+    "tp": 3,
+    "fp": 16,
+    "fn": 22
+   },
+   {
+    "file_name": "000000078823.jpg",
+    "bucket": "vehicles",
+    "gt": 3,
+    "predicted": 2,
+    "tp": 2,
+    "fp": 0,
+    "fn": 1
+   },
+   {
+    "file_name": "000000124277.jpg",
+    "bucket": "vehicles",
+    "gt": 5,
+    "predicted": 2,
+    "tp": 1,
+    "fp": 1,
+    "fn": 4
+   },
+   {
+    "file_name": "000000227511.jpg",
+    "bucket": "vehicles",
+    "gt": 6,
+    "predicted": 6,
+    "tp": 3,
+    "fp": 3,
+    "fn": 3
+   },
+   {
+    "file_name": "000000057760.jpg",
+    "bucket": "small",
+    "gt": 13,
+    "predicted": 13,
+    "tp": 6,
+    "fp": 7,
+    "fn": 7
+   },
+   {
+    "file_name": "000000134886.jpg",
+    "bucket": "small",
+    "gt": 11,
+    "predicted": 9,
+    "tp": 1,
+    "fp": 8,
+    "fn": 10
+   },
+   {
+    "file_name": "000000207844.jpg",
+    "bucket": "small",
+    "gt": 13,
+    "predicted": 12,
+    "tp": 3,
+    "fp": 9,
+    "fn": 10
+   },
+   {
+    "file_name": "000000085576.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000163611.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   },
+   {
+    "file_name": "000000238866.jpg",
+    "bucket": "empty",
+    "gt": 0,
+    "predicted": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0
+   }
+  ]
+ },
+ "elapsed_s": 94.8
+}

@@ -1,8 +1,12 @@
-import { useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { gsap } from "gsap";
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
-import { GALLERY } from "../lib/gallery";
+import { ResultStudy } from "./ResultStudy";
+import { PhotoInspection } from "./PhotoInspection";
+import { useLandingScroll } from "./useLandingScroll";
+import { Deliverables, IndustrySpreads, ObjectsDemo, ReviewDemo, TaskSwitch, TwoVisits } from "./LandingSections";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
@@ -11,24 +15,45 @@ type Props = {
   onLayerChange: (mode: LayerMode) => void;
 };
 
-const hazeExample = GALLERY.find((item) => item.id === "haze");
-
-const EXPLANATIONS: Record<LayerMode, string> = {
-  original: "Классификатор оценивает весь снимок.",
-  frames: "Детектор отметил область как дым. Этот кадр требует проверки человеком.",
-  vegetation: "Маска оценивает растительность по цвету RGB.",
-};
-
 export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }: Props) {
+  const page = useRef<HTMLElement>(null);
+  useLandingScroll(page);
   const [zoom, setZoom] = useState(false);
   const [compareOverride, setCompare] = useState<boolean | null>(null);
-  const [explanation, setExplanation] = useState<LayerMode>("original");
+  const comparisonScroll = useRef<gsap.core.Tween | null>(null);
+  const [filmOpened, setFilmOpened] = useState(false);
+  const film = useRef<HTMLVideoElement>(null);
   const compare = compareOverride ?? activeLayer !== "vegetation";
+
+  useEffect(() => () => { comparisonScroll.current?.kill(); }, []);
+  useEffect(() => {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target?.closest("#experience")) target.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
 
   const selectHeroLayer = (next: LayerMode) => {
     onLayerChange(next);
     setCompare(null);
     setZoom(false);
+  };
+
+  const openComparison = (event: MouseEvent<HTMLAnchorElement>) => {
+    setZoom(false);
+    setCompare(true);
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      !window.matchMedia("(min-width: 821px) and (prefers-reduced-motion: no-preference)").matches) return;
+    const target = document.getElementById("layers");
+    if (!target) return;
+    event.preventDefault();
+    if (window.location.hash !== "#layers") window.history.pushState(null, "", "#layers");
+    target.focus({ preventScroll: true });
+    const scrollMargin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    comparisonScroll.current?.kill();
+    comparisonScroll.current = gsap.to(window, {
+      scrollTo: { y: target, offsetY: scrollMargin, autoKill: true },
+      duration: document.querySelector<HTMLElement>(".hero-bridge")?.offsetHeight ? 4.1 : 2.2,
+      ease: "sine.inOut",
+    });
   };
 
   const movePhoto = (event: PointerEvent<HTMLDivElement>) => {
@@ -42,16 +67,25 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
     plate.style.setProperty("--plate-light", `${x * 100}%`);
   };
 
+  const goReport = () => {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    document.getElementById("deliverables")?.scrollIntoView({ behavior });
+  };
+
   return (
-    <main id="experience">
+    <main id="experience" ref={page}>
+      <div className="landing-scroll-progress" aria-hidden="true" />
       <section className="hero-new" id="top">
+        <h1 className="hero-title">Снимки <em>с БПЛА</em></h1>
         <div className="hero-new-copy">
-          <h1>Разбор <em>снимка</em></h1>
-          <p>Дым, огонь и растительность. Анализ на вашем компьютере.</p>
-          <button className="hero-new-cta" onClick={open}>
-            Анализировать фото
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
-          </button>
+          <p>Разберите снимки, проверьте находки и соберите отчёт по осмотру на своём компьютере.</p>
+          <div className="hero-actions">
+            <a className="hero-new-cta" href="/workspace?demo=1">
+              Открыть демопроект
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+            </a>
+            <button className="hero-secondary" onClick={goReport}>Пример отчёта</button>
+          </div>
         </div>
 
         <div className="hero-figure">
@@ -93,7 +127,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
           </div>
           <div className="hero-new-controls optical-controls">
             <LayerToggle value={activeLayer} onChange={selectHeroLayer} label="Слои на первом экране" />
-            <a className="optical-jump" href="#layers" onClick={() => { setZoom(false); setCompare(true); }}>Сравнить кадр <span aria-hidden="true">↓</span></a>
+            <a className="optical-jump" href="#layers" onClick={openComparison}>Сравнить кадр <span aria-hidden="true">↓</span></a>
           </div>
         </div>
 
@@ -111,9 +145,12 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
               src={DEMO_IMAGES.vegetation}
               alt=""
             />
+            <span className="compare-handle flight-divider" />
           </div>
         </div>
       </section>
+
+      <div className="hero-bridge" aria-hidden="true" />
 
       <section className="layers shell" id="layers" tabIndex={-1}>
         <div className="layers-head">
@@ -212,37 +249,28 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
         </div>
       </section>
 
+      <TaskSwitch />
 
+      <IndustrySpreads />
+
+      <PhotoInspection />
+
+      <ReviewDemo />
+
+      <ObjectsDemo />
 
       <Gallery />
 
-      {hazeExample && (
-        <section className="scene-section shell" id="matter">
-          <div className="matter-grid">
-            <div className="matter-copy">
-              <h2 className="display display-xl">
-                Как читать <em>результат</em>
-              </h2>
-              <LayerToggle value={explanation} onChange={setExplanation} label="Как читать разметку" />
-              <p className="body-copy optical-explanation" aria-live="polite">{EXPLANATIONS[explanation]}</p>
-            </div>
+      <TwoVisits />
 
-            <figure className="study-example">
-              <div className="study-print">
-                <img src={hazeExample.images.original} alt={hazeExample.title} loading="lazy" decoding="async" />
-                {hazeExample.images.frames && <img className={`hero-new-layer${explanation === "frames" ? " is-visible" : ""}`} src={hazeExample.images.frames} alt="" loading="lazy" decoding="async" />}
-                {hazeExample.images.vegetation && <img className={`hero-new-layer${explanation === "vegetation" ? " is-visible" : ""}`} src={hazeExample.images.vegetation} alt="" loading="lazy" decoding="async" />}
-              </div>
-              <figcaption>{hazeExample.source.replace(" PublicDataset", " · ")}</figcaption>
-            </figure>
-          </div>
-        </section>
-      )}
+      <ResultStudy />
+
+      <Deliverables />
 
       <section className="method-summary" id="method">
         <div className="shell method-grid">
-          <h2 className="display display-lg">Снимок остаётся <em>у вас</em></h2>
           <div className="method-content">
+            <h2 className="display display-lg">Снимок остаётся <em>у вас</em></h2>
             <p className="body-copy">Анализ выполняется на вашем компьютере. Отчёт можно сохранить в PDF или JSON.</p>
             <button type="button" className="hero-new-cta" onClick={open}>Анализировать фото <span aria-hidden="true">↗</span></button>
             <details>
@@ -256,6 +284,50 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
               </dl>
               <p>Модели учебные. Отсутствие сигнала не доказывает отсутствие пожара.</p>
             </details>
+          </div>
+          <figure className="method-film">
+            <div className="method-film-player">
+              <video
+                ref={film}
+                controls={filmOpened}
+                tabIndex={filmOpened ? 0 : -1}
+                playsInline
+                preload="none"
+                width={720}
+                height={590}
+                poster="/media/analysis-film-poster.webp"
+                aria-label="Демонстрация сравнения и слоёв в анализаторе"
+              >
+                <source src="/media/analysis-film.mp4" type="video/mp4" />
+              </video>
+              {!filmOpened && (
+                <button type="button" className="method-film-play" aria-label="Воспроизвести демонстрацию" onClick={() => {
+                  const player = film.current;
+                  if (!player) return;
+                  setFilmOpened(true);
+                  void player.play().catch(() => undefined);
+                  requestAnimationFrame(() => player.focus({ preventScroll: true }));
+                }}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                </button>
+              )}
+            </div>
+            <figcaption>Сравнение и слои в анализаторе · 7 с</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="landing-final">
+        <div className="shell">
+          <p className="mono">Кабинет KARDON</p>
+          <h2 className="display display-xl">От первого кадра <em>до отчёта</em></h2>
+          <p className="body-copy">
+            Проект, серия, очередь проверки, сравнение и выгрузка — в одном
+            локальном рабочем пространстве.
+          </p>
+          <div className="landing-final-actions">
+            <a className="hero-new-cta" href="/workspace?demo=1">Открыть демопроект</a>
+            <a className="hero-secondary" href="/app">Загрузить свой снимок</a>
           </div>
         </div>
       </section>
