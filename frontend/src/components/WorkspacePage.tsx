@@ -148,7 +148,11 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
   const [filterClass, setFilterClass] = useState("all");
   const [filterReview, setFilterReview] = useState("all");
   const [filterName, setFilterName] = useState("");
-  const [models, setModels] = useState<{ selected: string; items: ModelEntry[] } | null>(null);
+  const [models, setModels] = useState<{
+    selected: string;
+    selected_vegetation?: string;
+    items: ModelEntry[];
+  } | null>(null);
   const [saveState, setSaveState] = useState("");
   const [initialIndex, setInitialIndex] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -453,10 +457,26 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
   async function chooseModel(key: string): Promise<void> {
     try {
       const data = await selectModel(key);
-      setModels((current) => (current ? { ...current, selected: data.selected } : current));
+      setModels((current) =>
+        current
+          ? {
+              ...current,
+              ...(data.task === "vegetation"
+                ? { selected_vegetation: data.selected }
+                : { selected: data.selected }),
+            }
+          : current,
+      );
     } catch (exc) {
       setError(String(exc));
     }
+  }
+
+  function modelSelected(model: ModelEntry): boolean {
+    if (!models) return false;
+    return (model.task || "detection") === "vegetation"
+      ? models.selected_vegetation === model.key
+      : models.selected === model.key;
   }
 
   function toggleSelected(id: string): void {
@@ -1141,7 +1161,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
             <div className="workspace-section-head">
               <div>
                 <h2 id="settings-title">Модели</h2>
-                <p>Локальный детектор объектов. Прошлые результаты сохраняют паспорт модели, с которой получены.</p>
+                <p>Локальные модели объектов и растительности. Прошлые результаты сохраняют паспорт модели, с которой получены.</p>
               </div>
             </div>
             {!models ? (
@@ -1149,7 +1169,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
             ) : (
               <div className="models-list">
                 {models.items.map((model) => (
-                  <article key={model.key} className={`model-row${models.selected === model.key ? " is-selected" : ""}`}>
+                  <article key={model.key} className={`model-row${modelSelected(model) ? " is-selected" : ""}`}>
                     <div>
                       <h3>
                         {model.title}
@@ -1158,7 +1178,10 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                         </span>
                       </h3>
                       <p>{model.model_id} · {model.license} · {model.device.toUpperCase()}</p>
-                      <p>Классы: {model.classes.join(", ")} · порог {model.threshold}</p>
+                      <p>
+                        Классы: {model.classes.join(", ")}
+                        {model.threshold != null ? ` · порог ${model.threshold}` : ""}
+                      </p>
                       <p>
                         {model.runtime}
                         {model.latency_ms ? ` · ${Math.round(model.latency_ms)} мс/кадр` : ""}
@@ -1166,7 +1189,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate: (path: string) => vo
                       </p>
                       {model.note && <p>{model.note}</p>}
                     </div>
-                    {models.selected === model.key ? (
+                    {modelSelected(model) ? (
                       <span className="mono">Выбрана</span>
                     ) : (
                       <button

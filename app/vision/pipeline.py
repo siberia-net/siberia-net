@@ -80,11 +80,11 @@ def _detector_sha() -> str:
     return _sha256_file(detector.model_path)
 
 
-@lru_cache(maxsize=1)
-def _cached_segmenter():
+@lru_cache(maxsize=2)
+def _cached_segmenter(model_path: str | None = None):
     from vision.segmentation import load_segmenter
 
-    return load_segmenter()
+    return load_segmenter(model_path)
 
 
 def reset_model_cache() -> None:
@@ -176,6 +176,7 @@ def analyze_image(
     use_fire_smoke: bool = True,
     use_fire_detector: bool = True,
     use_semantic_vegetation: bool = False,
+    segmentation_model: str | Path | None = None,
     persist: bool = True,
     db_path: str | Path | None = None,
 ) -> FrameAnalysis:
@@ -273,7 +274,9 @@ def analyze_image(
     vegetation = analyze_vegetation(img, mask_path=ROOT / mask_rel)
     vegetation["mask_path"] = mask_rel
     if use_semantic_vegetation:
-        segmenter, seg_err = _cached_segmenter()
+        segmenter, seg_err = _cached_segmenter(
+            str(segmentation_model) if segmentation_model else None
+        )
         if segmenter is not None:
             try:
                 semantic_mask = f"data/masks/{analysis_id}-semantic.jpg"

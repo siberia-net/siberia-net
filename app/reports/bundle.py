@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fpdf import FPDF
+from PIL import Image
 
 from reports.pdf import (
     ACCENT,
@@ -46,7 +47,14 @@ def _frames(items: list[dict]) -> list[tuple[FrameAnalysis, dict]]:
     return result
 
 
-def _pdf(frames: list[tuple[FrameAnalysis, dict]], out: Path, title: str, project: str, note: str) -> None:
+def _pdf(
+    frames: list[tuple[FrameAnalysis, dict]],
+    out: Path,
+    title: str,
+    project: str,
+    note: str,
+    comparisons: list[list[str]] | None = None,
+) -> None:
     sans = _first(SANS_CANDIDATES)
     if not sans:
         raise RuntimeError("Не найден Unicode TTF-шрифт.")
@@ -100,6 +108,57 @@ def _pdf(frames: list[tuple[FrameAnalysis, dict]], out: Path, title: str, projec
         "отдельно от исходного вывода модели.",
         new_x="LMARGIN", new_y="NEXT",
     )
+
+    by_id = {item.analysis_id: item for item, _ in frames}
+    max_height = 0.0
+    for pair in comparisons or []:
+        ids = [entry for entry in pair if entry in by_id]
+        if len(ids) != 2:
+            continue
+        pdf.add_page()
+        _section(pdf, "00", "Сравнение осмотров")
+        pdf.set_font("Sans", size=7.5)
+        pdf.set_text_color(*MUTED)
+        pdf.multi_cell(
+            0, 4,
+            "Кадры показаны рядом. Разные ракурсы и условия съёмки меняют число находок; "
+            "это не подтверждает изменение на объекте.",
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.ln(3)
+        y = pdf.get_y()
+        left = pdf.l_margin
+        right = pdf.l_margin + 90
+        max_height = 0.0
+        for slot, analysis_id in enumerate(ids):
+            item = by_id[analysis_id]
+            image = Path(item.image_path)
+            width = 84.0
+            height = 56.0
+            if image.exists():
+                try:
+                    with Image.open(image) as probe:
+                        height = width * probe.height / max(probe.width, 1)
+                    pdf.image(str(image), x=(left if slot == 0 else right), y=y, w=width)
+                except Exception:
+                    height = 8
+            else:
+                height = 8
+            max_height = max(max_height, height)
+            caption_y = y + height + 3
+            pdf.set_xy(left if slot == 0 else right, caption_y)
+            pdf.set_font("Sans", "B", 8)
+            pdf.set_text_color(*INK)
+            pdf.multi_cell(width, 4, item.source_id or analysis_id, new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font("Mono", size=6.5)
+            pdf.set_text_color(*MUTED)
+            pdf.multi_cell(
+                width, 3.6,
+                f"{_fmt_date(item.created_at)}\n"
+                f"находок: {len(item.detections)} · {CATEGORY_LABEL.get(item.category, item.category)}",
+                new_x="LMARGIN", new_y="NEXT",
+            )
+        pdf.set_y(y + max_height + 26)
 
     for index, (item, reviews) in enumerate(frames, start=1):
         pdf.add_page()
@@ -180,6 +239,7 @@ def build_bundle(
     title: str,
     project: str = "",
     note: str = "",
+    comparisons: list[list[str]] | None = None,
 ) -> dict:
     frames = _frames(items)
     if not frames:
@@ -191,7 +251,7 @@ def build_bundle(
     csv_path = target / f"{base}.csv"
     json_path = target / f"{base}.json"
     zip_path = target / f"{base}.zip"
-    _pdf(frames, pdf_path, title, project, note)
+    _pdf(frames, pdf_path, title, project, note, comparisons)
     _csv(frames, csv_path)
     _json(frames, json_path, title, project)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:

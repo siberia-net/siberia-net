@@ -60,6 +60,7 @@ MODEL_FILES = (
     ROOT / "models" / "fire_smoke_retinanet.onnx",
 )
 OBJECTS_MODEL_FILE = ROOT / "models" / "yolos_tiny.onnx"
+VEGETATION_CANDIDATE = ROOT / "models" / "candidates" / "vegetation_deeplabv3.onnx"
 _analyze_lock = threading.Lock()
 _objects_lock = threading.Lock()
 
@@ -184,9 +185,23 @@ def _summary(item) -> dict:
     }
 
 
+def _vegetation_choice() -> tuple[bool, Path | None]:
+    selected = workspace.get_setting("vegetation_model", "rgb")
+    if selected == "vegann-deeplabv3" and VEGETATION_CANDIDATE.exists():
+        return True, VEGETATION_CANDIDATE
+    return False, None
+
+
 def _analyze(path: Path, source_id: str):
+    semantic, model_path = _vegetation_choice()
     with _analyze_lock:
-        return analyze_image(path, source_id=source_id, persist=True)
+        return analyze_image(
+            path,
+            source_id=source_id,
+            use_semantic_vegetation=semantic,
+            segmentation_model=model_path,
+            persist=True,
+        )
 
 
 def _analyze_objects(path: Path, source_id: str, origin: str = "inference"):
@@ -216,6 +231,7 @@ def model_catalog() -> dict:
     from lab.detector import MODELS, ONNX_META, ONNX_PATH, TARGET_CLASSES
 
     selected = workspace.get_setting("objects_model", "yolos-tiny")
+    selected_vegetation = workspace.get_setting("vegetation_model", "rgb")
     meta = {}
     if ONNX_META.exists():
         try:
@@ -224,6 +240,7 @@ def model_catalog() -> dict:
             meta = {}
     entries = [{
         "key": "yolos-tiny",
+        "task": "detection",
         "title": "YOLOS-tiny · COCO",
         "model_id": MODELS.get("yolos-tiny", "hustvl/yolos-tiny"),
         "license": "Apache-2.0",
@@ -236,6 +253,21 @@ def model_catalog() -> dict:
         "latency_ms": meta.get("latency_ms"),
         "sha256": meta.get("sha256", ""),
         "note": "Основная версия. Результаты прошлых анализов сохраняют свой паспорт модели.",
+    }, {
+        "key": "rgb",
+        "task": "vegetation",
+        "title": "RGB · ExG / VARI / GLI",
+        "model_id": "kardon-rgb-vegetation",
+        "license": "—",
+        "classes": ["vegetation"],
+        "present": True,
+        "verified": True,
+        "runtime": "NumPy · CPU",
+        "device": "cpu",
+        "threshold": None,
+        "latency_ms": None,
+        "sha256": "",
+        "note": "Текущая основная версия растительности: индексы по RGB без отдельной модели.",
     }]
     candidate_dir = ROOT / "models" / "candidates"
     if candidate_dir.exists():
@@ -247,6 +279,7 @@ def model_catalog() -> dict:
             onnx = ROOT / "models" / payload.get("file", "")
             entries.append({
                 "key": payload.get("key", meta_path.stem),
+                "task": payload.get("task", "detection"),
                 "title": payload.get("title", meta_path.stem),
                 "model_id": payload.get("model_id", ""),
                 "license": payload.get("license", ""),
@@ -260,7 +293,7 @@ def model_catalog() -> dict:
                 "sha256": payload.get("sha256", ""),
                 "note": payload.get("note", ""),
             })
-    return {"selected": selected, "items": entries}
+    return {"selected": selected, "selected_vegetation": selected_vegetation, "items": entries}
 
 
 @app.post("/api/models/select")
@@ -273,8 +306,11 @@ def model_select(payload: ModelSelectIn) -> dict:
         raise HTTPException(status_code=409, detail="Веса модели не найдены.")
     if not entry["verified"]:
         raise HTTPException(status_code=409, detail="Кандидат ещё не прошёл проверку и не может быть выбран.")
-    workspace.set_setting("objects_model", entry["key"])
-    return {"selected": entry["key"], "model": entry}
+    workspace.set_setting(
+        "objects_model" if entry.get("task", "detection") == "detection" else "vegetation_model",
+        entry["key"],
+    )
+    return {"selected": entry["key"], "task": entry.get("task", "detection"), "model": entry}
 
 
 @app.get("/api/health")
@@ -756,6 +792,7 @@ def create_report(payload: ReportIn) -> dict:
             title=payload.title.strip()[:160] or "Отчёт по осмотру",
             project=project_name,
             note=payload.note.strip()[:1000],
+            comparisons=payload.comparisons,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

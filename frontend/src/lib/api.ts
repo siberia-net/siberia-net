@@ -160,6 +160,7 @@ export type ReportTemplate = {
 
 export type ModelEntry = {
   key: string;
+  task?: string;
   title: string;
   model_id: string;
   license: string;
@@ -298,12 +299,12 @@ export function getReportTemplates(): Promise<{ items: ReportTemplate[] }> {
   return request<{ items: ReportTemplate[] }>("/api/report-templates");
 }
 
-export function getModels(): Promise<{ selected: string; items: ModelEntry[] }> {
-  return request<{ selected: string; items: ModelEntry[] }>("/api/models");
+export function getModels(): Promise<{ selected: string; selected_vegetation?: string; items: ModelEntry[] }> {
+  return request<{ selected: string; selected_vegetation?: string; items: ModelEntry[] }>("/api/models");
 }
 
-export function selectModel(modelKey: string): Promise<{ selected: string }> {
-  return request<{ selected: string }>("/api/models/select", {
+export function selectModel(modelKey: string): Promise<{ selected: string; task: string }> {
+  return request<{ selected: string; task: string }>("/api/models/select", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model_key: modelKey }),
