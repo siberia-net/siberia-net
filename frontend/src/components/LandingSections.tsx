@@ -1,6 +1,12 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import objectsData from "../data/objects.json";
 import { percent } from "../lib/format";
+import {
+  copyDemoProject,
+  getAnalysis,
+  saveReview,
+  type Project,
+} from "../lib/api";
 
 type ObjectsJson = typeof objectsData;
 type Detection = ObjectsJson["detections"][number];
@@ -422,6 +428,206 @@ export function ObjectsDemo() {
   );
 }
 
+export function ReviewDemo() {
+  const ranked = useMemo(
+    () => [...objectsData.detections].sort((a, b) => b.confidence - a.confidence).slice(0, 6),
+    [],
+  );
+  const [activeId, setActiveId] = useState<string | null>(ranked[0]?.id || null);
+  const [status, setStatus] = useState<"idle" | "working" | "saved" | "error">("idle");
+  const [message, setMessage] = useState("");
+  const [copy, setCopy] = useState<Project | null>(null);
+  const active = ranked.find((entry) => entry.id === activeId) || ranked[0];
+
+  const markForReview = async () => {
+    if (!active) return;
+    setStatus("working");
+    setMessage("Создаём рабочую копию демопроекта…");
+    try {
+      const key = `kardon-demo-${new Date().toISOString().slice(0, 10)}`;
+      const project = await copyDemoProject(key);
+      const items = project.series.flatMap((series) => series.items);
+      const item = items.find((entry) => entry.status === "ready" && entry.source_name.includes("objects-street"))
+        || items.find((entry) => entry.status === "ready");
+      if (!item?.analysis_id) throw new Error("В рабочей копии нет готового кадра.");
+      const analysis = await getAnalysis(item.analysis_id);
+      const index = analysis.detections.findIndex(
+        (entry) => entry.class_name === active.class_name && Math.abs(entry.confidence - active.confidence) < 0.03,
+      );
+      if (index < 0) throw new Error("Находка не совпала с рабочей копией.");
+      await saveReview(analysis.analysis_id, index, "defer", "Отмечено на главной: требует проверки");
+      setCopy(project);
+      setStatus("saved");
+      setMessage("Сохранено в рабочей копии: находка отложена до проверки.");
+    } catch (exc) {
+      setStatus("error");
+      setMessage(exc instanceof Error ? exc.message : String(exc));
+    }
+  };
+
+  return (
+    <section className="review-demo" id="review-demo">
+      <div className="shell">
+        <header className="review-demo-head">
+          <div>
+            <p className="mono task-kicker">Проверьте находку</p>
+            <h2 className="display display-lg">Рамка, строка, <em>решение</em></h2>
+          </div>
+          <p className="body-copy">
+            Выберите рамку на снимке. Справа появится та же находка. Отметка
+            «требует проверки» сохраняется в отдельной рабочей копии демопроекта,
+            а не в общем примере.
+          </p>
+        </header>
+
+        <div className="review-demo-work">
+          <figure className="review-demo-stage">
+            <div className="task-print" style={{ "--task-ratio": `${objectsData.width} / ${objectsData.height}` } as CSSProperties}>
+              <img src="/media/objects-street.webp" alt="Улица с людьми и транспортом, подготовленный пример" loading="lazy" decoding="async" />
+              <ObjectBoxes
+                detections={ranked}
+                width={objectsData.width}
+                height={objectsData.height}
+                activeId={activeId}
+                onSelect={(finding) => {
+                  setActiveId(finding.id);
+                  setStatus("idle");
+                }}
+              />
+            </div>
+            <figcaption className="task-caption mono">
+              <span>Porlamar, Venezuela · Wikimedia CC0</span>
+              <span>6 самых уверенных рамок</span>
+            </figcaption>
+          </figure>
+
+          <div className="review-demo-panel">
+            <div className="review-demo-list" role="listbox" aria-label="Находки для проверки">
+              {ranked.map((finding, index) => (
+                <button
+                  type="button"
+                  key={finding.id}
+                  role="option"
+                  aria-selected={finding.id === activeId}
+                  className={`objects-row${finding.id === activeId ? " is-active" : ""}`}
+                  onClick={() => {
+                    setActiveId(finding.id);
+                    setStatus("idle");
+                  }}
+                  onFocus={() => setActiveId(finding.id)}
+                >
+                  <span className="objects-row-index mono">{String(index + 1).padStart(2, "0")}</span>
+                  <i className="objects-row-dot" style={{ background: CLASS_COLOR[finding.class_name] }} aria-hidden="true" />
+                  <span className="objects-row-class">
+                    <b>{CLASS_RU[finding.class_name]}</b>
+                    <small className="mono">рамка {Math.round(finding.x1)}:{Math.round(finding.y1)}</small>
+                  </span>
+                  <span className="objects-row-score">
+                    <b>{percent(finding.confidence, 1)}</b>
+                    <small>уверенность</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="review-demo-action" aria-live="polite">
+              {active && (
+                <>
+                  <p className="mono">ВЫБРАНО</p>
+                  <h3>{CLASS_RU[active.class_name]} · {percent(active.confidence, 1)}</h3>
+                  <p>Координаты рамки: {Math.round(active.x1)}, {Math.round(active.y1)} → {Math.round(active.x2)}, {Math.round(active.y2)}</p>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => void markForReview()}
+                    disabled={status === "working"}
+                  >
+                    {status === "working" ? "Сохраняем…" : "Отметить: требует проверки"}
+                  </button>
+                </>
+              )}
+              {message && <p className={`review-demo-status is-${status}`}>{message}</p>}
+              {copy && status === "saved" && (
+                <a className="text-link" href={`/workspace?project=${encodeURIComponent(copy.id)}`}>
+                  Открыть рабочую копию <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const VISITS = [
+  {
+    label: "Май",
+    date: "14.05.2026",
+    image: "/media/objects-street.webp",
+    alt: "Улица Порламара в мае",
+    source: "Calle Velásquez · Wikimedia CC0",
+    findings: "10 человек · 2 автомобиля · 1 мотоцикл",
+  },
+  {
+    label: "Июнь",
+    date: "18.06.2026",
+    image: "/media/objects-avenue.webp",
+    alt: "Проспект Боливар в Порламаре в июне",
+    source: "Avenida Bolívar · Wikimedia CC0",
+    findings: "13 находок на другом ракурсе",
+  },
+] as const;
+
+export function TwoVisits() {
+  return (
+    <section className="two-visits" id="two-visits">
+      <div className="shell">
+        <header className="two-visits-head">
+          <div>
+            <p className="mono task-kicker">Два выезда</p>
+            <h2 className="display display-lg">Что изменилось <em>между съёмками</em></h2>
+          </div>
+          <p className="body-copy">
+            Даты, источник и результат остаются рядом с каждым кадром. Это два
+            разных места Порламара: ползунок здесь не применяется, потому что
+            ракурсы не совпадают.
+          </p>
+        </header>
+
+        <div className="two-visits-modes" role="group" aria-label="Режим сравнения">
+          <button type="button" className="is-active" aria-pressed="true">Рядом</button>
+          <button type="button" disabled aria-pressed="false" title="Ракурсы разные: наложение введёт в заблуждение">
+            Ползунок · ракурсы не совпадают
+          </button>
+        </div>
+
+        <div className="two-visits-grid">
+          {VISITS.map((visit) => (
+            <figure key={visit.label}>
+              <img src={visit.image} alt={visit.alt} loading="lazy" decoding="async" />
+              <figcaption>
+                <span className="mono">{visit.label} · {visit.date}</span>
+                <b>{visit.source}</b>
+                <p>{visit.findings}</p>
+                <a href="/app?example=objects">Открыть кадр в анализаторе ↗</a>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+
+        <div className="two-visits-foot">
+          <p>
+            Разное число находок объясняется ракурсом, дистанцией и условиями
+            съёмки. Оно не доказывает изменение на объекте.
+          </p>
+          <a className="btn" href="/workspace?demo=1">Открыть оба кадра в демопроекте</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Deliverables() {
   return (
     <section className="deliverables shell" id="deliverables">
@@ -437,24 +643,66 @@ export function Deliverables() {
           <span aria-hidden="true">↗</span>
         </a>
       </div>
+      <div className="deliverables-proof">
+        <figure className="deliverable-pdf">
+          <img
+            src="/media/objects-report-page1.webp"
+            alt="Первая страница примера PDF-отчёта KARDON"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption className="mono">
+            <span>objects-report.pdf · страница 1</span>
+            <a href="/media/objects-report.pdf" target="_blank" rel="noreferrer">Открыть PDF ↗</a>
+          </figcaption>
+        </figure>
+
+        <div className="deliverable-table">
+          <p className="mono">ФРАГМЕНТ ТАБЛИЦЫ НАХОДОК</p>
+          <table>
+            <thead>
+              <tr><th>Класс</th><th>Уверенность</th><th>Проверка</th></tr>
+            </thead>
+            <tbody>
+              {[...objectsData.detections]
+                .sort((a, b) => b.confidence - a.confidence)
+                .slice(0, 4)
+                .map((finding, index) => (
+                  <tr key={finding.id}>
+                    <td>{CLASS_RU[finding.class_name]}</td>
+                    <td className="mono">{percent(finding.confidence, 1)}</td>
+                    <td>{index === 0 ? "подтверждено" : index === 1 ? "требует проверки" : "—"}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          <p className="deliverable-table-note">
+            Подготовленный пример: исходный вывод детектора и решение проверяющего
+            хранятся отдельными полями.
+          </p>
+          <div className="deliverable-links">
+            <a href="/media/objects-report.pdf" download>PDF для отправки</a>
+            <a href="/media/objects-result.json" download>JSON с рамками</a>
+            <a href="/workspace?demo=1">Демопроект с отчётом</a>
+          </div>
+        </div>
+      </div>
+
       <div className="deliverables-list">
         <article>
           <span className="mono">PDF</span>
           <h3>Разворот для заказчика</h3>
-          <p>Кадр, рамки, версия модели, оценки и технические ограничения.</p>
-          <a href="/media/objects-report.pdf" download>Скачать пример PDF</a>
+          <p>Кадр, рамки, версия модели, оценки, ручные решения и ограничения.</p>
         </article>
         <article>
-          <span className="mono">JSON</span>
+          <span className="mono">JSON · CSV</span>
           <h3>Данные для обработки</h3>
           <p>Все рамки, классы, уверенность, порог и идентификатор анализа.</p>
-          <a href="/media/objects-result.json" download>Скачать пример JSON</a>
         </article>
         <article>
-          <span className="mono">Локально</span>
-          <h3>Без облака</h3>
-          <p>ONNX-модели выполняются на машине пользователя. Запись хранится в SQLite.</p>
-          <span className="deliverable-note">Геометки и идентификация людей не используются.</span>
+          <span className="mono">ZIP</span>
+          <h3>Архив с оригиналами</h3>
+          <p>PDF, таблица, JSON и исходные изображения выбранных кадров.</p>
         </article>
       </div>
     </section>

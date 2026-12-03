@@ -5,7 +5,7 @@ import { Gallery } from "./Gallery";
 import { LayerToggle } from "./LayerToggle";
 import { ResultStudy } from "./ResultStudy";
 import { PhotoInspection } from "./PhotoInspection";
-import { Deliverables, IndustrySpreads, ObjectsDemo, TaskSwitch } from "./LandingSections";
+import { Deliverables, IndustrySpreads, ObjectsDemo, ReviewDemo, TaskSwitch, TwoVisits } from "./LandingSections";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
@@ -64,9 +64,9 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
     plate.style.setProperty("--plate-light", `${x * 100}%`);
   };
 
-  const goDemo = () => {
+  const goReport = () => {
     const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
-    document.getElementById("live-demo")?.scrollIntoView({ behavior });
+    document.getElementById("deliverables")?.scrollIntoView({ behavior });
   };
 
   return (
@@ -74,15 +74,15 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
       <section className="hero-new" id="top">
         <h1 className="hero-title">Снимок становится <em>отчётом</em></h1>
         <div className="hero-new-copy">
-          <p>Дым, огонь, растительность и техника. Разбор на вашем компьютере, без отправки в облако.</p>
+          <p>Дым, растительность и техника на снимках с выезда. Проверка находок, сравнение осмотров и отчёт — на вашем компьютере.</p>
           <div className="hero-actions">
-            <button className="hero-new-cta" onClick={open}>
-              Открыть анализатор
+            <a className="hero-new-cta" href="/workspace?demo=1">
+              Открыть демопроект
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
-            </button>
-            <button className="hero-secondary" onClick={goDemo}>Посмотреть демо</button>
-            <a className="hero-workspace-link" href="/workspace?demo=1">
-              Демо-проект
+            </a>
+            <button className="hero-secondary" onClick={goReport}>Посмотреть пример отчёта</button>
+            <a className="hero-workspace-link" href="/app">
+              Анализатор
               <span aria-hidden="true">→</span>
             </a>
           </div>
@@ -255,9 +255,13 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
 
       <PhotoInspection />
 
+      <ReviewDemo />
+
       <ObjectsDemo />
 
       <Gallery />
+
+      <TwoVisits />
 
       <ResultStudy />
 
@@ -310,6 +314,21 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
             </div>
             <figcaption>Сравнение и слои в анализаторе · 7 с</figcaption>
           </figure>
+        </div>
+      </section>
+
+      <section className="landing-final">
+        <div className="shell">
+          <p className="mono">Кабинет KARDON</p>
+          <h2 className="display display-xl">От первого кадра <em>до отчёта</em></h2>
+          <p className="body-copy">
+            Проект, серия, очередь проверки, сравнение и выгрузка — в одном
+            локальном рабочем пространстве.
+          </p>
+          <div className="landing-final-actions">
+            <a className="hero-new-cta" href="/workspace?demo=1">Открыть демопроект</a>
+            <a className="hero-secondary" href="/app">Загрузить свой снимок</a>
+          </div>
         </div>
       </section>
 
