@@ -49,7 +49,6 @@ import {
   type SeriesItem,
 } from "../lib/api";
 import { shortDate } from "../lib/format";
-import { CompareSlider } from "./CompareSlider";
 import { ObjectWorkspace } from "./ObjectWorkspace";
 import { ResultView } from "./ResultView";
 import { ReviewDesk } from "./ReviewDesk";
@@ -156,7 +155,6 @@ export function WorkspacePage() {
   const [reviews, setReviews] = useState<Reviews>({});
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [compare, setCompare] = useState<string[]>(["", ""]);
-  const [compareMode, setCompareMode] = useState<"side" | "slider">("side");
   const [selected, setSelected] = useState<string[]>([]);
   const [reportTitle, setReportTitle] = useState("Осмотр объекта");
   const [reportNote, setReportNote] = useState("");
@@ -1016,7 +1014,7 @@ export function WorkspacePage() {
             <div className="workspace-section-head">
               <div>
                 <h2 id="compare-title">Сравнение осмотров</h2>
-                <p>Выберите два готовых кадра. При разных ракурсах сравнение только визуальное.</p>
+                <p>Выберите два снимка, чтобы рассмотреть их рядом.</p>
               </div>
             </div>
             {ready.length < 2 ? (
@@ -1036,54 +1034,36 @@ export function WorkspacePage() {
                           const next = [...compare];
                           next[slot] = event.target.value;
                           setCompare(next);
-                          if (!next[0] || !next[1]) setCompareMode("side");
                         }}
                       >
                         <option value="">Выберите кадр</option>
                         {ready.map((item) => (
-                          <option key={item.analysis_id} value={item.analysis_id as string}>
+                          <option
+                            key={item.analysis_id}
+                            value={item.analysis_id as string}
+                            disabled={item.analysis_id === compare[1 - slot]}
+                          >
                             {item.source_name} · {item.series_name}
                           </option>
                         ))}
                       </select>
                     </label>
                   ))}
-                  <label>
-                    Режим
-                    <select value={compareMode} onChange={(event) => setCompareMode(event.target.value as "side" | "slider")}>
-                      <option value="side">Рядом</option>
-                      <option value="slider" disabled={compared.length !== 2}>Ползунок</option>
-                    </select>
-                  </label>
                 </div>
-                {compared.length === 2 && compareMode === "slider" ? (
-                  <div className="workspace-slider">
-                    <CompareSlider
-                      before={compared[0].summary?.image_url || ""}
-                      after={compared[1].summary?.image_url || ""}
-                      altBefore={compared[0].source_name}
-                      altAfter={compared[1].source_name}
-                      beforeLabel={compared[0].series_name}
-                      afterLabel={compared[1].series_name}
-                    />
-                    <p className="workspace-note">
-                      Ползунок имеет смысл только при близких ракурсах. Сдвиг изображения не является измерением изменений.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="workspace-compare">
-                    {compared.map((item) => (
-                      <figure key={item.analysis_id}>
-                        <img src={item.summary?.image_url} alt={`Снимок ${item.source_name}`} />
-                        <figcaption>
-                          <b>{item.source_name}</b>
-                          <span className="mono">{shortDate(item.summary?.created_at || "")} · {item.series_name}</span>
-                          <span>Находок: {item.summary?.findings ?? "—"}</span>
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
-                )}
+                <div className="workspace-compare">
+                  {compared.map((item) => (
+                    <figure key={item.analysis_id}>
+                      <img src={item.summary?.image_url} alt={`Снимок ${item.source_name}`} />
+                      <figcaption>
+                        <b>{item.source_name}</b>
+                        <span className="mono">
+                          {project?.series.find((series) => series.id === item.series_id)?.captured_at || "Дата съёмки не указана"} · {item.series_name}
+                        </span>
+                        <span>Находок: {item.summary?.findings ?? "—"}</span>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
                 {compared.length === 2 && (
                   <div className="workspace-actions">
                     <p className="workspace-note">

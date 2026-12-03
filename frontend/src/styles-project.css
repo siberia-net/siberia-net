@@ -236,8 +236,6 @@
   font: inherit;
   font-size: 11px;
 }
-.workspace-slider { display: grid; gap: 8px; }
-.workspace-slider .compare { border: 1px solid rgba(243, 239, 232, 0.12); }
 
 @media (max-width: 760px) {
   .review-actions button { padding: 11px 4px; }
