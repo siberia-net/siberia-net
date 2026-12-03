@@ -187,8 +187,19 @@ def _summary(item) -> dict:
 
 def _vegetation_choice() -> tuple[bool, Path | None]:
     selected = workspace.get_setting("vegetation_model", "rgb")
-    if selected == "vegann-deeplabv3" and VEGETATION_CANDIDATE.exists():
-        return True, VEGETATION_CANDIDATE
+    if selected == "rgb":
+        return False, None
+    folder = ROOT / "models" / "candidates"
+    for sidecar in sorted(folder.glob("*.json")):
+        try:
+            meta = json.loads(sidecar.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if meta.get("key") != selected or not meta.get("file"):
+            continue
+        target = (ROOT / "models" / str(meta["file"])).resolve()
+        if folder.resolve() in target.parents and target.exists():
+            return True, target
     return False, None
 
 
