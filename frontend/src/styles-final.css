@@ -450,7 +450,6 @@
   transition:
     opacity 0.34s var(--ease),
     transform 0.55s var(--ease);
-  will-change: transform, opacity;
 }
 
 .gallery-layer.is-visible {
@@ -1962,7 +1961,7 @@ html, body { background: var(--ink); }
 
 .scene-canvas { opacity: 0.22; }
 
-.hero-flight { position: fixed; top: 0; left: 0; width: 100vw; height: 100svh; z-index: 25; overflow: hidden; pointer-events: none; display: none; will-change: top, left, width, height; }
+.hero-flight { position: fixed; top: 0; left: 0; width: 100vw; height: 100svh; z-index: 25; overflow: hidden; pointer-events: none; display: none; will-change: transform; }
 .hero-flight img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero-flight .hero-new-layer { opacity: 0; }
 .hero-flight .hero-new-layer.is-visible { opacity: 1; }
@@ -1995,6 +1994,13 @@ html, body { background: var(--ink); }
 .gallery-media-stack { position: relative; overflow: hidden; }
 .gallery-outgoing { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .gallery-print .gallery-layer.is-original { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .gallery .gallery-print.is-entering { animation: gallery-enter .92s cubic-bezier(.25, .6, .27, 1) both; }
+}
+@keyframes gallery-enter {
+  from { opacity: 0; transform: scale(.972); }
+  to { opacity: 1; transform: none; }
+}
 .gallery .section-head { margin-bottom: clamp(24px, 3vw, 40px); }
 .gallery .gallery-frame { border: 0; border-radius: 0; background: transparent; }
 .gallery .gallery-frame-bar { padding: 9px 0; border: 0; }
@@ -2240,8 +2246,9 @@ html, body { background: var(--ink); }
 .hero-flight {
   position: fixed;
   overflow: visible;
-  --plate-depth: calc((48px + 23px * var(--flight-arc, 0)) * (1 - var(--flight-edge, 0)));
-  --plate-lip: calc(8px * (1 - var(--flight-edge, 0)));
+  --flight-rim: calc(1 - var(--flight-edge, 0));
+  --plate-depth: calc(var(--flight-base-depth, 48px) * var(--flight-rim));
+  --plate-lip: 0px;
 }
 .optical-glass {
   position: absolute;
@@ -2255,6 +2262,12 @@ html, body { background: var(--ink); }
 }
 .optical-photo { position: absolute; inset: var(--plate-lip); overflow: hidden; border-radius: 2px; }
 .optical-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.hero-flight .optical-photo {
+  transform: scale(
+    calc(1 - var(--flight-rim) * var(--flight-inset-x, 0)),
+    calc(1 - var(--flight-rim) * var(--flight-inset-y, 0))
+  );
+}
 .optical-photo::after {
   content: "";
   position: absolute;
@@ -2281,6 +2294,14 @@ html, body { background: var(--ink); }
   transform: rotateX(-90deg);
   border-radius: 0 0 3px 3px;
   background: linear-gradient(180deg, #837792, #2c2639 18%, #373043 51%, #8e7ca7 56%, #21192c 63%, #332b40 91%, #82748d);
+}
+.hero-flight::before {
+  width: var(--flight-base-depth, 48px);
+  transform: rotateY(-90deg) scaleX(var(--flight-rim));
+}
+.hero-flight::after {
+  height: var(--flight-base-depth, 48px);
+  transform: rotateX(-90deg) scaleY(var(--flight-rim));
 }
 .hero-flight[data-compare="true"] .flight-frames {
   clip-path: inset(0 0 0 var(--flight-split));
@@ -2504,7 +2525,9 @@ body:has(#experience[data-large-shot]) .landing-header {
   .hero-new-copy .hero-new-cta { padding-inline: 14px; font-size: 14px; white-space: nowrap; }
 }
 .hero-flight .optical-photo::after {
-  background: linear-gradient(113deg, transparent calc(var(--flight-light, 50%) - 13%), #f8eaff3d var(--flight-light, 50%), transparent calc(var(--flight-light, 50%) + 16%));
+  border: 0;
+  background: linear-gradient(113deg, transparent 29%, #f8eaff3d 50%, transparent 71%);
+  transform: translateX(calc(var(--flight-light, 50%) - 50%));
   opacity: var(--flight-arc, 0);
 }
 .hero-flight {
@@ -2518,7 +2541,8 @@ body:has(#experience[data-large-shot]) .landing-header {
   position: absolute;
   z-index: 3;
   display: block;
-  inset: 0 auto 0 var(--flight-split);
+  inset: 0 auto 0 0;
+  transform: translateX(var(--flight-divider-x, 0px));
   width: 1px;
   background: #e8c999;
   opacity: clamp(0, calc((var(--flight-blend, 0) - .55) * 2.25), 1);

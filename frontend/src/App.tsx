@@ -83,6 +83,28 @@ export default function App() {
         drawHero();
         let departure = pose;
         let leftHero = false;
+        const measureBox = (element: HTMLElement) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, top: box.top + window.scrollY, width: box.width, height: box.height };
+        };
+        const measureFlight = () => {
+          const from = measureBox(media);
+          const plate = getComputedStyle(media);
+          const lip = parseFloat(plate.getPropertyValue("--plate-lip"));
+          flight.style.width = `${from.width}px`;
+          flight.style.height = `${from.height}px`;
+          flight.style.setProperty("--flight-inset-x", String(2 * lip / from.width));
+          flight.style.setProperty("--flight-inset-y", String(2 * lip / from.height));
+          flight.style.setProperty("--flight-base-depth", plate.getPropertyValue("--plate-depth"));
+          return {
+            from,
+            to: measureBox(target),
+            closeUp: bridge.offsetHeight > 0,
+            viewportWidth: document.documentElement.clientWidth,
+            viewportHeight: window.innerHeight,
+          };
+        };
+        let geometry = measureFlight();
         const setFlight = ({ progress, start, end }: { progress: number; start: number; end: number }) => {
           if (progress > 0 && !leftHero) {
             leftHero = true;
@@ -102,7 +124,7 @@ export default function App() {
           media.style.visibility = progress > 0 ? "hidden" : "";
           frame.style.visibility = flying ? "hidden" : "";
           controls.style.visibility = flying || progress === 1 ? "hidden" : "";
-          const closeUp = bridge.offsetHeight > 0;
+          const { from, to, closeUp, viewportWidth, viewportHeight } = geometry;
           root.toggleAttribute("data-large-shot", closeUp && progress > .22 && progress < .82);
           const segment = (first: number, last: number) => ease(gsap.utils.clamp(0, 1, (progress - first) / (last - first)));
           const copyFade = segment(.04, closeUp ? .36 : .58);
@@ -111,10 +133,7 @@ export default function App() {
           copy.inert = copyFade >= .99;
 
           if (!flying) return;
-          const from = media.getBoundingClientRect();
-          const to = target.getBoundingClientRect();
-          const videoWidth = document.documentElement.clientWidth;
-          const closeWidth = Math.max(videoWidth, window.innerHeight * 4 / 3) * (1.025 + .04 * segment(.27, .66));
+          const closeWidth = Math.max(viewportWidth, viewportHeight * 4 / 3) * (1.025 + .04 * segment(.27, .66));
           const closeHeight = closeWidth * .75;
           const t = ease(progress);
           const opening = closeUp ? segment(0, .43) : t;
@@ -126,23 +145,30 @@ export default function App() {
             closeUp ? gsap.utils.interpolate(gsap.utils.interpolate(first, middle, opening), last, settling)
               : gsap.utils.interpolate(first, last, t);
           flight.style.setProperty("--flight-blend", String(settling));
+          const split = flight.dataset.layer === "original" ? 1 - settling * .5 : settling * .5;
+          flight.style.setProperty("--flight-divider-x", `${from.width * split}px`);
           flight.style.setProperty("--flight-edge", String(opening));
           flight.style.setProperty("--flight-arc", String(Math.max(arc, arrive)));
           flight.style.setProperty("--flight-light", `${15 + progressLight * 70}%`);
-          gsap.set(flight, {
-            top: across(from.top + window.scrollY - start, (window.innerHeight - closeHeight) * .44, to.top + window.scrollY - end) - (closeUp ? 42 : 112) * arc,
-            left: across(from.left, (videoWidth - closeWidth) / 2, to.left) - Math.min(136, from.width * .18) * arc,
-            width: across(from.width, closeWidth, to.width) * (1 + .065 * arc),
-            height: across(from.height, closeHeight, to.height) * (1 + .065 * arc),
-            transformPerspective: 1300,
-            rotationY: departure.yaw * (1 - opening) + 20 * arc - 6 * arrive,
-            rotationX: departure.pitch * (1 - opening) + 18 * arc + 4 * arrive,
-            rotationZ: departure.roll * (1 - opening) - 8 * arc,
-            scale: gsap.utils.interpolate(departure.scale, 1, opening),
-          });
+          const top = across(from.top - start, (viewportHeight - closeHeight) * .44, to.top - end) - (closeUp ? 42 : 112) * arc;
+          const left = across(from.left, (viewportWidth - closeWidth) / 2, to.left) - Math.min(136, from.width * .18) * arc;
+          const width = across(from.width, closeWidth, to.width) * (1 + .065 * arc);
+          const height = across(from.height, closeHeight, to.height) * (1 + .065 * arc);
+          const x = left + (width - from.width) / 2;
+          const y = top + (height - from.height) / 2;
+          const yaw = departure.yaw * (1 - opening) + 20 * arc - 6 * arrive;
+          const pitch = departure.pitch * (1 - opening) + 18 * arc + 4 * arrive;
+          const roll = departure.roll * (1 - opening) - 8 * arc;
+          const scale = gsap.utils.interpolate(departure.scale, 1, opening);
+          flight.style.transform = `perspective(1300px) translate3d(${x}px, ${y}px, 0)
+            rotateZ(${roll}deg) rotateY(${yaw}deg) rotateX(${pitch}deg)
+            scale(${scale * width / from.width}, ${scale * height / from.height})`;
         };
         resetFlight = () => {
           flight.style.display = "";
+          flight.style.width = "";
+          flight.style.height = "";
+          flight.style.transform = "";
           media.style.visibility = "";
           frame.style.visibility = "";
           controls.style.visibility = "";
@@ -160,7 +186,10 @@ export default function App() {
             return `top top+=${Math.max(window.innerHeight * .12, margin + 4)}`;
           },
           onUpdate: setFlight,
-          onRefresh: setFlight,
+          onRefresh: (trigger) => {
+            geometry = measureFlight();
+            setFlight(trigger);
+          },
         });
       }
 

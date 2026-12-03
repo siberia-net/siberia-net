@@ -1,5 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { gsap } from "gsap";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { percent } from "../lib/format";
 import type { LayerMode } from "../lib/layers";
 import {
@@ -27,14 +26,27 @@ function verdictNote(item: GalleryItem): string {
   return "Детектор отметил область как дым. Рамка не является границей распространения.";
 }
 
+function prepareImage(images: Map<string, Promise<void>>, src?: string) {
+  if (!src) return Promise.resolve();
+  const cached = images.get(src);
+  if (cached) return cached;
+  const image = new Image();
+  image.src = src;
+  const decode = image.decode().catch(() => { images.delete(src); });
+  images.set(src, decode);
+  return decode;
+}
+
 export function Gallery() {
   const [index, setIndex] = useState(0);
   const [modeState, setModeState] = useState<LayerMode>("frames");
   const [zoomed, setZoomed] = useState(false);
   const [outgoing, setOutgoing] = useState<{ src: string; scale: number; origin: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
-  const print = useRef<HTMLDivElement | null>(null);
-  const origin = useRef<DOMRect | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const images = useRef(new Map<string, Promise<void>>());
+  const request = useRef(0);
   const item = GALLERY[index];
   const focusDetection = primaryDetection(item);
   const focus = focusDetection ? detectionFocus(item, focusDetection) : null;
@@ -46,36 +58,47 @@ export function Gallery() {
   const mode = modeState;
   const isZoomed = zoomed && Boolean(focusDetection);
 
-  // The image reveal adapts the clip-path transition from Codrops FullscreenClipEffect (MIT).
-  useLayoutEffect(() => {
-    const thumbnail = origin.current;
-    origin.current = null;
-    const element = print.current;
-    if (!thumbnail || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  useEffect(() => {
+    const element = section.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      for (const example of GALLERY.slice(1)) {
+        void prepareImage(images.current, example.images.original);
+        void prepareImage(images.current, example.images.frames);
+      }
+    }, { rootMargin: "360px 0px" });
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stopMotion = () => { if (motion.matches) setOutgoing(null); };
+    motion.addEventListener("change", stopMotion);
+    observer.observe(element);
+    return () => {
+      motion.removeEventListener("change", stopMotion);
+      observer.disconnect();
+      request.current += 1;
+    };
+  }, []);
 
-    const frame = element.getBoundingClientRect();
-    const x = gsap.utils.clamp(20, 80, (thumbnail.left + thumbnail.width / 2 - frame.left) / frame.width * 100);
-    const y = gsap.utils.clamp(20, 80, (thumbnail.top + thumbnail.height / 2 - frame.top) / frame.height * 100);
-    const motion = gsap.fromTo(
-      element,
-      { clipPath: `inset(${y - 19}% ${81 - x}% ${81 - y}% ${x - 19}%)` },
-      {
-        clipPath: "inset(0 0 0 0)",
-        duration: 1.46,
-        ease: "sine.inOut",
-        clearProps: "clipPath",
-        onComplete: () => setOutgoing(null),
-      },
-    );
-    return () => { motion.kill(); };
-  }, [index]);
-
-  const choose = (next: number) => {
+  const choose = async (next: number) => {
     const bounded = (next + GALLERY.length) % GALLERY.length;
-    if (bounded === index) return;
-    origin.current = tabs.current[bounded]?.querySelector(".gallery-thumb-media")?.getBoundingClientRect() ?? null;
-    if (origin.current && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-      setOutgoing({
+    const ticket = ++request.current;
+    tabs.current[bounded]?.focus({ preventScroll: true });
+    if (bounded === index) {
+      setBusy(false);
+      return;
+    }
+
+    const nextItem = GALLERY[bounded];
+    setBusy(true);
+    await Promise.all([
+      prepareImage(images.current, nextItem.images.original),
+      prepareImage(images.current, nextItem.images.frames),
+    ]);
+    if (ticket !== request.current) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      setOutgoing((previous) => previous ?? {
         src: item.images[mode] ?? item.images.original,
         scale: isZoomed && focus ? focus.zoom : 1,
         origin: focus ? `${focus.originX}% ${focus.originY}%` : "center",
@@ -84,9 +107,9 @@ export function Gallery() {
       setOutgoing(null);
     }
     setIndex(bounded);
-    setModeState(GALLERY[bounded].frames_available ? "frames" : "original");
+    setModeState(nextItem.frames_available ? "frames" : "original");
     setZoomed(false);
-    tabs.current[bounded]?.focus({ preventScroll: true });
+    setBusy(false);
   };
 
   const toggleZoom = () => {
@@ -114,7 +137,7 @@ export function Gallery() {
   ];
 
   return (
-    <section className="gallery" id="gallery" aria-labelledby="gallery-title">
+    <section className="gallery" ref={section} id="gallery" aria-labelledby="gallery-title">
       <div className="gallery-inner shell">
         <div className="section-head">
           <h2 className="display display-lg" id="gallery-title">
@@ -173,6 +196,7 @@ export function Gallery() {
             className="gallery-stage"
             id="gallery-stage"
             role="tabpanel"
+            aria-busy={busy}
             aria-labelledby={`gallery-tab-${item.id}`}
           >
             <div className="gallery-visual">
@@ -186,7 +210,14 @@ export function Gallery() {
                       style={{ transform: `scale(${outgoing.scale})`, transformOrigin: outgoing.origin }}
                     />
                   )}
-                  <div className="gallery-print" ref={print} key={item.id} style={stageStyle}>
+                  <div
+                    className={`gallery-print${outgoing ? " is-entering" : ""}`}
+                    key={item.id}
+                    style={stageStyle}
+                    onAnimationEnd={(event) => {
+                      if (event.animationName === "gallery-enter") setOutgoing(null);
+                    }}
+                  >
                     {layers.map((layer) =>
                       layer.src ? (
                         <img
