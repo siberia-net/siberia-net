@@ -113,11 +113,6 @@
   object-fit: cover;
 }
 .task-print > img.task-overlay { z-index: 1; }
-.task-print.task-enter { animation: task-in .5s var(--ease) both; }
-@keyframes task-in {
-  from { opacity: .35; transform: scale(1.015); }
-  to { opacity: 1; transform: scale(1); }
-}
 .task-caption {
   display: flex;
   justify-content: space-between;
@@ -615,8 +610,6 @@ h1[tabindex="-1"]:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .task-print,
-  .task-print.task-enter { animation: none; }
   .task-tabs button,
   .objects-row,
   .task-box span { transition: none; }

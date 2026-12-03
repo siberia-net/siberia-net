@@ -9,7 +9,7 @@ export function useLandingScroll(root: RefObject<HTMLElement | null>) {
     const motion = gsap.matchMedia(page);
     motion.add({
       animate: "(prefers-reduced-motion: no-preference)",
-      wide: "(min-width: 821px)",
+      wide: "(min-width: 981px)",
     }, ({ conditions }) => {
       if (!conditions?.animate) return;
       const wide = conditions.wide;

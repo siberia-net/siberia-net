@@ -1,7 +1,8 @@
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import objectsData from "../data/objects.json";
 import reviewedObjects from "../data/objects-reviewed.json";
 import { percent } from "../lib/format";
+import { useTaskSequence } from "./useTaskSequence";
 import {
   copyDemoProject,
   getAnalysis,
@@ -139,6 +140,8 @@ const TASKS = [
 
 export function TaskSwitch() {
   const [active, setActive] = useState(0);
+  const section = useRef<HTMLElement>(null);
+  const selectTask = useTaskSequence(section, setActive);
   const task = TASKS[active];
 
   const onTabs = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -149,12 +152,12 @@ export function TaskSwitch() {
       : event.key === "End"
         ? TASKS.length - 1
         : (active + (event.key === "ArrowRight" ? 1 : -1) + TASKS.length) % TASKS.length;
-    setActive(next);
-    document.getElementById(`task-tab-${TASKS[next].id}`)?.focus();
+    selectTask(next);
+    document.getElementById(`task-tab-${TASKS[next].id}`)?.focus({ preventScroll: true });
   };
 
   return (
-    <section className="task-switch shell" id="capabilities">
+    <section className="task-switch shell" id="capabilities" ref={section}>
       <div className="task-switch-copy">
         <h2 className="display display-lg">Что видно <em>на снимке</em></h2>
 
@@ -169,7 +172,7 @@ export function TaskSwitch() {
               aria-controls="task-panel"
               tabIndex={index === active ? 0 : -1}
               className={index === active ? "is-active" : ""}
-              onClick={() => setActive(index)}
+              onClick={() => selectTask(index)}
             >
               <b>{item.label}</b>
             </button>
@@ -192,17 +195,27 @@ export function TaskSwitch() {
       </div>
 
       <figure className="task-figure" id="task-panel" role="tabpanel" aria-labelledby={`task-tab-${task.id}`}>
-        <div className="task-print task-enter" key={task.id} style={{ "--task-ratio": `${task.width} / ${task.height}` } as CSSProperties}>
-          <img src={task.image} alt={task.alt} loading="lazy" decoding="async" />
-          {task.overlay && <img className="task-overlay" src={task.overlay} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
-          {task.id === "objects" && (
-            <ObjectBoxes
-              detections={objectsData.detections}
-              width={objectsData.width}
-              height={objectsData.height}
-              limit={14}
-            />
-          )}
+        <div className="task-sequence-frame">
+          {TASKS.map((shot, index) => (
+            <div className="task-sequence-shot" key={shot.id} aria-hidden={active !== index}>
+              <div className="task-sequence-camera">
+                <div className="task-print" style={{ "--task-ratio": `${shot.width} / ${shot.height}` } as CSSProperties}>
+                  <img src={shot.image} alt={shot.alt} loading="lazy" decoding="async" />
+                  {shot.overlay && (
+                    <img className="task-overlay" src={shot.overlay} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+                  )}
+                  {shot.id === "objects" && (
+                    <ObjectBoxes
+                      detections={objectsData.detections}
+                      width={objectsData.width}
+                      height={objectsData.height}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+          <span className="task-sequence-glint" aria-hidden="true" />
         </div>
         <figcaption className="task-caption mono">
           <span>{task.source}</span>
