@@ -11,6 +11,7 @@ import "../styles-console-k3.css";
 import type { ConsolePart, ConsoleView } from "./ConsoleScene";
 import type { LocalModel } from "../lib/local-model";
 import type { TerrainCommand } from "./TerrainScene";
+import { revealMedia } from "../lib/reveal";
 
 const StreetMap = lazy(() => import("./StreetMap"));
 import { FlatMap } from "./FlatMap";
@@ -342,6 +343,18 @@ export function ConsolePage({ onNavigate }: Props) {
     if (drawer) setDrawer(false);
   };
 
+  const switchSource = (next: typeof mapSource) => {
+    if (next !== mapSource) void revealMedia("console", () => setMapSource(next));
+  };
+  const openOverview = () => {
+    if (mode === "map") showOverview();
+    else void revealMedia("console", showOverview);
+  };
+  const openModel = () => {
+    if (mode === "drone") showFleet();
+    else void revealMedia("console", showFleet);
+  };
+
   const menu = (mobile = false) => (
     <div className="k3-menu-inner">
       {mobile && (
@@ -364,7 +377,7 @@ export function ConsolePage({ onNavigate }: Props) {
           type="button"
           className={`k3-nav ${mode === "map" ? "is-active" : ""}`}
           aria-pressed={mode === "map"}
-          onClick={showOverview}
+          onClick={openOverview}
         >
           Карта
 
@@ -373,7 +386,7 @@ export function ConsolePage({ onNavigate }: Props) {
           type="button"
           className={`k3-nav ${mode === "drone" ? "is-active" : ""}`}
           aria-pressed={mode === "drone"}
-          onClick={showFleet}
+          onClick={openModel}
         >
           Карточка аппарата
         </button>
@@ -445,21 +458,21 @@ export function ConsolePage({ onNavigate }: Props) {
             <div className="k3-map-source k3-map-picker">
               <div role="group" aria-label="Демонстрация">
                 <span>Демонстрация</span>
-                <button type="button" aria-pressed={mapSource === "scheme"} onClick={() => setMapSource("scheme")}>Схема</button>
-                <button type="button" aria-pressed={mapSource === "terrain"} onClick={() => setMapSource("terrain")}>Рельеф</button>
+                <button type="button" aria-pressed={mapSource === "scheme"} onClick={() => switchSource("scheme")}>Схема</button>
+                <button type="button" aria-pressed={mapSource === "terrain"} onClick={() => switchSource("terrain")}>Рельеф</button>
               </div>
               <div role="group" aria-label="Открытые карты и снимки">
                 <span>Атлас</span>
-                <button type="button" aria-label="Улицы · OpenStreetMap" aria-pressed={osm} onClick={() => setMapSource("osm")}>Улицы</button>
-                <button type="button" aria-label="Архивный снимок Landsat" aria-pressed={satellite} onClick={() => setMapSource("satellite")}>Landsat</button>
+                <button type="button" aria-label="Улицы · OpenStreetMap" aria-pressed={osm} onClick={() => switchSource("osm")}>Улицы</button>
+                <button type="button" aria-label="Архивный снимок Landsat" aria-pressed={satellite} onClick={() => switchSource("satellite")}>Landsat</button>
               </div>
             </div>
           ) : (
             <div className="k3-map-source">
               {localModel ? (
-                <button type="button" onClick={showOverview}>← Вернуться к карте</button>
+                <button type="button" onClick={openOverview}>← Вернуться к карте</button>
               ) : (
-                <button type="button" onClick={() => { setMode("map"); setMapSource("terrain"); setMapFocus(true); }}>
+                <button type="button" onClick={() => { void revealMedia("console", () => { setMode("map"); setMapSource("terrain"); setMapFocus(true); }); }}>
                   ← Показать на рельефе
                 </button>
               )}
@@ -581,7 +594,7 @@ export function ConsolePage({ onNavigate }: Props) {
                 </div>
               )}
               {mode === "map" && (
-                <button type="button" className="k3-secondary" onClick={showFleet}>Карточка аппарата</button>
+                <button type="button" className="k3-secondary" onClick={openModel}>Карточка аппарата</button>
               )}
               {mode === "drone" && (
                 <div className="k3-local-model">

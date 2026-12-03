@@ -31,6 +31,7 @@ export function Gallery() {
   const [index, setIndex] = useState(0);
   const [modeState, setModeState] = useState<LayerMode>("frames");
   const [zoomed, setZoomed] = useState(false);
+  const [outgoing, setOutgoing] = useState<{ src: string; scale: number; origin: string } | null>(null);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const print = useRef<HTMLDivElement | null>(null);
   const origin = useRef<DOMRect | null>(null);
@@ -58,7 +59,13 @@ export function Gallery() {
     const motion = gsap.fromTo(
       element,
       { clipPath: `inset(${y - 19}% ${81 - x}% ${81 - y}% ${x - 19}%)` },
-      { clipPath: "inset(0 0 0 0)", duration: 1.18, ease: "power2.inOut", clearProps: "clipPath" },
+      {
+        clipPath: "inset(0 0 0 0)",
+        duration: 1.46,
+        ease: "sine.inOut",
+        clearProps: "clipPath",
+        onComplete: () => setOutgoing(null),
+      },
     );
     return () => { motion.kill(); };
   }, [index]);
@@ -67,6 +74,15 @@ export function Gallery() {
     const bounded = (next + GALLERY.length) % GALLERY.length;
     if (bounded === index) return;
     origin.current = tabs.current[bounded]?.querySelector(".gallery-thumb-media")?.getBoundingClientRect() ?? null;
+    if (origin.current && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      setOutgoing({
+        src: item.images[mode] ?? item.images.original,
+        scale: isZoomed && focus ? focus.zoom : 1,
+        origin: focus ? `${focus.originX}% ${focus.originY}%` : "center",
+      });
+    } else {
+      setOutgoing(null);
+    }
     setIndex(bounded);
     setModeState(GALLERY[bounded].frames_available ? "frames" : "original");
     setZoomed(false);
@@ -161,37 +177,47 @@ export function Gallery() {
           >
             <div className="gallery-visual">
               <figure className="gallery-frame">
-                <div className="gallery-print" ref={print} key={item.id} style={stageStyle}>
-                  {layers.map((layer) =>
-                    layer.src ? (
-                      <img
-                        key={layer.key}
-                        className={`gallery-layer is-${layer.key} ${
-                          layer.key === mode ? "is-visible" : ""
-                        }`}
-                        src={layer.src}
-                        alt={
-                          layer.key === mode
-                            ? layer.key === "frames"
-                              ? `${item.title}: кадр с рамками детектора`
-                              : layer.key === "vegetation"
-                                ? `${item.title}: слой растительности`
-                                : `${item.title}: исходный кадр`
-                            : ""
-                        }
-                        aria-hidden={layer.key === mode ? undefined : true}
-                        loading="lazy"
-                        decoding="async"
-                        width={item.width}
-                        height={item.height}
-                      />
-                    ) : null,
+                <div className="gallery-media-stack">
+                  {outgoing && (
+                    <img
+                      className="gallery-outgoing"
+                      src={outgoing.src}
+                      alt=""
+                      style={{ transform: `scale(${outgoing.scale})`, transformOrigin: outgoing.origin }}
+                    />
                   )}
-                  {isZoomed && focusDetection && (
-                    <span className="gallery-zoom-hint" aria-hidden="true">
-                      Рамка · {percent(focusDetection.confidence, 0)}
-                    </span>
-                  )}
+                  <div className="gallery-print" ref={print} key={item.id} style={stageStyle}>
+                    {layers.map((layer) =>
+                      layer.src ? (
+                        <img
+                          key={layer.key}
+                          className={`gallery-layer is-${layer.key} ${
+                            layer.key === mode ? "is-visible" : ""
+                          }`}
+                          src={layer.src}
+                          alt={
+                            layer.key === mode
+                              ? layer.key === "frames"
+                                ? `${item.title}: кадр с рамками детектора`
+                                : layer.key === "vegetation"
+                                  ? `${item.title}: слой растительности`
+                                  : `${item.title}: исходный кадр`
+                              : ""
+                          }
+                          aria-hidden={layer.key === mode ? undefined : true}
+                          loading="lazy"
+                          decoding="async"
+                          width={item.width}
+                          height={item.height}
+                        />
+                      ) : null,
+                    )}
+                    {isZoomed && focusDetection && (
+                      <span className="gallery-zoom-hint" aria-hidden="true">
+                        Рамка · {percent(focusDetection.confidence, 0)}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <figcaption className="gallery-frame-bar">
                   <span className="gallery-source">{item.source.replace(" PublicDataset", " · ")}</span>

@@ -42,7 +42,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
     comparisonScroll.current?.kill();
     comparisonScroll.current = gsap.to(window, {
       scrollTo: { y: target, offsetY: scrollMargin, autoKill: true },
-      duration: 2.2,
+      duration: document.querySelector<HTMLElement>(".hero-bridge")?.offsetHeight ? 4.1 : 2.2,
       ease: "sine.inOut",
     });
   };
@@ -132,6 +132,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
         </div>
       </section>
 
+      <div className="hero-bridge" aria-hidden="true" />
       <section className="layers shell" id="layers" tabIndex={-1}>
         <div className="layers-head">
           <h2 className="display display-lg">

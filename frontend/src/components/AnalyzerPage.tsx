@@ -10,6 +10,7 @@ import {
 } from "../lib/api";
 import { CATEGORY_RU, percent, shortDate } from "../lib/format";
 import { DEMO_IMAGES } from "../lib/layers";
+import { revealMedia } from "../lib/reveal";
 import { ResultView } from "./ResultView";
 
 type Props = Record<string, never>;
@@ -114,12 +115,16 @@ export function AnalyzerPage(_props: Props) {
         setStatus("idle");
         return;
       }
-      setAnalysis(result);
-      setStatus("idle");
-      if (demo) {
-        setFileName("Демонстрационный кадр D-Fire");
-        setPreviewUrl(null);
-      }
+      const showResult = () => {
+        setAnalysis(result);
+        setStatus("idle");
+        if (demo) {
+          setFileName("Демонстрационный кадр D-Fire");
+          setPreviewUrl(null);
+        }
+      };
+      if (document.querySelector(".analysis-working-photo")) await revealMedia("analysis", showResult);
+      else showResult();
       await refreshArchive();
       focusResult();
     } catch (caught) {

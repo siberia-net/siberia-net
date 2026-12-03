@@ -64,10 +64,11 @@ export default function App() {
       const title = root.querySelector<HTMLElement>(".hero-title");
       const copy = root.querySelector<HTMLElement>(".hero-new-copy");
       const controls = root.querySelector<HTMLElement>(".hero-new-controls");
+      const bridge = root.querySelector<HTMLElement>(".hero-bridge");
       const comparison = root.querySelector<HTMLElement>("#layers");
       const frame = comparison?.querySelector<HTMLElement>(".layers-frame");
       const target = frame?.querySelector<HTMLElement>(".layers-print");
-      if (flight && media && title && copy && controls && comparison && frame && target) {
+      if (flight && media && title && copy && controls && bridge && comparison && frame && target) {
         const ease = gsap.parseEase("sine.inOut");
         const pose = { yaw: -19, pitch: 10, roll: -7, scale: .9 };
         const drawHero = () => {
@@ -101,31 +102,43 @@ export default function App() {
           media.style.visibility = progress > 0 ? "hidden" : "";
           frame.style.visibility = flying ? "hidden" : "";
           controls.style.visibility = flying || progress === 1 ? "hidden" : "";
-          const copyFade = ease(gsap.utils.clamp(0, 1, (progress - .06) / .52));
+          const closeUp = bridge.offsetHeight > 0;
+          root.toggleAttribute("data-large-shot", closeUp && progress > .22 && progress < .82);
+          const segment = (first: number, last: number) => ease(gsap.utils.clamp(0, 1, (progress - first) / (last - first)));
+          const copyFade = segment(.04, closeUp ? .36 : .58);
           copy.style.opacity = progress > 0 ? String(1 - copyFade) : "";
           title.style.opacity = copy.style.opacity;
-          copy.inert = progress >= .58;
+          copy.inert = copyFade >= .99;
 
           if (!flying) return;
           const from = media.getBoundingClientRect();
           const to = target.getBoundingClientRect();
+          const videoWidth = document.documentElement.clientWidth;
+          const closeWidth = Math.max(videoWidth, window.innerHeight * 4 / 3) * (1.025 + .04 * segment(.27, .66));
+          const closeHeight = closeWidth * .75;
           const t = ease(progress);
-          const interpolate = (first: number, last: number) => first + (last - first) * t;
-          const arc = Math.sin(t * Math.PI);
-          const turn = Math.sin(t * 2 * Math.PI);
-          flight.style.setProperty("--flight-blend", String(t));
-          flight.style.setProperty("--flight-arc", String(arc));
-          flight.style.setProperty("--flight-light", `${15 + t * 70}%`);
+          const opening = closeUp ? segment(0, .43) : t;
+          const settling = closeUp ? segment(.59, 1) : t;
+          const arc = Math.sin(opening * Math.PI);
+          const arrive = closeUp ? Math.sin(settling * Math.PI) : 0;
+          const progressLight = Math.min(1, opening * .5 + settling * .5);
+          const across = (first: number, middle: number, last: number) =>
+            closeUp ? gsap.utils.interpolate(gsap.utils.interpolate(first, middle, opening), last, settling)
+              : gsap.utils.interpolate(first, last, t);
+          flight.style.setProperty("--flight-blend", String(settling));
+          flight.style.setProperty("--flight-edge", String(opening));
+          flight.style.setProperty("--flight-arc", String(Math.max(arc, arrive)));
+          flight.style.setProperty("--flight-light", `${15 + progressLight * 70}%`);
           gsap.set(flight, {
-            top: interpolate(from.top + window.scrollY - start, to.top + window.scrollY - end) - 112 * arc,
-            left: interpolate(from.left, to.left) - Math.min(136, from.width * .18) * arc,
-            width: interpolate(from.width, to.width) * (1 + .105 * arc),
-            height: interpolate(from.height, to.height) * (1 + .105 * arc),
+            top: across(from.top + window.scrollY - start, (window.innerHeight - closeHeight) * .44, to.top + window.scrollY - end) - (closeUp ? 42 : 112) * arc,
+            left: across(from.left, (videoWidth - closeWidth) / 2, to.left) - Math.min(136, from.width * .18) * arc,
+            width: across(from.width, closeWidth, to.width) * (1 + .065 * arc),
+            height: across(from.height, closeHeight, to.height) * (1 + .065 * arc),
             transformPerspective: 1300,
-            rotationY: departure.yaw * (1 - t) + 21 * arc + 12 * turn,
-            rotationX: departure.pitch * (1 - t) + 21 * arc,
-            rotationZ: departure.roll * (1 - t) - 9 * arc,
-            scale: interpolate(departure.scale, 1),
+            rotationY: departure.yaw * (1 - opening) + 20 * arc - 6 * arrive,
+            rotationX: departure.pitch * (1 - opening) + 18 * arc + 4 * arrive,
+            rotationZ: departure.roll * (1 - opening) - 8 * arc,
+            scale: gsap.utils.interpolate(departure.scale, 1, opening),
           });
         };
         resetFlight = () => {
@@ -136,11 +149,12 @@ export default function App() {
           copy.style.opacity = "";
           title.style.opacity = "";
           copy.inert = false;
+          root.removeAttribute("data-large-shot");
           for (const property of ["yaw", "pitch", "roll", "scale"]) media.style.removeProperty(`--plate-${property}`);
         };
         ScrollTrigger.create({
           trigger: comparison,
-          start: "top 97%",
+          start: () => `top ${window.innerHeight * .97 + bridge.offsetHeight}px`,
           end: () => {
             const margin = parseFloat(getComputedStyle(comparison).scrollMarginTop) || 0;
             return `top top+=${Math.max(window.innerHeight * .12, margin + 4)}`;

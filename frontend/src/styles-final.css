@@ -1992,6 +1992,9 @@ html, body { background: var(--ink); }
   text-transform: none;
 }
 .gallery .gallery-print { animation: none; }
+.gallery-media-stack { position: relative; overflow: hidden; }
+.gallery-outgoing { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.gallery-print .gallery-layer.is-original { opacity: 1; }
 .gallery .section-head { margin-bottom: clamp(24px, 3vw, 40px); }
 .gallery .gallery-frame { border: 0; border-radius: 0; background: transparent; }
 .gallery .gallery-frame-bar { padding: 9px 0; border: 0; }
@@ -2112,8 +2115,8 @@ html, body { background: var(--ink); }
 .matter-planet-art { position: absolute; inset: 0; }
 .hero-new-copy > p { max-width: 29ch; margin: 17px 0 0; color: #dad3e6; line-height: 1.35; }
 .hero-new-cta svg { width: 19px; height: 19px; margin-inline-start: 10px; stroke-width: 1.65; }
-.analysis-working-photo { position: relative; overflow: hidden; width: min(100%, 560px); border-radius: 8px; }
-.analysis-working-photo img { display: block; width: 100%; max-height: 42vh; object-fit: contain; background: #141018; }
+.analysis-working-photo { position: relative; display: inline-flex; overflow: hidden; max-width: 100%; border-radius: 4px; }
+.analysis-working-photo img { display: block; width: auto; max-width: min(100%, 560px); max-height: 48svh; object-fit: contain; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-new-cta svg { transition: transform .24s var(--ease); }
   .hero-new-cta:is(:hover, :focus-visible) svg { transform: translateX(4px); }
@@ -2121,17 +2124,17 @@ html, body { background: var(--ink); }
   .analysis-working-photo::after {
     content: "";
     position: absolute;
-    inset: 0 0 auto;
-    height: 2px;
-    background: #e4caff;
-    box-shadow: 0 0 16px 3px #9065cf;
-    animation: working-scan 2.4s ease-in-out 2;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(113deg, transparent 26%, #e4cfff3d 51%, transparent 76%);
+    animation: working-light 2.9s cubic-bezier(.42, 0, .35, 1) 2;
   }
 }
 @keyframes hero-layer-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@keyframes working-scan {
-  from, to { top: 10%; opacity: .4; }
-  50% { top: 90%; opacity: 1; }
+@keyframes working-light {
+  from { opacity: 0; transform: translateX(-82%); }
+  48% { opacity: .85; }
+  to { opacity: 0; transform: translateX(82%); }
 }
 
 .analyzer-idle .analyzer-entry {
@@ -2237,8 +2240,8 @@ html, body { background: var(--ink); }
 .hero-flight {
   position: fixed;
   overflow: visible;
-  --plate-depth: calc(48px * (1 - var(--flight-blend, 0)) + 23px * var(--flight-arc, 0));
-  --plate-lip: calc(8px * (1 - var(--flight-blend, 0)));
+  --plate-depth: calc((48px + 23px * var(--flight-arc, 0)) * (1 - var(--flight-edge, 0)));
+  --plate-lip: calc(8px * (1 - var(--flight-edge, 0)));
 }
 .optical-glass {
   position: absolute;
@@ -2450,6 +2453,12 @@ html, body { background: var(--ink); }
 .hero-title { position: relative; z-index: 1; }
 .hero-figure { position: relative; z-index: 2; }
 .hero-new-copy { z-index: 3; }
+body:has(#experience[data-large-shot]) .landing-header {
+  background: linear-gradient(#110e1be8, #110e1ba8);
+}
+@media (min-width: 1000px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  .hero-bridge { height: min(74svh, 660px); }
+}
 @media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
   .hero-new::before { animation: hero-light-travel 7s cubic-bezier(.33, 0, .35, 1) both; }
 }
@@ -2580,7 +2589,23 @@ html, body { background: var(--ink); }
   ::view-transition { pointer-events: none; }
   ::view-transition-old(root) { animation: kardon-page-out .34s cubic-bezier(.4, 0, 1, 1) both; mix-blend-mode: normal; }
   ::view-transition-new(root) { animation: kardon-page-in .75s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
+  :root[data-media-reveal="analysis"] :is(.analysis-working-photo, .result-image-stage) { view-transition-name: kardon-analysis-photo; }
+  :root[data-media-reveal="console"] .k3-scene { view-transition-name: kardon-console-stage; }
+  :root[data-media-reveal]::view-transition-old(root) { display: none; }
+  :root[data-media-reveal]::view-transition-new(root) { animation: none; }
+  ::view-transition-group(kardon-analysis-photo) { animation-duration: 1.5s; animation-timing-function: cubic-bezier(.42, 0, .28, 1); }
+  ::view-transition-image-pair(kardon-analysis-photo) { border-radius: 4px; overflow: hidden; }
+  ::view-transition-old(kardon-analysis-photo) { animation: kardon-media-out 1.45s ease both; mix-blend-mode: normal; }
+  ::view-transition-new(kardon-analysis-photo) { animation: kardon-media-in 1.45s ease both; mix-blend-mode: normal; }
+  ::view-transition-group(kardon-console-stage) { animation-duration: 1.5s; }
+  ::view-transition-image-pair(kardon-console-stage) { overflow: hidden; }
+  ::view-transition-old(kardon-console-stage) { animation: kardon-media-out 1.48s var(--ease) both; mix-blend-mode: normal; }
+  ::view-transition-new(kardon-console-stage) { animation: console-media-in 1.48s cubic-bezier(.45, 0, .34, 1) both; mix-blend-mode: normal; }
 }
+.result-view .result-media { transform-origin: 50% 0; }
+@keyframes kardon-media-out { 40% { opacity: 1; } to { opacity: 0; } }
+@keyframes kardon-media-in { from { opacity: 0; } 18% { opacity: 0; } to { opacity: 1; } }
+@keyframes console-media-in { from { opacity: 0; transform: scale(1.035); } to { opacity: 1; transform: none; } }
 .console-opening { display: grid; min-height: 100svh; margin: 0; place-items: center; color: var(--bone); background: var(--kardon-night); }
 @keyframes kardon-page-out { to { opacity: 0; transform: translateY(-10px); } }
 @keyframes kardon-page-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
