@@ -13,10 +13,11 @@ import threading
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,7 @@ for candidate in (str(APP), str(ROOT)):
         sys.path.insert(0, candidate)
 
 import storage  # noqa: E402
+import workspace  # noqa: E402
 from lab.objects import (  # noqa: E402
     DEFAULT_THRESHOLD as OBJECTS_THRESHOLD,
     MODEL_ID as OBJECTS_MODEL_ID,
@@ -64,6 +66,31 @@ for folder in (UPLOADS, ANNOTATED, REPORTS):
     folder.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="KARDON", version=APP_VERSION, docs_url=None, redoc_url=None)
+
+
+class ProjectIn(BaseModel):
+    name: str
+    description: str = ""
+
+
+class SeriesIn(BaseModel):
+    name: str
+    captured_at: str = ""
+
+
+class ReviewIn(BaseModel):
+    index: int
+    decision: str
+    note: str = ""
+
+
+class ReportIn(BaseModel):
+    analysis_ids: list[str]
+    title: str = "Отчёт по осмотру"
+    project_id: str | None = None
+    note: str = ""
+
+
 @app.middleware("http")
 async def cache_headers(request, call_next):
     response = await call_next(request)
@@ -112,6 +139,7 @@ def _payload(item) -> dict:
     data["mask_url"] = f"{base}/mask" if mask_path and mask_path.exists() else None
     data["pdf_url"] = f"{base}/pdf"
     data["json_url"] = f"{base}/json"
+    data["reviews"] = workspace.reviews(item.analysis_id)
     return data
 
 
@@ -125,6 +153,7 @@ def _summary(item) -> dict:
         "confidence": item.confidence,
         "status": item.status,
         "image_url": f"/api/analysis/{item.analysis_id}/image",
+        "findings": len(item.detections),
         "annotation_url": (
             f"/api/analysis/{item.analysis_id}/annotation"
             if annotation and annotation.exists()
@@ -329,6 +358,284 @@ async def analyze_objects_demo() -> dict:
     return _payload(item)
 
 
+def _enrich_series(series: dict) -> dict:
+    for entry in series.get("items", []):
+        if entry.get("analysis_id"):
+            analysis = storage.get(entry["analysis_id"])
+            entry["summary"] = _summary(analysis) if analysis else None
+            entry["reviews"] = workspace.reviews(entry["analysis_id"])
+        else:
+            entry["summary"] = None
+            entry["reviews"] = {}
+    return series
+
+
+def _process_workspace_item(item_id: str, path: Path, source_name: str) -> None:
+    workspace.mark_processing(item_id)
+    try:
+        item = _analyze_objects(path, source_name, "inference")
+    except ObjectsModelUnavailable:
+        workspace.mark_error(item_id, "Детектор объектов недоступен: нет весов yolos_tiny.onnx.")
+        return
+    except Exception as exc:  # noqa: BLE001 - ошибка сохраняется в состоянии файла
+        LOGGER.exception("workspace item failed")
+        workspace.mark_error(item_id, f"Анализ не выполнен: {exc}")
+        return
+    workspace.mark_ready(item_id, item.analysis_id)
+
+
+@app.get("/api/projects")
+def projects() -> dict:
+    return {"items": workspace.list_projects()}
+
+
+@app.post("/api/projects")
+def create_project(payload: ProjectIn) -> dict:
+    return workspace.create_project(payload.name, payload.description)
+
+
+def _project_payload(project_id: str) -> dict:
+    project = workspace.get_project(project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Проект не найден.")
+    project["series"] = [
+        _enrich_series(workspace.get_series(series["id"]))
+        for series in project["series"]
+    ]
+    return project
+
+
+@app.get("/api/projects/{project_id}")
+def project_detail(project_id: str) -> dict:
+    return _project_payload(project_id)
+
+
+_DEMO_PROJECT_NAME = "Демонстрационный осмотр: Порламар"
+_DEMO_SERIES = (
+    ("Осмотр в мае", "2026-05-14", "objects-street.webp"),
+    ("Повторный осмотр в июне", "2026-06-18", "objects-avenue.webp"),
+)
+_demo_project_lock = threading.Lock()
+
+
+def _ensure_demo_project() -> str:
+    existing = next(
+        (entry for entry in workspace.list_projects() if entry["name"] == _DEMO_PROJECT_NAME),
+        None,
+    )
+    if existing is not None:
+        return existing["id"]
+    with _demo_project_lock:
+        existing = next(
+            (entry for entry in workspace.list_projects() if entry["name"] == _DEMO_PROJECT_NAME),
+            None,
+        )
+        if existing is not None:
+            return existing["id"]
+        project = workspace.create_project(
+            _DEMO_PROJECT_NAME,
+            "Публичный пример: две серии уличных снимков, проверка находок, сравнение и отчёт.",
+        )
+        for name, captured_at, asset in _DEMO_SERIES:
+            source = ROOT / "web" / "static" / "media" / asset
+            if not source.exists():
+                continue
+            series = workspace.create_series(project["id"], name, captured_at)
+            target = UPLOADS / f"demo-project-{uuid.uuid4().hex}{source.suffix.lower()}"
+            shutil.copyfile(source, target)
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            item = workspace.add_pending(
+                series["id"], asset, str(target), digest
+            )
+            workspace.mark_processing(item["id"])
+            try:
+                analysis = _analyze_objects(
+                    target,
+                    f"Пример · {asset} · Wikimedia CC0",
+                    "demo",
+                )
+            except Exception as exc:  # noqa: BLE001 - демо не должно ломать сервер
+                LOGGER.exception("demo project analysis failed")
+                workspace.mark_error(item["id"], f"Анализ не выполнен: {exc}")
+                continue
+            workspace.mark_ready(item["id"], analysis.analysis_id)
+            workspace.set_review(
+                analysis.analysis_id, 0, "confirm",
+                "Проверено вручную в демонстрационном проекте",
+            )
+            if len(analysis.detections) > 1:
+                workspace.set_review(
+                    analysis.analysis_id, 1, "defer",
+                    "Проверить по оригиналу",
+                )
+        return project["id"]
+
+
+@app.get("/api/demo-project")
+def demo_project() -> dict:
+    return _project_payload(_ensure_demo_project())
+
+
+@app.post("/api/projects/{project_id}/series")
+def create_series(project_id: str, payload: SeriesIn) -> dict:
+    try:
+        return workspace.create_series(project_id, payload.name, payload.captured_at)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/series/{series_id}")
+def series_detail(series_id: str) -> dict:
+    series = workspace.get_series(series_id)
+    if series is None:
+        raise HTTPException(status_code=404, detail="Серия не найдена.")
+    return _enrich_series(series)
+
+
+@app.post("/api/series/{series_id}/batch")
+async def series_batch(
+    series_id: str,
+    background: BackgroundTasks,
+    files: list[UploadFile] = File(...),
+) -> dict:
+    if workspace.get_series(series_id) is None:
+        raise HTTPException(status_code=404, detail="Серия не найдена.")
+    accepted = 0
+    for file in files:
+        suffix = Path(file.filename or "").suffix.lower()
+        if suffix not in ALLOWED_SUFFIXES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"{file.filename}: формат не поддерживается (JPG, PNG, WEBP, BMP, TIFF).",
+            )
+        content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail=f"{file.filename}: файл пустой.")
+        if len(content) > MAX_BYTES:
+            raise HTTPException(status_code=413, detail=f"{file.filename}: файл больше 20 МБ.")
+        digest = hashlib.sha256(content).hexdigest()
+        target = UPLOADS / f"{uuid.uuid4().hex}{suffix}"
+        target.write_bytes(content)
+        entry = workspace.add_pending(
+            series_id, file.filename or target.name, str(target), digest
+        )
+        if entry["status"] == "pending" and entry["source_path"] == str(target):
+            accepted += 1
+            background.add_task(_process_workspace_item, entry["id"], target, file.filename or target.name)
+        else:
+            target.unlink(missing_ok=True)
+    return {"series": _enrich_series(workspace.get_series(series_id)), "accepted": accepted}
+
+
+@app.post("/api/series/items/{item_id}/retry")
+def retry_item(item_id: str, background: BackgroundTasks) -> dict:
+    entry = workspace.get_item(item_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Файл не найден.")
+    if entry["status"] in ("pending", "processing", "ready"):
+        return {"item": entry, "queued": False}
+    path = Path(entry["source_path"])
+    if not path.exists():
+        raise HTTPException(
+            status_code=409,
+            detail="Исходный файл не найден. Загрузите его в серию заново.",
+        )
+    background.add_task(_process_workspace_item, item_id, path, entry["source_name"])
+    return {"item": entry, "queued": True}
+
+
+@app.get("/api/queue")
+def queue(project_id: str | None = Query(default=None, max_length=80)) -> dict:
+    items = workspace.queue(project_id)
+    for entry in items:
+        if entry.get("analysis_id"):
+            entry["reviews"] = workspace.reviews(entry["analysis_id"])
+    return {"items": items}
+
+
+@app.get("/api/analysis/{analysis_id}/reviews")
+def analysis_reviews(analysis_id: str) -> dict:
+    if storage.get(analysis_id) is None:
+        raise HTTPException(status_code=404, detail="Анализ не найден.")
+    return {"items": workspace.reviews(analysis_id)}
+
+
+@app.put("/api/analysis/{analysis_id}/reviews")
+def save_review(analysis_id: str, payload: ReviewIn) -> dict:
+    item = storage.get(analysis_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Анализ не найден.")
+    if payload.index >= len(item.detections):
+        raise HTTPException(status_code=400, detail="Индекс находки вне результата.")
+    try:
+        return workspace.set_review(analysis_id, payload.index, payload.decision, payload.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/reports")
+def create_report(payload: ReportIn) -> dict:
+    from reports.bundle import build_bundle
+
+    unique = list(dict.fromkeys(payload.analysis_ids))
+    if not unique:
+        raise HTTPException(status_code=400, detail="Не выбрано ни одного кадра.")
+    items = []
+    for analysis_id in unique:
+        analysis = storage.get(analysis_id)
+        if analysis is None:
+            raise HTTPException(status_code=404, detail=f"Анализ {analysis_id} не найден.")
+        items.append({"analysis": analysis, "reviews": workspace.reviews(analysis_id)})
+    project_name = ""
+    if payload.project_id:
+        project = workspace.get_project(payload.project_id)
+        if project is None:
+            raise HTTPException(status_code=404, detail="Проект не найден.")
+        project_name = project["name"]
+    report_id = f"RPT-{uuid.uuid4().hex[:12].upper()}"
+    try:
+        result = build_bundle(
+            items,
+            REPORTS / report_id,
+            title=payload.title.strip()[:160] or "Отчёт по осмотру",
+            project=project_name,
+            note=payload.note.strip()[:1000],
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.exception("report failed")
+        raise HTTPException(status_code=500, detail=f"Отчёт не сформирован: {exc}") from exc
+    return {
+        "report_id": report_id,
+        "title": result["title"],
+        "frames": result["frames"],
+        "findings": result["findings"],
+        "pdf_url": f"/api/reports/{report_id}/pdf",
+        "csv_url": f"/api/reports/{report_id}/csv",
+        "json_url": f"/api/reports/{report_id}/json",
+        "zip_url": f"/api/reports/{report_id}/zip",
+    }
+
+
+@app.get("/api/reports/{report_id}/{kind}")
+def report_file(report_id: str, kind: str, inline: int = 0) -> FileResponse:
+    suffixes = {"pdf": ".pdf", "csv": ".csv", "json": ".json", "zip": ".zip"}
+    if kind not in suffixes or not report_id.startswith("RPT-"):
+        raise HTTPException(status_code=404, detail="Отчёт не найден.")
+    path = REPORTS / report_id / f"kardon-report{suffixes[kind]}"
+    if not path.exists() or not path.resolve().is_relative_to(REPORTS.resolve()):
+        raise HTTPException(status_code=404, detail="Отчёт не найден.")
+    media = {
+        "pdf": "application/pdf",
+        "csv": "text/csv; charset=utf-8",
+        "json": "application/json; charset=utf-8",
+        "zip": "application/zip",
+    }[kind]
+    headers = {"Content-Disposition": f'{"inline" if inline else "attachment"}; filename="KARDON-{report_id}{suffixes[kind]}"'}
+    return FileResponse(path, media_type=media, headers=headers)
+
+
 def _file_for(analysis_id: str, kind: str) -> FileResponse:
     item = storage.get(analysis_id)
     if item is None:
@@ -363,11 +670,15 @@ def mask(analysis_id: str) -> FileResponse:
 
 @app.get("/api/analysis/{analysis_id}/json")
 def analysis_json(analysis_id: str) -> Response:
+    import json as _json
+
     item = storage.get(analysis_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Анализ не найден.")
+    data = item.to_dict()
+    data["reviews"] = workspace.reviews(analysis_id)
     return Response(
-        content=item.to_json(),
+        content=_json.dumps(data, ensure_ascii=False, indent=2),
         media_type="application/json; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="KARDON-{analysis_id}.json"'},
     )

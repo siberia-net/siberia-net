@@ -104,6 +104,87 @@ def test_objects_upload_rejects_corrupt_image(tmp_path, monkeypatch):
     assert "изображение" in response.json()["detail"]
 
 
+def test_demo_project_is_ready_and_reviewed(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
+    client = TestClient(app)
+    first = client.get("/api/demo-project")
+    assert first.status_code == 200
+    project = first.json()
+    assert project["name"].startswith("Демонстрационный осмотр")
+    assert len(project["series"]) == 2
+    assert project["stats"]["ready"] == 2
+    assert project["stats"]["waiting"] == 0
+    findings = 0
+    for series in project["series"]:
+        item = series["items"][0]
+        assert item["status"] == "ready"
+        assert item["reviews"]["0"]["decision"] == "confirm"
+        findings += len(client.get(f"/api/analysis/{item['analysis_id']}").json()["detections"])
+    assert findings > 0
+    again = client.get("/api/demo-project").json()
+    assert again["id"] == project["id"]
+    assert len(again["series"]) == 2
+
+
+def test_workspace_project_batch_review_and_report(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
+    client = TestClient(app)
+    project = client.post("/api/projects", json={"name": "Осмотр", "description": "Демо"})
+    assert project.status_code == 200
+    project_id = project.json()["id"]
+
+    series = client.post(
+        f"/api/projects/{project_id}/series",
+        json={"name": "Май", "captured_at": "2026-05-12"},
+    )
+    assert series.status_code == 200
+    series_id = series.json()["id"]
+
+    image = (server.STATIC / "media" / "objects-street.webp").read_bytes()
+    batch = client.post(
+        f"/api/series/{series_id}/batch",
+        files=[("files", ("street.webp", image, "image/webp"))],
+    )
+    assert batch.status_code == 200
+    items = batch.json()["series"]["items"]
+    assert len(items) == 1
+
+    detail = client.get(f"/api/series/{series_id}").json()
+    entry = detail["items"][0]
+    assert entry["status"] == "ready"
+    assert entry["summary"]["analysis_id"].startswith("SBN-")
+    analysis_id = entry["analysis_id"]
+    analysis = client.get(f"/api/analysis/{analysis_id}").json()
+    assert analysis["category"] == "objects"
+    assert analysis["detections"]
+
+    review = client.put(
+        f"/api/analysis/{analysis_id}/reviews",
+        json={"index": 0, "decision": "confirm", "note": "проверено"},
+    )
+    assert review.status_code == 200
+    assert client.get(f"/api/analysis/{analysis_id}").json()["reviews"]["0"]["decision"] == "confirm"
+    exported = client.get(f"/api/analysis/{analysis_id}/json").json()
+    assert exported["reviews"]["0"]["note"] == "проверено"
+
+    queue = client.get("/api/queue").json()["items"]
+    assert queue[0]["series_name"] == "Май"
+    assert queue[0]["project_name"] == "Осмотр"
+
+    report = client.post(
+        "/api/reports",
+        json={"analysis_ids": [analysis_id], "title": "Майский осмотр", "project_id": project_id},
+    )
+    assert report.status_code == 200
+    payload = report.json()
+    assert payload["frames"] == 1
+    assert client.get(payload["pdf_url"]).content.startswith(b"%PDF")
+    assert client.get(payload["csv_url"]).content.startswith(b"\xef\xbb\xbf")
+    assert client.get(payload["zip_url"]).content.startswith(b"PK")
+    manifest = client.get(payload["json_url"]).json()
+    assert manifest["frames"][0]["reviews"]["0"]["decision"] == "confirm"
+
+
 def test_upload_rejects_unknown_format(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
     client = TestClient(app)
