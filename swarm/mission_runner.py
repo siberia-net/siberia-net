@@ -1,8 +1,11 @@
 from __future__ import annotations
+
 import json
 import random
 from pathlib import Path
 from typing import Callable
+
+from app.schemas import Command
 from swarm.engine import SwarmEngine
 
 DEFAULT_ZONE = [
@@ -21,15 +24,16 @@ MOCK_LABELS = [
 
 IMAGE_SUFFIXES = {'.jpg', '.jpeg', '.png', '.webp'}
 
+
 class MissionRunner:
     def __init__(
         self,
         zone: list[tuple[float, float]] | None = None,
         n_drones: int = 5,
         seed: int = 42,
-        mode: int = 'mock',
+        mode: str = 'mock',
         frames_dir: str | Path | None = None,
-        inspector: Callable[[str, tuple[float, float]], tuple[str, float] | None] | None = None,  
+        inspector: Callable[[str, tuple[float, float]], tuple[str, float] | None] | None = None,
     ):
         self.zone = list(zone) if zone else list(DEFAULT_ZONE)
         self.n_drones = n_drones
@@ -41,6 +45,7 @@ class MissionRunner:
         self._frame_idx = 0
         self._rng = random.Random(seed)
         self._cmd_tick = 0
+        self._last_signed_cmd: dict[str, Command] = {}
         self.findings: list[dict] = []
         self.visited: list[tuple[float, float]] = []
         self.total_waypoints = 0
@@ -61,15 +66,15 @@ class MissionRunner:
         step = round(span / 6, 4)
         speed = round(step / 2, 4)
         engine = SwarmEngine(
-            base_x = min(lats),
-            base_y = min(lons),
-            n_drones = self.n_drones,
-            speed = speed,
+            base_x=min(lats),
+            base_y=min(lons),
+            n_drones=self.n_drones,
+            speed=speed,
         )
-        res = engine.start_mission(self.zone, step = step)
+        res = engine.start_mission(self.zone, step=step)
         if isinstance(res, int):
             self.total_waypoints = res
-        elif isinstance(res, lits):
+        elif isinstance(res, list):
             self.total_waypoints = len(res)
         else:
             self.total_waypoints = sum(len(d.route) for d in engine.drones)
@@ -87,17 +92,18 @@ class MissionRunner:
         if n_drones is not None:
             self.n_drones = n_drones
         if mode is not None:
-            self.mode = None
+            self.mode = mode
         if frames_dir is not None:
             self.frames_dir = Path(frames_dir) if frames_dir else None
             self._frame_paths = self._scan_frames()
         self._frame_idx = 0
         self._rng = random.Random(self.seed)
         self._cmd_tick = 0
+        self._last_signed_cmd = {}
         self.findings = []
         self.visited = []
         self.engine = self._build_engine()
-    
+
     def _record_finding(
         self,
         drone_id: str,
@@ -182,7 +188,35 @@ class MissionRunner:
         out_lat = max(p[0] for p in self.zone) + 5.0
         out_lon = max(p[1] for p in self.zone) + 5.0
         cmd = self.engine.auth.sign(drone_id, self._cmd_tick, out_lat, out_lon)
+        self._last_signed_cmd[drone_id] = cmd
         return self.engine.send_command(cmd)
+
+    def trigger_bad_hmac(self, drone_id: str) -> bool:
+        self._cmd_tick = max(self._cmd_tick, self.engine.tick) + 1
+        center_lat = sum(p[0] for p in self.zone) / len(self.zone)
+        center_lon = sum(p[1] for p in self.zone) / len(self.zone)
+        forged = Command(
+            drone_id=drone_id,
+            tick=self._cmd_tick,
+            target_x=center_lat,
+            target_y=center_lon,
+            signature='0' * 64,
+        )
+        return self.engine.send_command(forged)
+
+    def trigger_replay(self, drone_id: str) -> bool:
+        cmd = self._last_signed_cmd.get(drone_id)
+        if cmd is None:
+            self._cmd_tick = max(self._cmd_tick, self.engine.tick) + 1
+            center_lat = sum(p[0] for p in self.zone) / len(self.zone)
+            center_lon = sum(p[1] for p in self.zone) / len(self.zone)
+            cmd = self.engine.auth.sign(drone_id, self._cmd_tick, center_lat, center_lon)
+            self._last_signed_cmd[drone_id] = cmd
+            self.engine.send_command(cmd)
+        return self.engine.send_command(cmd)
+
+    def reset_drone_trust(self, drone_id: str) -> dict:
+        return self.engine.reset_drone_trust(drone_id)
 
     def tamper_audit_log(self) -> bool:
         if not self.engine.audit.entries:
@@ -218,6 +252,11 @@ class MissionRunner:
         coverage = round((done / self.total_waypoints) * 100, 1) if self.total_waypoints else 0.0
         active_count = sum(1 for d in drones if d.status == 'active')
         avg_battery = round(sum(d.battery for d in drones) / len(drones), 1) if drones else 0.0
+        trust_scores = [self.engine.trust.get_score(d.drone_id) for d in drones]
+        avg_trust = round(sum(trust_scores) / len(trust_scores), 1) if trust_scores else 100.0
+        revoked_count = sum(
+            1 for d in drones if self.engine.trust.get_level(d.drone_id) == 'revoked'
+        )
         incidents = sum(
             1
             for e in self.engine.audit.entries
@@ -229,12 +268,15 @@ class MissionRunner:
             'active': active_count,
             'total_drones': len(drones),
             'avg_battery': avg_battery,
+            'avg_trust': avg_trust,
+            'revoked': revoked_count,
             'incidents': incidents,
             'findings': len(self.findings),
             'audit_valid': self.engine.audit.verify_chain(),
         }
 
     def export_report(self) -> str:
+        snap = self.engine.trust.snapshot()
         payload = {
             'metrics': self.get_metrics(),
             'zone': self.zone,
@@ -246,6 +288,16 @@ class MissionRunner:
                     'lat': round(d.x, 5),
                     'lon': round(d.y, 5),
                     'remaining_points': len(d.route),
+                    'trust': snap.get(
+                        d.drone_id,
+                        {
+                            'score': self.engine.trust.get_score(d.drone_id),
+                            'level': self.engine.trust.get_level(d.drone_id),
+                            'revoked': False,
+                            'violations': 0,
+                            'last_reason': None,
+                        },
+                    ),
                 }
                 for d in self.engine.drones
             ],
