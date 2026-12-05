@@ -1,27 +1,51 @@
 from __future__ import annotations
-
 import asyncio
 import threading
 from typing import Literal
-
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
-
 from security.trust import SAFE_ACTIONS
 from swarm.mavlink_bridge import MavlinkBridge
 from swarm.mission_runner import MissionRunner
+from swarm.auto_flight import AutoFlightLoop
 
 router = APIRouter(prefix='/api/swarm', tags=['swarm'])
-
 _lock = threading.Lock()
 _runner = MissionRunner()
+auto_flight = None
 
+def _auto_step():
+    if _runner is None:
+        return
+    with _lock:
+        if hasattr(_runner, 'step'):
+            _runner.step()
+        elif hasattr(_runner, 'engine'):
+            _runner.engine.step()
+def get_auto_flight():
+    global auto_flight
+    if auto_flight is None:
+        auto_flight = AutoFlightLoop(_auto_step, interval=0.5)
+    return auto_flight
+
+@router.post('/auto/start')
+def api_auto_start(interval=None):
+    loop = get_auto_flight()
+    if interval is not None:
+        loop.interval = float(interval)
+    loop.start()
+    return {'running': True, 'interval': loop.interval}
+
+@router.post('/auto/stop')
+def api_auto_stop():
+    loop = get_auto_flight()
+    loop.stop()
+    return {'running': False, 'interval': loop.interval}
 
 class StepRequest(BaseModel):
     steps: int = Field(default=1, ge=1, le=50)
-
 
 class ResetRequest(BaseModel):
     n_drones: int | None = Field(default=None, ge=1, le=20)
@@ -29,18 +53,13 @@ class ResetRequest(BaseModel):
     mode: Literal['mock', 'vision'] | None = None
     frames_dir: str | None = None
 
-
 class TargetRequest(BaseModel):
     drone_id: str | None = None
-
 
 class PresetRequest(BaseModel):
     preset: Literal['patrol', 'failure', 'attack']
 
-
 class _ReadOnlyAuth:
-    """Проверяет подпись для превью MAVLink, не сдвигая счётчик replay-тиков роя."""
-
     def __init__(self, auth) -> None:
         self._auth = auth
 
@@ -49,7 +68,6 @@ class _ReadOnlyAuth:
             ok, _ = self._auth.verify_detailed(cmd, consume_tick=False)
             return ok
         return bool(self._auth.verify(cmd))
-
 
 class _SwarmStreamManager:
     def __init__(self) -> None:
@@ -97,10 +115,7 @@ class _SwarmStreamManager:
                 await asyncio.sleep(self._interval)
         except asyncio.CancelledError:
             pass
-
-
 _ws_manager = _SwarmStreamManager()
-
 
 def _drone_trust_payload(runner: MissionRunner, drone_id: str, snap: dict[str, dict]) -> dict:
     entry = snap.get(drone_id)
@@ -123,7 +138,6 @@ def _drone_trust_payload(runner: MissionRunner, drone_id: str, snap: dict[str, d
         allowed = sorted(SAFE_ACTIONS)
     else:
         allowed = []
-
     return {
         'score': score,
         'level': level,
@@ -132,7 +146,6 @@ def _drone_trust_payload(runner: MissionRunner, drone_id: str, snap: dict[str, d
         'last_reason': last_reason,
         'allowed_actions': allowed,
     }
-
 
 def _serialize_state(runner: MissionRunner) -> dict:
     trust_snap = runner.engine.trust.snapshot()
@@ -143,6 +156,8 @@ def _serialize_state(runner: MissionRunner) -> dict:
             'mode': runner.mode,
         },
         'zone': [[p[0], p[1]] for p in runner.zone],
+        'ew_map': runner.engine.ew_map.to_dict(),
+        'fleet_health': runner.engine.health.to_dict(),
         'drones': [
             {
                 'drone_id': d.drone_id,
@@ -160,7 +175,6 @@ def _serialize_state(runner: MissionRunner) -> dict:
         'audit_log': runner.engine.audit.entries[-50:],
     }
 
-
 def _pick_drone(runner: MissionRunner, drone_id: str | None) -> str:
     ids = [d.drone_id for d in runner.engine.drones]
     if drone_id is None:
@@ -174,18 +188,20 @@ def _pick_drone(runner: MissionRunner, drone_id: str | None) -> str:
         raise HTTPException(status_code=404, detail='Дрон не найден.')
     return drone_id
 
-
 def _step_sync(steps: int) -> dict:
     with _lock:
         _runner.step(steps)
         return _serialize_state(_runner)
-
 
 @router.get('/state')
 def get_state() -> dict:
     with _lock:
         return _serialize_state(_runner)
 
+@router.get('/fleet/health')
+async def get_fleet_health():
+    with _lock:
+        return _runner.engine.health.to_dict()
 
 @router.post('/step')
 async def step_mission(body: StepRequest | None = None) -> dict:
@@ -194,13 +210,11 @@ async def step_mission(body: StepRequest | None = None) -> dict:
     await _ws_manager.broadcast(state)
     return state
 
-
 @router.post('/reset')
 async def reset_mission(body: ResetRequest | None = None) -> dict:
     req = body or ResetRequest()
     if req.zone is not None and len(req.zone) < 3:
         raise HTTPException(status_code=400, detail='Зона должна содержать минимум 3 точки.')
-
     def _op() -> dict:
         with _lock:
             _runner.reset(
@@ -210,11 +224,9 @@ async def reset_mission(body: ResetRequest | None = None) -> dict:
                 frames_dir=req.frames_dir,
             )
             return _serialize_state(_runner)
-
     state = await run_in_threadpool(_op)
     await _ws_manager.broadcast(state)
     return state
-
 
 @router.post('/preset')
 async def run_preset(body: PresetRequest) -> dict:
@@ -227,7 +239,6 @@ async def run_preset(body: PresetRequest) -> dict:
     await _ws_manager.broadcast(state)
     return state
 
-
 @router.post('/drones/{drone_id}/trust/reset')
 async def reset_drone_trust(drone_id: str) -> dict:
     def _op() -> dict:
@@ -238,16 +249,13 @@ async def reset_drone_trust(drone_id: str) -> dict:
             data['target'] = target
             data['trust'] = trust_info
             return data
-
     state = await run_in_threadpool(_op)
     await _ws_manager.broadcast(state)
     return state
 
-
 @router.post('/incidents/failure')
 async def incident_failure(body: TargetRequest | None = None) -> dict:
     drone_id = body.drone_id if body is not None else None
-
     def _op() -> dict:
         with _lock:
             target = _pick_drone(_runner, drone_id)
@@ -255,11 +263,9 @@ async def incident_failure(body: TargetRequest | None = None) -> dict:
             data = _serialize_state(_runner)
             data['target'] = target
             return data
-
     state = await run_in_threadpool(_op)
     await _ws_manager.broadcast(state)
     return state
-
 
 @router.post('/incidents/spoof')
 async def incident_spoof(body: TargetRequest | None = None) -> dict:
@@ -272,16 +278,13 @@ async def incident_spoof(body: TargetRequest | None = None) -> dict:
             data = _serialize_state(_runner)
             data['target'] = target
             return data
-
     state = await run_in_threadpool(_op)
     await _ws_manager.broadcast(state)
     return state
 
-
 @router.post('/incidents/geofence')
 async def incident_geofence(body: TargetRequest | None = None) -> dict:
     drone_id = body.drone_id if body is not None else None
-
     def _op() -> dict:
         with _lock:
             target = _pick_drone(_runner, drone_id)
@@ -290,16 +293,13 @@ async def incident_geofence(body: TargetRequest | None = None) -> dict:
             data['target'] = target
             data['command_accepted'] = accepted
             return data
-
     state = await run_in_threadpool(_op)
     await _ws_manager.broadcast(state)
     return state
 
-
 @router.post('/incidents/bad_hmac')
 async def incident_bad_hmac(body: TargetRequest | None = None) -> dict:
     drone_id = body.drone_id if body is not None else None
-
     def _op() -> dict:
         with _lock:
             target = _pick_drone(_runner, drone_id)
@@ -308,16 +308,13 @@ async def incident_bad_hmac(body: TargetRequest | None = None) -> dict:
             data['target'] = target
             data['command_accepted'] = accepted
             return data
-
     state = await run_in_threadpool(_op)
     await _ws_manager.broadcast(state)
     return state
 
-
 @router.post('/incidents/replay')
 async def incident_replay(body: TargetRequest | None = None) -> dict:
     drone_id = body.drone_id if body is not None else None
-
     def _op() -> dict:
         with _lock:
             target = _pick_drone(_runner, drone_id)
@@ -326,11 +323,9 @@ async def incident_replay(body: TargetRequest | None = None) -> dict:
             data['target'] = target
             data['command_accepted'] = accepted
             return data
-
     state = await run_in_threadpool(_op)
     await _ws_manager.broadcast(state)
     return state
-
 
 @router.post('/incidents/tamper')
 async def incident_tamper() -> dict:
@@ -340,11 +335,9 @@ async def incident_tamper() -> dict:
             data = _serialize_state(_runner)
             data['tampered'] = tampered
             return data
-
     state = await run_in_threadpool(_op)
     await _ws_manager.broadcast(state)
     return state
-
 
 @router.get('/mavlink')
 def mavlink_preview() -> dict:
@@ -372,7 +365,6 @@ def mavlink_preview() -> dict:
             'rejected': bridge.rejected,
         }
 
-
 @router.get('/report')
 def download_report() -> Response:
     with _lock:
@@ -384,7 +376,6 @@ def download_report() -> Response:
         headers={'Content-Disposition': f'attachment; filename="KARDON-swarm-tick-{tick}.json"'},
     )
 
-
 @router.websocket('/ws')
 async def swarm_ws(ws: WebSocket) -> None:
     await _ws_manager.connect(ws)
@@ -392,7 +383,6 @@ async def swarm_ws(ws: WebSocket) -> None:
         with _lock:
             initial = _serialize_state(_runner)
         await ws.send_json(initial)
-
         while True:
             msg = await ws.receive_json()
             action = msg.get('action')
@@ -406,13 +396,11 @@ async def swarm_ws(ws: WebSocket) -> None:
                 await _ws_manager.broadcast(state)
             elif action == 'reset_trust' and msg.get('drone_id'):
                 drone_id = str(msg['drone_id'])
-
                 def _reset_op() -> dict:
                     with _lock:
                         _pick_drone(_runner, drone_id)
                         _runner.reset_drone_trust(drone_id)
                         return _serialize_state(_runner)
-
                 try:
                     state = await run_in_threadpool(_reset_op)
                     await _ws_manager.broadcast(state)
@@ -422,3 +410,36 @@ async def swarm_ws(ws: WebSocket) -> None:
         _ws_manager.disconnect(ws)
     except Exception:
         _ws_manager.disconnect(ws)
+
+class EwZoneRequest(BaseModel):
+    zone_id: str = Field(min_length=1, max_length=64)
+    x: float
+    y: float
+    radius: float = Field(gt=0.0)
+    intensity: float = Field(default=1.0, ge=0.0, le=5.0)
+
+@router.post('/ew/zones')
+async def add_ew_zone(body: EwZoneRequest) -> dict:
+    def _op() -> dict:
+        with _lock:
+            _runner.engine.ew_map.add_zone(
+                zone_id=body.zone_id,
+                x=body.x,
+                y=body.y,
+                radius=body.radius,
+                intensity=body.intensity,
+            )
+            return _serialize_state(_runner)
+    state = await run_in_threadpool(_op)
+    await _ws_manager.broadcast(state)
+    return state
+
+@router.delete('/ew/zones')
+async def clear_ew_zones() -> dict:
+    def _op() -> dict:
+        with _lock:
+            _runner.engine.ew_map.clear_zones()
+            return _serialize_state(_runner)
+    state = await run_in_threadpool(_op)
+    await _ws_manager.broadcast(state)
+    return state

@@ -7,6 +7,7 @@ PENALTIES: dict[str, float] = {
     'wrong_drone': 25.0,
     'geofence_violation': 20.0,
     'gps_jump': 70.0,
+    'consensus_mismatch': 35.0
 }
 
 SAFE_ACTIONS = frozenset({'hold', 'land', 'rtl', 'status'})

@@ -1,9 +1,6 @@
 from __future__ import annotations
-
 import secrets
-
 from shapely.geometry import Polygon
-
 from app.schemas import Command, DRONE_STATUSES, DroneState
 from security.anomaly import AnomalyDetector
 from security.audit import AuditLog
@@ -11,7 +8,9 @@ from security.auth import CommandAuthenticator, CommandSigner
 from security.trust import PENALTIES, TrustManager
 from swarm.dispatcher import assign_routes, generate_grid, rebalance_routes
 from swarm.drone import Drone
-
+from security.consensus import ConsensusReport, SwarmConsensus
+from swarm.ew_map import EWMap, Point
+from swarm.fleet_health import FleetHealthMonitor
 
 class SwarmEngine:
     def __init__(
@@ -36,6 +35,11 @@ class SwarmEngine:
         self.detector = AnomalyDetector(max_speed=speed)
         self.audit = AuditLog()
         self.trust = trust or TrustManager()
+        self.trust = trust or TrustManager()
+        self.consensus = SwarmConsensus(tolerance=speed * 0.6, min_peers=2)
+        self.last_consensus: ConsensusReport | None = None
+        self.ew_map = EWMap()
+        self.health = FleetHealthMonitor()
 
     def start_mission(self, polygon_coords: list[tuple[float, float]], step: float = 0.01) -> int:
         waypoints = generate_grid(polygon_coords, step)
@@ -43,7 +47,7 @@ class SwarmEngine:
         fence = Polygon(polygon_coords)
         for d in self.drones:
             d.geofence = fence
-        assign_routes(self.drones, waypoints)
+        assign_routes(self.drones, waypoints, health = self.health)
         self.audit.record(self.tick, 'mission_started', {'waypoints': len(waypoints)})
         return len(waypoints)
 
@@ -128,7 +132,10 @@ class SwarmEngine:
                 break
         self.pending_waypoints = rebalance_routes(self.drones, self.pending_waypoints)
 
-    def step(self) -> list[DroneState]:
+    def step(
+        self,
+        measured_distances: dict[tuple[str, str], float] | None = None,
+    ) -> list[DroneState]:
         self.tick += 1
         prev_statuses = [d.status for d in self.drones]
         states = []
@@ -151,6 +158,28 @@ class SwarmEngine:
             elif drone.status in ('active', 'charging'):
                 self.trust.reward_clean_tick(drone.drone_id)
             states.append(state)
+        
+        if measured_distances:
+            report = self.consensus.evaluate(states, measured_distances)
+            self.last_consensus = report
+            for suspect_id in report.suspect_ids:
+                score = self.trust.penalize(suspect_id, 'consensus_mismatch')
+                if self.trust.get_level(suspect_id) == 'revoked':
+                    d_obj = next((d for d in self.drones if d.drone_id == suspect_id), None)
+                    if d_obj is not None:
+                        d_obj.status = 'compromised'
+                        d_obj.route = []
+                self.audit.record(
+                    self.tick,
+                    'consensus_mismatch',
+                    {
+                        'drone_id': suspect_id,
+                        'accusers': report.votes_against.get(suspect_id, []),
+                        'estimated_pos': report.estimated_positions.get(suspect_id),
+                        'trust_score': score,
+                        'trust_level': self.trust.get_level(suspect_id),
+                    },
+                )
 
         status_changed = any(prev != d.status for prev, d in zip(prev_statuses, self.drones))
         has_orphans = bool(self.pending_waypoints) or any(
@@ -158,5 +187,26 @@ class SwarmEngine:
         )
         if status_changed or has_orphans:
             self.pending_waypoints = rebalance_routes(self.drones, self.pending_waypoints)
-
+        self.sync_health()
         return states
+
+    def sync_health(self):
+        for d in self.drones:
+            ew_level = self.ew_map.jammer_level_at(d.x, d.y) if hasattr(self, 'ew_map') else 0.0
+            active_tasks = len(getattr(d, 'route', []))
+            link_ok = getattr(d, 'status', '') != 'LOST'
+            self.health.update_drone(
+                d.drone_id,
+                battery=getattr(d, 'battery', 100.0),
+                link_ok=link_ok,
+                ew_level=ew_level,
+                active_tasks=active_tasks,
+            )
+
+    def route_around_ew(self, drone_id: str, goal: Point) -> list[Point]:
+        drone = next((d for d in self.drones if d.drone_id == drone_id), None)
+        if drone is None:
+            raise KeyError(f'unknown drone_id: {drone_id}')
+        path = self.ew_map.find_path((drone.x, drone.y), goal)
+        drone.route = path[1:] if len(path) > 1 else path
+        return drone.route
