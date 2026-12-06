@@ -1,8 +1,8 @@
 :root {
-  --radius-control: 12px;
-  --radius-panel: 20px;
-  --radius-photo: 24px;
-  --radius-pill: 999px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --radius-photo: 20px;
+  --radius-pill: 14px;
   --glass-dark: #211a2d;
   --glass-light: #eee8f0;
   --glass-filter: none;
@@ -187,7 +187,7 @@
 }
 
 @media (max-width: 680px) {
-  :root { --radius-panel: 16px; --radius-photo: 18px; }
+  :root { --radius-panel: 12px; --radius-photo: 16px; }
   .workspace .workspace-tabs { top: 62px; }
   .header .header-inner { height: 54px; gap: 10px; margin-block: 4px; }
   .k3-console .k3-top { margin-inline: 5px; }

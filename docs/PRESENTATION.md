@@ -11,8 +11,8 @@
 бронзовой оправой и минералом. На 390 px KARDON остаётся в одну строку, снимок
 виден целиком, кнопка доступна сразу.
 
-[1280×800](assets/v4-hero.webp) · [900×900](assets/v4-900.webp) ·
-[390×844](assets/v4-mobile-hero.webp) · [360](assets/v4-mobile-360.webp)
+[1280×800](assets/v26-hero.webp) · [900×900](assets/v4-900.webp) ·
+[390×844](assets/v26-hero-mobile.webp) · [360](assets/v4-mobile-360.webp)
 
 ## Светлый разворот
 
@@ -30,7 +30,7 @@
 в полноширинное сравнение: подписи «Оригинал» / «Рамки», слайдер 0/50/100,
 скрытие подписи невидимой стороны и клавиатура.
 
-[![Слои](assets/v4-layers.webp)](assets/v4-layers.webp) ·
+[![Слои](assets/v26-layers.webp)](assets/v26-layers.webp) ·
 [стык](assets/v4-seam.webp)
 
 ## Три кадра — три результата
@@ -39,7 +39,7 @@
 приближение фактической области детекции. На мобильном превью стоят над фото;
 при смене кадра сбрасываются zoom и выбранный слой.
 
-[![Галерея](assets/v4-gallery.webp)](assets/v4-gallery.webp) ·
+[![Галерея](assets/v26-gallery.webp)](assets/v26-gallery.webp) ·
 [крупный кадр](assets/v4-gallery-zoom.webp) ·
 [390×844](assets/v4-mobile-gallery.webp) ·
 [360](assets/v4-mobile-gallery.webp)
@@ -62,7 +62,15 @@
 пример», крупный результат, сравнение, слои, архив, PDF и JSON. На мобильном
 выбор из архива прокручивает к результату и передаёт фокус заголовку.
 
-[1280×800](assets/v4-app.webp) · [390×844](assets/v4-app-mobile.webp)
+[1280×800](assets/v26-analyzer.webp) · [390×844](assets/v26-analyzer-mobile.webp)
+
+## Кабинет
+
+`/workspace` собирает проекты осмотров: серии, очередь проверки, сравнение
+кадров, отчёты и шаблоны. Демонстрационный проект «Порламар» — две серии,
+26 находок и решения по каждой.
+
+[![Кабинет](assets/v26-workspace.webp)](assets/v26-workspace.webp)
 
 ## Пульт
 
@@ -70,12 +78,13 @@
 лента инцидентов, шаг, пауза/старт, патруль, отказ и JSON-отчёт. Это
 гражданская демонстрация `MissionRunner(mock)`, не управление реальными БПЛА.
 
-[1280×800](assets/final26-console-map.webp) · [390×844](assets/v5-console-mobile.webp) · [11-секундная запись](assets/night-console.webm)
+[1280×800](assets/v26-console.webp) · [модель](assets/v26-console-model.webp) ·
+[390×844](assets/v26-console-mobile.webp)
 
-## Записи
+## Видеовизитка
 
-- [30 секунд: первый экран → светлый разворот → слои → стык → галерея → финал](assets/living-matter-final-v3.webm)
-- [11 секунд: мобильная галерея, смена кадра и рамка](assets/living-matter-mobile-v3.webm)
+[33 секунды, 1600×900, 60 FPS](assets/showcase-2026.mp4): первый экран, слои,
+галерея, пульт, анализатор и кабинет проверки.
 
 ## Проверки
 
@@ -88,8 +97,9 @@
 | Галерея | три кадра, клавиатура, zoom и возврат, сброс при смене |
 | Reduced motion / no-WebGL | фото, слои, галерея и `/app` доступны |
 | `/app` | демо, «Дым», мобильный архив → фокус h1, PDF/JSON |
-| Тесты | `pytest` — 6 passed |
+| Тесты | `test_web` + `test_storage` + `test_pipeline` + `test_swarm_api` — 21 passed |
 | Lighthouse | mobile 72→78, desktop 98→98; TBT 400→160 ms; CLS 0.001→0 |
+| Передача | лендинг 0.72 МБ, `/app` 0.79 МБ, `/console` 0.87 МБ; gzip + ETag |
 
 Lighthouse — один прогон в одинаковых условиях; simulated LCP шумит.
 Реальный смартфон не проверялся: только 390×844 и 360 в Playwright.

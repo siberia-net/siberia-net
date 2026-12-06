@@ -889,7 +889,7 @@
   margin-top: 38px;
   padding: 0 32px;
   border: 1px solid rgba(255, 250, 240, 0.55);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--bone);
   color: var(--ink);
   font-family: var(--sans);
@@ -1833,7 +1833,7 @@ html, body { background: var(--ink); }
   min-height: 52px;
   padding: 0 20px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--bone);
   color: var(--ink);
   font: 500 16px var(--sans);
@@ -2015,7 +2015,7 @@ html, body { background: var(--ink); }
   min-height: 44px;
   padding: 0 13px;
   border: 1px solid #7e688e;
-  border-radius: 4px;
+  border-radius: 2px;
   color: #f0e2f5;
   background: #251b32;
   font: 500 14px var(--sans);
@@ -2687,5 +2687,6 @@ body:has(#experience[data-large-shot]) .landing-header {
 @keyframes kardon-media-in { from { opacity: 0; } 18% { opacity: 0; } to { opacity: 1; } }
 @keyframes console-media-in { from { opacity: 0; transform: scale(1.035); } to { opacity: 1; transform: none; } }
 .console-opening { display: grid; min-height: 100svh; margin: 0; place-items: center; color: var(--bone); background: var(--kardon-night); }
+.route-opening { display: grid; min-height: 60svh; margin: 0; place-items: center; color: var(--muted); font: 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 @keyframes kardon-page-out { to { opacity: 0; transform: translateY(-10px); } }
 @keyframes kardon-page-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }

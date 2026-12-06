@@ -52,6 +52,7 @@ export type Analysis = {
   limitations: string[];
   warnings: string[];
   image_url?: string;
+  thumb_url?: string;
   annotation_url?: string | null;
   mask_url?: string | null;
   pdf_url?: string;
@@ -67,6 +68,7 @@ export type ArchiveItem = {
   confidence: number | null;
   status: string;
   image_url: string;
+  thumb_url?: string;
   annotation_url: string | null;
   findings?: number;
   classes?: Record<string, number>;

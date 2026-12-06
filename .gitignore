@@ -36,6 +36,7 @@ datasets/
 data/
 *.pdf
 !docs/**/*.pdf
+!docs/assets/showcase-2026.mp4
 
 
 # --- python ---

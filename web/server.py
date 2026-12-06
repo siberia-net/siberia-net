@@ -13,10 +13,12 @@ import shutil
 import threading
 import uuid
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -40,7 +42,11 @@ from lab.objects import (  # noqa: E402
     demo_source as objects_demo_source,
 )
 from schemas import FrameAnalysis  # noqa: E402
-from vision.pipeline import ALLOWED_SUFFIXES, analyze_image  # noqa: E402
+from vision.pipeline import (  # noqa: E402
+    ALLOWED_SUFFIXES,
+    analysis_config_key,
+    analyze_image,
+)
 from web.swarm_api import router as swarm_router  # noqa: E402
 
 APP_VERSION = "1.1.0"
@@ -49,6 +55,7 @@ STATIC = ROOT / "web" / "static"
 UPLOADS = ROOT / "data" / "uploads"
 ANNOTATED = ROOT / "data" / "annotated"
 REPORTS = ROOT / "data" / "reports"
+THUMBS = ROOT / "data" / "thumbs"
 MAX_BYTES = 20 * 1024 * 1024
 DEMO_CANDIDATES = (
     STATIC / "media" / "sample-smoke.webp",
@@ -65,11 +72,15 @@ OBJECTS_MODEL_FILE = ROOT / "models" / "yolos_tiny.onnx"
 VEGETATION_CANDIDATE = ROOT / "models" / "candidates" / "vegetation_deeplabv3.onnx"
 _analyze_lock = threading.Lock()
 _objects_lock = threading.Lock()
+_pdf_lock = threading.Lock()
+_thumb_lock = threading.Lock()
+_demo_digest: tuple[tuple[str, int, int], str] | None = None
 
-for folder in (UPLOADS, ANNOTATED, REPORTS):
+for folder in (UPLOADS, ANNOTATED, REPORTS, THUMBS):
     folder.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="KARDON", version=APP_VERSION, docs_url=None, redoc_url=None)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
 
 class ProjectIn(BaseModel):
@@ -120,6 +131,8 @@ async def cache_headers(request, call_next):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif path.startswith("/fonts/") or path.startswith("/media/"):
         response.headers["Cache-Control"] = "public, max-age=2592000"
+    elif path == "/" or path.endswith(".html"):
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 
@@ -150,6 +163,70 @@ def _inside(path: Path) -> bool:
     )
 
 
+@lru_cache(maxsize=512)
+def _get_analysis(analysis_id: str):
+    return storage.get(analysis_id)
+
+
+def _thumb_for(item) -> Path | None:
+    target = THUMBS / f"{item.analysis_id}.webp"
+    if target.exists():
+        return target
+    source = _resolve(item.image_path)
+    if source is None or not source.exists() or not _inside(source):
+        return None
+    from PIL import Image, ImageOps
+
+    with _thumb_lock:
+        if target.exists():
+            return target
+        try:
+            with Image.open(source) as image:
+                image.draft("RGB", (360, 360))
+                image = ImageOps.exif_transpose(image).convert("RGB")
+                image.thumbnail((360, 360), Image.Resampling.LANCZOS)
+                temp = target.with_suffix(".tmp")
+                image.save(temp, "WEBP", quality=78, method=4)
+                temp.replace(target)
+        except (OSError, ValueError):
+            return None
+    return target
+
+
+def _has_payload_files(item) -> bool:
+    paths = [_resolve(item.image_path)]
+    if item.annotation_path:
+        paths.append(_resolve(item.annotation_path))
+    return all(path is not None and path.exists() for path in paths)
+
+
+def _file_response(
+    path: Path,
+    request: Request,
+    *,
+    max_age: int,
+    immutable: bool = False,
+    public: bool = False,
+    media_type: str | None = None,
+    filename: str | None = None,
+) -> Response:
+    """Файл с ETag/304 и явным кэшем вместо повторной отдачи каждого кадра."""
+    stat = path.stat()
+    etag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+    cache = f"{'public' if public else 'private'}, max-age={max_age}"
+    if immutable:
+        cache += ", immutable"
+    headers = {"ETag": etag, "Cache-Control": cache}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=filename,
+        headers=headers,
+    )
+
+
 def _payload(item) -> dict:
     data = item.to_dict()
     base = f"/api/analysis/{item.analysis_id}"
@@ -158,6 +235,7 @@ def _payload(item) -> dict:
     data["annotation_url"] = f"{base}/annotation" if annotation and annotation.exists() else None
     mask_path = _resolve((item.vegetation or {}).get("mask_path"))
     data["mask_url"] = f"{base}/mask" if mask_path and mask_path.exists() else None
+    data["thumb_url"] = f"{base}/thumb"
     data["pdf_url"] = f"{base}/pdf"
     data["json_url"] = f"{base}/json"
     data["reviews"] = workspace.reviews(item.analysis_id)
@@ -177,6 +255,7 @@ def _summary(item) -> dict:
         "confidence": item.confidence,
         "status": item.status,
         "image_url": f"/api/analysis/{item.analysis_id}/image",
+        "thumb_url": f"/api/analysis/{item.analysis_id}/thumb",
         "findings": len(item.detections),
         "classes": classes,
         "annotation_url": (
@@ -220,6 +299,17 @@ def _analyze(path: Path, source_id: str):
 def _analyze_objects(path: Path, source_id: str, origin: str = "inference"):
     with _objects_lock:
         return analyze_objects(path, source_id=source_id, origin=origin, persist=True)
+
+
+def _digest_for(path: Path) -> str:
+    global _demo_digest
+    stat = path.stat()
+    signature = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+    if _demo_digest is not None and _demo_digest[0] == signature:
+        return _demo_digest[1]
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    _demo_digest = (signature, digest)
+    return digest
 
 
 def _analyze_demo_objects(path: Path, source_id: str, asset: str) -> FrameAnalysis:
@@ -383,7 +473,7 @@ def archive(
 
 @app.get("/api/analysis/{analysis_id}")
 def analysis(analysis_id: str) -> dict:
-    item = storage.get(analysis_id)
+    item = _get_analysis(analysis_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Анализ не найден.")
     return _payload(item)
@@ -399,7 +489,19 @@ async def analyze(file: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=400, detail="Файл пустой.")
     if len(content) > MAX_BYTES:
         raise HTTPException(status_code=413, detail="Файл больше 20 МБ.")
-    target = UPLOADS / f"{uuid.uuid4().hex}{suffix}"
+    digest = hashlib.sha256(content).hexdigest()
+    semantic, _ = _vegetation_choice()
+    existing = None
+    if not semantic:
+        try:
+            config_key = analysis_config_key()
+        except Exception:  # noqa: BLE001 - registry may be incomplete in a fresh checkout
+            config_key = None
+        if config_key is not None:
+            existing = storage.find_by_sha(digest, analysis_key=config_key)
+    if existing is not None and _has_payload_files(existing):
+        return _payload(existing)
+    target = UPLOADS / f"{digest[:16]}-{uuid.uuid4().hex[:8]}{suffix}"
     target.write_bytes(content)
     try:
         item = await run_in_threadpool(_analyze, target, file.filename or target.name)
@@ -422,6 +524,7 @@ async def analyze(file: UploadFile = File(...)) -> dict:
             status_code=500,
             detail="Анализ не выполнен. Попробуйте другой файл.",
         ) from exc
+    _thumb_for(item)
     return _payload(item)
 
 
@@ -430,9 +533,10 @@ async def analyze_demo() -> dict:
     source = next((path for path in DEMO_CANDIDATES if path.exists()), None)
     if source is None:
         raise HTTPException(status_code=404, detail="Демонстрационный кадр не найден.")
-    digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    existing = storage.find_by_sha(digest)
-    if existing is not None:
+    digest = _digest_for(source)
+    semantic, _ = _vegetation_choice()
+    existing = None if semantic else storage.find_by_sha(digest)
+    if existing is not None and _has_payload_files(existing):
         return _payload(existing)
     target = UPLOADS / f"demo-{uuid.uuid4().hex}{source.suffix.lower()}"
     shutil.copyfile(source, target)
@@ -441,6 +545,7 @@ async def analyze_demo() -> dict:
     except Exception as exc:
         target.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail=f"Анализ не выполнен: {exc}") from exc
+    _thumb_for(item)
     return _payload(item)
 
 
@@ -945,10 +1050,15 @@ def report_file(report_id: str, kind: str, inline: int = 0) -> FileResponse:
     return FileResponse(path, media_type=media, headers=headers)
 
 
-def _file_for(analysis_id: str, kind: str) -> FileResponse:
-    item = storage.get(analysis_id)
+def _file_for(analysis_id: str, kind: str) -> tuple[Path, str | None]:
+    item = _get_analysis(analysis_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Анализ не найден.")
+    if kind == "thumb":
+        thumb = _thumb_for(item)
+        if thumb is None:
+            raise HTTPException(status_code=404, detail="Превью не создано.")
+        return thumb, "image/webp"
     raw = {
         "image": item.image_path,
         "annotation": item.annotation_path,
@@ -959,29 +1069,45 @@ def _file_for(analysis_id: str, kind: str) -> FileResponse:
         raise HTTPException(status_code=404, detail="Файл не найден.")
     if not _inside(path):
         raise HTTPException(status_code=403, detail="Файл вне разрешённого каталога.")
-    return FileResponse(path)
+    return path, None
 
 
 @app.get("/api/analysis/{analysis_id}/image")
-def image(analysis_id: str) -> FileResponse:
-    return _file_for(analysis_id, "image")
+def image(analysis_id: str, request: Request) -> Response:
+    path, media = _file_for(analysis_id, "image")
+    return _file_response(path, request, max_age=86400, media_type=media)
 
 
 @app.get("/api/analysis/{analysis_id}/annotation")
-def annotation(analysis_id: str) -> FileResponse:
-    return _file_for(analysis_id, "annotation")
+def annotation(analysis_id: str, request: Request) -> Response:
+    path, media = _file_for(analysis_id, "annotation")
+    return _file_response(path, request, max_age=86400, media_type=media)
 
 
 @app.get("/api/analysis/{analysis_id}/mask")
-def mask(analysis_id: str) -> FileResponse:
-    return _file_for(analysis_id, "mask")
+def mask(analysis_id: str, request: Request) -> Response:
+    path, media = _file_for(analysis_id, "mask")
+    return _file_response(path, request, max_age=86400, media_type=media)
+
+
+@app.get("/api/analysis/{analysis_id}/thumb")
+def thumb(analysis_id: str, request: Request) -> Response:
+    path, media = _file_for(analysis_id, "thumb")
+    return _file_response(
+        path,
+        request,
+        max_age=604800,
+        immutable=True,
+        public=True,
+        media_type=media,
+    )
 
 
 @app.get("/api/analysis/{analysis_id}/json")
 def analysis_json(analysis_id: str) -> Response:
     import json as _json
 
-    item = storage.get(analysis_id)
+    item = _get_analysis(analysis_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Анализ не найден.")
     data = item.to_dict()
@@ -989,25 +1115,32 @@ def analysis_json(analysis_id: str) -> Response:
     return Response(
         content=_json.dumps(data, ensure_ascii=False, indent=2),
         media_type="application/json; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="KARDON-{analysis_id}.json"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="KARDON-{analysis_id}.json"',
+            "Cache-Control": "private, max-age=86400",
+        },
     )
 
 
 @app.get("/api/analysis/{analysis_id}/pdf")
-def analysis_pdf(analysis_id: str) -> FileResponse:
-    item = storage.get(analysis_id)
+def analysis_pdf(analysis_id: str, request: Request) -> Response:
+    item = _get_analysis(analysis_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Анализ не найден.")
     from reports.pdf import build_report
 
     target = REPORTS / f"{analysis_id}.pdf"
     if not target.exists():
-        try:
-            build_report(item, target)
-        except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"PDF не сформирован: {exc}") from exc
-    return FileResponse(
+        with _pdf_lock:
+            if not target.exists():
+                try:
+                    build_report(item, target)
+                except Exception as exc:
+                    raise HTTPException(status_code=500, detail=f"PDF не сформирован: {exc}") from exc
+    return _file_response(
         target,
+        request,
+        max_age=86400,
         media_type="application/pdf",
         filename=f"KARDON-{analysis_id}.pdf",
     )

@@ -132,7 +132,7 @@ function SortableFrameRow({
         ⠿
       </button>
       <span className="mono">{String(index + 1).padStart(2, "0")}</span>
-      {item.summary?.image_url ? <img src={item.summary.image_url} alt="" /> : <span />}
+      {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" /> : <span />}
       <span>{item.source_name}</span>
       <span>
         <button aria-label="Выше" onClick={() => onMove(id, -1)}>↑</button>
@@ -803,7 +803,7 @@ export function WorkspacePage() {
                           {series.items.map((item) => (
                             <li key={item.id}>
                               <div className="workspace-thumb">
-                                {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                                {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
                               </div>
                               <div className="workspace-item-body">
                                 <b>{item.source_name}</b>
@@ -895,7 +895,7 @@ export function WorkspacePage() {
                         aria-label={`Выбрать ${item.source_name}`}
                         onChange={() => toggleSelected(item.analysis_id as string)}
                       />
-                      {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                      {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
                       <b>{item.source_name}</b>
                       <footer>
                         <span>{item.series_name}</span>
@@ -960,7 +960,7 @@ export function WorkspacePage() {
                   <div className="workspace-pick">
                     {ready.map((item) => (
                       <button key={item.id} onClick={() => void openAnalysis(item.analysis_id as string)}>
-                        {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                        {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
                         <span>{item.source_name}</span>
                       </button>
                     ))}
@@ -1128,7 +1128,7 @@ export function WorkspacePage() {
                         checked={selected.includes(item.analysis_id as string)}
                         onChange={() => toggleSelected(item.analysis_id as string)}
                       />
-                      {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+                      {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
                       <span>{item.source_name}</span>
                     </label>
                   ))}

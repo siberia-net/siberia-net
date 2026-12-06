@@ -43,7 +43,7 @@
 .k3-sim {
   padding: 4px 8px;
   border: 1px solid #786787;
-  border-radius: 3px;
+  border-radius: 2px;
   font: 400 12px/1.2 var(--sans);
   color: var(--kardon-accent);
 }
@@ -1001,7 +1001,7 @@
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid #6f637b;
-  border-radius: 6px;
+  border-radius: 3px;
   background: #20192a;
   color: #fff;
 }
@@ -1089,10 +1089,10 @@
 .k3-info .tone-text-red { color: var(--clay); }
 .k3-info .k3-info-note { font-size: 14px; }
 .k3-info .k3-part-inspector { background: #e4dbe2; }
-.k3-info .k3-secondary { min-height: 44px; border-radius: 5px; font: 500 14px var(--sans); text-transform: none; letter-spacing: 0; }
+.k3-info .k3-secondary { min-height: 44px; border-radius: 3px; font: 500 14px var(--sans); text-transform: none; letter-spacing: 0; }
 .k3-info .k3-secondary:hover { background: #e1d6e5; }
 .k3-info :is(button,a):focus-visible { outline: 2px solid #775996; outline-offset: 3px; }
-.k3-map-picker, .k3-viewbar, .k3-drawer-trigger { border-radius: 5px; }
+.k3-map-picker, .k3-viewbar, .k3-drawer-trigger { border-radius: 3px; }
 .k3-map-picker { overflow: hidden; }
 .k3-drawer-trigger { min-height: 44px; }
 .k3-map-picker button[aria-pressed="true"] { background: var(--kardon-accent); }

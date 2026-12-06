@@ -3,10 +3,12 @@ import { flushSync } from "react-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
-import { AnalyzerPage } from "./components/AnalyzerPage";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/LandingPage";
-import { WorkspacePage } from "./components/WorkspacePage";
+import { AnalyzerPage } from "./components/AnalyzerPage";
+const WorkspacePage = lazy(() =>
+  import("./components/WorkspacePage").then((module) => ({ default: module.WorkspacePage })),
+);
 const ConsolePage = lazy(() =>
   import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
 );
@@ -282,7 +284,9 @@ export default function App() {
           onLayerChange={setActiveLayer}
         />
       ) : isWorkspace ? (
-        <WorkspacePage />
+        <Suspense fallback={<p className="route-opening" role="status">Открываем пространство…</p>}>
+          <WorkspacePage />
+        </Suspense>
       ) : (
         <div className="analyzer">
           <AnalyzerPage initialExample={example} />

@@ -75,7 +75,7 @@ export function ReviewDesk({
                 onOpen(item, 0);
               }}
             >
-              {item.summary?.image_url ? <img src={item.summary.image_url} alt="" loading="lazy" /> : null}
+              {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
               <span>
                 <b>{item.source_name}</b>
                 <small className="mono">

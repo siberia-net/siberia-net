@@ -45,6 +45,7 @@ function modeFromExample(example?: string | null): Mode {
 
 export function AnalyzerPage({ initialExample = null }: Props) {
   const [archive, setArchive] = useState<ArchiveItem[]>([]);
+  const [archiveReady, setArchiveReady] = useState(false);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +83,8 @@ export function AnalyzerPage({ initialExample = null }: Props) {
       setArchive(response.items);
     } catch {
       // the explicit API error banner covers this
+    } finally {
+      setArchiveReady(true);
     }
   };
 
@@ -97,6 +100,7 @@ export function AnalyzerPage({ initialExample = null }: Props) {
       }
       setHealthReady(true);
       if (archiveResult.status === "fulfilled") setArchive(archiveResult.value.items);
+      setArchiveReady(true);
     });
     return () => {
       cancelled = true;
@@ -253,7 +257,7 @@ export function AnalyzerPage({ initialExample = null }: Props) {
         <div className="side-section">
           <div className="side-title mono">
             <span>Архив</span>
-            <b>{archive.length}</b>
+            <b>{archiveReady ? archive.length : "—"}</b>
           </div>
           <div className="archive-search">
             <input
@@ -280,9 +284,11 @@ export function AnalyzerPage({ initialExample = null }: Props) {
 
           {filtered.length === 0 ? (
             <p className="empty-small">
-              {archive.length === 0
-                ? "Записей пока нет. Первый анализ появится здесь."
-                : "По фильтру ничего не найдено."}
+              {!archiveReady
+                ? "Загрузка архива…"
+                : archive.length === 0
+                  ? "Записей пока нет. Первый анализ появится здесь."
+                  : "По фильтру ничего не найдено."}
             </p>
           ) : (
             <div className="archive-list">
@@ -292,7 +298,7 @@ export function AnalyzerPage({ initialExample = null }: Props) {
                   className={`archive-item ${analysis?.analysis_id === item.analysis_id ? "is-active" : ""}`}
                   onClick={() => openItem(item)}
                 >
-                  <img src={item.image_url} alt="" loading="lazy" />
+                  <img src={item.thumb_url || item.image_url} alt="" loading="lazy" decoding="async" />
                   <span className="meta">
                     <b>{CATEGORY_RU[item.category] || item.category}</b>
                     <span>

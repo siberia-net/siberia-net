@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import threading
 from pathlib import Path
 
 from schemas import (
@@ -66,7 +67,11 @@ CREATE TABLE IF NOT EXISTS detections (
 );
 CREATE INDEX IF NOT EXISTS idx_det_analysis ON detections(analysis_id);
 CREATE INDEX IF NOT EXISTS idx_analyses_created ON analyses(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analyses_sha ON analyses(image_sha256);
 """
+
+_READY_DATABASES: set[str] = set()
+_READY_LOCK = threading.Lock()
 
 COLUMNS_AFTER_MIGRATION = {
     "width": "INTEGER",
@@ -87,12 +92,40 @@ COLUMNS_AFTER_MIGRATION = {
 
 def connect(db_path: str | Path | None = None) -> sqlite3.Connection:
     path = Path(db_path or DEFAULT_DB)
+    key = str(path.resolve())
+    if key not in _READY_DATABASES:
+        with _READY_LOCK:
+            if key not in _READY_DATABASES:
+                _prepare(path)
+                _READY_DATABASES.add(key)
+    db = sqlite3.connect(str(path), timeout=15)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA busy_timeout = 5000")
+    db.execute("PRAGMA foreign_keys = ON")
+    return db
+
+
+def _prepare(path: Path) -> None:
+    """Создаёт схему и выполняет миграции один раз на процесс.
+
+    Раньше `connect()` запускал `executescript` и бэкфилл payload на каждом
+    запросе к архиву. Для FastAPI это заметная постоянная нагрузка на диск.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(str(path), timeout=15)
     db.row_factory = sqlite3.Row
-    db.executescript(SCHEMA)
-    _migrate(db)
-    return db
+    try:
+        db.execute("PRAGMA journal_mode = WAL")
+        db.execute("PRAGMA synchronous = NORMAL")
+        db.execute("PRAGMA busy_timeout = 5000")
+        db.executescript(SCHEMA)
+        _migrate(db)
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_analyses_sha ON analyses(image_sha256)"
+        )
+        db.commit()
+    finally:
+        db.close()
 
 
 def _migrate(db: sqlite3.Connection) -> None:
