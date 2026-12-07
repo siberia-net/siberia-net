@@ -10,7 +10,7 @@
 [![ONNX](https://img.shields.io/badge/ONNX-Runtime-005CED?style=flat-square&logo=onnx&logoColor=white)](app/vision)
 [![Vite](https://img.shields.io/badge/Vite-built-646CFF?style=flat-square&logo=vite&logoColor=white)](frontend)
 [![Offline](https://img.shields.io/badge/offline-first-9b9488?style=flat-square)](docs/ARCHITECTURE.md)
-[![App](https://img.shields.io/badge/app-1.1.0-d08a3e?style=flat-square)](frontend/package.json)
+[![App](https://img.shields.io/badge/app-1.2.0-d08a3e?style=flat-square)](frontend/package.json)
 
 [Запуск](#запуск) · [Лендинг](#лендинг) · [Видеовизитка](#видеовизитка) · [Пульт](#пульт) · [Кабинет](#кабинет) · [Скорость](#скорость) · [API](#api) · [Проверки](#проверки) · [Документация](#документация)
 
@@ -117,21 +117,36 @@
 две серии и 26 находок; находку можно подтвердить, отметить ошибкой или
 отложить с комментарием.
 
-[![Кабинет](docs/assets/v26-workspace.webp)](docs/assets/v26-workspace.webp)
+[![Кабинет](docs/assets/v27-workspace.webp)](docs/assets/v27-workspace.webp)
+
+| Разметка и версии | Виртуальный архив |
+|:---:|:---:|
+| [![Разметка](docs/assets/v27-annotation.webp)](docs/assets/v27-annotation.webp) | [![Виртуальный архив](docs/assets/v27-virtual-archive.webp)](docs/assets/v27-virtual-archive.webp) |
 
 ### Инструменты рабочего места
 
 - **Command palette `Ctrl+K`** — переход по разделам, проектам, кадрам и
   действиям; поиск по архиву через локальный API.
-- **Health Center** — версия, Python, CPU, RAM, GPU, диск, база, модели,
-  очередь, последние ошибки и резервные копии. Только реальные данные.
-- **Status bar** — модель, очередь, свободное место и ограниченный режим.
-- **Smart culling** — до проверки помечает дубли (dHash), размытые, тёмные и
+- **Диагностика** — версия, CPU, RAM, GPU, диск, база, модели, очередь,
+  последние ошибки и резервные копии. Пакет диагностики для поддержки не
+  включает базу, документы, токены и пароли.
+- **Status bar** — состояние, очередь, свободное место и ограниченный режим.
+- **Разметка материалов** — ручные области, линии и текстовые комментарии,
+  масштаб, перемещение, изменение размера, undo/redo, сохранение версий,
+  сравнение версий и экспорт PNG/PDF/JSON.
+- **Умный отбор** — до проверки помечает дубли (dHash), размытые, тёмные и
   пересвеченные кадры. Файлы не удаляются.
-- **Сравнение моделей A/B** — один кадр, огонь/дым и объекты, время и
-  уверенность; результат не пишется в архив.
+- **Сравнение детекторов** — один кадр, огонь/дым и объекты, время и
+  уверенность; результат не записывается в архив.
+- **Виртуализация архива** — на синтетических 10 000 карточек в DOM остаются
+  16, прокрутка без long tasks.
 - **Естественный поиск** — «дым у дороги за июнь 2026», «кадры без находок»,
   «подтверждённые» — офлайн, без LLM.
+- **История отчётов** — версии, сравнение состава, подпись и офлайн-копии.
+- **Журнал действий** — понятная история импорта, проверок, отчётов и бэкапов
+  с проверкой контрольной цепочки.
+- **Профиль организации** — название, подразделение, логотип и подпись на
+  титульном листе отчёта.
 - **Ошибки API** — `detail` + `code` + `hint`, а не голый HTTP-код.
 
 ## API
@@ -144,12 +159,18 @@
 | `POST /api/swarm/preset` | `patrol`, `failure` или `attack` |
 | `POST /api/swarm/incidents/failure\|spoof\|geofence\|tamper` | сценарий инцидента |
 | `GET /api/swarm/report` | JSON-отчёт текущего тика |
-| `GET /api/diagnostics` | Health Center: CPU/GPU/диск/БД/модели/очередь |
+| `GET /api/diagnostics` | Диагностика: CPU/GPU/диск/БД/модели/очередь |
 | `GET /api/search?q=` | локальный поиск по архиву, проектам, шаблонам |
 | `GET /api/series/{id}/culling` | smart culling серии |
 | `POST /api/models/compare` | A/B двух детекторов на одном кадре |
 | `GET/POST /api/backups`, `/api/backup`, `/api/restore` | резервные копии |
-| `GET /api/plugins` | декларативные плагины |
+| `GET/PUT /api/annotation-studio/{id}` | ручная разметка кадра |
+| `GET /api/annotation-studio/{id}/versions` | версии разметки |
+| `GET /api/annotation-studio/{id}/export` | PNG/PDF/JSON с пометками |
+| `GET /api/reports`, `GET /api/reports/compare` | история и сравнение отчётов |
+| `GET/PUT /api/organization` | профиль организации и логотип |
+| `POST /api/support-bundle` | пакет диагностики без секретов |
+| `GET /api/plugins`, `POST /api/plugins/{id}/run` | декларативные расширения |
 
 Существующие маршруты анализа, архива, изображений и PDF не изменены.
 
@@ -180,8 +201,13 @@ portable-профиль и локальный LAN-режим.
 - **Похожие кадры** — перцептивный dHash и поиск повторов.
 - **Режимы** — «Оператор» (крупный результат и три действия) и «Эксперт»
   (вероятности, неопределённость, модель и аудит).
-- **P2** — плагины детекторов/экспорта, LAN-токен и мобильный браузер,
-  CLI `tools/kardon_cli.py`, демо-проект.
+- **Разметка и версии** — редактор ручных пометок, история версий, сравнение
+  слайдером и экспорт; сравнение состава отчётов без изменения исходных PDF.
+- **PWA Companion** — установка из браузера, просмотр сохранённых отчётов
+  офлайн, без сбора данных с камер и управления оборудованием.
+- **Плагины** — декларативный манифест, версия API, разрешения и один рабочий
+  экспорт находок в CSV; произвольный код и сеть недоступны.
+- **P2** — LAN-токен и мобильный браузер, CLI `tools/kardon_cli.py`, демо-проект.
 - **Надёжность** — супервизор sidecar с backoff (до 3 перезапусков), параллельный
   SHA-256 в Rust, восстановление очереди, бэкап/восстановление базы.
 - **Linux** — `tauri.linux.conf.json` (`deb`, AppImage), `build_linux.sh`,
@@ -208,7 +234,8 @@ npm run build
 bash desktop/build_linux.sh
 ```
 
-Готовый установщик Windows: `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.1.0_x64-setup.exe`
+Готовый установщик Windows: `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.2.0_x64-setup.exe`
+(162,33 МиБ, SHA-256 `C566FEA8F8BAD184410DFB1BB8EE30AB963A2F234CB10B90F189E9707518BAD5`).
 (около 162 МБ; веса моделей кладутся рядом с приложением или в `models/`).
 
 Подробности — [desktop/README.md](desktop/README.md).
@@ -307,9 +334,13 @@ Node.js нужен только для пересборки frontend (`--rebuild
 | Анализатор | демо-кадр, результат «Дым», мобильный архив с фокусом, PDF/JSON |
 | API desktop | `/api/health`, `/api/models`, `/api/demo-project/preview` — 200; объектный детектор без весов деградирует, не 503 |
 | Новые API | `/api/diagnostics`, `/api/search`, `/api/series/{id}/culling`, `/api/models/compare` — 200 на реальных данных |
-| Интерфейс | `Ctrl+K`, Health Center, status bar, smart culling, A/B — проверены в Chromium 1440×920, ошибок консоли нет |
-| Тесты | `pytest tests` — **98 passed** |
+| Интерфейс | `Ctrl+K`, диагностика, status bar, Умный отбор, сравнение детекторов — Chromium 1440×920, ошибок консоли нет |
+| Разметка | область, линия, текст, undo/redo, перемещение, изменение размера, сохранение, версии и сравнение — Chromium |
+| Виртуализация | 10 000 синтетических карточек: **16 DOM-карточек**, 291 элемент, 48,6 МБ JS heap, long tasks 0; avg frame **16,3 мс**, p95 **22,3 мс** |
+| PWA | manifest и service worker зарегистрированы; сохранённый PDF открывается при `offline=true` — HTTP 200 из кэша |
+| Тесты | `pytest tests` — **105 passed** |
 | Rust hash | 5000 файлов / 824 МБ, тёплый кэш: **254 мс** Rust release против **2927 мс** Python sequential (≈11,5×) |
+| Проект 10 000 кадров | N+1: **68 182 мс**, пакетные запросы: **65 мс** (≈1049×), 2 000 уникальных анализов |
 | Скорость | Lighthouse: mobile 77 / desktop 97 (медиана); TBT 210 / 110 ms; CLS 0 |
 | Передача | лендинг 0.72 МБ, `/app` 0.79 МБ, `/console` 0.87 МБ; gzip + ETag |
 | Сборка | `tsc --noEmit && vite build`; стартовый JS ≈ 446 kB, 3D/карта/кабинет отдельно |
@@ -348,8 +379,9 @@ Rust оправдан там, где есть измеренный выигры�
 Проектный MCP (`tools/mcp_server.py`) дополнен read-only инструментами:
 `kardon_health`, `kardon_diagnostics`, `kardon_projects_list`,
 `kardon_archive_search`, `kardon_passport`, `kardon_report_verify`,
-`kardon_model_cards`, `kardon_audit_verify`. Они не меняют архив и не
-управляют оборудованием.
+`kardon_model_cards`, `kardon_audit_verify`, `kardon_reports_list`,
+`kardon_annotation_versions`, `kardon_plugins_list`, `kardon_organization`.
+Они не меняют архив и не управляют оборудованием.
 
 <details>
 <summary><b>Модели и лицензии</b></summary>
@@ -399,6 +431,7 @@ Playwright, Impeccable, axe.
 - [KARDON и БПЛА: интеграция без управления полётом](docs/DRONE_INTEGRATION.md)
 - [Внедрение в организации](docs/COMPANY_DEPLOYMENT.md)
 - [Журнал разработки](docs/DEVELOPMENT_LOG.md)
+- [Решения по внешним зависимостям](docs/OSS_DECISIONS.md)
 - [Участие в проекте](CONTRIBUTING.md)
 - [Сторонние лицензии](THIRD_PARTY_LICENSES.md)
 
@@ -411,4 +444,10 @@ Playwright, Impeccable, axe.
   БПЛА; телеметрии и трекинга людей/транспорта нет.
 - Linux/macOS-скрипты не проверялись запуском на целевых машинах; Linux-конфиг
   Tauri и CI добавлены, Windows-установщик проверен. GPU проверен на RTX 3050.
+- Плагины декларативные: WASM-песочница не подключена. Произвольный код, сеть и
+  файлы расширениям недоступны.
+- Сравнение отчётов показывает паспорт и состав, а не пиксельный diff PDF;
+  сравнение версий разметки использует визуальный слайдер и текстовые пометки.
+- PWA работает офлайн для сохранённых отчётов и оболочки; анализ новых
+  изображений без локального backend не выполняется.
 - Результат моделей не является операционным заключением.

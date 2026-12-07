@@ -108,3 +108,154 @@ def test_search_api_returns_structured_data():
     body = response.json()
     assert body["filters"]["category"] == "smoke"
     assert isinstance(body["frames"], list)
+
+def test_annotation_versions_roundtrip(tmp_path):
+    import annotation_studio
+    import base64
+    import io
+    from PIL import Image
+
+    db_path = tmp_path / "results.db"
+    payload = annotation_studio.validate({
+        "version": 1,
+        "width": 640,
+        "height": 480,
+        "shapes": [
+            {"type": "rect", "x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4, "color": "#f2b84b", "width": 4},
+            {"type": "line", "x1": 0.1, "y1": 0.1, "x2": 0.8, "y2": 0.8, "color": "#7fc8a9", "width": 3},
+            {"type": "text", "x": 0.2, "y": 0.3, "text": "Проверить дренаж", "color": "#ffffff", "font": 28},
+        ],
+    })
+    saved = workspace.save_annotation("AN-1", payload, name="Кадр", note="первая версия", db_path=db_path)
+    assert saved["payload"]["shapes"][2]["text"] == "Проверить дренаж"
+    versions = workspace.list_annotation_versions("AN-1", db_path=db_path)
+    assert len(versions) == 1
+    assert versions[0]["texts"] == ["Проверить дренаж"]
+
+    changed = {**payload, "shapes": payload["shapes"][:1]}
+    workspace.save_annotation("AN-1", changed, name="Кадр", note="вторая версия", db_path=db_path)
+    assert len(workspace.list_annotation_versions("AN-1", db_path=db_path)) == 2
+
+    restored = workspace.restore_annotation_version(versions[0]["id"], db_path=db_path)
+    assert len(restored["payload"]["shapes"]) == 3
+
+    image_path = tmp_path / "frame.png"
+    Image.new("RGB", (640, 480), "#2b2236").save(image_path)
+    exported = annotation_studio.export(
+        analysis_id="AN-1",
+        image_path=image_path,
+        payload=restored["payload"],
+        output_dir=tmp_path / "exports",
+        fmt="png",
+    )
+    assert Path(exported["path"]).exists()
+    assert exported["bytes"] > 0
+
+
+def test_annotation_validation_limits():
+    import annotation_studio
+    import pytest
+
+    with pytest.raises(ValueError):
+        annotation_studio.validate({"shapes": "not-a-list"})
+    with pytest.raises(ValueError):
+        annotation_studio.validate({"shapes": [{}] * (annotation_studio.MAX_SHAPES + 1)})
+    clean = annotation_studio.validate({"shapes": [{"type": "text", "text": "  ", "x": -5, "y": 2}]})
+    assert clean["shapes"] == []
+
+
+def test_findings_csv_plugin(tmp_path):
+    import plugins
+
+    plugins.ensure_examples()
+    db_path = tmp_path / "results.db"
+    project = workspace.create_project("Экспорт", db_path=db_path)
+    workspace.create_series(project["id"], "Серия", db_path=db_path)
+    result = plugins.run("findings-csv", {"project_id": project["id"]}, db_path=db_path)
+    assert result["content_type"].startswith("text/csv")
+    assert "Analysis ID" in result["content"]
+    assert result["rows"] == 0
+
+
+def test_organization_profile_and_logo(tmp_path):
+    import base64
+    import io
+    import organization
+    from PIL import Image
+
+    db_path = tmp_path / "results.db"
+    buffer = io.BytesIO()
+    Image.new("RGBA", (64, 64), "#d7c3ef").save(buffer, "PNG")
+    data_url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+    saved = organization.save(
+        tmp_path,
+        {"name": "ООО Север", "unit": "Экология", "footer": "Для внутреннего использования", "logo_data_url": data_url},
+        db_path=db_path,
+    )
+    assert saved["name"] == "ООО Север"
+    loaded = organization.load(tmp_path, db_path=db_path)
+    assert loaded["logo"] == "logo.png"
+    assert organization.logo_path(tmp_path).exists()
+
+
+def test_support_bundle_excludes_secrets_and_database(tmp_path):
+    import zipfile
+    from pathlib import Path
+
+    db_path = tmp_path / "results.db"
+    storage.connect(db_path).close()
+    (tmp_path / "desktop-server.log").write_text(
+        "started\ntoken=super-secret-value\nAuthorization: Bearer abc123\n",
+        encoding="utf-8",
+    )
+    result = diagnostics.support_bundle(
+        version="test",
+        data_dir=tmp_path,
+        models_dir=tmp_path / "models",
+        db_path=db_path,
+    )
+    assert Path(result["path"]).exists()
+    with zipfile.ZipFile(result["path"]) as archive:
+        names = archive.namelist()
+        assert "results.db" not in names
+        log = archive.read("server-log.txt").decode("utf-8")
+        assert "super-secret-value" not in log
+        assert "abc123" not in log
+        assert "***" in log
+
+def test_bulk_analysis_and_review_lookup(tmp_path):
+    from tests.test_schema import make
+
+    db_path = tmp_path / "results.db"
+    first = make(analysis_id="BULK-1", source_id="one")
+    second = make(analysis_id="BULK-2", source_id="two")
+    storage.save(first, db_path=db_path)
+    storage.save(second, db_path=db_path)
+    found = storage.get_many(["BULK-1", "BULK-2", "missing"], db_path=db_path)
+    assert set(found) == {"BULK-1", "BULK-2"}
+    assert found["BULK-2"].source_id == "two"
+
+    project = workspace.create_project("Bulk", db_path=db_path)
+    series = workspace.create_series(project["id"], "Series", db_path=db_path)
+    item = workspace.add_pending(series["id"], "one.jpg", "one.jpg", image_sha256="one", db_path=db_path)
+    workspace.mark_ready(item["id"], "BULK-1", db_path=db_path)
+    workspace.set_review("BULK-1", 0, "confirm", "ok", db_path=db_path)
+    reviews = workspace.reviews_many(["BULK-1", "BULK-2"], db_path=db_path)
+    assert reviews["BULK-1"]["0"]["decision"] == "confirm"
+    assert reviews["BULK-2"] == {}
+
+def test_annotation_response_includes_image_url(tmp_path, monkeypatch):
+    from tests.test_schema import make
+    from web.product_api import _decorate_annotation
+
+    db_path = tmp_path / "results.db"
+    storage.save(make(analysis_id="DECOR-1", source_id="frame.jpg"), db_path=db_path)
+    monkeypatch.setattr(storage, "DEFAULT_DB", db_path)
+    decorated = _decorate_annotation(
+        "DECOR-1",
+        {"analysis_id": "DECOR-1", "width": 0, "height": 0, "payload": {"shapes": []}},
+    )
+    assert decorated["image_url"] == "/api/analysis/DECOR-1/image"
+    assert decorated["width"] == 640
+    assert decorated["height"] == 480
+    assert decorated["exists"] is True

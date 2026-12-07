@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -286,6 +287,108 @@ def snapshot(
         "backups": _list_backups(data_dir),
         "checked_at": _now(),
     }
+
+
+_SECRET = re.compile(
+    r"(?i)\b(token|secret|password|passwd|api[_-]?key)(\s*[:=]\s*)[^\s,;\"']+"
+)
+_AUTH_LINE = re.compile(r"(?i)\bauthorization\s*:\s*.*")
+_BEARER = re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]+")
+
+
+def sanitize_log(text: str, limit: int = 200) -> str:
+    """Оставить хвост журнала, замаскировав секреты и токены."""
+    lines = (text or "").splitlines()[-limit:]
+    clean_lines = []
+    for line in lines:
+        line = _AUTH_LINE.sub("Authorization: ***", line)
+        line = _SECRET.sub(r"\1\2***", line)
+        line = _BEARER.sub(r"\1 ***", line)
+        clean_lines.append(line)
+    return "\n".join(clean_lines)[-96 * 1024 :]
+
+
+def support_bundle(
+    *,
+    version: str,
+    data_dir: Path,
+    models_dir: Path,
+    db_path: Path,
+) -> dict:
+    """Собрать диагностический пакет без документов, базы и секретов."""
+    data_dir = Path(data_dir)
+    folder = data_dir / "support"
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    target = folder / f"kardon-support-{stamp}.zip"
+    snapshot_data = snapshot(
+        version=version,
+        data_dir=data_dir,
+        models_dir=models_dir,
+        db_path=db_path,
+        deep=True,
+    )
+    environment = "\n".join(
+        [
+            f"KARDON {version}",
+            f"platform: {platform.platform()}",
+            f"machine: {platform.machine()}",
+            f"python: {sys.version.split()[0]}",
+            f"executable: {sys.executable}",
+            f"cwd: {os.getcwd()}",
+            f"data_dir: {data_dir}",
+            f"models_dir: {models_dir}",
+            "",
+            "Переменные KARDON (значения токенов не включаются):",
+            *[
+                f"{key}=***" if any(word in key.lower() for word in ("token", "secret", "key", "password")) else f"{key}={value}"
+                for key, value in sorted(os.environ.items())
+                if key.startswith("KARDON_")
+            ],
+        ]
+    )
+    log_path = data_dir / "desktop-server.log"
+    log_text = ""
+    if log_path.exists():
+        try:
+            with log_path.open("r", encoding="utf-8", errors="replace") as stream:
+                log_text = sanitize_log(stream.read())
+        except OSError:
+            log_text = "Журнал недоступен."
+    readme = (
+        "Диагностический пакет KARDON.\n"
+        "Внутри: снимок состояния, окружение и хвост журнала.\n"
+        "Не включены: база результатов, изображения, отчёты, токены и пароли.\n"
+        "Пакет можно передать в поддержку вместе с описанием проблемы.\n"
+    )
+    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+        archive.writestr("README.txt", readme)
+        archive.writestr("diagnostics.json", json.dumps(snapshot_data, ensure_ascii=False, indent=2))
+        archive.writestr("environment.txt", environment)
+        archive.writestr("server-log.txt", log_text)
+    return {
+        "path": str(target),
+        "name": target.name,
+        "bytes": target.stat().st_size,
+        "size_mb": _mb(target.stat().st_size),
+        "created_at": _now(),
+    }
+
+
+def list_support_bundles(data_dir: Path, limit: int = 10) -> list[dict]:
+    folder = Path(data_dir) / "support"
+    if not folder.exists():
+        return []
+    items = []
+    for path in sorted(folder.glob("kardon-support-*.zip"), key=lambda item: item.stat().st_mtime, reverse=True)[:limit]:
+        items.append(
+            {
+                "name": path.name,
+                "size_mb": _mb(path.stat().st_size),
+                "created_at": datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds"),
+            }
+        )
+    return items
 
 
 def backup(

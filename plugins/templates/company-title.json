@@ -1,0 +1,14 @@
+{
+  "id": "company-title",
+  "name": "Титул организации",
+  "type": "template",
+  "api_version": 1,
+  "version": "1.0",
+  "permissions": [],
+  "description": "Декларативный шаблон титульного листа с реквизитами организации.",
+  "sections": [
+    "summary",
+    "findings",
+    "passport"
+  ]
+}

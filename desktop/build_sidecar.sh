@@ -25,6 +25,7 @@ PYTHON=".venv/bin/python"
   --add-data "$ROOT/app:app" \
   --add-data "$ROOT/web:web" \
   --add-data "$ROOT/swarm:swarm" \
+  --add-data "$ROOT/plugins:plugins" \
   --add-data "$ROOT/models/registry.json:models" \
   --distpath "$ROOT/desktop/dist" --workpath "$ROOT/desktop/build" --specpath "$ROOT/desktop" \
   "$ROOT/desktop/sidecar_entry.py"
@@ -44,4 +45,18 @@ if [ "$SRC_ASSETS" -gt 0 ] && [ "$BUNDLED_ASSETS" -lt "$SRC_ASSETS" ]; then
   echo "Sidecar assets incomplete: $BUNDLED_ASSETS of $SRC_ASSETS" >&2
   exit 1
 fi
-echo "Sidecar copied to $TARGET/kardon-server ($BUNDLED_ASSETS assets)"
+STATIC_BUNDLED="$TARGET/kardon-server/_internal/web/static"
+if [ ! -d "$STATIC_BUNDLED" ]; then STATIC_BUNDLED="$TARGET/kardon-server/web/static"; fi
+for required in index.html manifest.webmanifest sw.js; do
+  if [ ! -f "$STATIC_BUNDLED/$required" ]; then
+    echo "Sidecar is missing web/static/$required" >&2
+    exit 1
+  fi
+done
+PLUGIN_BUNDLED="$TARGET/kardon-server/_internal/plugins"
+if [ ! -d "$PLUGIN_BUNDLED" ]; then PLUGIN_BUNDLED="$TARGET/kardon-server/plugins"; fi
+if [ ! -d "$PLUGIN_BUNDLED" ]; then
+  echo "Sidecar is missing the plugins directory" >&2
+  exit 1
+fi
+echo "Sidecar copied to $TARGET/kardon-server ($BUNDLED_ASSETS assets, plugins present)"

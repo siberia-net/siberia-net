@@ -121,6 +121,8 @@ def _pdf(
     note: str,
     comparisons: list[list[str]] | None = None,
     sections: list[str] | None = None,
+    organization: dict | None = None,
+    logo: Path | None = None,
 ) -> None:
     sans = _first(SANS_CANDIDATES)
     if not sans:
@@ -142,7 +144,21 @@ def _pdf(
     pdf.cell(0, 5, "KARDON", new_x="LEFT", new_y="NEXT")
     pdf.set_font("Sans", size=7)
     pdf.set_text_color(*MUTED)
-    pdf.cell(0, 4, "ENVIRONMENTAL INTELLIGENCE · РАБОЧЕЕ ПРОСТРАНСТВО", new_x="LEFT", new_y="NEXT")
+    pdf.cell(0, 4, "ENVIRONMENTAL INTELLIGENCE · ГРАЖДАНСКИЙ АНАЛИЗ", new_x="LEFT", new_y="NEXT")
+    if organization and (organization.get("name") or organization.get("unit")):
+        pdf.set_y(14)
+        if logo and Path(logo).exists():
+            try:
+                pdf.image(str(logo), x=pdf.w - pdf.r_margin - 22, y=10, w=22)
+            except Exception:  # noqa: BLE001 - отчёт остаётся пригодным без логотипа
+                pass
+        pdf.set_font("Sans", "B", 8)
+        pdf.set_text_color(*INK)
+        pdf.cell(0, 4, organization.get("name", ""), align="R", new_x="LMARGIN", new_y="NEXT")
+        if organization.get("unit"):
+            pdf.set_font("Sans", size=6.5)
+            pdf.set_text_color(*MUTED)
+            pdf.cell(0, 3.5, organization["unit"], align="R", new_x="LMARGIN", new_y="NEXT")
     pdf.set_y(30)
     pdf.set_draw_color(*ACCENT)
     pdf.set_line_width(0.8)
@@ -177,6 +193,11 @@ def _pdf(
         "отдельно от исходного вывода модели.",
         new_x="LMARGIN", new_y="NEXT",
     )
+    if organization and organization.get("footer"):
+        pdf.ln(2)
+        pdf.set_font("Sans", size=7)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(0, 3.8, organization["footer"], new_x="LMARGIN", new_y="NEXT")
 
     by_id = {item.analysis_id: item for item, _ in frames}
     max_height = 0.0
@@ -342,6 +363,8 @@ def build_bundle(
     note: str = "",
     comparisons: list[list[str]] | None = None,
     sections: list[str] | None = None,
+    organization: dict | None = None,
+    logo: Path | None = None,
 ) -> dict:
     frames = _frames(items)
     if not frames:
@@ -353,7 +376,7 @@ def build_bundle(
     csv_path = target / f"{base}.csv"
     json_path = target / f"{base}.json"
     zip_path = target / f"{base}.zip"
-    _pdf(frames, pdf_path, title, project, note, comparisons, sections)
+    _pdf(frames, pdf_path, title, project, note, comparisons, sections, organization, logo)
     _csv(frames, csv_path)
     _json(frames, json_path, title, project)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:

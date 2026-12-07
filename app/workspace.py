@@ -131,6 +131,23 @@ CREATE TABLE IF NOT EXISTS dataset_versions (
     path        TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS annotations (
+    analysis_id TEXT PRIMARY KEY,
+    name        TEXT NOT NULL DEFAULT '',
+    payload     TEXT NOT NULL,
+    width       INTEGER NOT NULL DEFAULT 0,
+    height      INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS annotation_versions (
+    id          TEXT PRIMARY KEY,
+    analysis_id TEXT NOT NULL,
+    name        TEXT NOT NULL DEFAULT '',
+    payload     TEXT NOT NULL,
+    note        TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_jobs_series ON import_jobs(series_id);
 CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log(entity);
 CREATE INDEX IF NOT EXISTS idx_datasets_project ON dataset_versions(project_id);
@@ -139,6 +156,7 @@ CREATE INDEX IF NOT EXISTS idx_items_series ON series_items(series_id);
 CREATE INDEX IF NOT EXISTS idx_items_status ON series_items(status);
 CREATE INDEX IF NOT EXISTS idx_filters_project ON saved_filters(project_id);
 CREATE INDEX IF NOT EXISTS idx_history_review ON review_history(analysis_id, finding_index);
+CREATE INDEX IF NOT EXISTS idx_annotation_versions ON annotation_versions(analysis_id, created_at);
 """
 
 STATUSES = ("pending", "processing", "ready", "error")
@@ -658,6 +676,160 @@ def set_setting(key: str, value: str, db_path=None) -> str:
         db.close()
 
 
+def _annotation_row(row: sqlite3.Row | None) -> dict | None:
+    if row is None:
+        return None
+    try:
+        payload = json.loads(row["payload"])
+    except (TypeError, ValueError):
+        payload = {"version": 1, "width": 0, "height": 0, "shapes": []}
+    return {
+        "analysis_id": row["analysis_id"],
+        "name": row["name"],
+        "width": row["width"],
+        "height": row["height"],
+        "payload": payload,
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+
+
+def get_annotation(analysis_id: str, db_path=None) -> dict | None:
+    db = connect(db_path)
+    try:
+        return _annotation_row(
+            db.execute("SELECT * FROM annotations WHERE analysis_id = ?", (analysis_id,)).fetchone()
+        )
+    finally:
+        db.close()
+
+
+def save_annotation(
+    analysis_id: str,
+    payload: dict,
+    *,
+    name: str = "",
+    note: str = "",
+    db_path=None,
+) -> dict:
+    """Сохранить текущую ручную разметку и неизменяемую версию для истории."""
+    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    if len(encoded.encode("utf-8")) > 768 * 1024:
+        raise ValueError("Разметка слишком большая. Уменьшите число пометок.")
+    shapes = payload.get("shapes") if isinstance(payload, dict) else None
+    if not isinstance(shapes, list) or len(shapes) > 600:
+        raise ValueError("Некорректный список пометок.")
+    now = _now()
+    db = connect(db_path)
+    try:
+        existing = db.execute(
+            "SELECT created_at FROM annotations WHERE analysis_id = ?", (analysis_id,)
+        ).fetchone()
+        db.execute(
+            "INSERT INTO annotations(analysis_id, name, payload, width, height, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(analysis_id) DO UPDATE SET name = excluded.name, payload = excluded.payload, "
+            "width = excluded.width, height = excluded.height, updated_at = excluded.updated_at",
+            (
+                analysis_id,
+                (name or "")[:160],
+                encoded,
+                int(payload.get("width") or 0),
+                int(payload.get("height") or 0),
+                existing["created_at"] if existing else now,
+                now,
+            ),
+        )
+        version_id = _id("ANN")
+        db.execute(
+            "INSERT INTO annotation_versions(id, analysis_id, name, payload, note, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (version_id, analysis_id, (name or "")[:160], encoded, (note or "")[:300], now),
+        )
+        db.commit()
+    finally:
+        db.close()
+    result = get_annotation(analysis_id, db_path=db_path) or {}
+    result["version_id"] = version_id
+    return result
+
+
+def list_annotation_versions(analysis_id: str, *, limit: int = 40, db_path=None) -> list[dict]:
+    db = connect(db_path)
+    try:
+        rows = db.execute(
+            "SELECT id, analysis_id, name, payload, note, created_at FROM annotation_versions "
+            "WHERE analysis_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (analysis_id, max(1, min(int(limit), 200))),
+        ).fetchall()
+        result = []
+        for row in rows:
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, ValueError):
+                payload = {}
+            shapes = payload.get("shapes") if isinstance(payload, dict) else []
+            texts = [
+                str(shape.get("text", "")).strip()
+                for shape in (shapes or [])
+                if isinstance(shape, dict) and shape.get("type") == "text" and str(shape.get("text", "")).strip()
+            ]
+            result.append(
+                {
+                    "id": row["id"],
+                    "analysis_id": row["analysis_id"],
+                    "name": row["name"],
+                    "note": row["note"],
+                    "created_at": row["created_at"],
+                    "shapes": len(shapes or []),
+                    "texts": texts[:80],
+                }
+            )
+        return result
+    finally:
+        db.close()
+
+
+def get_annotation_version(version_id: str, db_path=None) -> dict | None:
+    db = connect(db_path)
+    try:
+        row = db.execute(
+            "SELECT * FROM annotation_versions WHERE id = ?", (version_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        return {
+            "id": row["id"],
+            "analysis_id": row["analysis_id"],
+            "name": row["name"],
+            "note": row["note"],
+            "created_at": row["created_at"],
+            "payload": json.loads(row["payload"]),
+        }
+    finally:
+        db.close()
+
+
+def restore_annotation_version(version_id: str, db_path=None) -> dict:
+    version = get_annotation_version(version_id, db_path=db_path)
+    if version is None:
+        raise ValueError("Версия разметки не найдена.")
+    result = save_annotation(
+        version["analysis_id"],
+        version["payload"],
+        name=version["name"],
+        note=f"Восстановлена версия {version_id}",
+        db_path=db_path,
+    )
+    audit_append(
+        "annotation_restore",
+        f"analysis:{version['analysis_id']}",
+        {"version_id": version_id},
+        db_path=db_path,
+    )
+    return result
+
+
 def get_demo_copy(copy_key: str, db_path=None) -> str | None:
     db = connect(db_path)
     try:
@@ -784,6 +956,32 @@ def reviews(analysis_id: str, db_path=None) -> dict[str, dict]:
             (analysis_id,),
         ).fetchall()
         return {str(r["finding_index"]): dict(r) for r in rows}
+    finally:
+        db.close()
+
+
+def reviews_many(
+    analysis_ids: list[str] | tuple[str, ...],
+    db_path=None,
+) -> dict[str, dict[str, dict]]:
+    """Решения проверки для набора кадров одним соединением."""
+    ids = list(dict.fromkeys(str(value) for value in analysis_ids if value))
+    if not ids:
+        return {}
+    result: dict[str, dict[str, dict]] = {analysis_id: {} for analysis_id in ids}
+    db = connect(db_path)
+    try:
+        for start in range(0, len(ids), 800):
+            chunk = ids[start : start + 800]
+            placeholders = ",".join("?" for _ in chunk)
+            rows = db.execute(
+                f"SELECT * FROM finding_reviews WHERE analysis_id IN ({placeholders}) "
+                "ORDER BY analysis_id, finding_index",
+                chunk,
+            ).fetchall()
+            for row in rows:
+                result.setdefault(row["analysis_id"], {})[str(row["finding_index"])] = dict(row)
+        return result
     finally:
         db.close()
 

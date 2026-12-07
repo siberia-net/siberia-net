@@ -38,6 +38,7 @@ import workspace  # noqa: E402
 import jobs  # noqa: E402
 import imaging  # noqa: E402
 import evidence  # noqa: E402
+import organization  # noqa: E402
 from lab.objects import (  # noqa: E402
     DEFAULT_THRESHOLD as OBJECTS_THRESHOLD,
     MODEL_ID as OBJECTS_MODEL_ID,
@@ -55,7 +56,7 @@ from web.swarm_api import router as swarm_router  # noqa: E402
 from web.studio_api import router as studio_router  # noqa: E402
 from web.product_api import router as product_router  # noqa: E402
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 LOGGER = logging.getLogger("kardon.web")
 STATIC = ROOT / "web" / "static"
 DATA = Path(os.environ.get("KARDON_DATA_DIR") or ROOT / "data")
@@ -747,6 +748,29 @@ def _enrich_series(series: dict) -> dict:
     return series
 
 
+def _enrich_series_many(series_list: list[dict]) -> list[dict]:
+    """Обогатить все серии проекта пакетными запросами, а не N+1."""
+    ids = [
+        entry["analysis_id"]
+        for series in series_list
+        for entry in series.get("items", [])
+        if entry.get("analysis_id")
+    ]
+    analyses = storage.get_many(ids)
+    reviews = workspace.reviews_many(ids)
+    for series in series_list:
+        for entry in series.get("items", []):
+            analysis_id = entry.get("analysis_id")
+            if analysis_id:
+                analysis = analyses.get(analysis_id)
+                entry["summary"] = _summary(analysis) if analysis else None
+                entry["reviews"] = reviews.get(analysis_id, {})
+            else:
+                entry["summary"] = None
+                entry["reviews"] = {}
+    return series_list
+
+
 def _process_workspace_item(item_id: str, path: Path, source_name: str) -> None:
     workspace.mark_processing(item_id)
     try:
@@ -775,10 +799,9 @@ def _project_payload(project_id: str) -> dict:
     project = workspace.get_project(project_id)
     if project is None:
         raise HTTPException(status_code=404, detail="Проект не найден.")
-    project["series"] = [
-        _enrich_series(workspace.get_series(series["id"]))
-        for series in project["series"]
-    ]
+    project["series"] = _enrich_series_many(
+        [workspace.get_series(series["id"]) for series in project["series"]]
+    )
     project["is_demo"] = project["name"] in {
         _DEMO_PROJECT_NAME, _VEG_DEMO_PROJECT_NAME,
     }
@@ -1179,6 +1202,8 @@ def create_report(payload: ReportIn) -> dict:
             raise HTTPException(status_code=404, detail="Проект не найден.")
         project_name = project["name"]
     report_id = f"RPT-{uuid.uuid4().hex[:12].upper()}"
+    org_profile = organization.load(DATA)
+    logo = organization.logo_path(DATA)
     try:
         result = build_bundle(
             items,
@@ -1188,6 +1213,8 @@ def create_report(payload: ReportIn) -> dict:
             note=payload.note.strip()[:1000],
             comparisons=payload.comparisons,
             sections=sections or None,
+            organization=org_profile,
+            logo=logo if logo.exists() else None,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

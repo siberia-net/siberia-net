@@ -20,6 +20,18 @@ window.addEventListener(
   { once: true },
 );
 
+document.addEventListener("visibilitychange", () => {
+  document.documentElement.classList.toggle("is-page-hidden", document.hidden);
+});
+
+const isDesktopShell =
+  window.location.hostname === "tauri.localhost" || "__TAURI_INTERNALS__" in window;
+if (!isDesktopShell && "serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  });
+}
+
 const root = document.getElementById("root");
 if (!root) throw new Error("KARDON root element is missing");
 createRoot(root).render(

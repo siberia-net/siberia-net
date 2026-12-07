@@ -55,7 +55,7 @@ def register(server) -> None:
 
         return _json(
             diagnostics.snapshot(
-                version="1.1.0",
+                version="1.2.0",
                 data_dir=_data_dir(),
                 models_dir=Path(os.environ.get("KARDON_MODELS_DIR") or ROOT / "models"),
                 db_path=storage.DEFAULT_DB,
@@ -121,3 +121,60 @@ def register(server) -> None:
         import workspace
 
         return _json(workspace.audit_verify())
+
+    @server.tool(
+        name="kardon_reports_list",
+        description="Список сформированных отчётов: состав, версия, подпись и ссылки.",
+    )
+    def kardon_reports_list(limit: int = 20) -> str:
+        folder = _data_dir() / "reports"
+        items = []
+        if folder.exists():
+            for path in sorted((entry for entry in folder.iterdir() if entry.is_dir() and entry.name.startswith("RPT-")), reverse=True)[:limit]:
+                data_path = path / "kardon-report.json"
+                if not data_path.exists():
+                    continue
+                try:
+                    data = json.loads(data_path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                frames = data.get("frames") or []
+                items.append(
+                    {
+                        "report_id": path.name,
+                        "title": data.get("title", ""),
+                        "project": data.get("project", ""),
+                        "generated_at": data.get("generated_at", ""),
+                        "frames": len(frames),
+                        "findings": sum(len(frame.get("detections") or []) for frame in frames),
+                        "signed": (path / "kardon-report.sig").exists(),
+                    }
+                )
+        return _json({"items": items, "total": len(items)})
+
+    @server.tool(
+        name="kardon_annotation_versions",
+        description="Версии ручной разметки кадра: дата, число пометок и комментарии.",
+    )
+    def kardon_annotation_versions(analysis_id: str) -> str:
+        import workspace
+
+        return _json({"items": workspace.list_annotation_versions(analysis_id.strip())})
+
+    @server.tool(
+        name="kardon_plugins_list",
+        description="Декларативные расширения KARDON и их разрешения.",
+    )
+    def kardon_plugins_list() -> str:
+        import plugins
+
+        return _json({"items": plugins.list_plugins()})
+
+    @server.tool(
+        name="kardon_organization",
+        description="Профиль организации для титульного листа отчётов.",
+    )
+    def kardon_organization() -> str:
+        import organization
+
+        return _json(organization.load(_data_dir()))

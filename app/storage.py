@@ -255,6 +255,34 @@ def get(analysis_id: str, db_path: str | Path | None = None) -> FrameAnalysis | 
         db.close()
 
 
+def get_many(
+    analysis_ids: list[str] | tuple[str, ...],
+    db_path: str | Path | None = None,
+) -> dict[str, FrameAnalysis]:
+    """Прочитать анализы одним соединением и небольшими пакетами.
+
+    Нужен для проектов с тысячами кадров: вместо N соединений SQLite
+    выполняется несколько запросов `IN (...)` и один раз разбирается JSON.
+    """
+    ids = list(dict.fromkeys(str(value) for value in analysis_ids if value))
+    if not ids:
+        return {}
+    result: dict[str, FrameAnalysis] = {}
+    db = connect(db_path)
+    try:
+        for start in range(0, len(ids), 800):
+            chunk = ids[start : start + 800]
+            placeholders = ",".join("?" for _ in chunk)
+            rows = db.execute(
+                f"SELECT * FROM analyses WHERE id IN ({placeholders})", chunk
+            ).fetchall()
+            for row in rows:
+                result[row["id"]] = _row_to_analysis(db, row)
+        return result
+    finally:
+        db.close()
+
+
 def query(
     *,
     category: str | None = None,

@@ -1,0 +1,12 @@
+{
+  "id": "findings-csv",
+  "name": "Таблица находок CSV",
+  "type": "export",
+  "api_version": 1,
+  "version": "1.0",
+  "entry": "findings_csv",
+  "permissions": [
+    "read:findings"
+  ],
+  "description": "Выгружает находки выбранного проекта в CSV для Excel и архивной отчётности."
+}

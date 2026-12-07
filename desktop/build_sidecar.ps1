@@ -19,6 +19,7 @@ try {
     --add-data "$root\app;app" `
     --add-data "$root\web;web" `
     --add-data "$root\swarm;swarm" `
+    --add-data "$root\plugins;plugins" `
     --add-data "$root\models\registry.json;models" `
     --add-data "$root\native\bin;native/bin" `
     --distpath "$root\desktop\dist" --workpath "$root\desktop\build" --specpath "$root\desktop" `
@@ -41,4 +42,16 @@ $bundled = Get-ChildItem $bundledDir -File -ErrorAction SilentlyContinue
 if ($assetsSource.Count -gt 0 -and $bundled.Count -lt $assetsSource.Count) {
   throw "Sidecar assets incomplete: $($bundled.Count) of $($assetsSource.Count). Rebuild without modifying web/static."
 }
-Write-Output "Sidecar copied to $target\kardon-server ($($bundled.Count) assets)"
+$staticBundled = Join-Path $source "_internal\web\static"
+if (-not (Test-Path $staticBundled)) { $staticBundled = Join-Path $source "web\static" }
+foreach ($required in @("index.html", "manifest.webmanifest", "sw.js")) {
+  if (-not (Test-Path (Join-Path $staticBundled $required))) {
+    throw "Sidecar is missing web/static/$required"
+  }
+}
+$pluginBundled = Join-Path $source "_internal\plugins"
+if (-not (Test-Path $pluginBundled)) { $pluginBundled = Join-Path $source "plugins" }
+if (-not (Test-Path $pluginBundled)) {
+  throw "Sidecar is missing the plugins directory"
+}
+Write-Output "Sidecar copied to $target\kardon-server ($($bundled.Count) assets, plugins present)"

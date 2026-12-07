@@ -1,0 +1,11 @@
+{
+  "id": "geojson-qgis",
+  "name": "GeoJSON для QGIS",
+  "type": "export",
+  "api_version": 1,
+  "version": "1.0",
+  "permissions": [
+    "read:findings"
+  ],
+  "description": "Точки обследований в EPSG:4326. Обработчик появится в следующей версии."
+}

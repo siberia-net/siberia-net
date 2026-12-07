@@ -19,23 +19,28 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   compareModels,
+  compareReports,
   copyDemoProject,
   createProject,
   createReport,
   createSeries,
   deleteFilter,
   getAnalysis,
+  getAudit,
   getDemoPreview,
   getDiagnostics,
   getModels,
+  getOrganization,
   getProject,
   getProjects,
   getQueue,
   getReportTemplates,
+  getReports,
   getSavedFilters,
   getSeriesCulling,
   retrySeriesItem,
   saveFilter,
+  saveOrganization,
   saveReportTemplate,
   saveReview,
   searchAll,
@@ -48,8 +53,10 @@ import {
   type CompareResponse,
   type Diagnostics,
   type ModelEntry,
+  type OrganizationProfile,
   type Project,
   type QueueItem,
+  type ReportHistoryItem,
   type ReportResult,
   type ReportTemplate,
   type ReviewDecision,
@@ -59,28 +66,64 @@ import {
   type SearchResponse,
 } from "../lib/api";
 import { shortDate } from "../lib/format";
+import {
+  listOfflineDocuments,
+  removeOfflineDocument,
+  saveOfflineDocument,
+  type OfflineDocument,
+} from "../lib/offline";
+import { AnnotationStudio } from "./AnnotationStudio";
 import { CommandPalette, type PaletteAction } from "./CommandPalette";
 import { HealthCenter, StatusStrip } from "./HealthCenter";
 import { ObjectWorkspace } from "./ObjectWorkspace";
+import { Onboarding } from "./Onboarding";
 import { ResultView } from "./ResultView";
 import { ReviewDesk } from "./ReviewDesk";
+import { VirtualGrid } from "./VirtualGrid";
 import { ImportPanel, MapPanel, StudioPanel } from "./WorkspaceStudio";
 
-type Tab = "projects" | "analysis" | "queue" | "import" | "map" | "compare" | "reports" | "studio" | "settings";
+type Tab =
+  | "projects"
+  | "analysis"
+  | "annotate"
+  | "queue"
+  | "import"
+  | "map"
+  | "compare"
+  | "reports"
+  | "studio"
+  | "activity"
+  | "settings";
 type ProjectView = "overview" | "photos" | "review";
 type Role = "operator" | "expert";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "projects", label: "Проекты" },
   { id: "analysis", label: "Разбор кадра" },
+  { id: "annotate", label: "Разметка" },
   { id: "queue", label: "Очередь" },
   { id: "import", label: "Импорт" },
   { id: "map", label: "Карта" },
   { id: "compare", label: "Сравнение" },
   { id: "reports", label: "Отчёты" },
   { id: "studio", label: "Студия" },
+  { id: "activity", label: "Журнал" },
   { id: "settings", label: "Настройки" },
 ];
+
+const ACTIVITY_LABELS: Record<string, string> = {
+  backup_create: "Создана резервная копия",
+  backup_restore: "Восстановлена резервная копия",
+  support_bundle: "Собран пакет диагностики",
+  report: "Сформирован отчёт",
+  import: "Добавлены материалы",
+  annotation_save: "Сохранена разметка",
+  annotation_restore: "Восстановлена версия разметки",
+  organization_save: "Обновлён профиль организации",
+  plugin_run: "Запущено расширение",
+  dataset_export: "Экспортирован набор",
+  review: "Сохранено решение проверки",
+};
 
 const STATUS_RU: Record<SeriesItem["status"], string> = {
   pending: "ожидает",
@@ -210,11 +253,29 @@ export function WorkspacePage() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteResults, setPaletteResults] = useState<SearchResponse | null>(null);
-  const [visibleLimit, setVisibleLimit] = useState(60);
   const [culling, setCulling] = useState<CullingResponse | null>(null);
   const [cullingBusy, setCullingBusy] = useState(false);
   const [modelCompare, setModelCompare] = useState<CompareResponse | null>(null);
   const [compareBusy, setCompareBusy] = useState(false);
+  const [reportHistory, setReportHistory] = useState<ReportHistoryItem[]>([]);
+  const [reportHistoryA, setReportHistoryA] = useState("");
+  const [reportHistoryB, setReportHistoryB] = useState("");
+  const [reportDiff, setReportDiff] = useState<Awaited<ReturnType<typeof compareReports>> | null>(null);
+  const [offlineDocs, setOfflineDocs] = useState<OfflineDocument[]>(() => listOfflineDocuments());
+  const [offlineBusy, setOfflineBusy] = useState("");
+  const [audit, setAudit] = useState<{
+    items: Array<{ action: string; entity: string; created_at: string; hash: string }>;
+    verify: { ok: boolean; entries: number; broken_at?: number };
+  } | null>(null);
+  const [organization, setOrganization] = useState<OrganizationProfile | null>(null);
+  const [organizationBusy, setOrganizationBusy] = useState(false);
+  const [recentProjects, setRecentProjects] = useState<string[]>(() => {
+    try {
+      return JSON.parse(window.localStorage.getItem("kardon:recent-projects") || "[]") as string[];
+    } catch {
+      return [];
+    }
+  });
 
   const items = useMemo<ReadyItem[]>(
     () =>
@@ -229,6 +290,13 @@ export function WorkspacePage() {
   );
   const demoReadOnly = Boolean(project?.is_demo && !project.is_copy);
   const firstOpen = ready.find((item) => openIndex(item) !== null) || null;
+  const orderedProjects = useMemo(() => {
+    const rank = (id: string) => {
+      const index = recentProjects.indexOf(id);
+      return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+    };
+    return [...projects].sort((left, right) => rank(left.id) - rank(right.id));
+  }, [projects, recentProjects]);
 
   async function refreshProjects(): Promise<void> {
     try {
@@ -248,7 +316,63 @@ export function WorkspacePage() {
     }
   }
 
+  function rememberProject(id: string) {
+    setRecentProjects((previous) => {
+      const next = [id, ...previous.filter((entry) => entry !== id)].slice(0, 8);
+      try {
+        window.localStorage.setItem("kardon:recent-projects", JSON.stringify(next));
+      } catch {
+        // private mode
+      }
+      return next;
+    });
+  }
+
+  async function loadReportHistory(): Promise<void> {
+    try {
+      const data = await getReports();
+      setReportHistory(data.items);
+    } catch {
+      setReportHistory([]);
+    }
+  }
+
+  async function loadAudit(): Promise<void> {
+    try {
+      setAudit(await getAudit());
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
+  async function loadOrganization(): Promise<void> {
+    try {
+      setOrganization(await getOrganization());
+    } catch {
+      setOrganization(null);
+    }
+  }
+
+  async function saveOrgProfile(next: OrganizationProfile, logoData?: string | null): Promise<void> {
+    setOrganizationBusy(true);
+    try {
+      const saved = await saveOrganization({
+        name: next.name,
+        unit: next.unit,
+        footer: next.footer,
+        logo_data_url: logoData,
+      });
+      setOrganization(saved);
+      setSaveState("Профиль организации сохранён");
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setOrganizationBusy(false);
+    }
+  }
+
   async function loadProject(id: string): Promise<Project | null> {
+    rememberProject(id);
     const fresh = await getProject(id);
     setProject(fresh);
     setAnalysis(null);
@@ -288,6 +412,16 @@ export function WorkspacePage() {
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (tab === "reports") {
+      void loadReportHistory();
+      setOfflineDocs(listOfflineDocuments());
+    }
+    if (tab === "activity") void loadAudit();
+    if (tab === "settings") void loadOrganization();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   useEffect(() => {
     if (!project) return;
@@ -637,10 +771,42 @@ export function WorkspacePage() {
       });
       setReport(result);
       setSignatureCheck(null);
+      void loadReportHistory();
     } catch (exc) {
       setError(String(exc));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function runReportCompare(): Promise<void> {
+    if (!reportHistoryA || !reportHistoryB) return;
+    try {
+      setReportDiff(await compareReports(reportHistoryA, reportHistoryB));
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
+  async function saveOffline(url: string, title: string): Promise<void> {
+    setOfflineBusy(url);
+    try {
+      await saveOfflineDocument(url, title);
+      setOfflineDocs(listOfflineDocuments());
+      setSaveState("Документ сохранён для офлайн-просмотра");
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setOfflineBusy("");
+    }
+  }
+
+  async function forgetOffline(url: string): Promise<void> {
+    try {
+      await removeOfflineDocument(url);
+      setOfflineDocs(listOfflineDocuments());
+    } catch (exc) {
+      setError(String(exc));
     }
   }
 
@@ -739,10 +905,6 @@ export function WorkspacePage() {
     });
   }, [ready, filterSeries, filterClass, filterReview]);
 
-  useEffect(() => {
-    setVisibleLimit(60);
-  }, [filterSeries, filterClass, filterReview, project?.id]);
-
   const compared = compare
     .map((id) => ready.find((item) => item.analysis_id === id))
     .filter(Boolean) as ReadyItem[];
@@ -835,7 +997,7 @@ export function WorkspacePage() {
         <StatusStrip
           diagnostics={diagnostics}
           queueCount={queue.filter((item) => item.status === "pending" || item.status === "processing").length}
-          modelName={modelName}
+          modelName={role === "expert" ? modelName : "Локальный анализ"}
           onOpenHealth={() => setHealthOpen(true)}
           onOpenPalette={() => setPaletteOpen(true)}
         />
@@ -878,6 +1040,17 @@ export function WorkspacePage() {
               <h2 id="projects-title">Проекты</h2>
               <button className="btn" onClick={() => setShowProjectForm((value) => !value)}>Новый проект</button>
             </div>
+            <Onboarding
+              onDemo={() => {
+                getDemoPreview()
+                  .then((preview) => {
+                    setProject(preview);
+                    rememberProject(preview.id);
+                  })
+                  .catch((exc) => setError(String(exc)));
+              }}
+              onNewProject={() => setShowProjectForm(true)}
+            />
             {showProjectForm && (
               <form
                 className="workspace-form"
@@ -917,9 +1090,10 @@ export function WorkspacePage() {
               </div>
             ) : (
               <div className="workspace-projects">
-                {projects.map((entry) => (
+                {orderedProjects.map((entry) => (
                   <button key={entry.id} className="workspace-project" onClick={() => void openProject(entry.id)}>
                     <span className="mono">
+                      {recentProjects.includes(entry.id) ? "Недавний · " : ""}
                       {entry.is_copy ? "Рабочая копия" : entry.is_demo ? "Пример" : `${entry.series_count} серии`}
                     </span>
                     <b>{entry.name}</b>
@@ -1124,7 +1298,7 @@ export function WorkspacePage() {
                       <option value="empty">Без находок</option>
                     </select>
                   </label>
-                  <span className="mono workspace-note">Показано: {Math.min(visibleLimit, filtered.length)} из {filtered.length}</span>
+                  <span className="mono workspace-note">Кадров: {filtered.length} · окно прокрутки</span>
                 </div>
                 <div className="photos-saved">
                   {filters.map((filter) => (
@@ -1144,7 +1318,7 @@ export function WorkspacePage() {
                 {filterSeries !== "all" && (
                   <div className="workspace-actions">
                     <button className="btn ghost" type="button" disabled={cullingBusy} onClick={() => void runCulling(filterSeries)}>
-                      {cullingBusy ? "Считаю…" : "Smart culling"}
+                      {cullingBusy ? "Считаю…" : "Умный отбор"}
                     </button>
                     {culling && (
                       <span className="mono workspace-note">
@@ -1193,9 +1367,17 @@ export function WorkspacePage() {
                     <button className="btn ghost" onClick={() => setSelected([])}>Снять выбор</button>
                   </div>
                 )}
-                <div className="photos-grid">
-                  {filtered.slice(0, visibleLimit).map((item) => (
-                    <article key={item.id} className={`photos-card${selected.includes(item.analysis_id as string) ? " is-selected" : ""}`}>
+                <VirtualGrid
+                  items={filtered}
+                  itemKey={(item) => item.id}
+                  itemHeight={322}
+                  minColumnWidth={252}
+                  maxHeight="64vh"
+                  className="photos-grid"
+                  ariaLabel="Кадры проекта"
+                  empty={<div className="workspace-empty"><h3>Ничего не найдено</h3><p>Измените фильтры или сохраните новый набор.</p></div>}
+                  renderItem={(item) => (
+                    <article className={`photos-card${selected.includes(item.analysis_id as string) ? " is-selected" : ""}`}>
                       <input
                         className="photos-check"
                         type="checkbox"
@@ -1215,16 +1397,8 @@ export function WorkspacePage() {
                         <button className="link" onClick={() => void openAnalysis(item.analysis_id as string)}>В анализатор</button>
                       </div>
                     </article>
-                  ))}
-                </div>
-                {filtered.length > visibleLimit && (
-                  <div className="workspace-actions">
-                    <button className="btn ghost" type="button" onClick={() => setVisibleLimit((value) => value + 60)}>
-                      Показать ещё 60
-                    </button>
-                  </div>
-                )}
-                {filtered.length === 0 && <div className="workspace-empty"><h3>Ничего не найдено</h3><p>Измените фильтры или сохраните новый набор.</p></div>}
+                  )}
+                />
               </div>
             )}
 
@@ -1269,8 +1443,8 @@ export function WorkspacePage() {
                 <div className="workspace-section model-compare">
                   <div className="workspace-section-head">
                     <div>
-                      <h3>Сравнение моделей A/B</h3>
-                      <p className="workspace-note">Один кадр, два детектора: время, уверенность и находки. Результат не пишется в архив.</p>
+                      <h3>Сравнение детекторов</h3>
+                      <p className="workspace-note">Один кадр, два детектора: время, уверенность и находки. Результат не записывается в архив.</p>
                     </div>
                     <button
                       className="btn ghost"
@@ -1278,7 +1452,7 @@ export function WorkspacePage() {
                       disabled={compareBusy}
                       onClick={() => void runModelCompare(analysis.analysis_id)}
                     >
-                      {compareBusy ? "Считаю…" : "Запустить A/B"}
+                      {compareBusy ? "Считаю…" : "Сравнить детекторы"}
                     </button>
                   </div>
                   {modelCompare && (
@@ -1318,6 +1492,14 @@ export function WorkspacePage() {
               </div>
             )}
           </section>
+        )}
+
+        {tab === "annotate" && (
+          <AnnotationStudio
+            ready={ready}
+            initialAnalysisId={analysis?.analysis_id || null}
+            onNotice={setSaveState}
+          />
         )}
 
         {tab === "queue" && (
@@ -1558,6 +1740,9 @@ export function WorkspacePage() {
                       </div>
                       <div className="workspace-report-actions">
                         <button className="btn" type="button" onClick={() => window.open(report.pdf_url, "_blank")}>Печать / PDF</button>
+                        <button className="btn ghost" type="button" disabled={offlineBusy === report.pdf_url} onClick={() => void saveOffline(report.pdf_url, report.title)}>
+                          {offlineBusy === report.pdf_url ? "Сохраняю…" : "Сохранить офлайн"}
+                        </button>
                         <button className="btn" type="button" onClick={() => void checkReportSignature()}>Проверить подпись</button>
                       </div>
                       {signatureCheck ? (
@@ -1575,11 +1760,211 @@ export function WorkspacePage() {
                 </div>
               </div>
             )}
+
+            <div className="report-history">
+              <div className="workspace-section-head">
+                <div>
+                  <h3>История отчётов</h3>
+                  <p className="workspace-note">Каждый сформированный отчёт сохраняется отдельной версией с подписью и файлами.</p>
+                </div>
+                <button className="btn ghost" type="button" onClick={() => void loadReportHistory()}>Обновить</button>
+              </div>
+              {reportHistory.length === 0 ? (
+                <p className="workspace-note">Сформированных отчётов пока нет.</p>
+              ) : (
+                <>
+                  <ul className="report-history-list">
+                    {reportHistory.map((item) => (
+                      <li key={item.report_id}>
+                        <div>
+                          <b>{item.title}</b>
+                          <span className="workspace-note">
+                            {shortDate(item.generated_at)} · {item.frames} кадров · {item.findings} находок
+                            {item.signed ? " · подпись" : ""}
+                          </span>
+                        </div>
+                        <div className="workspace-actions">
+                          <a className="chip" href={item.pdf_url} target="_blank" rel="noreferrer">PDF</a>
+                          <button className="chip" type="button" disabled={offlineBusy === item.pdf_url} onClick={() => void saveOffline(item.pdf_url, item.title)}>Офлайн</button>
+                          <a className="chip" href={item.zip_url}>ZIP</a>
+                          <a className="chip" href={item.json_url} target="_blank" rel="noreferrer">JSON</a>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="report-compare">
+                    <label>
+                      Версия A
+                      <select value={reportHistoryA} onChange={(event) => setReportHistoryA(event.target.value)}>
+                        <option value="">Выберите отчёт</option>
+                        {reportHistory.map((item) => <option key={item.report_id} value={item.report_id}>{shortDate(item.generated_at)} · {item.title}</option>)}
+                      </select>
+                    </label>
+                    <label>
+                      Версия B
+                      <select value={reportHistoryB} onChange={(event) => setReportHistoryB(event.target.value)}>
+                        <option value="">Выберите отчёт</option>
+                        {reportHistory.map((item) => <option key={item.report_id} value={item.report_id}>{shortDate(item.generated_at)} · {item.title}</option>)}
+                      </select>
+                    </label>
+                    <button className="btn" type="button" disabled={!reportHistoryA || !reportHistoryB || reportHistoryA === reportHistoryB} onClick={() => void runReportCompare()}>Сравнить</button>
+                  </div>
+                  {reportDiff && (
+                    <div className="report-diff">
+                      <p className="workspace-note">{reportDiff.note}</p>
+                      {reportDiff.changes.length === 0 ? (
+                        <p>Состав и паспорт отчётов совпадают.</p>
+                      ) : (
+                        <ul>
+                          {reportDiff.changes.map((change, index) => (
+                            <li key={`${change.kind}-${index}`}>
+                              <b>{change.label}</b>
+                              <span className="mono">
+                                {change.from !== undefined ? `${String(change.from)} → ${String(change.to ?? "")}` : change.value}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+              <div className="offline-docs">
+                <h3>Офлайн-копии</h3>
+                <p className="workspace-note">Сохранённые PDF открываются без сети на этом компьютере или в установленном приложении.</p>
+                {offlineDocs.length === 0 ? (
+                  <p className="workspace-note">Пока ничего не сохранено.</p>
+                ) : (
+                  <ul className="report-history-list">
+                    {offlineDocs.map((item) => (
+                      <li key={item.url}>
+                        <div>
+                          <b>{item.title}</b>
+                          <span className="workspace-note">{shortDate(item.saved_at)}</span>
+                        </div>
+                        <div className="workspace-actions">
+                          <a className="chip" href={item.url} target="_blank" rel="noreferrer">Открыть</a>
+                          <button className="chip" type="button" onClick={() => void forgetOffline(item.url)}>Удалить</button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {tab === "activity" && (
+          <section className="workspace-section" aria-labelledby="activity-title">
+            <div className="workspace-section-head">
+              <div>
+                <h2 id="activity-title">Журнал действий</h2>
+                <p>Понятная история импорта, проверок, отчётов и резервных копий. Записи связаны контрольной цепочкой.</p>
+              </div>
+              <button className="btn ghost" type="button" onClick={() => void loadAudit()}>Обновить</button>
+            </div>
+            {!audit ? (
+              <p className="workspace-note">Читаем журнал…</p>
+            ) : (
+              <>
+                <p className={audit.verify.ok ? "studio-ok" : "studio-bad"}>
+                  {audit.verify.ok
+                    ? `Целостность журнала подтверждена · ${audit.verify.entries} записей`
+                    : `Цепочка нарушена около записи ${audit.verify.broken_at ?? "—"}`}
+                </p>
+                {audit.items.length === 0 ? (
+                  <div className="workspace-empty"><h3>Пока пусто</h3><p>Действия появятся после первого импорта или отчёта.</p></div>
+                ) : (
+                  <ul className="activity-list">
+                    {audit.items.slice(0, 120).map((entry, index) => (
+                      <li key={`${entry.hash}-${index}`}>
+                        <span className="activity-icon" aria-hidden="true" />
+                        <div>
+                          <b>{ACTIVITY_LABELS[entry.action] || entry.action.replaceAll("_", " ")}</b>
+                          <span className="workspace-note">{entry.entity || "локально"}</span>
+                        </div>
+                        <time className="mono">{shortDate(entry.created_at)}</time>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
           </section>
         )}
 
         {tab === "settings" && (
           <section className="workspace-section" aria-labelledby="settings-title">
+            {organization && (
+              <div className="org-profile">
+                <div className="workspace-section-head">
+                  <div>
+                    <h2>Организация</h2>
+                    <p>Название, подразделение и логотип попадут на титульный лист отчёта.</p>
+                  </div>
+                  {organization.logo_url ? <img className="org-logo" src={organization.logo_url} alt="Логотип организации" /> : null}
+                </div>
+                <div className="org-grid">
+                  <label>
+                    Название
+                    <input
+                      value={organization.name}
+                      onChange={(event) => setOrganization({ ...organization, name: event.target.value })}
+                      placeholder="ООО «Северный мониторинг»"
+                    />
+                  </label>
+                  <label>
+                    Подразделение
+                    <input
+                      value={organization.unit}
+                      onChange={(event) => setOrganization({ ...organization, unit: event.target.value })}
+                      placeholder="Группа экологического обследования"
+                    />
+                  </label>
+                  <label>
+                    Подпись в отчёте
+                    <input
+                      value={organization.footer}
+                      onChange={(event) => setOrganization({ ...organization, footer: event.target.value })}
+                      placeholder="Материалы подготовлены для внутреннего использования"
+                    />
+                  </label>
+                  <label>
+                    Логотип PNG
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 2 * 1024 * 1024) {
+                          setError("Логотип больше 2 МБ.");
+                          return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === "string") void saveOrgProfile(organization, reader.result);
+                        };
+                        reader.readAsDataURL(file);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="workspace-actions">
+                  <button className="btn" type="button" disabled={organizationBusy} onClick={() => void saveOrgProfile(organization)}>
+                    {organizationBusy ? "Сохраняю…" : "Сохранить профиль"}
+                  </button>
+                  {organization.logo_url && (
+                    <button className="btn ghost" type="button" disabled={organizationBusy} onClick={() => void saveOrgProfile(organization, "")}>
+                      Удалить логотип
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             <div className="workspace-section-head">
               <div>
                 <h2 id="settings-title">Модели</h2>

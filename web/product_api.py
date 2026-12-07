@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+import annotation_studio
 import culling
 import diagnostics
+import organization
+import plugins
 import search
 import storage
 import workspace
@@ -20,7 +25,7 @@ from vision.pipeline import analyze_image
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("KARDON_DATA_DIR") or ROOT / "data")
 MODELS = Path(os.environ.get("KARDON_MODELS_DIR") or ROOT / "models")
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 router = APIRouter(prefix="/api", tags=["product"])
 
 
@@ -36,6 +41,23 @@ class RestoreIn(BaseModel):
 class CompareIn(BaseModel):
     analysis_id: str
     thresholds: list[float] = Field(default_factory=lambda: [0.5, 0.85])
+
+
+class AnnotationIn(BaseModel):
+    payload: dict
+    name: str = ""
+    note: str = ""
+
+
+class OrganizationIn(BaseModel):
+    name: str = ""
+    unit: str = ""
+    footer: str = ""
+    logo_data_url: str | None = None
+
+
+class PluginRunIn(BaseModel):
+    project_id: str = ""
 
 
 @router.get("/diagnostics")
@@ -111,6 +133,268 @@ def project_culling(project_id: str) -> dict:
         return culling.project_culling(project_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+def _analysis_or_404(analysis_id: str):
+    item = storage.get(analysis_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Кадр не найден в архиве.")
+    return item
+
+
+@router.get("/annotation-studio/{analysis_id}")
+def annotation_get(analysis_id: str) -> dict:
+    item = _analysis_or_404(analysis_id)
+    stored = workspace.get_annotation(analysis_id)
+    payload = stored["payload"] if stored else annotation_studio.empty_payload(item.width, item.height)
+    return {
+        "analysis_id": analysis_id,
+        "source_id": item.source_id,
+        "width": item.width,
+        "height": item.height,
+        "image_url": f"/api/analysis/{analysis_id}/image",
+        "exists": stored is not None,
+        "updated_at": stored["updated_at"] if stored else None,
+        "payload": payload,
+        "note": "Ручные пометки хранятся локально и не меняют результат модели.",
+    }
+
+
+def _decorate_annotation(analysis_id: str, saved: dict) -> dict:
+    item = _analysis_or_404(analysis_id)
+    saved["source_id"] = item.source_id
+    saved["image_url"] = f"/api/analysis/{analysis_id}/image"
+    saved["width"] = saved.get("width") or item.width
+    saved["height"] = saved.get("height") or item.height
+    saved["exists"] = True
+    return saved
+
+
+@router.put("/annotation-studio/{analysis_id}")
+def annotation_save(analysis_id: str, body: AnnotationIn) -> dict:
+    item = _analysis_or_404(analysis_id)
+    try:
+        payload = annotation_studio.validate(body.payload, width=item.width, height=item.height)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        saved = workspace.save_annotation(
+            analysis_id,
+            payload,
+            name=body.name or item.source_id,
+            note=body.note,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append(
+        "annotation_save",
+        f"analysis:{analysis_id}",
+        {"version_id": saved.get("version_id"), "shapes": len(payload["shapes"]), "note": body.note[:160]},
+    )
+    return _decorate_annotation(analysis_id, saved)
+
+
+@router.get("/annotation-studio/{analysis_id}/versions")
+def annotation_versions(analysis_id: str, limit: int = Query(default=40, ge=1, le=200)) -> dict:
+    _analysis_or_404(analysis_id)
+    return {
+        "items": workspace.list_annotation_versions(analysis_id, limit=limit),
+        "current": workspace.get_annotation(analysis_id),
+    }
+
+
+@router.post("/annotation-studio/versions/{version_id}/restore")
+def annotation_restore(version_id: str) -> dict:
+    try:
+        restored = workspace.restore_annotation_version(version_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return _decorate_annotation(restored["analysis_id"], restored)
+
+
+def _export_annotation(analysis_id: str, payload: dict, fmt: str, *, stem: str = "") -> FileResponse | JSONResponse:
+    if fmt == "json":
+        return JSONResponse(payload)
+    if fmt not in ("png", "pdf"):
+        raise HTTPException(status_code=400, detail="Поддерживаются форматы png, pdf и json.")
+    item = _analysis_or_404(analysis_id)
+    try:
+        result = annotation_studio.export(
+            analysis_id=analysis_id,
+            image_path=item.image_path,
+            payload=payload,
+            output_dir=DATA / "exports" / "annotations",
+            fmt=fmt,
+        )
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    path = Path(result["path"])
+    media = "application/pdf" if fmt == "pdf" else "image/png"
+    return FileResponse(
+        path,
+        media_type=media,
+        filename=f"KARDON-{stem or analysis_id}.{fmt}",
+    )
+
+
+@router.get("/annotation-studio/{analysis_id}/export", response_model=None)
+def annotation_export(
+    analysis_id: str,
+    format: str = Query(default="png", pattern="^(png|pdf|json)$"),
+):
+    stored = workspace.get_annotation(analysis_id)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Сначала сохраните разметку.")
+    return _export_annotation(analysis_id, stored["payload"], format)
+
+
+@router.get("/annotation-studio/versions/{version_id}/export", response_model=None)
+def annotation_version_export(
+    version_id: str,
+    format: str = Query(default="png", pattern="^(png|pdf|json)$"),
+):
+    version = workspace.get_annotation_version(version_id)
+    if version is None:
+        raise HTTPException(status_code=404, detail="Версия разметки не найдена.")
+    return _export_annotation(version["analysis_id"], version["payload"], format, stem=version_id)
+
+
+@router.get("/organization")
+def organization_get() -> dict:
+    profile = organization.load(DATA)
+    return {**profile, "logo_url": "/api/organization/logo" if profile.get("logo") else None}
+
+
+@router.put("/organization")
+def organization_save(body: OrganizationIn) -> dict:
+    try:
+        profile = organization.save(DATA, body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append("organization_save", "settings", {"name": profile.get("name", "")})
+    return {**profile, "logo_url": "/api/organization/logo" if profile.get("logo") else None}
+
+
+@router.get("/organization/logo")
+def organization_logo() -> FileResponse:
+    path = organization.logo_path(DATA)
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Логотип не загружен.")
+    return FileResponse(path, media_type="image/png", filename="kardon-logo.png")
+
+
+@router.post("/support-bundle")
+def create_support_bundle() -> dict:
+    try:
+        result = diagnostics.support_bundle(
+            version=APP_VERSION,
+            data_dir=DATA,
+            models_dir=MODELS,
+            db_path=storage.DEFAULT_DB,
+        )
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append("support_bundle", "diagnostics", {"name": result["name"]})
+    return {**result, "download_url": f"/api/support-bundles/{result['name']}"}
+
+
+@router.get("/support-bundles")
+def support_bundles() -> dict:
+    return {"items": diagnostics.list_support_bundles(DATA)}
+
+
+@router.get("/support-bundles/{name}")
+def support_bundle_download(name: str) -> FileResponse:
+    clean = Path(name).name
+    if clean != name or not clean.endswith(".zip"):
+        raise HTTPException(status_code=400, detail="Некорректное имя пакета.")
+    path = (DATA / "support" / clean).resolve()
+    if (DATA / "support").resolve() not in path.parents or not path.exists():
+        raise HTTPException(status_code=404, detail="Пакет не найден.")
+    return FileResponse(path, media_type="application/zip", filename=clean)
+
+
+@router.post("/plugins/{plugin_id}/run")
+def plugin_run(plugin_id: str, body: PluginRunIn) -> dict:
+    try:
+        result = plugins.run(plugin_id, body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append("plugin_run", f"plugin:{plugin_id}", {"project_id": body.project_id, "rows": result.get("rows", 0)})
+    return result
+
+
+def _report_summary(report_id: str) -> dict | None:
+    folder = DATA / "reports" / report_id
+    data_path = folder / "kardon-report.json"
+    if not data_path.exists():
+        return None
+    try:
+        data = json.loads(data_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    frames = data.get("frames") or []
+    findings = sum(len(frame.get("detections") or []) for frame in frames)
+    return {
+        "report_id": report_id,
+        "title": data.get("title") or "Отчёт",
+        "project": data.get("project") or "",
+        "generated_at": data.get("generated_at") or "",
+        "frames": len(frames),
+        "findings": findings,
+        "frame_ids": [frame.get("analysis_id") for frame in frames if frame.get("analysis_id")],
+        "signed": (folder / "kardon-report.sig").exists(),
+        "pdf_url": f"/api/reports/{report_id}/pdf",
+        "json_url": f"/api/reports/{report_id}/json",
+        "zip_url": f"/api/reports/{report_id}/zip",
+        "verify_url": f"/api/reports/{report_id}/verify",
+    }
+
+
+@router.get("/reports")
+def reports_history(limit: int = Query(default=30, ge=1, le=200)) -> dict:
+    folder = DATA / "reports"
+    items = []
+    if folder.exists():
+        for path in sorted((entry for entry in folder.iterdir() if entry.is_dir() and entry.name.startswith("RPT-")), reverse=True)[:limit]:
+            item = _report_summary(path.name)
+            if item:
+                items.append(item)
+    return {"items": items, "total": len(items)}
+
+
+@router.get("/reports/compare")
+def reports_compare(a: str = Query(..., min_length=1), b: str = Query(..., min_length=1)) -> dict:
+    left = _report_summary(Path(a).name)
+    right = _report_summary(Path(b).name)
+    if left is None or right is None:
+        raise HTTPException(status_code=404, detail="Один из отчётов не найден.")
+    left_frames = set(left["frame_ids"])
+    right_frames = set(right["frame_ids"])
+    changes = []
+    if left["title"] != right["title"]:
+        changes.append({"kind": "title", "label": "Заголовок", "from": left["title"], "to": right["title"]})
+    if left["project"] != right["project"]:
+        changes.append({"kind": "project", "label": "Проект", "from": left["project"], "to": right["project"]})
+    for frame_id in sorted(right_frames - left_frames):
+        changes.append({"kind": "frame_added", "label": "Добавлен кадр", "value": frame_id})
+    for frame_id in sorted(left_frames - right_frames):
+        changes.append({"kind": "frame_removed", "label": "Удалён кадр", "value": frame_id})
+    if left["findings"] != right["findings"]:
+        changes.append(
+            {
+                "kind": "findings",
+                "label": "Число находок",
+                "from": left["findings"],
+                "to": right["findings"],
+            }
+        )
+    return {
+        "left": left,
+        "right": right,
+        "changes": changes,
+        "note": "Сравниваются только паспорт и состав отчёта. Изображения и PDF не изменяются.",
+    }
 
 
 def _describe(item) -> dict:

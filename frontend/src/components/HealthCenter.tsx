@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { createBackup, getDiagnostics, type Diagnostics } from "../lib/api";
+import { createBackup, createSupportBundle, getDiagnostics, type Diagnostics } from "../lib/api";
 
 type Props = {
   open: boolean;
@@ -46,10 +46,10 @@ export function StatusStrip({
       {degraded && <span className="status-warn">ограниченный режим</span>}
       <span className="status-spacer" />
       <button type="button" className="status-link" onClick={onOpenHealth}>
-        Health Center
+        Диагностика
       </button>
       <button type="button" className="status-link" onClick={onOpenPalette} title="Ctrl+K">
-        Ctrl+K
+        Поиск
       </button>
     </div>
   );
@@ -59,7 +59,21 @@ export function HealthCenter({ open, onClose }: Props) {
   const [data, setData] = useState<Diagnostics | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [supportBusy, setSupportBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  async function support() {
+    setSupportBusy(true);
+    try {
+      const result = await createSupportBundle();
+      window.open(result.download_url, "_blank", "noopener");
+      setMessage(`Пакет диагностики готов: ${result.name} (${result.size_mb} МБ)`);
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setSupportBusy(false);
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -85,6 +99,9 @@ export function HealthCenter({ open, onClose }: Props) {
           <h2>Состояние приложения</h2>
         </div>
         <div className="workspace-actions">
+          <button type="button" className="btn ghost" disabled={supportBusy} onClick={() => void support()}>
+            {supportBusy ? "Собираю…" : "Пакет диагностики"}
+          </button>
           <button type="button" className="btn ghost" onClick={() => void load()}>
             Обновить
           </button>

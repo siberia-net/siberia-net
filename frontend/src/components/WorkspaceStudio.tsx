@@ -21,6 +21,7 @@ import {
   getSeriesQuality,
   getSimilar,
   runBenchmark,
+  runPlugin,
   scanImport,
   setSeriesLocation,
   uploadSeriesBatch,
@@ -482,6 +483,7 @@ export function StudioPanel({
   const [format, setFormat] = useState<"coco" | "yolo" | "kardon">("coco");
   const [datasetBusy, setDatasetBusy] = useState(false);
   const [plugins, setPlugins] = useState<PluginEntry[]>([]);
+  const [pluginBusy, setPluginBusy] = useState("");
   const [benchmark, setBenchmark] = useState<Record<string, unknown> | null>(null);
   const [benchBusy, setBenchBusy] = useState(false);
   const [audit, setAudit] = useState<{ ok: boolean; entries: number } | null>(null);
@@ -556,6 +558,24 @@ export function StudioPanel({
       setError(String(exc));
     } finally {
       setBenchBusy(false);
+    }
+  };
+
+  const downloadPlugin = async (plugin: PluginEntry) => {
+    setPluginBusy(plugin.id);
+    try {
+      const result = await runPlugin(plugin.id, project.id);
+      const blob = new Blob([result.content], { type: result.content_type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = result.filename;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setPluginBusy("");
     }
   };
 
@@ -678,11 +698,28 @@ export function StudioPanel({
         <article className="studio-card">
           <h3>Плагины</h3>
           {plugins.length ? (
-            <ul className="studio-list">
+            <ul className="studio-list plugin-list">
               {plugins.map((plugin) => (
                 <li key={plugin.id}>
-                  <span>{plugin.name}</span>
-                  <small>{plugin.type} · v{plugin.version}</small>
+                  <div>
+                    <span>{plugin.name}</span>
+                    <small>
+                      {plugin.type} · v{plugin.version}
+                      {plugin.permissions?.length ? ` · ${plugin.permissions.join(", ")}` : " · без доступа к данным"}
+                    </small>
+                    {plugin.description && <p className="workspace-note">{plugin.description}</p>}
+                    {plugin.errors?.length ? <p className="studio-bad">{plugin.errors.join(" ")}</p> : null}
+                  </div>
+                  {plugin.runnable ? (
+                    <button
+                      className="btn small"
+                      type="button"
+                      disabled={pluginBusy === plugin.id}
+                      onClick={() => void downloadPlugin(plugin)}
+                    >
+                      {pluginBusy === plugin.id ? "Готовлю…" : "Скачать"}
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>

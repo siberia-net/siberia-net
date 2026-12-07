@@ -673,6 +673,93 @@ export type PluginEntry = {
   version: string;
   description?: string;
   path: string;
+  valid?: boolean;
+  runnable?: boolean;
+  permissions?: string[];
+  errors?: string[];
+};
+
+export type AnnotationShape =
+  | {
+      id: string;
+      type: "rect";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      color: string;
+      width: number;
+    }
+  | {
+      id: string;
+      type: "line";
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      color: string;
+      width: number;
+    }
+  | {
+      id: string;
+      type: "text";
+      x: number;
+      y: number;
+      text: string;
+      color: string;
+      font: number;
+    };
+
+export type AnnotationPayload = {
+  version: number;
+  width: number;
+  height: number;
+  shapes: AnnotationShape[];
+};
+
+export type AnnotationDocument = {
+  analysis_id: string;
+  source_id: string;
+  width: number;
+  height: number;
+  image_url: string;
+  exists: boolean;
+  updated_at: string | null;
+  payload: AnnotationPayload;
+  note?: string;
+};
+
+export type AnnotationVersion = {
+  id: string;
+  analysis_id: string;
+  name: string;
+  note: string;
+  created_at: string;
+  shapes: number;
+  texts: string[];
+};
+
+export type OrganizationProfile = {
+  name: string;
+  unit: string;
+  footer: string;
+  logo: string;
+  logo_url?: string | null;
+};
+
+export type ReportHistoryItem = {
+  report_id: string;
+  title: string;
+  project: string;
+  generated_at: string;
+  frames: number;
+  findings: number;
+  frame_ids: string[];
+  signed: boolean;
+  pdf_url: string;
+  json_url: string;
+  zip_url: string;
+  verify_url: string;
 };
 
 export function scanImport(
@@ -819,6 +906,86 @@ export function explainAnalysis(analysisId: string): Promise<{ ok: boolean; answ
 
 export function getPlugins(): Promise<{ items: PluginEntry[] }> {
   return request("/api/plugins");
+}
+
+export function runPlugin(
+  pluginId: string,
+  projectId: string,
+): Promise<{ filename: string; content_type: string; content: string; rows: number }> {
+  return request(`/api/plugins/${encodeURIComponent(pluginId)}/run`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ project_id: projectId }),
+  });
+}
+
+export function getAnnotation(analysisId: string): Promise<AnnotationDocument> {
+  return request(`/api/annotation-studio/${encodeURIComponent(analysisId)}`);
+}
+
+export function saveAnnotation(
+  analysisId: string,
+  payload: AnnotationPayload,
+  note = "",
+  name = "",
+): Promise<AnnotationDocument> {
+  return request(`/api/annotation-studio/${encodeURIComponent(analysisId)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ payload, note, name }),
+  });
+}
+
+export function getAnnotationVersions(
+  analysisId: string,
+): Promise<{ items: AnnotationVersion[]; current: AnnotationDocument | null }> {
+  return request(`/api/annotation-studio/${encodeURIComponent(analysisId)}/versions`);
+}
+
+export function restoreAnnotationVersion(versionId: string): Promise<AnnotationDocument> {
+  return request(`/api/annotation-studio/versions/${encodeURIComponent(versionId)}/restore`, {
+    method: "POST",
+  });
+}
+
+export function getOrganization(): Promise<OrganizationProfile> {
+  return request("/api/organization");
+}
+
+export function saveOrganization(payload: {
+  name: string;
+  unit: string;
+  footer: string;
+  logo_data_url?: string | null;
+}): Promise<OrganizationProfile> {
+  return request("/api/organization", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createSupportBundle(): Promise<{
+  name: string;
+  size_mb: number;
+  created_at: string;
+  download_url: string;
+}> {
+  return request("/api/support-bundle", { method: "POST" });
+}
+
+export function getReports(): Promise<{ items: ReportHistoryItem[]; total: number }> {
+  return request("/api/reports");
+}
+
+export function compareReports(a: string, b: string): Promise<{
+  left: ReportHistoryItem;
+  right: ReportHistoryItem;
+  changes: Array<{ kind: string; label: string; from?: unknown; to?: unknown; value?: string }>;
+  note: string;
+}> {
+  const params = new URLSearchParams({ a, b });
+  return request(`/api/reports/compare?${params.toString()}`);
 }
 
 export function getLanInfo(): Promise<{
