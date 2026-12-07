@@ -74,7 +74,7 @@ def test_objects_demo_is_archived_and_exported(tmp_path, monkeypatch):
     assert again.json()["analysis_id"] == payload["analysis_id"]
 
 
-def test_objects_model_unavailable_returns_503(tmp_path, monkeypatch):
+def test_objects_model_unavailable_degrades_to_fire_analysis(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
     monkeypatch.setattr(server, "OBJECTS_MODEL_FILE", tmp_path / "missing.onnx")
     client = TestClient(app)
@@ -82,13 +82,14 @@ def test_objects_model_unavailable_returns_503(tmp_path, monkeypatch):
         raise ObjectsModelUnavailable("weights missing")
 
     monkeypatch.setattr(server, "analyze_objects", missing)
-    client = TestClient(app)
+    image = (server.STATIC / "media" / "objects-street.webp").read_bytes()
     response = client.post(
         "/api/analyze/objects",
-        files={"file": ("frame.jpg", b"whatever", "image/jpeg")},
+        files={"file": ("frame.webp", image, "image/webp")},
     )
-    assert response.status_code == 503
-    assert "недоступен" in response.json()["detail"]
+    assert response.status_code == 200
+    assert response.json()["degraded"] == "objects_model_unavailable"
+    assert response.json()["analysis_id"].startswith("SBN-")
 
 
 def test_objects_upload_rejects_corrupt_image(tmp_path, monkeypatch):

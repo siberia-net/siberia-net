@@ -391,7 +391,7 @@ async def _save_upload(file: UploadFile) -> Path:
 
 @app.get("/api/models")
 def model_catalog() -> dict:
-    from lab.detector import MODELS, ONNX_META, ONNX_PATH, TARGET_CLASSES
+    from lab.detector import MODELS as DETECTOR_MODELS, ONNX_META, ONNX_PATH, TARGET_CLASSES
 
     selected = workspace.get_setting("objects_model", "yolos-tiny")
     selected_vegetation = workspace.get_setting("vegetation_model", "rgb")
@@ -405,7 +405,7 @@ def model_catalog() -> dict:
         "key": "yolos-tiny",
         "task": "detection",
         "title": "YOLOS-tiny · COCO",
-        "model_id": MODELS.get("yolos-tiny", "hustvl/yolos-tiny"),
+        "model_id": DETECTOR_MODELS.get("yolos-tiny", "hustvl/yolos-tiny"),
         "license": "Apache-2.0",
         "classes": list(TARGET_CLASSES),
         "present": ONNX_PATH.exists(),
@@ -592,11 +592,23 @@ async def analyze_objects_upload(file: UploadFile = File(...)) -> dict:
             _analyze_objects, target, file.filename or target.name
         )
     except ObjectsModelUnavailable as exc:
-        target.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=503,
-            detail="Детектор объектов недоступен: не найдены веса yolos_tiny.onnx.",
-        ) from exc
+        # Мягкая деградация: объектный детектор не установлен — выполняем
+        # обычный анализ огня/дыма и честно помечаем результат.
+        try:
+            item = await run_in_threadpool(
+                _analyze, target, file.filename or target.name
+            )
+        except Exception as fallback_exc:  # noqa: BLE001
+            target.unlink(missing_ok=True)
+            raise HTTPException(
+                status_code=500,
+                detail=f"Анализ не выполнен: {fallback_exc}",
+            ) from fallback_exc
+        _thumb_for(item)
+        payload = _payload(item)
+        payload["degraded"] = "objects_model_unavailable"
+        payload["degraded_note"] = "Веса объектного детектора не найдены; выполнен анализ огня/дыма."
+        return payload
     except ValueError as exc:
         target.unlink(missing_ok=True)
         if "cannot read image" in str(exc):
@@ -643,11 +655,20 @@ async def analyze_objects_demo() -> dict:
             source.name,
         )
     except ObjectsModelUnavailable as exc:
-        target.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=503,
-            detail="Детектор объектов недоступен: не найдены веса yolos_tiny.onnx.",
-        ) from exc
+        try:
+            item = await run_in_threadpool(
+                _analyze, target, "Пример · Порламар · объекты недоступны"
+            )
+        except Exception as fallback_exc:  # noqa: BLE001
+            target.unlink(missing_ok=True)
+            raise HTTPException(
+                status_code=500,
+                detail=f"Анализ объектов не выполнен: {fallback_exc}",
+            ) from fallback_exc
+        payload = _payload(item)
+        payload["degraded"] = "objects_model_unavailable"
+        payload["degraded_note"] = "Веса объектного детектора не найдены; выполнен анализ огня/дыма."
+        return payload
     except Exception as exc:
         target.unlink(missing_ok=True)
         LOGGER.exception("object demo analysis failed")

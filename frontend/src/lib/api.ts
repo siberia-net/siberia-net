@@ -57,6 +57,8 @@ export type Analysis = {
   mask_url?: string | null;
   pdf_url?: string;
   json_url?: string;
+  degraded?: string;
+  degraded_note?: string;
   reviews?: Reviews;
 };
 

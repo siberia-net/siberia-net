@@ -123,6 +123,12 @@ export function ResultView({
 
   return (
     <article className="result-view" aria-live="polite">
+      {analysis.degraded && (
+        <div className="error-box" style={{ marginBottom: 18 }} role="status">
+          <b>Ограниченный режим.</b>{" "}
+          {analysis.degraded_note || "Часть моделей недоступна; показан результат доступного анализа."}
+        </div>
+      )}
       <header className="result-head result-overview">
         <h1 tabIndex={-1}>{resultTitle(analysis.category)}</h1>
         <div className="result-score">
