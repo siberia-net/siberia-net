@@ -284,6 +284,8 @@ def _pdf(
             _kv(pdf, "Кадр", item.analysis_id)
             _kv(pdf, "SHA-256", item.image_sha256[:32] + "…")
             _kv(pdf, "Модель", f"{item.model.model_id} · {item.model.runtime}")
+            if item.lat is not None and item.lon is not None:
+                _kv(pdf, "Координаты", f"{item.lat:.5f}, {item.lon:.5f}")
             _kv(pdf, "Порог", "—" if item.model.threshold is None else f"{item.model.threshold:.2f}")
             quality = (getattr(item, "components", None) or {}).get("quality")
             if quality:

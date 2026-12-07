@@ -151,6 +151,24 @@ BUILTIN_TEMPLATES = (
         {"title": "Осмотр объекта", "sections": ["summary", "frames", "findings", "passport"], "comparison": False},
     ),
     (
+        "template-brief",
+        "Краткий отчёт",
+        "Один титул, находки и паспорт без полного фотоальбома.",
+        {"title": "Краткий отчёт", "sections": ["summary", "findings", "passport"], "comparison": False},
+    ),
+    (
+        "template-full",
+        "Полный отчёт",
+        "Титул, все кадры, находки, паспорт и решения проверки.",
+        {"title": "Полный отчёт", "sections": ["summary", "frames", "findings", "passport"], "comparison": True},
+    ),
+    (
+        "template-expert",
+        "Экспертный отчёт",
+        "Кадры, паспорт, ограничения, сравнение и полная таблица находок.",
+        {"title": "Экспертный отчёт", "sections": ["summary", "comparison", "frames", "findings", "passport"], "comparison": True},
+    ),
+    (
         "template-two-visits",
         "Два выезда",
         "Сравнение двух серий: контекст, пара кадров и находки.",
