@@ -71,9 +71,12 @@ def create_backup(payload: BackupIn) -> dict:
 
 @router.post("/restore")
 def restore_backup(payload: RestoreIn) -> dict:
+    name = Path(payload.name).name
+    if name != payload.name or not name.endswith(".zip"):
+        raise HTTPException(status_code=400, detail="Укажите имя ZIP-файла из папки backups.")
     folder = (DATA / "backups").resolve()
-    candidate = (folder / payload.name).resolve()
-    if folder not in candidate.parents and candidate != folder:
+    candidate = (folder / name).resolve()
+    if folder not in candidate.parents:
         raise HTTPException(status_code=400, detail="Бэкап должен лежать в папке backups.")
     if not candidate.exists():
         raise HTTPException(status_code=404, detail="Бэкап не найден.")

@@ -12,7 +12,7 @@
 - Linux: конфигурация Tauri (deb/AppImage), скрипты сборки, CI.
 - MCP: read-only инструменты KARDON в проектном сервере.
 - Docs: `DRONE_INTEGRATION.md`, `COMPANY_DEPLOYMENT.md`, `deploy/`.
-- Проверки: 96 тестов, frontend build, Chromium UI, Tauri release.
+- Проверки: 98 тестов, frontend build, Chromium UI, Tauri release.
 
 ## Версия и репозиторий
 

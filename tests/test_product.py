@@ -9,6 +9,9 @@ import diagnostics
 import search
 import storage
 import workspace
+from fastapi.testclient import TestClient
+
+from web.server import app
 
 
 def test_parse_query_maps_russian_words_to_filters():
@@ -89,3 +92,19 @@ def test_diagnostics_snapshot_reports_real_files(tmp_path):
     assert snapshot["database"]["quick_check"] == "ok"
     assert snapshot["database"]["analyses"] == 0
     assert snapshot["models"]["degraded"] is True
+
+
+def test_restore_rejects_path_traversal():
+    client = TestClient(app)
+    response = client.post("/api/restore", json={"name": "../evil.zip"})
+    assert response.status_code == 400
+    assert response.json()["code"] == "bad_request"
+
+
+def test_search_api_returns_structured_data():
+    client = TestClient(app)
+    response = client.get("/api/search", params={"q": "дым"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["filters"]["category"] == "smoke"
+    assert isinstance(body["frames"], list)

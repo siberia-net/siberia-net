@@ -308,7 +308,7 @@ Node.js нужен только для пересборки frontend (`--rebuild
 | API desktop | `/api/health`, `/api/models`, `/api/demo-project/preview` — 200; объектный детектор без весов деградирует, не 503 |
 | Новые API | `/api/diagnostics`, `/api/search`, `/api/series/{id}/culling`, `/api/models/compare` — 200 на реальных данных |
 | Интерфейс | `Ctrl+K`, Health Center, status bar, smart culling, A/B — проверены в Chromium 1440×920, ошибок консоли нет |
-| Тесты | `pytest tests` — **96 passed** |
+| Тесты | `pytest tests` — **98 passed** |
 | Rust hash | 5000 файлов / 824 МБ, тёплый кэш: **254 мс** Rust release против **2927 мс** Python sequential (≈11,5×) |
 | Скорость | Lighthouse: mobile 77 / desktop 97 (медиана); TBT 210 / 110 ms; CLS 0 |
 | Передача | лендинг 0.72 МБ, `/app` 0.79 МБ, `/console` 0.87 МБ; gzip + ETag |

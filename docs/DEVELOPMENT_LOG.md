@@ -21,7 +21,7 @@
 - Документация: `docs/DRONE_INTEGRATION.md` (наземные сценарии, борт только
   после согласования, без управления полётом), `docs/COMPANY_DEPLOYMENT.md`,
   `deploy/` (systemd, Dockerfile).
-- Проверки: `pytest tests` — 96 passed; frontend build; API и UI проверены в
+- Проверки: `pytest tests` — 98 passed; frontend build; API и UI проверены в
   Chromium; Tauri `cargo check`/release.
 - Ограничение: Linux-пакеты не запускались на Linux-машине; бортовые работы
   требуют отдельного согласования.
