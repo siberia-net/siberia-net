@@ -26,15 +26,12 @@ def _native_lib():
     if _NATIVE_TRIED:
         return _NATIVE
     _NATIVE_TRIED = True
-    candidates = (
-        Path(__file__).resolve().parents[1] / "native" / "bin" / "kardon_metrics.dll",
-        Path(__file__).resolve().parents[1] / "native" / "kardon_metrics.dll",
-    )
+    names = ("kardon_metrics.dll", "libkardon_metrics.so", "kardon_metrics.so", "libkardon_metrics.dylib")
+    roots = [Path(__file__).resolve().parents[1] / "native"]
     if os.environ.get("KARDON_NATIVE_DIR"):
-        candidates = (
-            Path(os.environ["KARDON_NATIVE_DIR"]) / "bin" / "kardon_metrics.dll",
-            Path(os.environ["KARDON_NATIVE_DIR"]) / "kardon_metrics.dll",
-        ) + candidates
+        roots.insert(0, Path(os.environ["KARDON_NATIVE_DIR"]))
+    candidates = [root / "bin" / name for root in roots for name in names]
+    candidates += [root / name for root in roots for name in names]
     for path in candidates:
         if not path.exists():
             continue

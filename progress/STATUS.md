@@ -1,7 +1,18 @@
 # Статус проекта
 
-Обновлено: 2026-12-07 (итерация 23). История — `docs/DEVELOPMENT_LOG.md`,
+Обновлено: 2026-12-07 (итерация 24). История — `docs/DEVELOPMENT_LOG.md`,
 детальные записи — `progress/activity/`, вклад — `progress/contributors/`.
+
+## Сделано в итерации 24
+
+- Health Center, `/api/diagnostics`, status bar, command palette `Ctrl+K`.
+- Smart culling, A/B-сравнение моделей, локальный естественный поиск.
+- Структурированные ошибки API (`code`, `hint`), бэкап/восстановление.
+- Rust: параллельный SHA-256, супервизор sidecar, кроссплатформенные пути.
+- Linux: конфигурация Tauri (deb/AppImage), скрипты сборки, CI.
+- MCP: read-only инструменты KARDON в проектном сервере.
+- Docs: `DRONE_INTEGRATION.md`, `COMPANY_DEPLOYMENT.md`, `deploy/`.
+- Проверки: 96 тестов, frontend build, Chromium UI, Tauri release.
 
 ## Версия и репозиторий
 

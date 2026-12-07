@@ -192,3 +192,14 @@
   .header .header-inner { height: 54px; gap: 10px; margin-block: 4px; }
   .k3-console .k3-top { margin-inline: 5px; }
 }
+
+/* Долгие списки: браузер не тратит layout/paint на кадры вне экрана. */
+.photos-card,
+.workspace-queue li,
+.workspace-project {
+  content-visibility: auto;
+  contain-intrinsic-size: 220px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .palette-backdrop { backdrop-filter: none; }
+}

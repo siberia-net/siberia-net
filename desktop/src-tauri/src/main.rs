@@ -1,19 +1,25 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use rayon::prelude::*;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::Read;
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use walkdir::WalkDir;
 
 static SERVER: Mutex<Option<Child>> = Mutex::new(None);
 static INFO: Mutex<Option<serde_json::Value>> = Mutex::new(None);
+static LAUNCH: Mutex<Option<Launch>> = Mutex::new(None);
+static SHUTDOWN: AtomicBool = AtomicBool::new(false);
+static RESTARTS: AtomicUsize = AtomicUsize::new(0);
+const MAX_RESTARTS: usize = 3;
 
 const IMAGE_EXT: &[&str] = &["jpg", "jpeg", "png", "webp", "bmp", "tif", "tiff"];
 
@@ -21,6 +27,35 @@ const IMAGE_EXT: &[&str] = &["jpg", "jpeg", "png", "webp", "bmp", "tif", "tiff"]
 struct FileHash {
     path: String,
     sha256: String,
+}
+
+#[derive(Clone)]
+struct Launch {
+    program: PathBuf,
+    module: bool,
+    cwd: PathBuf,
+    data_dir: PathBuf,
+    models_dir: PathBuf,
+    native_dir: PathBuf,
+    port: u16,
+    log: PathBuf,
+    portable: bool,
+}
+
+fn sidecar_name() -> &'static str {
+    if cfg!(windows) {
+        "kardon-server.exe"
+    } else {
+        "kardon-server"
+    }
+}
+
+fn python_name() -> &'static str {
+    if cfg!(windows) {
+        "python.exe"
+    } else {
+        "python3"
+    }
 }
 
 #[tauri::command]
@@ -49,27 +84,32 @@ fn scan_folder(path: String) -> Vec<String> {
     files
 }
 
+fn hash_one(path: &str) -> Option<FileHash> {
+    let mut file = File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 1024 * 1024];
+    loop {
+        let read = file.read(&mut buffer).ok()?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Some(FileHash {
+        path: path.to_string(),
+        sha256: format!("{:x}", hasher.finalize()),
+    })
+}
+
+/// Хеширование идёт параллельно: на массовом импорте это убирает ожидание
+/// последовательного чтения тысяч файлов. Результат детерминирован порядком входа.
 #[tauri::command]
 fn hash_files(paths: Vec<String>) -> Vec<FileHash> {
-    paths
-        .into_iter()
-        .filter_map(|path| {
-            let mut file = File::open(&path).ok()?;
-            let mut hasher = Sha256::new();
-            let mut buffer = [0u8; 1024 * 1024];
-            loop {
-                let read = file.read(&mut buffer).ok()?;
-                if read == 0 {
-                    break;
-                }
-                hasher.update(&buffer[..read]);
-            }
-            Some(FileHash {
-                path,
-                sha256: format!("{:x}", hasher.finalize()),
-            })
-        })
-        .collect()
+    let mut hashes: Vec<Option<FileHash>> = paths
+        .into_par_iter()
+        .map(|path| hash_one(&path))
+        .collect();
+    hashes.drain(..).flatten().collect()
 }
 
 #[tauri::command]
@@ -82,7 +122,18 @@ fn pick_folder() -> Option<String> {
 
 #[tauri::command]
 fn reveal_path(path: String) {
-    let _ = Command::new("explorer").arg(path).spawn();
+    #[cfg(target_os = "windows")]
+    {
+        let _ = Command::new("explorer").arg(path).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = Command::new("open").arg(path).spawn();
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let _ = Command::new("xdg-open").arg(path).spawn();
+    }
 }
 
 #[tauri::command]
@@ -118,57 +169,135 @@ fn wait_health(port: u16) -> bool {
     false
 }
 
-fn start_server(app: &tauri::App, port: u16, data_dir: &Path, models_dir: &Path, native_dir: &Path) -> Result<(), String> {
+fn build_launch(app: &tauri::App, port: u16, data_dir: &Path, models_dir: &Path, native_dir: &Path) -> Result<Launch, String> {
     let repo = repo_root();
     let exe_dir = std::env::current_exe()
         .ok()
         .and_then(|path| path.parent().map(Path::to_path_buf))
         .unwrap_or_else(|| repo.clone());
     let resource_dir = app.path().resource_dir().unwrap_or_else(|_| repo.clone());
-    let server_exe = if resource_dir.join("kardon-server").join("kardon-server.exe").exists() {
-        resource_dir.join("kardon-server").join("kardon-server.exe")
-    } else {
-        resource_dir.join("resources").join("kardon-server").join("kardon-server.exe")
-    };
-    let bundled_python = resource_dir.join("python").join("python.exe");
-    let dev_python = repo.join(".venv").join("Scripts").join("python.exe");
+    let server_exe = resource_dir.join("kardon-server").join(sidecar_name());
+    let nested_exe = resource_dir
+        .join("resources")
+        .join("kardon-server")
+        .join(sidecar_name());
+    let bundled_python = resource_dir.join("python").join(python_name());
+    let dev_python = repo.join(".venv").join("Scripts").join(python_name());
 
-    let mut command = if server_exe.exists() {
-        Command::new(server_exe)
+    let (program, module) = if server_exe.exists() {
+        (server_exe, false)
+    } else if nested_exe.exists() {
+        (nested_exe, false)
     } else if bundled_python.exists() {
-        let mut command = Command::new(bundled_python);
-        command.args(["-m", "uvicorn", "web.server:app"]);
-        command
+        (bundled_python, true)
     } else if dev_python.exists() {
-        let mut command = Command::new(dev_python);
-        command.args(["-m", "uvicorn", "web.server:app"]);
-        command
+        (dev_python, true)
     } else {
-        return Err("Python sidecar не найден: ожидается .venv или resources/python/python.exe".into());
+        return Err("Python sidecar не найден: ожидается resources/kardon-server или .venv".into());
     };
-    command.args(["--host", "127.0.0.1", "--port", &port.to_string(), "--log-level", "warning"]);
-    command.current_dir(&repo);
-    command.env("KARDON_PORT", port.to_string());
-    command.env("KARDON_DATA_DIR", data_dir);
-    command.env("KARDON_RESULTS_DB", data_dir.join("results.db"));
-    command.env("KARDON_MODELS_DIR", models_dir);
-    command.env("KARDON_NATIVE_DIR", native_dir);
-    command.env("KARDON_PORTABLE", if data_dir.starts_with(&exe_dir) { "1" } else { "0" });
+    let portable = exe_dir.join("portable.flag").exists()
+        || std::env::var("KARDON_PORTABLE").map(|value| value == "1").unwrap_or(false);
+    Ok(Launch {
+        program,
+        module,
+        cwd: repo,
+        data_dir: data_dir.to_path_buf(),
+        models_dir: models_dir.to_path_buf(),
+        native_dir: native_dir.to_path_buf(),
+        port,
+        log: data_dir.join("desktop-server.log"),
+        portable,
+    })
+}
+
+fn spawn_launch(launch: &Launch) -> Result<Child, String> {
+    let mut command = Command::new(&launch.program);
+    if launch.module {
+        command.args(["-m", "uvicorn", "web.server:app"]);
+    }
+    command.args([
+        "--host",
+        "127.0.0.1",
+        "--port",
+        &launch.port.to_string(),
+        "--log-level",
+        "warning",
+    ]);
+    command.current_dir(&launch.cwd);
+    command.env("KARDON_PORT", launch.port.to_string());
+    command.env("KARDON_DATA_DIR", &launch.data_dir);
+    command.env("KARDON_RESULTS_DB", launch.data_dir.join("results.db"));
+    command.env("KARDON_MODELS_DIR", &launch.models_dir);
+    command.env("KARDON_NATIVE_DIR", &launch.native_dir);
+    command.env("KARDON_PORTABLE", if launch.portable { "1" } else { "0" });
     command.env("PYTHONIOENCODING", "utf-8");
     command.stdin(Stdio::null());
-    fs::create_dir_all(data_dir).ok();
-    if let Ok(file) = File::create(data_dir.join("desktop-server.log")) {
-        command.stdout(Stdio::from(file.try_clone().map_err(|error| error.to_string())?));
-        command.stderr(Stdio::from(file));
+    fs::create_dir_all(&launch.data_dir).ok();
+    let file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&launch.log)
+        .map_err(|error| format!("Не удалось открыть {}: {error}", launch.log.display()))?;
+    command.stdout(Stdio::from(
+        file.try_clone().map_err(|error| error.to_string())?,
+    ));
+    command.stderr(Stdio::from(file));
+    command.spawn().map_err(|error| error.to_string())
+}
+
+/// Ограниченный супервизор: перезапускает sidecar после аварии с backoff,
+/// но не более MAX_RESTARTS раз и никогда после штатного выхода.
+fn supervise() {
+    loop {
+        std::thread::sleep(Duration::from_secs(3));
+        if SHUTDOWN.load(Ordering::SeqCst) {
+            return;
+        }
+        let exited = {
+            let mut guard = match SERVER.lock() {
+                Ok(guard) => guard,
+                Err(_) => return,
+            };
+            match guard.as_mut() {
+                Some(child) => matches!(child.try_wait(), Ok(Some(_))),
+                None => false,
+            }
+        };
+        if !exited {
+            continue;
+        }
+        let attempt = RESTARTS.fetch_add(1, Ordering::SeqCst);
+        if attempt >= MAX_RESTARTS {
+            continue;
+        }
+        std::thread::sleep(Duration::from_secs(1 << attempt));
+        let launch = LAUNCH.lock().ok().and_then(|guard| guard.clone());
+        if let Some(launch) = launch {
+            if let Ok(child) = spawn_launch(&launch) {
+                if let Ok(mut guard) = SERVER.lock() {
+                    *guard = Some(child);
+                }
+                wait_health(launch.port);
+            }
+        }
     }
-    let child = command.spawn().map_err(|error| error.to_string())?;
-    if let Ok(mut guard) = SERVER.lock() {
-        *guard = Some(child);
-    }
-    Ok(())
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(index) = args.iter().position(|value| value == "--hash-bench") {
+        let folder = args.get(index + 1).cloned().unwrap_or_else(|| ".".into());
+        let files = scan_folder(folder);
+        let started = Instant::now();
+        let hashes = hash_files(files.clone());
+        println!(
+            "files={} hashed={} ms={}",
+            files.len(),
+            hashes.len(),
+            started.elapsed().as_millis()
+        );
+        return;
+    }
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             scan_folder,
@@ -212,8 +341,17 @@ fn main() {
                 repo.join("native")
             };
             let port = free_port();
-            start_server(app, port, &data_dir, &models_dir, &native_dir)
+            let launch = build_launch(app, port, &data_dir, &models_dir, &native_dir)
                 .map_err(|error| Box::<dyn std::error::Error>::from(error))?;
+            if let Ok(mut guard) = LAUNCH.lock() {
+                *guard = Some(launch.clone());
+            }
+            let child = spawn_launch(&launch)
+                .map_err(|error| Box::<dyn std::error::Error>::from(error))?;
+            if let Ok(mut guard) = SERVER.lock() {
+                *guard = Some(child);
+            }
+            std::thread::spawn(supervise);
             let ready = wait_health(port);
             if let Ok(mut guard) = INFO.lock() {
                 *guard = Some(serde_json::json!({
@@ -248,6 +386,7 @@ fn main() {
         .expect("error while building KARDON")
         .run(|_app, event| {
             if matches!(event, RunEvent::Exit | RunEvent::ExitRequested { .. }) {
+                SHUTDOWN.store(true, Ordering::SeqCst);
                 if let Ok(mut guard) = SERVER.lock() {
                     if let Some(mut child) = guard.take() {
                         let _ = child.kill();

@@ -119,6 +119,21 @@
 
 [![Кабинет](docs/assets/v26-workspace.webp)](docs/assets/v26-workspace.webp)
 
+### Инструменты рабочего места
+
+- **Command palette `Ctrl+K`** — переход по разделам, проектам, кадрам и
+  действиям; поиск по архиву через локальный API.
+- **Health Center** — версия, Python, CPU, RAM, GPU, диск, база, модели,
+  очередь, последние ошибки и резервные копии. Только реальные данные.
+- **Status bar** — модель, очередь, свободное место и ограниченный режим.
+- **Smart culling** — до проверки помечает дубли (dHash), размытые, тёмные и
+  пересвеченные кадры. Файлы не удаляются.
+- **Сравнение моделей A/B** — один кадр, огонь/дым и объекты, время и
+  уверенность; результат не пишется в архив.
+- **Естественный поиск** — «дым у дороги за июнь 2026», «кадры без находок»,
+  «подтверждённые» — офлайн, без LLM.
+- **Ошибки API** — `detail` + `code` + `hint`, а не голый HTTP-код.
+
 ## API
 
 | Маршрут | Назначение |
@@ -129,6 +144,12 @@
 | `POST /api/swarm/preset` | `patrol`, `failure` или `attack` |
 | `POST /api/swarm/incidents/failure\|spoof\|geofence\|tamper` | сценарий инцидента |
 | `GET /api/swarm/report` | JSON-отчёт текущего тика |
+| `GET /api/diagnostics` | Health Center: CPU/GPU/диск/БД/модели/очередь |
+| `GET /api/search?q=` | локальный поиск по архиву, проектам, шаблонам |
+| `GET /api/series/{id}/culling` | smart culling серии |
+| `POST /api/models/compare` | A/B двух детекторов на одном кадре |
+| `GET/POST /api/backups`, `/api/backup`, `/api/restore` | резервные копии |
+| `GET /api/plugins` | декларативные плагины |
 
 Существующие маршруты анализа, архива, изображений и PDF не изменены.
 
@@ -161,6 +182,11 @@ portable-профиль и локальный LAN-режим.
   (вероятности, неопределённость, модель и аудит).
 - **P2** — плагины детекторов/экспорта, LAN-токен и мобильный браузер,
   CLI `tools/kardon_cli.py`, демо-проект.
+- **Надёжность** — супервизор sidecar с backoff (до 3 перезапусков), параллельный
+  SHA-256 в Rust, восстановление очереди, бэкап/восстановление базы.
+- **Linux** — `tauri.linux.conf.json` (`deb`, AppImage), `build_linux.sh`,
+  CI для Windows и Linux. Пакеты собираются, но на Linux-машине ещё не
+  запускались — статус не завышаем.
 
 | Импорт | Карта | Студия |
 |:---:|:---:|:---:|
@@ -176,7 +202,13 @@ npm install
 npm run build
 ```
 
-Готовый установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.1.0_x64-setup.exe`
+Для Linux:
+
+```bash
+bash desktop/build_linux.sh
+```
+
+Готовый установщик Windows: `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.1.0_x64-setup.exe`
 (около 162 МБ; веса моделей кладутся рядом с приложением или в `models/`).
 
 Подробности — [desktop/README.md](desktop/README.md).
@@ -274,7 +306,10 @@ Node.js нужен только для пересборки frontend (`--rebuild
 | Пульт | выбор UNIT-02/03, ракурсы, возврат в обзор, drawer, Escape и клавиатура проверены |
 | Анализатор | демо-кадр, результат «Дым», мобильный архив с фокусом, PDF/JSON |
 | API desktop | `/api/health`, `/api/models`, `/api/demo-project/preview` — 200; объектный детектор без весов деградирует, не 503 |
-| Тесты | `pytest tests/test_studio.py tests/test_web.py tests/test_storage.py tests/test_pipeline.py tests/test_swarm_api.py` — 25 passed |
+| Новые API | `/api/diagnostics`, `/api/search`, `/api/series/{id}/culling`, `/api/models/compare` — 200 на реальных данных |
+| Интерфейс | `Ctrl+K`, Health Center, status bar, smart culling, A/B — проверены в Chromium 1440×920, ошибок консоли нет |
+| Тесты | `pytest tests` — **96 passed** |
+| Rust hash | 5000 файлов / 824 МБ, тёплый кэш: **254 мс** Rust release против **2927 мс** Python sequential (≈11,5×) |
 | Скорость | Lighthouse: mobile 77 / desktop 97 (медиана); TBT 210 / 110 ms; CLS 0 |
 | Передача | лендинг 0.72 МБ, `/app` 0.79 МБ, `/console` 0.87 МБ; gzip + ETag |
 | Сборка | `tsc --noEmit && vite build`; стартовый JS ≈ 446 kB, 3D/карта/кабинет отдельно |
@@ -287,10 +322,13 @@ Node.js нужен только для пересборки frontend (`--rebuild
 ```text
 frontend/   React + TypeScript + Vite + Three/R3F
 web/        FastAPI: локальный API, swarm, PDF/JSON, собранный frontend
-app/        Python ML-pipeline, схемы и SQLite
+app/        Python ML-pipeline, схемы, SQLite, диагностика, поиск, culling
+desktop/    Tauri 2 + Rust: окно, sidecar, супервизор, SHA-256, portable
+native/     C++ dHash (WIC, Windows); Python-фолбэк на других ОС
+deploy/     systemd-юнит и Dockerfile для headless-ядра
 swarm/      MissionRunner, движок миссии и MAVLink-мост
 ml/         обучение и экспорт
-tools/      установка, веса, сборка ZIP
+tools/      установка, веса, сборка ZIP, CLI, MCP
 docs/       документация и реальные скриншоты
 ```
 
@@ -298,6 +336,20 @@ docs/       документация и реальные скриншоты
 Пульт читает состояние `MissionRunner` через `/api/swarm/*`; сцена рисуется
 локальным SVG без внешних тайлов. Исходники интерфейса — в `frontend/`,
 собранная версия — в `web/static`.
+
+Rust оправдан там, где есть измеренный выигрыш: массовый обход папок,
+параллельный SHA-256, жизненный цикл sidecar и подпись/окно Tauri. C++ dHash
+остаётся быстрым путём на Windows; на Linux работает Python-фолбэк, поэтому
+сборка не зависит от WIC. Инференс уже нативный (ONNX Runtime), переписывать
+его на Rust/C++ без замеров не нужно.
+
+### MCP
+
+Проектный MCP (`tools/mcp_server.py`) дополнен read-only инструментами:
+`kardon_health`, `kardon_diagnostics`, `kardon_projects_list`,
+`kardon_archive_search`, `kardon_passport`, `kardon_report_verify`,
+`kardon_model_cards`, `kardon_audit_verify`. Они не меняют архив и не
+управляют оборудованием.
 
 <details>
 <summary><b>Модели и лицензии</b></summary>
@@ -344,6 +396,8 @@ Playwright, Impeccable, axe.
 - [Руководство пользователя](docs/USER_GUIDE.md)
 - [Архитектура](docs/ARCHITECTURE.md)
 - [ML и данные](docs/ML_GUIDE.md)
+- [KARDON и БПЛА: интеграция без управления полётом](docs/DRONE_INTEGRATION.md)
+- [Внедрение в организации](docs/COMPANY_DEPLOYMENT.md)
 - [Журнал разработки](docs/DEVELOPMENT_LOG.md)
 - [Участие в проекте](CONTRIBUTING.md)
 - [Сторонние лицензии](THIRD_PARTY_LICENSES.md)
@@ -355,5 +409,6 @@ Playwright, Impeccable, axe.
 - Семантическая сегментация не является NDVI и не определяет болезни растений.
 - Пульт — демонстрация на `MissionRunner(mock)`, а не управление реальными
   БПЛА; телеметрии и трекинга людей/транспорта нет.
-- Linux/macOS-скрипты не проверялись запуском; GPU проверен на RTX 3050.
+- Linux/macOS-скрипты не проверялись запуском на целевых машинах; Linux-конфиг
+  Tauri и CI добавлены, Windows-установщик проверен. GPU проверен на RTX 3050.
 - Результат моделей не является операционным заключением.

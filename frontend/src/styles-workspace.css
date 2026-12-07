@@ -215,3 +215,107 @@
   .workspace-item-body b { white-space: normal; }
   .workspace-pdf { height: 240px; }
 }
+
+/* --- Состояние приложения, Health Center и палитра команд --- */
+.workspace-statusbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 32px;
+  padding: 4px 2px;
+  color: var(--workspace-muted);
+  font: 12px/1.3 var(--mono-font, ui-monospace, monospace);
+}
+.workspace-statusbar .status-sep { width: 1px; height: 12px; background: #d6c3e83d; }
+.workspace-statusbar .status-spacer { flex: 1; }
+.workspace-statusbar .status-warn,
+.workspace-statusbar .is-warn { color: #efc27a; }
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #8fd6a5; box-shadow: 0 0 0 3px #8fd6a522;
+}
+.status-dot.is-warn { background: #efc27a; box-shadow: 0 0 0 3px #efc27a22; }
+.status-link {
+  border: 0; background: none; color: var(--workspace-accent);
+  font: inherit; cursor: pointer; text-decoration: underline;
+  text-underline-offset: 3px; padding: 0;
+}
+.status-link:hover { color: #f3efe8; }
+
+.health-panel {
+  position: fixed; top: 62px; right: 0; bottom: 0; z-index: 90;
+  width: min(520px, 100vw);
+  overflow-y: auto;
+  padding: 24px;
+  background: #1b1527f7;
+  border-left: 1px solid #d6c3e82e;
+  box-shadow: -24px 0 60px #0b0812aa;
+  backdrop-filter: blur(14px);
+}
+.health-panel header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; margin-bottom: 16px;
+}
+.health-panel h2 { margin: 2px 0 0; font: 600 20px/1.2 var(--display-font); }
+.health-panel h3 { margin: 18px 0 6px; font: 600 14px/1.2 var(--display-font); }
+.health-body { display: grid; gap: 6px; }
+.health-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.health-grid div { padding: 8px 10px; background: #ffffff08; border: 1px solid #ffffff0f; }
+.health-grid dt { color: #bfb3cb; font-size: 11px; }
+.health-grid dd { margin: 2px 0 0; font-size: 13px; }
+.health-grid dd.is-warn { color: #efc27a; }
+.health-list, .health-errors { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+.health-errors li { margin-bottom: 4px; color: #efb3b3; overflow-wrap: anywhere; }
+
+.palette-backdrop {
+  position: fixed; inset: 0; z-index: 120;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 12vh 16px 16px;
+  background: #0b0812b8;
+  backdrop-filter: blur(3px);
+}
+.palette {
+  width: min(620px, 100%);
+  background: #1b1527;
+  border: 1px solid #d6c3e83d;
+  box-shadow: 0 30px 80px #00000080;
+}
+.palette-input {
+  width: 100%; box-sizing: border-box;
+  padding: 14px 16px;
+  border: 0; border-bottom: 1px solid #d6c3e82e;
+  background: transparent; color: #f3efe8;
+  font: 15px/1.3 inherit; outline: none;
+}
+.palette-list { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow-y: auto; }
+.palette-list button {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 14px; width: 100%;
+  padding: 9px 10px;
+  border: 0; background: none; color: #e9e3f2;
+  font: 13px/1.3 inherit; text-align: left; cursor: pointer;
+}
+.palette-list button.is-active { background: #d7c3ef1f; color: #fff; }
+.palette-list small { color: #9d92ad; font-size: 11px; white-space: nowrap; }
+.palette-empty { padding: 14px; color: #9d92ad; font-size: 13px; }
+.palette-foot {
+  display: flex; gap: 16px;
+  padding: 8px 16px; border-top: 1px solid #d6c3e82e;
+  color: #8d8299; font: 11px/1.4 var(--mono-font, ui-monospace, monospace);
+}
+
+.error-screen pre {
+  padding: 12px; overflow-x: auto;
+  background: #00000033; border: 1px solid #ffffff14;
+  font-size: 12px; white-space: pre-wrap;
+}
+
+.culling-report { display: grid; gap: 8px; padding: 12px; border: 1px solid #d6c3e82e; background: #ffffff05; }
+.culling-report .workspace-queue { margin: 0; }
+.status-ok { color: #8fd6a5; }
+.model-compare { margin-top: 18px; }
+.compare-runs { list-style: none; display: grid; gap: 8px; margin: 10px 0 0; padding: 0; }
+.compare-runs li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid #d6c3e82e; background: #ffffff05; }
+.compare-runs li.is-warn { color: #efc27a; }
+.compare-runs .mono { color: #bfb3cb; font-size: 12px; }

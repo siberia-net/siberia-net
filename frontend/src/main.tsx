@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./styles.css";
 import "./styles-final.css";
 import "./styles-objects.css";
@@ -23,6 +24,8 @@ const root = document.getElementById("root");
 if (!root) throw new Error("KARDON root element is missing");
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

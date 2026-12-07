@@ -53,6 +53,7 @@ from vision.pipeline import (  # noqa: E402
 )
 from web.swarm_api import router as swarm_router  # noqa: E402
 from web.studio_api import router as studio_router  # noqa: E402
+from web.product_api import router as product_router  # noqa: E402
 
 APP_VERSION = "1.1.0"
 LOGGER = logging.getLogger("kardon.web")
@@ -89,6 +90,58 @@ for folder in (UPLOADS, ANNOTATED, REPORTS, THUMBS):
 
 app = FastAPI(title="KARDON", version=APP_VERSION, docs_url=None, redoc_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+
+ERROR_CODES = {
+    400: "bad_request",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    409: "conflict",
+    410: "gone",
+    413: "payload_too_large",
+    422: "validation_error",
+    429: "rate_limited",
+    500: "internal_error",
+    503: "service_unavailable",
+}
+ERROR_HINTS = {
+    400: "Проверьте входные данные запроса.",
+    401: "Укажите LAN-токен KARDON в заголовке x-kardon-token.",
+    404: "Объект не найден: возможно, он удалён или идентификатор неверен.",
+    410: "Файл кадра отсутствует на диске. Переимпортируйте серию.",
+    413: "Файл больше допустимого размера.",
+    500: "Откройте Health Center и лог desktop-server.log.",
+    503: "Компонент недоступен: проверьте модели в Health Center.",
+}
+
+
+@app.exception_handler(HTTPException)
+async def _structured_http_error(request: Request, exc: HTTPException) -> JSONResponse:
+    detail = exc.detail if isinstance(exc.detail, str) else "Ошибка запроса."
+    return JSONResponse(
+        {
+            "detail": detail,
+            "code": ERROR_CODES.get(exc.status_code, "http_error"),
+            "hint": ERROR_HINTS.get(exc.status_code, ""),
+            "path": request.url.path,
+        },
+        status_code=exc.status_code,
+        headers=exc.headers,
+    )
+
+
+@app.exception_handler(Exception)
+async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
+    LOGGER.exception("Unhandled error on %s", request.url.path, exc_info=exc)
+    return JSONResponse(
+        {
+            "detail": "Внутренняя ошибка сервера.",
+            "code": "internal_error",
+            "hint": "Откройте Health Center и лог desktop-server.log.",
+            "path": request.url.path,
+        },
+        status_code=500,
+    )
 
 
 @app.on_event("startup")
@@ -171,6 +224,7 @@ app.add_middleware(
 
 app.include_router(swarm_router)
 app.include_router(studio_router)
+app.include_router(product_router)
 
 def _resolve(value: str | Path | None) -> Path | None:
     if not value:
@@ -477,7 +531,8 @@ def model_select(payload: ModelSelectIn) -> dict:
 
 
 @app.get("/api/health")
-def health() -> dict:    return {
+def health() -> dict:
+    return {
         "ok": True,
         "app": "KARDON",
         "version": APP_VERSION,
@@ -486,6 +541,7 @@ def health() -> dict:    return {
         "demo_available": any(path.exists() for path in DEMO_CANDIDATES),
         "objects_model_present": OBJECTS_MODEL_FILE.exists(),
         "objects_demo_available": objects_demo_source() is not None,
+        "degraded": [] if OBJECTS_MODEL_FILE.exists() else ["objects_model_unavailable"],
     }
 
 
@@ -1281,7 +1337,10 @@ def analysis_pdf(analysis_id: str, request: Request) -> Response:
 
 @app.exception_handler(404)
 async def not_found(_request, _exc):
-    return JSONResponse({"detail": "Не найдено."}, status_code=404)
+    return JSONResponse(
+        {"detail": "Не найдено.", "code": "not_found", "hint": "Проверьте адрес и идентификатор."},
+        status_code=404,
+    )
 
 
 if (STATIC / "index.html").exists():

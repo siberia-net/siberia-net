@@ -90,6 +90,105 @@ export type Health = {
   demo_available: boolean;
   objects_model_present?: boolean;
   objects_demo_available?: boolean;
+  degraded?: string[];
+};
+
+export type Diagnostics = {
+  app: { name: string; version: string; uptime_s: number; pid: number; data_dir: string };
+  system: {
+    count: number | null;
+    platform: string;
+    machine: string;
+    python: string;
+    percent?: number;
+    memory_total_mb?: number;
+    memory_available_mb?: number;
+    memory_percent?: number;
+  };
+  gpu: { available: boolean; devices: Array<{ name: string; memory_total_mb: number; memory_used_mb: number; driver: string }>; source: string };
+  disk: { path: string; total_gb?: number; free_gb?: number; used_percent?: number; low?: boolean; error?: string };
+  database: {
+    path: string;
+    exists: boolean;
+    size_mb?: number;
+    quick_check?: string;
+    analyses?: number;
+    projects?: number;
+    items?: number;
+    items_by_status?: Record<string, number>;
+    audit_entries?: number;
+    error?: string;
+  };
+  models: { dir: string; present: string[]; missing: string[]; bytes_mb: number; objects_available: boolean; degraded: boolean };
+  recovery: { jobs: Array<Record<string, unknown>>; interrupted: number };
+  recent_errors: Array<{ line: string; context: string }>;
+  backups: Array<{ name: string; size_mb: number; created_at: string }>;
+  checked_at: string;
+};
+
+export type SearchResponse = {
+  query: string;
+  filters: Record<string, unknown>;
+  frames: Array<{
+    analysis_id: string;
+    source_id: string;
+    source_name?: string;
+    project_id?: string;
+    project_name?: string;
+    series_id?: string;
+    category: string;
+    confidence: number | null;
+    created_at: string;
+    findings: number;
+    thumb_url: string;
+  }>;
+  projects: Array<{ id: string; name: string; description: string; stats: Record<string, unknown> }>;
+  templates: Array<{ id: string; name: string }>;
+  total: number;
+  note: string;
+};
+
+export type CullingItem = {
+  id: string;
+  analysis_id: string;
+  source_name: string;
+  status: string;
+  decision: "keep" | "review" | "reject";
+  flags: string[];
+  duplicate_of: string | null;
+  score: number | null;
+  sharpness: number | null;
+  mean: number | null;
+  advice: string;
+  thumb_url: string;
+};
+
+export type CullingResponse = {
+  series_id: string;
+  total: number;
+  counts: { keep: number; review: number; reject: number };
+  keep_ratio: number;
+  items: CullingItem[];
+  note: string;
+};
+
+export type CompareResponse = {
+  analysis_id: string;
+  source_id: string;
+  thumb_url: string;
+  runs: Array<{
+    key: string;
+    title: string;
+    ok: boolean;
+    ms?: number;
+    category?: string;
+    confidence?: number | null;
+    detections?: Array<Record<string, unknown>>;
+    model_id?: string;
+    degraded?: string;
+    reason?: string;
+  }>;
+  note: string;
 };
 
 export type ProjectStats = {
@@ -224,14 +323,44 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
     try {
-      const body = (await response.json()) as { detail?: string };
+      const body = (await response.json()) as { detail?: string; hint?: string; code?: string };
       if (body.detail) message = body.detail;
+      if (body.hint) message = `${message} ${body.hint}`;
     } catch {
       // keep the status message
     }
     throw new Error(message);
   }
   return (await response.json()) as T;
+}
+
+export function getDiagnostics(): Promise<Diagnostics> {
+  return request<Diagnostics>("/api/diagnostics");
+}
+
+export function searchAll(query: string, limit = 40): Promise<SearchResponse> {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  return request<SearchResponse>(`/api/search?${params.toString()}`);
+}
+
+export function getSeriesCulling(seriesId: string): Promise<CullingResponse> {
+  return request<CullingResponse>(`/api/series/${encodeURIComponent(seriesId)}/culling`);
+}
+
+export function compareModels(analysisId: string): Promise<CompareResponse> {
+  return request<CompareResponse>("/api/models/compare", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ analysis_id: analysisId }),
+  });
+}
+
+export function createBackup(note = ""): Promise<{ path: string; name: string; size_mb: number; created_at: string }> {
+  return request("/api/backup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ note }),
+  });
 }
 
 export function getHealth(): Promise<Health> {

@@ -386,7 +386,7 @@ def get_series(series_id: str, db_path=None) -> dict | None:
             return None
         series = _series_row(db, row)
         series["items"] = [dict(r) for r in db.execute(
-            "SELECT * FROM series_items WHERE series_id = ? ORDER BY created_at, id",
+            "SELECT * FROM series_items WHERE series_id = ? ORDER BY created_at, rowid",
             (series_id,),
         )]
         return series
@@ -859,7 +859,7 @@ def claim_next(job_id: str, db_path=None) -> dict | None:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
             "SELECT * FROM series_items WHERE job_id = ? AND status = 'pending' "
-            "ORDER BY created_at, id LIMIT 1",
+            "ORDER BY created_at, rowid LIMIT 1",
             (job_id,),
         ).fetchone()
         if row is None:
@@ -963,7 +963,7 @@ def series_items(series_id: str, db_path=None) -> list[dict]:
     db = connect(db_path)
     try:
         rows = db.execute(
-            "SELECT * FROM series_items WHERE series_id = ? ORDER BY created_at, id",
+            "SELECT * FROM series_items WHERE series_id = ? ORDER BY created_at, rowid",
             (series_id,),
         ).fetchall()
         return [dict(row) for row in rows]

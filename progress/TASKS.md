@@ -133,3 +133,20 @@
 | B-028 | Сравнение кадров во времени для одного участка | P2 | PROPOSED |
 | B-029 | Подпись PDF хешем и журнал целостности | P2 | PROPOSED |
 | B-030 | Локальный OCR подписей/метаданных кадра | P2 | PROPOSED |
+
+## Итерация 24 — продуктовый слой
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| B-060 | Health Center и `/api/diagnostics` | P0 | VERIFIED | API 200, Chromium |
+| B-061 | Command palette `Ctrl+K` | P1 | VERIFIED | Chromium, поиск |
+| B-062 | Smart culling по dHash и качеству | P1 | VERIFIED | `tests/test_product.py` |
+| B-063 | A/B сравнение моделей | P1 | VERIFIED | API на демо-кадре |
+| B-064 | Локальный естественный поиск | P1 | VERIFIED | `tests/test_product.py` |
+| B-065 | Структурированные ошибки API | P0 | VERIFIED | 404/500 с `code`/`hint` |
+| B-066 | Бэкап и восстановление SQLite | P0 | VERIFIED | roundtrip-тест |
+| B-067 | Rust параллельный SHA-256 | P1 | VERIFIED | 254 мс / 5000 файлов |
+| B-068 | Супервизор sidecar с backoff | P1 | VERIFIED | `cargo check`, release |
+| B-069 | Linux Tauri config + CI | P1 | IMPLEMENTED | сборка не проверена на Linux |
+| B-070 | MCP read-only инструменты KARDON | P1 | VERIFIED | MCP smoke + вызовы |
+| B-071 | Документация для БПЛА и организаций | P1 | VERIFIED | `docs/DRONE_INTEGRATION.md` |

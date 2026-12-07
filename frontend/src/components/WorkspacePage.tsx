@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  compareModels,
   copyDemoProject,
   createProject,
   createReport,
@@ -25,21 +26,27 @@ import {
   deleteFilter,
   getAnalysis,
   getDemoPreview,
+  getDiagnostics,
   getModels,
   getProject,
   getProjects,
   getQueue,
   getReportTemplates,
   getSavedFilters,
+  getSeriesCulling,
   retrySeriesItem,
   saveFilter,
   saveReportTemplate,
   saveReview,
+  searchAll,
   selectModel,
   undoReview,
   uploadSeriesBatch,
   verifyReport,
   type Analysis,
+  type CullingResponse,
+  type CompareResponse,
+  type Diagnostics,
   type ModelEntry,
   type Project,
   type QueueItem,
@@ -49,8 +56,11 @@ import {
   type Reviews,
   type SavedFilter,
   type SeriesItem,
+  type SearchResponse,
 } from "../lib/api";
 import { shortDate } from "../lib/format";
+import { CommandPalette, type PaletteAction } from "./CommandPalette";
+import { HealthCenter, StatusStrip } from "./HealthCenter";
 import { ObjectWorkspace } from "./ObjectWorkspace";
 import { ResultView } from "./ResultView";
 import { ReviewDesk } from "./ReviewDesk";
@@ -195,6 +205,16 @@ export function WorkspacePage() {
   const [newSeries, setNewSeries] = useState({ name: "", captured_at: "", mode: "objects", location: "" });
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showSeriesForm, setShowSeriesForm] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null);
+  const [healthOpen, setHealthOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteResults, setPaletteResults] = useState<SearchResponse | null>(null);
+  const [visibleLimit, setVisibleLimit] = useState(60);
+  const [culling, setCulling] = useState<CullingResponse | null>(null);
+  const [cullingBusy, setCullingBusy] = useState(false);
+  const [modelCompare, setModelCompare] = useState<CompareResponse | null>(null);
+  const [compareBusy, setCompareBusy] = useState(false);
 
   const items = useMemo<ReadyItem[]>(
     () =>
@@ -286,6 +306,55 @@ export function WorkspacePage() {
   }, [project?.id, tab, view, analysis?.analysis_id, initialIndex]);
 
   useEffect(() => {
+    let alive = true;
+    const load = () => {
+      getDiagnostics()
+        .then((value) => {
+          if (alive) setDiagnostics(value);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = window.setInterval(load, 30000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!paletteOpen || paletteQuery.trim().length < 2) {
+      setPaletteResults(null);
+      return;
+    }
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      searchAll(paletteQuery.trim(), 12)
+        .then((value) => {
+          if (alive) setPaletteResults(value);
+        })
+        .catch(() => {
+          if (alive) setPaletteResults(null);
+        });
+    }, 220);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [paletteOpen, paletteQuery]);
+
+  useEffect(() => {
     if (!project || project.stats.waiting === 0) return;
     const timer = window.setInterval(async () => {
       try {
@@ -307,9 +376,9 @@ export function WorkspacePage() {
   }, [tab, project?.id]);
 
   useEffect(() => {
-    if (tab !== "settings" || models) return;
-    getModels().then(setModels).catch((exc) => setError(String(exc)));
-  }, [tab, models]);
+    if (models) return;
+    getModels().then(setModels).catch(() => undefined);
+  }, [models]);
 
   useEffect(() => {
     if (!project || view !== "photos") return;
@@ -427,6 +496,28 @@ export function WorkspacePage() {
       setError(String(exc));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function runCulling(seriesId: string): Promise<void> {
+    setCullingBusy(true);
+    try {
+      setCulling(await getSeriesCulling(seriesId));
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setCullingBusy(false);
+    }
+  }
+
+  async function runModelCompare(analysisId: string): Promise<void> {
+    setCompareBusy(true);
+    try {
+      setModelCompare(await compareModels(analysisId));
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setCompareBusy(false);
     }
   }
 
@@ -648,6 +739,10 @@ export function WorkspacePage() {
     });
   }, [ready, filterSeries, filterClass, filterReview]);
 
+  useEffect(() => {
+    setVisibleLimit(60);
+  }, [filterSeries, filterClass, filterReview, project?.id]);
+
   const compared = compare
     .map((id) => ready.find((item) => item.analysis_id === id))
     .filter(Boolean) as ReadyItem[];
@@ -657,6 +752,70 @@ export function WorkspacePage() {
   const selectedItems = selected
     .map((id) => ready.find((item) => item.analysis_id === id))
     .filter(Boolean) as ReadyItem[];
+
+  const modelName = models?.items.find((item) => item.key === models.selected)?.title || models?.selected || "";
+  const paletteActions: PaletteAction[] = [
+    ...TABS.map((entry) => ({
+      id: `tab-${entry.id}`,
+      label: `Раздел: ${entry.label}`,
+      group: "Навигация",
+      run: () => {
+        setTab(entry.id);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      },
+    })),
+    ...projects.map((entry) => ({
+      id: `project-${entry.id}`,
+      label: entry.name,
+      group: "Проект",
+      hint: `${entry.stats.photos} фото`,
+      run: () => void openProject(entry.id),
+    })),
+    ...ready.slice(0, 30).map((item) => ({
+      id: `frame-${item.analysis_id}`,
+      label: item.source_name,
+      group: "Кадр",
+      hint: `${item.series_name} · ${item.summary?.findings ?? 0} находок`,
+      run: () => void openAnalysis(item.analysis_id!),
+    })),
+    ...(paletteResults?.frames || []).map((frame) => ({
+      id: `search-${frame.analysis_id}`,
+      label: frame.source_name || frame.analysis_id,
+      group: "Архив",
+      hint: `${frame.category} · ${frame.project_name || frame.source_id}`,
+      run: () => {
+        if (frame.project_id && frame.project_id !== project?.id) {
+          void openProject(frame.project_id).then(() => openAnalysis(frame.analysis_id));
+        } else {
+          void openAnalysis(frame.analysis_id);
+        }
+      },
+    })),
+    {
+      id: "action-new-project",
+      label: "Создать проект",
+      group: "Действие",
+      run: () => {
+        setTab("projects");
+        setShowProjectForm(true);
+      },
+    },
+    {
+      id: "action-demo",
+      label: "Открыть демонстрационный проект",
+      group: "Действие",
+      run: () => {
+        getDemoPreview("objects").then(setProject).catch((exc) => setError(String(exc)));
+      },
+    },
+    {
+      id: "action-health",
+      label: "Health Center",
+      group: "Действие",
+      hint: "диагностика и бэкапы",
+      run: () => setHealthOpen(true),
+    },
+  ];
 
   return (
     <main className={`workspace role-${role}${tab === "projects" && view === "review" ? " is-reviewing" : ""}`} id="workspace-main">
@@ -672,6 +831,14 @@ export function WorkspacePage() {
             </button>
           </div>
         </header>
+
+        <StatusStrip
+          diagnostics={diagnostics}
+          queueCount={queue.filter((item) => item.status === "pending" || item.status === "processing").length}
+          modelName={modelName}
+          onOpenHealth={() => setHealthOpen(true)}
+          onOpenPalette={() => setPaletteOpen(true)}
+        />
 
         <nav className="workspace-tabs" role="tablist" aria-label="Разделы рабочего пространства">
           {TABS.map((entry) => (
@@ -957,7 +1124,7 @@ export function WorkspacePage() {
                       <option value="empty">Без находок</option>
                     </select>
                   </label>
-                  <span className="mono workspace-note">Показано: {filtered.length}</span>
+                  <span className="mono workspace-note">Показано: {Math.min(visibleLimit, filtered.length)} из {filtered.length}</span>
                 </div>
                 <div className="photos-saved">
                   {filters.map((filter) => (
@@ -974,6 +1141,51 @@ export function WorkspacePage() {
                   />
                   <button className="chip" disabled={!filterName.trim()} onClick={() => void saveCurrentFilter()}>Сохранить фильтр</button>
                 </div>
+                {filterSeries !== "all" && (
+                  <div className="workspace-actions">
+                    <button className="btn ghost" type="button" disabled={cullingBusy} onClick={() => void runCulling(filterSeries)}>
+                      {cullingBusy ? "Считаю…" : "Smart culling"}
+                    </button>
+                    {culling && (
+                      <span className="mono workspace-note">
+                        оставить {culling.counts.keep} · проверить {culling.counts.review} · отсеять {culling.counts.reject}
+                      </span>
+                    )}
+                    {culling && <button className="chip" type="button" onClick={() => setCulling(null)}>Скрыть</button>}
+                  </div>
+                )}
+                {culling && (
+                  <div className="culling-report">
+                    <p className="workspace-note">
+                      {culling.note} Дубли определяются по dHash, качество — по резкости и экспозиции.
+                    </p>
+                    <ul className="workspace-queue">
+                      {culling.items
+                        .filter((item) => item.decision !== "keep")
+                        .slice(0, 12)
+                        .map((item) => (
+                          <li key={item.id}>
+                            <div>
+                              <b>{item.source_name}</b>
+                              <span className="mono">
+                                {item.flags.join(" · ") || "проверить"}
+                                {item.duplicate_of ? ` · дубль ${item.duplicate_of.slice(0, 10)}` : ""}
+                              </span>
+                              {item.advice && <span className="workspace-note">{item.advice}</span>}
+                            </div>
+                            <span className={item.decision === "reject" ? "workspace-note" : "status-ok"}>
+                              {item.decision === "reject" ? "отсеять" : "проверить"}
+                            </span>
+                            {item.analysis_id && (
+                              <button className="link" type="button" onClick={() => void openAnalysis(item.analysis_id)}>
+                                Открыть
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                )}
                 {selected.length > 0 && (
                   <div className="workspace-actions">
                     <span className="mono">Выбрано кадров: {selected.length}</span>
@@ -982,7 +1194,7 @@ export function WorkspacePage() {
                   </div>
                 )}
                 <div className="photos-grid">
-                  {filtered.map((item) => (
+                  {filtered.slice(0, visibleLimit).map((item) => (
                     <article key={item.id} className={`photos-card${selected.includes(item.analysis_id as string) ? " is-selected" : ""}`}>
                       <input
                         className="photos-check"
@@ -1005,6 +1217,13 @@ export function WorkspacePage() {
                     </article>
                   ))}
                 </div>
+                {filtered.length > visibleLimit && (
+                  <div className="workspace-actions">
+                    <button className="btn ghost" type="button" onClick={() => setVisibleLimit((value) => value + 60)}>
+                      Показать ещё 60
+                    </button>
+                  </div>
+                )}
                 {filtered.length === 0 && <div className="workspace-empty"><h3>Ничего не найдено</h3><p>Измените фильтры или сохраните новый набор.</p></div>}
               </div>
             )}
@@ -1047,6 +1266,38 @@ export function WorkspacePage() {
                     onReset={() => setAnalysis(null)}
                   />
                 )}
+                <div className="workspace-section model-compare">
+                  <div className="workspace-section-head">
+                    <div>
+                      <h3>Сравнение моделей A/B</h3>
+                      <p className="workspace-note">Один кадр, два детектора: время, уверенность и находки. Результат не пишется в архив.</p>
+                    </div>
+                    <button
+                      className="btn ghost"
+                      type="button"
+                      disabled={compareBusy}
+                      onClick={() => void runModelCompare(analysis.analysis_id)}
+                    >
+                      {compareBusy ? "Считаю…" : "Запустить A/B"}
+                    </button>
+                  </div>
+                  {modelCompare && (
+                    <ul className="compare-runs">
+                      {modelCompare.runs.map((run) => (
+                        <li key={run.key} className={run.ok ? "" : "is-warn"}>
+                          <b>{run.title}</b>
+                          {run.ok ? (
+                            <span className="mono">
+                              {run.category} · {Math.round((run.confidence || 0) * 100)}% · {run.detections?.length || 0} находок · {run.ms} мс
+                            </span>
+                          ) : (
+                            <span className="mono">недоступно: {run.reason || run.degraded}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </>
             ) : (
               <div className="workspace-empty">
@@ -1378,6 +1629,17 @@ export function WorkspacePage() {
           </section>
         )}
       </div>
+
+      <HealthCenter open={healthOpen} onClose={() => setHealthOpen(false)} />
+      <CommandPalette
+        open={paletteOpen}
+        actions={paletteActions}
+        onQuery={setPaletteQuery}
+        onClose={() => {
+          setPaletteOpen(false);
+          setPaletteQuery("");
+        }}
+      />
     </main>
   );
 }

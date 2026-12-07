@@ -1,0 +1,37 @@
+[Unit]
+Description=KARDON capture worker (offline frame analysis, no flight control)
+Documentation=file:/opt/kardon/docs/DRONE_INTEGRATION.md
+After=network.target
+ConditionPathExists=/opt/kardon/kardon-server
+
+[Service]
+Type=simple
+User=kardon
+Group=kardon
+WorkingDirectory=/opt/kardon
+Environment=KARDON_DATA_DIR=/var/lib/kardon
+Environment=KARDON_RESULTS_DB=/var/lib/kardon/results.db
+Environment=KARDON_MODELS_DIR=/opt/kardon/models
+Environment=KARDON_MODE=capture
+Environment=PYTHONIOENCODING=utf-8
+ExecStart=/opt/kardon/kardon-server --host 127.0.0.1 --port 8765 --log-level warning
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=3
+StartLimitIntervalSec=120
+
+# Модуль не управляет полётом и не должен иметь доступа к бортовым шинам.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/kardon
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET
+MemoryMax=6G
+
+[Install]
+WantedBy=multi-user.target

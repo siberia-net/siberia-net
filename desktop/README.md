@@ -40,6 +40,33 @@ npm run build
 
 Установщик появится в `desktop\src-tauri\target\release\bundle\nsis\`.
 
+## Linux
+
+```bash
+bash desktop/build_linux.sh
+```
+
+Скрипт собирает frontend, Linux sidecar через PyInstaller и пакеты Tauri
+(`deb`, AppImage) с `src-tauri/tauri.linux.conf.json`. CI
+`.github/workflows/desktop.yml` повторяет сборку на Ubuntu 22.04. Пакеты ещё
+не запускались на Linux-машине — проверьте на целевой системе.
+
+## Восстановление
+
+Rust-супервизор проверяет sidecar каждые 3 секунды и перезапускает его после
+аварии с backoff (1, 2, 4 секунды), не более 3 раз. Штатный выход приложения
+останавливает процесс без перезапуска. Незавершённые задачи импорта
+подхватываются очередью при старте.
+
+Быстрый замер массового хеширования:
+
+```powershell
+desktop\src-tauri\target\release\kardon-desktop.exe --hash-bench .
+```
+
+На 5000 файлов / 824 МБ (тёплый кэш) Rust release показал 254 мс против
+2927 мс последовательного Python.
+
 ## Portable
 
 Скопируйте рядом с `KARDON.exe`:

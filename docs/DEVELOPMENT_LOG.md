@@ -1,5 +1,32 @@
 # Журнал разработки
 
+## 2026-12-07 — продуктовый слой: диагностика, поиск, culling, Linux
+
+- Health Center и `/api/diagnostics`: версия, Python, CPU, RAM, GPU, диск,
+  база (`quick_check`), модели, очередь, последние ошибки, бэкапы. Status bar
+  показывает модель, очередь и ограниченный режим.
+- Command palette `Ctrl+K`: разделы, проекты, кадры, архивный поиск, действия.
+- Smart culling: дубли по dHash, размытые/тёмные/пересвеченные кадры; файлы не
+  удаляются. A/B-сравнение огонь/дым и объектов на одном кадре.
+- Локальный естественный поиск по архиву, проектам и шаблонам без LLM.
+- Ошибки API теперь содержат `code` и `hint`; 404/500 не маскируются.
+- Бэкап/восстановление SQLite через online backup API и ZIP с отчётами.
+- Rust: параллельный SHA-256 (rayon), супервизор sidecar с backoff до 3
+  попыток, кроссплатформенные пути sidecar и `reveal_path`.
+- Измерено: 5000 файлов / 824 МБ, тёплый кэш — Rust release 254 мс против
+  Python sequential 2927 мс (примерно 11,5x).
+- Linux: `tauri.linux.conf.json` (deb/AppImage), `build_linux.sh`,
+  `build_sidecar.sh`, CI `.github/workflows/desktop.yml`.
+- MCP: 8 read-only инструментов KARDON в проектном сервере.
+- Документация: `docs/DRONE_INTEGRATION.md` (наземные сценарии, борт только
+  после согласования, без управления полётом), `docs/COMPANY_DEPLOYMENT.md`,
+  `deploy/` (systemd, Dockerfile).
+- Проверки: `pytest tests` — 96 passed; frontend build; API и UI проверены в
+  Chromium; Tauri `cargo check`/release.
+- Ограничение: Linux-пакеты не запускались на Linux-машине; бортовые работы
+  требуют отдельного согласования.
+
+
 ## 2026-12-07 — KARDON Desktop: Tauri, очередь импорта и доказательства
 
 - Добавлен `desktop/`: Tauri 2 + Rust-оболочка, Python sidecar и C++ dHash

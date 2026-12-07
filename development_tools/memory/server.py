@@ -31,6 +31,10 @@ server = MCPServer(
     instructions=INSTRUCTIONS,
 )
 
+from . import kardon_tools  # noqa: E402
+
+kardon_tools.register(server)
+
 
 def _json(data: object) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2, default=str)
