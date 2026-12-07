@@ -38,6 +38,7 @@ import workspace  # noqa: E402
 import jobs  # noqa: E402
 import imaging  # noqa: E402
 import evidence  # noqa: E402
+import fts  # noqa: E402
 import organization  # noqa: E402
 from lab.objects import (  # noqa: E402
     DEFAULT_THRESHOLD as OBJECTS_THRESHOLD,
@@ -47,6 +48,7 @@ from lab.objects import (  # noqa: E402
     demo_source as objects_demo_source,
 )
 from schemas import FrameAnalysis  # noqa: E402
+from version import __version__  # noqa: E402
 from vision.pipeline import (  # noqa: E402
     ALLOWED_SUFFIXES,
     analysis_config_key,
@@ -56,7 +58,7 @@ from web.swarm_api import router as swarm_router  # noqa: E402
 from web.studio_api import router as studio_router  # noqa: E402
 from web.product_api import router as product_router  # noqa: E402
 
-APP_VERSION = "1.2.0"
+APP_VERSION = __version__
 LOGGER = logging.getLogger("kardon.web")
 STATIC = ROOT / "web" / "static"
 DATA = Path(os.environ.get("KARDON_DATA_DIR") or ROOT / "data")
@@ -1234,6 +1236,10 @@ def create_report(payload: ReportIn) -> dict:
         LOGGER.exception("report signing failed")
     workspace.audit_append("report", f"report:{report_id}",
                            {"frames": result["frames"], "findings": result["findings"]})
+    try:
+        fts.index_report(DATA, report_id)
+    except Exception:  # noqa: BLE001 - отчёт уже сохранён
+        LOGGER.exception("report search indexing failed")
     return {
         "report_id": report_id,
         "title": result["title"],

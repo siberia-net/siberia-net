@@ -10,19 +10,44 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import re
 from pathlib import Path
 
 import storage
+import wasm_plugins
 import workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS = ROOT / "plugins"
 API_VERSION = 1
-TYPES = {"export", "template", "field", "report"}
-PERMISSIONS = {"read:findings", "read:projects", "read:reports"}
+TYPES = {"export", "template", "field", "report", "transform"}
+PERMISSIONS = {"read:findings", "read:projects", "read:reports", "read:documents", "write:derived"}
 BUILTIN = {"findings_csv"}
 SLUG = re.compile(r"^[a-z0-9][a-z0-9._-]{1,48}$")
+
+
+def _state_file() -> Path:
+    data = Path(os.environ.get("KARDON_DATA_DIR") or ROOT / "data")
+    data.mkdir(parents=True, exist_ok=True)
+    return data / "plugins-state.json"
+
+
+def _states() -> dict[str, bool]:
+    try:
+        data = json.loads(_state_file().read_text(encoding="utf-8"))
+        return {str(key): bool(value) for key, value in data.items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def _set_state(plugin_id: str, enabled: bool) -> None:
+    states = _states()
+    states[plugin_id] = enabled
+    target = _state_file()
+    temporary = target.with_suffix(".part")
+    temporary.write_text(json.dumps(states, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temporary, target)
 
 
 def _example(folder: str, payload: dict, filename: str) -> None:
@@ -75,6 +100,28 @@ def ensure_examples() -> None:
         },
         "geojson-qgis.json",
     )
+    wasm_manifest = PLUGINS / "wasm" / "normalize-text.json"
+    if not wasm_manifest.exists():
+        wasm_manifest.parent.mkdir(parents=True, exist_ok=True)
+        wasm_manifest.write_text(
+            json.dumps(
+                {
+                    "id": "normalize-text",
+                    "name": "Нормализация текста",
+                    "type": "transform",
+                    "api_version": 1,
+                    "version": "1.0",
+                    "entry": "normalize-text.wasm",
+                    "permissions": ["read:documents", "write:derived"],
+                    "description": "Приводит пробелы и переводы строк в тексте к аккуратному виду. Работает в изолированной песочнице без сети и файлов.",
+                    "author": "KARDON",
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
 
 
 def _manifest(path: Path) -> dict:
@@ -101,21 +148,43 @@ def _manifest(path: Path) -> dict:
         errors.append(f"Поддерживается api_version={API_VERSION}.")
     permissions = payload.get("permissions") or []
     if not isinstance(permissions, list) or any(item not in PERMISSIONS for item in permissions):
-        errors.append("Разрешены только read:findings, read:projects и read:reports.")
+        errors.append("Разрешены только read:findings, read:projects, read:reports, read:documents и write:derived.")
     entry = str(payload.get("entry") or "")
-    if payload.get("type") == "export" and entry and entry not in BUILTIN:
+    plugin_type = payload.get("type")
+    if plugin_type == "export" and entry and entry not in BUILTIN:
         errors.append("Обработчик не входит в разрешённый список.")
+    wasm_path = None
+    if plugin_type == "transform":
+        if not entry.endswith(".wasm"):
+            errors.append("WASM-расширение должно указывать файл .wasm.")
+        else:
+            candidate = (path.parent / entry).resolve()
+            if PLUGINS.resolve() not in candidate.parents:
+                errors.append("Файл расширения вне каталога plugins.")
+            elif not candidate.exists():
+                errors.append("Файл WASM-расширения не найден.")
+            else:
+                wasm_path = candidate
+        if "read:documents" not in (permissions if isinstance(permissions, list) else []):
+            errors.append("Для обработки документа нужно разрешение read:documents.")
+    states = _states()
+    enabled = states.get(plugin_id, True)
     return {
         **payload,
         "id": plugin_id,
-        "type": payload.get("type") or "unknown",
+        "type": plugin_type or "unknown",
         "version": str(payload.get("version") or "1"),
         "api_version": int(payload.get("api_version", 0)),
         "permissions": permissions if isinstance(permissions, list) else [],
         "path": str(path.relative_to(PLUGINS)),
+        "enabled": enabled,
         "valid": not errors,
         "errors": errors,
-        "runnable": not errors and bool(entry) and entry in BUILTIN,
+        "runnable": not errors
+        and (
+            (plugin_type == "export" and bool(entry) and entry in BUILTIN)
+            or (plugin_type == "transform" and wasm_path is not None)
+        ),
     }
 
 
@@ -142,14 +211,100 @@ def get_plugin(plugin_id: str) -> dict | None:
     return None
 
 
+def set_enabled(plugin_id: str, enabled: bool) -> dict:
+    plugin = get_plugin(plugin_id)
+    if plugin is None:
+        raise ValueError("Расширение не найдено.")
+    _set_state(plugin_id, bool(enabled))
+    return get_plugin(plugin_id) or plugin
+
+
+def install(manifest: dict) -> dict:
+    """Установить декларативный manifest в plugins/installed.
+
+    Исполняемый код не принимается: только export/template/field/report
+    с разрешёнными permissions. WASM-файлы устанавливаются администратором
+    вручную и проверяются при загрузке.
+    """
+    if not isinstance(manifest, dict):
+        raise ValueError("Manifest должен быть JSON-объектом.")
+    plugin_id = str(manifest.get("id") or "")
+    if not SLUG.match(plugin_id):
+        raise ValueError("Некорректный id расширения.")
+    if manifest.get("type") == "transform":
+        raise ValueError("WASM-расширения устанавливаются администратором вручную.")
+    if get_plugin(plugin_id) is not None:
+        raise ValueError("Расширение с таким id уже установлено.")
+    folder = PLUGINS / "installed"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{plugin_id}.json"
+    if target.exists():
+        raise ValueError("Расширение с таким id уже установлено.")
+    temporary = folder / f".{plugin_id}.part"
+    temporary.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    checked = _manifest(temporary)
+    if not checked.get("valid"):
+        temporary.unlink(missing_ok=True)
+        raise ValueError("; ".join(checked.get("errors") or ["Manifest не прошёл проверку."]))
+    os.replace(temporary, target)
+    return _manifest(target)
+
+
+def delete(plugin_id: str) -> dict:
+    plugin = get_plugin(plugin_id)
+    if plugin is None:
+        raise ValueError("Расширение не найдено.")
+    if plugin_id in ("findings-csv", "normalize-text"):
+        raise ValueError("Встроенные расширения нельзя удалить, их можно отключить.")
+    manifest = (PLUGINS / plugin["path"]).resolve()
+    if PLUGINS.resolve() not in manifest.parents:
+        raise ValueError("Манифест вне каталога расширений.")
+    files = [manifest]
+    entry = str(plugin.get("entry") or "")
+    if entry and entry.endswith(".wasm"):
+        candidate = (manifest.parent / entry).resolve()
+        if PLUGINS.resolve() in candidate.parents:
+            files.append(candidate)
+    for path in files:
+        path.unlink(missing_ok=True)
+    states = _states()
+    states.pop(plugin_id, None)
+    _state_file().write_text(json.dumps(states, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"deleted": plugin_id}
+
+
 def run(plugin_id: str, payload: dict, *, db_path=None) -> dict:
     plugin = get_plugin(plugin_id)
     if plugin is None:
         raise ValueError("Расширение не найдено.")
     if not plugin.get("valid"):
         raise ValueError("Расширение содержит ошибки манифеста.")
+    if not plugin.get("enabled", True):
+        raise ValueError("Расширение отключено.")
     if not plugin.get("runnable"):
         raise ValueError("У этого расширения нет доступного обработчика.")
+    if plugin.get("type") == "transform":
+        if "read:documents" not in plugin.get("permissions", []):
+            raise ValueError("Расширению не разрешена обработка документов.")
+        text = str(payload.get("text") or "")
+        if not text.strip():
+            raise ValueError("Нужен текст документа.")
+        manifest = PLUGINS / plugin["path"]
+        wasm_path = (manifest.parent / str(plugin.get("entry") or "")).resolve()
+        if PLUGINS.resolve() not in wasm_path.parents:
+            raise ValueError("Файл расширения вне каталога plugins.")
+        result = wasm_plugins.run(wasm_path, text)
+        return {
+            "plugin_id": plugin_id,
+            "filename": "kardon-normalized.txt",
+            "content_type": "text/plain; charset=utf-8",
+            "content": result["content"],
+            "input_bytes": result["input_bytes"],
+            "output_bytes": result["output_bytes"],
+            "sha256": result["sha256"],
+            "sandbox": "wasmtime",
+            "fuel": result["fuel"],
+        }
     if "read:findings" not in plugin.get("permissions", []):
         raise ValueError("Расширению не разрешён доступ к находкам.")
     if plugin.get("entry") == "findings_csv":

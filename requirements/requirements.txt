@@ -10,4 +10,7 @@ numpy>=2.0
 onnxruntime>=1.22
 fpdf2>=2.8
 requests>=2.32
+pypdf>=5
+pypdfium2>=5
+wasmtime>=40
 psutil>=6

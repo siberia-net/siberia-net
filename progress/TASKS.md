@@ -4,6 +4,27 @@
 `BLOCKED`, `REJECTED`, `SUPERSEDED`.
 Приоритет: P0 — блокер, P1 — важно, P2 — позже.
 
+
+## Итерация 26 — KARDON 1.3.0
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| E-016 | UX-реорганизация на семь разделов | P0 | VERIFIED | Chromium 1440×920 и 390×844, overflow 0 |
+| E-017 | Единая дизайн-система и motion | P0 | VERIFIED | скриншоты, reduced-motion |
+| E-018 | Tauri Updater и latest.json | P0 | VERIFIED | 1.2.9 → 1.3.0, подпись, перезапуск |
+| E-019 | Отказ повреждённой подписи | P0 | VERIFIED | «Invalid encoding in minisign data», установщик не запущен |
+| E-020 | Единый источник версии | P0 | VERIFIED | 1.3.0 в frontend, Cargo, Tauri, API |
+| E-021 | PDF visual diff | P1 | VERIFIED | страницы, области, текст |
+| E-022 | Delta backup и восстановление | P1 | VERIFIED | дедупликация, integrity_check ok |
+| E-023 | WASM-песочница и менеджер | P1 | VERIFIED | Wasmtime, импорты запрещены, текст |
+| E-024 | FTS5 по отчётам и разметке | P1 | VERIFIED | тест поиска |
+| E-025 | Workspace restore | P1 | VERIFIED | проект, фильтры, scroll |
+| E-026 | Lazy decoding | P1 | VERIFIED | VirtualGrid, только видимые превью |
+| E-027 | Локализация RU/EN | P1 | IMPLEMENTED | оболочка, настройки, ключевые экраны |
+| E-028 | Portable edition | P2 | VERIFIED | запуск, API 200, локальная data |
+| E-029 | Release workflow | P2 | IMPLEMENTED | workflow добавлен, публикация не выполнялась |
+| E-030 | Linux-приёмка | P0 | BLOCKED | нет целевой Ubuntu |
+
 ## Итерация 25 — продуктовая зрелость
 
 | ID | Задача | Приоритет | Статус | Проверка |

@@ -14,6 +14,7 @@ PYTHON=".venv/bin/python"
   --paths "$ROOT" --paths "$ROOT/app" \
   --collect-all onnxruntime \
   --collect-all cryptography \
+  --collect-all wasmtime \
   --exclude-module torch \
   --exclude-module torchvision \
   --exclude-module matplotlib \

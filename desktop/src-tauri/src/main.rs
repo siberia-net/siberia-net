@@ -284,6 +284,18 @@ fn supervise() {
     }
 }
 
+#[tauri::command]
+fn prepare_update() -> Result<(), String> {
+    SHUTDOWN.store(true, Ordering::SeqCst);
+    if let Ok(mut guard) = SERVER.lock() {
+        if let Some(mut child) = guard.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if let Some(index) = args.iter().position(|value| value == "--hash-bench") {
@@ -300,12 +312,15 @@ fn main() {
         return;
     }
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             scan_folder,
             hash_files,
             pick_folder,
             reveal_path,
-            desktop_info
+            desktop_info,
+            prepare_update
         ])
         .setup(|app| {
             let repo = repo_root();

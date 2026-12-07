@@ -8,6 +8,7 @@ try {
     --paths $root --paths (Join-Path $root "app") `
     --collect-all onnxruntime `
     --collect-all cryptography `
+    --collect-all wasmtime `
     --exclude-module torch `
     --exclude-module torchvision `
     --exclude-module matplotlib `

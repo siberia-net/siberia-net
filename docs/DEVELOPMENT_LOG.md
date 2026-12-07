@@ -1170,3 +1170,18 @@ MCP проверяется через `opencode mcp list` (должно быть
 
 Новые итерации добавляются в конец этого раздела; сводные разделы выше
 обновляются, история не удаляется.
+
+
+## Итерация 26 — KARDON 1.3.0
+
+- UX: семь разделов, контекстные подвкладки, главная, один главный action.
+- Дизайн: токены, плотный режим, motion, reduced-motion, мобильный drawer.
+- Обновления: Tauri Updater 2.14, minisign, latest.json, GitHub Releases.
+- NSIS hook: останавливает kardon-desktop и kardon-server перед копированием.
+- PDF diff: PDFium + pypdf, без AGPL PyMuPDF.
+- WASM: Wasmtime 51, топливо, лимит памяти, запрет импортов, плагин текста.
+- Delta backup: content-addressed объекты, SHA-256, SQLite backup API.
+- FTS5: отчёты, комментарии разметки, проекты и шаблоны.
+- Workspace restore: проект, раздел, фильтры, плотность, scroll.
+- Portable и release workflow.
+- Проверки: 110 тестов; обновление 1.2.9 → 1.3.0; подпись; portable; WASM.

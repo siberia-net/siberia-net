@@ -144,6 +144,16 @@ export type SearchResponse = {
   }>;
   projects: Array<{ id: string; name: string; description: string; stats: Record<string, unknown> }>;
   templates: Array<{ id: string; name: string }>;
+  documents?: Array<{
+    doc_id: string;
+    kind: string;
+    title: string;
+    project_id: string;
+    url: string;
+    updated_at: string;
+    snippet: string;
+    score: number;
+  }>;
   total: number;
   note: string;
 };
@@ -671,8 +681,11 @@ export type PluginEntry = {
   name: string;
   type: string;
   version: string;
+  api_version?: number;
   description?: string;
   path: string;
+  author?: string;
+  enabled?: boolean;
   valid?: boolean;
   runnable?: boolean;
   permissions?: string[];
@@ -911,11 +924,32 @@ export function getPlugins(): Promise<{ items: PluginEntry[] }> {
 export function runPlugin(
   pluginId: string,
   projectId: string,
-): Promise<{ filename: string; content_type: string; content: string; rows: number }> {
+  text = "",
+): Promise<{ filename: string; content_type: string; content: string; rows?: number; sha256?: string; sandbox?: string; input_bytes?: number; output_bytes?: number }> {
   return request(`/api/plugins/${encodeURIComponent(pluginId)}/run`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ project_id: projectId }),
+    body: JSON.stringify({ project_id: projectId, text }),
+  });
+}
+
+export function togglePlugin(pluginId: string, enabled: boolean): Promise<PluginEntry> {
+  return request(`/api/plugins/${encodeURIComponent(pluginId)}/toggle`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+}
+
+export function deletePlugin(pluginId: string): Promise<{ deleted: string }> {
+  return request(`/api/plugins/${encodeURIComponent(pluginId)}`, { method: "DELETE" });
+}
+
+export function installPlugin(manifest: Record<string, unknown>): Promise<PluginEntry> {
+  return request("/api/plugins/install", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ manifest }),
   });
 }
 
@@ -986,6 +1020,71 @@ export function compareReports(a: string, b: string): Promise<{
 }> {
   const params = new URLSearchParams({ a, b });
   return request(`/api/reports/compare?${params.toString()}`);
+}
+
+export type VisualDiffPage = {
+  page: number;
+  changed_ratio: number;
+  changed: boolean;
+  added_page: boolean;
+  removed_page: boolean;
+  text_added: string;
+  text_removed: string;
+  boxes: Array<{ x: number; y: number; w: number; h: number; ratio: number }>;
+  left_url: string;
+  right_url: string;
+  diff_url: string;
+};
+
+export type VisualDiff = {
+  id: string;
+  left_id: string;
+  right_id: string;
+  left_pages: number;
+  right_pages: number;
+  pages: VisualDiffPage[];
+  changed_pages: number;
+  unchanged_pages: number;
+  added_pages: number[];
+  removed_pages: number[];
+  note: string;
+};
+
+export function compareReportsVisual(a: string, b: string): Promise<VisualDiff> {
+  const params = new URLSearchParams({ a, b });
+  return request(`/api/reports/visual-diff?${params.toString()}`);
+}
+
+export type DeltaSnapshot = {
+  id: string;
+  created_at: string;
+  note: string;
+  documents: number;
+  reused: number;
+  size_bytes: number;
+  size_mb: number;
+  restorable: boolean;
+};
+
+export function getDeltaBackups(): Promise<{ items: DeltaSnapshot[]; dir: string }> {
+  return request("/api/backups/delta");
+}
+
+export function createDeltaBackup(note = ""): Promise<DeltaSnapshot> {
+  return request("/api/backups/delta", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ note }),
+  });
+}
+
+export function restoreDeltaBackup(id: string): Promise<{
+  id: string;
+  restored_files: number;
+  safety_copy: string;
+  integrity: string;
+}> {
+  return request(`/api/backups/delta/${encodeURIComponent(id)}/restore`, { method: "POST" });
 }
 
 export function getLanInfo(): Promise<{

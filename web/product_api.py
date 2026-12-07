@@ -13,19 +13,23 @@ from pydantic import BaseModel, Field
 
 import annotation_studio
 import culling
+import delta
 import diagnostics
+import fts
 import organization
+import pdf_diff
 import plugins
 import search
 import storage
 import workspace
 from lab.objects import ObjectsModelUnavailable, analyze_objects
+from version import __version__
 from vision.pipeline import analyze_image
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("KARDON_DATA_DIR") or ROOT / "data")
 MODELS = Path(os.environ.get("KARDON_MODELS_DIR") or ROOT / "models")
-APP_VERSION = "1.2.0"
+APP_VERSION = __version__
 router = APIRouter(prefix="/api", tags=["product"])
 
 
@@ -36,6 +40,10 @@ class BackupIn(BaseModel):
 
 class RestoreIn(BaseModel):
     name: str
+
+
+class DeltaIn(BaseModel):
+    note: str = ""
 
 
 class CompareIn(BaseModel):
@@ -58,6 +66,15 @@ class OrganizationIn(BaseModel):
 
 class PluginRunIn(BaseModel):
     project_id: str = ""
+    text: str = ""
+
+
+class PluginToggleIn(BaseModel):
+    enabled: bool = True
+
+
+class PluginInstallIn(BaseModel):
+    manifest: dict
 
 
 @router.get("/diagnostics")
@@ -114,9 +131,48 @@ def restore_backup(payload: RestoreIn) -> dict:
     return result
 
 
+@router.get("/backups/delta")
+def delta_snapshots() -> dict:
+    return {"items": delta.list_snapshots(DATA), "dir": str(DATA / "backups" / "delta")}
+
+
+@router.post("/backups/delta")
+def create_delta(payload: DeltaIn) -> dict:
+    try:
+        result = delta.snapshot(data_dir=DATA, db_path=storage.DEFAULT_DB, note=payload.note)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append("backup_create", "delta", {"id": result["id"], "note": payload.note})
+    return result
+
+
+@router.post("/backups/delta/{snapshot_id}/restore")
+def restore_delta(snapshot_id: str) -> dict:
+    try:
+        result = delta.restore(data_dir=DATA, db_path=storage.DEFAULT_DB, snapshot_id=snapshot_id)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append("backup_restore", "delta", {"id": snapshot_id})
+    try:
+        fts.rebuild(DATA, storage.DEFAULT_DB)
+    except Exception:
+        pass
+    return result
+
+
 @router.get("/search")
 def search_everything(q: str = Query(..., min_length=1, max_length=300), limit: int = Query(default=40, ge=1, le=200)) -> dict:
-    return search.search(q, limit=limit)
+    result = search.search(q, limit=limit)
+    try:
+        result["documents"] = fts.search(DATA, q, limit=min(limit, 20))
+    except (OSError, ValueError):
+        result["documents"] = []
+    return result
+
+
+@router.post("/search/rebuild")
+def rebuild_search() -> dict:
+    return fts.rebuild(DATA, storage.DEFAULT_DB)
 
 
 @router.get("/series/{series_id}/culling")
@@ -191,6 +247,10 @@ def annotation_save(analysis_id: str, body: AnnotationIn) -> dict:
         f"analysis:{analysis_id}",
         {"version_id": saved.get("version_id"), "shapes": len(payload["shapes"]), "note": body.note[:160]},
     )
+    try:
+        fts.index_annotation(DATA, analysis_id, storage.DEFAULT_DB)
+    except Exception:
+        pass
     return _decorate_annotation(analysis_id, saved)
 
 
@@ -324,6 +384,34 @@ def plugin_run(plugin_id: str, body: PluginRunIn) -> dict:
     return result
 
 
+@router.post("/plugins/{plugin_id}/toggle")
+def plugin_toggle(plugin_id: str, body: PluginToggleIn) -> dict:
+    try:
+        return plugins.set_enabled(plugin_id, body.enabled)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/plugins/install")
+def plugin_install(body: PluginInstallIn) -> dict:
+    try:
+        result = plugins.install(body.manifest)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append("plugin_install", f"plugin:{result['id']}", {"type": result.get("type", "")})
+    return result
+
+
+@router.delete("/plugins/{plugin_id}")
+def plugin_delete(plugin_id: str) -> dict:
+    try:
+        result = plugins.delete(plugin_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append("plugin_delete", f"plugin:{plugin_id}", {})
+    return result
+
+
 def _report_summary(report_id: str) -> dict | None:
     folder = DATA / "reports" / report_id
     data_path = folder / "kardon-report.json"
@@ -348,6 +436,17 @@ def _report_summary(report_id: str) -> dict | None:
         "json_url": f"/api/reports/{report_id}/json",
         "zip_url": f"/api/reports/{report_id}/zip",
         "verify_url": f"/api/reports/{report_id}/verify",
+    }
+
+
+@router.get("/version")
+def version_info() -> dict:
+    return {
+        "name": "KARDON",
+        "version": APP_VERSION,
+        "channel": os.environ.get("KARDON_CHANNEL", "stable"),
+        "updates": "github",
+        "platform": "windows" if os.name == "nt" else "linux",
     }
 
 
@@ -395,6 +494,47 @@ def reports_compare(a: str = Query(..., min_length=1), b: str = Query(..., min_l
         "changes": changes,
         "note": "Сравниваются только паспорт и состав отчёта. Изображения и PDF не изменяются.",
     }
+
+
+def _report_dir(name: str) -> Path:
+    clean = Path(name).name
+    if clean != name or not clean.startswith("RPT-"):
+        raise HTTPException(status_code=400, detail="Некорректный номер отчёта.")
+    folder = (DATA / "reports" / clean).resolve()
+    root = (DATA / "reports").resolve()
+    if root not in folder.parents:
+        raise HTTPException(status_code=400, detail="Отчёт вне каталога отчётов.")
+    return folder
+
+
+@router.get("/reports/visual-diff")
+def reports_visual_diff(a: str = Query(..., min_length=1), b: str = Query(..., min_length=1)) -> dict:
+    left_folder = _report_dir(a)
+    right_folder = _report_dir(b)
+    left_pdf = left_folder / "kardon-report.pdf"
+    right_pdf = right_folder / "kardon-report.pdf"
+    if not left_pdf.exists() or not right_pdf.exists():
+        raise HTTPException(status_code=404, detail="PDF одного из отчётов не найден.")
+    try:
+        result = pdf_diff.compare(
+            left_id=left_folder.name,
+            right_id=right_folder.name,
+            left_pdf=left_pdf,
+            right_pdf=right_pdf,
+            output_root=DATA / "exports" / "report-diff",
+        )
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Не удалось сравнить PDF: {exc}") from exc
+    return result
+
+
+@router.get("/reports/visual-diff/{diff_id}/{kind}/{page}")
+def reports_visual_diff_page(diff_id: str, kind: str, page: int) -> FileResponse:
+    try:
+        path = pdf_diff.image(DATA / "exports" / "report-diff", diff_id, kind, page)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail="Страница сравнения не найдена.") from exc
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 def _describe(item) -> dict:

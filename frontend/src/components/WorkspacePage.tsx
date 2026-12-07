@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -24,6 +24,7 @@ import {
   createProject,
   createReport,
   createSeries,
+  createSupportBundle,
   deleteFilter,
   getAnalysis,
   getAudit,
@@ -66,6 +67,8 @@ import {
   type SearchResponse,
 } from "../lib/api";
 import { shortDate } from "../lib/format";
+import { useI18n } from "../lib/i18n";
+import { autoCheckDue, checkForUpdates, remindedRecently, remindLater, type UpdateInfo } from "../lib/updater";
 import {
   listOfflineDocuments,
   removeOfflineDocument,
@@ -73,16 +76,24 @@ import {
   type OfflineDocument,
 } from "../lib/offline";
 import { AnnotationStudio } from "./AnnotationStudio";
+import { BackupsPanel } from "./BackupsPanel";
 import { CommandPalette, type PaletteAction } from "./CommandPalette";
-import { HealthCenter, StatusStrip } from "./HealthCenter";
+import { DiagnosticsPanel } from "./DiagnosticsPanel";
+import { HealthCenter } from "./HealthCenter";
+import { HomeDashboard } from "./HomeDashboard";
+import { LazyImage } from "./LazyImage";
 import { ObjectWorkspace } from "./ObjectWorkspace";
 import { Onboarding } from "./Onboarding";
+import { PluginsPanel } from "./PluginsPanel";
+import { ReportsVisualDiff } from "./ReportsVisualDiff";
 import { ResultView } from "./ResultView";
 import { ReviewDesk } from "./ReviewDesk";
+import { UpdatesPanel } from "./UpdatesPanel";
 import { VirtualGrid } from "./VirtualGrid";
 import { ImportPanel, MapPanel, StudioPanel } from "./WorkspaceStudio";
 
 type Tab =
+  | "home"
   | "projects"
   | "analysis"
   | "annotate"
@@ -92,38 +103,40 @@ type Tab =
   | "compare"
   | "reports"
   | "studio"
+  | "tools"
   | "activity"
   | "settings";
 type ProjectView = "overview" | "photos" | "review";
 type Role = "operator" | "expert";
+type Section = "home" | "projects" | "materials" | "reports" | "tools" | "settings" | "diagnostics";
+type SettingsView = "organization" | "interface" | "updates" | "backups" | "extensions" | "models";
+type ReportView = "create" | "history";
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "projects", label: "Проекты" },
-  { id: "analysis", label: "Разбор кадра" },
-  { id: "annotate", label: "Разметка" },
-  { id: "queue", label: "Очередь" },
-  { id: "import", label: "Импорт" },
-  { id: "map", label: "Карта" },
-  { id: "compare", label: "Сравнение" },
-  { id: "reports", label: "Отчёты" },
-  { id: "studio", label: "Студия" },
-  { id: "activity", label: "Журнал" },
-  { id: "settings", label: "Настройки" },
+const TABS: { id: Tab; label: string; section: Section }[] = [
+  { id: "home", label: "Главная", section: "home" },
+  { id: "projects", label: "Проекты", section: "projects" },
+  { id: "analysis", label: "Разбор кадра", section: "materials" },
+  { id: "annotate", label: "Разметка", section: "materials" },
+  { id: "queue", label: "Очередь", section: "materials" },
+  { id: "import", label: "Импорт", section: "materials" },
+  { id: "map", label: "Карта", section: "tools" },
+  { id: "compare", label: "Сравнение", section: "tools" },
+  { id: "reports", label: "Отчёты", section: "reports" },
+  { id: "studio", label: "Студия", section: "tools" },
+  { id: "tools", label: "Инструменты", section: "tools" },
+  { id: "activity", label: "Диагностика", section: "diagnostics" },
+  { id: "settings", label: "Настройки", section: "settings" },
 ];
 
-const ACTIVITY_LABELS: Record<string, string> = {
-  backup_create: "Создана резервная копия",
-  backup_restore: "Восстановлена резервная копия",
-  support_bundle: "Собран пакет диагностики",
-  report: "Сформирован отчёт",
-  import: "Добавлены материалы",
-  annotation_save: "Сохранена разметка",
-  annotation_restore: "Восстановлена версия разметки",
-  organization_save: "Обновлён профиль организации",
-  plugin_run: "Запущено расширение",
-  dataset_export: "Экспортирован набор",
-  review: "Сохранено решение проверки",
-};
+const NAV: { id: Section; label: string; group: "work" | "system" }[] = [
+  { id: "home", label: "nav.home", group: "work" },
+  { id: "projects", label: "nav.projects", group: "work" },
+  { id: "materials", label: "nav.materials", group: "work" },
+  { id: "reports", label: "nav.reports", group: "work" },
+  { id: "tools", label: "nav.tools", group: "work" },
+  { id: "settings", label: "nav.settings", group: "system" },
+  { id: "diagnostics", label: "nav.diagnostics", group: "system" },
+];
 
 const STATUS_RU: Record<SeriesItem["status"], string> = {
   pending: "ожидает",
@@ -140,14 +153,27 @@ type StoredWorkspace = {
   view: ProjectView;
   analysisId?: string;
   index?: number | null;
+  settingsView?: SettingsView;
+  reportView?: ReportView;
+  scrollY?: number;
+  filterSeries?: string;
+  filterClass?: string;
+  filterReview?: string;
+  density?: "compact" | "comfortable";
 };
 
 const WORKSPACE_KEY = "kardon.workspace.v1";
+const VALID_TABS = new Set<Tab>(TABS.map((entry) => entry.id));
 
 function readStoredWorkspace(): StoredWorkspace | null {
   try {
     const raw = window.localStorage.getItem(WORKSPACE_KEY);
-    return raw ? (JSON.parse(raw) as StoredWorkspace) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredWorkspace;
+    if (!parsed || typeof parsed !== "object") return null;
+    if (!VALID_TABS.has(parsed.tab)) return null;
+    if (!["overview", "photos", "review"].includes(parsed.view)) parsed.view = "overview";
+    return parsed;
   } catch {
     return null;
   }
@@ -207,7 +233,29 @@ function reviewedCount(items: ReadyItem[]): number {
 }
 
 export function WorkspacePage() {
-  const [tab, setTab] = useState<Tab>("projects");
+  const { lang, setLang, t } = useI18n();
+  const [tab, setTab] = useState<Tab>("home");
+  const [settingsView, setSettingsView] = useState<SettingsView>("organization");
+  const [reportView, setReportView] = useState<ReportView>("create");
+  const [navOpen, setNavOpen] = useState(false);
+  const [navCollapsed, setNavCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem("kardon:nav-collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [density, setDensity] = useState<"compact" | "comfortable">(() => {
+    try {
+      return window.localStorage.getItem("kardon:density") === "compact" ? "compact" : "comfortable";
+    } catch {
+      return "comfortable";
+    }
+  });
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [supportBusy, setSupportBusy] = useState(false);
+  const [supportNotice, setSupportNotice] = useState("");
   const [role, setRole] = useState<Role>(() => {
     try {
       return (window.localStorage.getItem("kardon:role") as Role) === "expert" ? "expert" : "operator";
@@ -276,6 +324,8 @@ export function WorkspacePage() {
       return [];
     }
   });
+  const restoreScroll = useRef(0);
+  const saveScroll = useRef(0);
 
   const items = useMemo<ReadyItem[]>(
     () =>
@@ -297,6 +347,31 @@ export function WorkspacePage() {
     };
     return [...projects].sort((left, right) => rank(left.id) - rank(right.id));
   }, [projects, recentProjects]);
+
+  const section = useMemo<Section>(() => {
+    if (tab === "projects") return view === "overview" ? "projects" : "materials";
+    if (tab === "analysis" || tab === "annotate" || tab === "queue" || tab === "import") return "materials";
+    if (tab === "compare" || tab === "map" || tab === "studio" || tab === "tools") return "tools";
+    if (tab === "activity") return "diagnostics";
+    if (tab === "settings") return "settings";
+    if (tab === "reports") return "reports";
+    return "home";
+  }, [tab, view]);
+  const sectionTitle =
+    section === "home"
+      ? t("nav.home")
+      : section === "projects"
+        ? t("nav.projects")
+        : section === "materials"
+          ? t("nav.materials")
+          : section === "reports"
+            ? t("nav.reports")
+            : section === "tools"
+              ? t("nav.tools")
+              : section === "settings"
+                ? t("nav.settings")
+                : t("nav.diagnostics");
+  const readyReports = reportHistory;
 
   async function refreshProjects(): Promise<void> {
     try {
@@ -384,6 +459,62 @@ export function WorkspacePage() {
     return fresh;
   }
 
+  function goSection(next: Section): void {
+    setNavOpen(false);
+    setError("");
+    if (next === "home") setTab("home");
+    else if (next === "projects") {
+      setTab("projects");
+      setView("overview");
+    } else if (next === "materials") {
+      if (project) {
+        setTab("projects");
+        setView("photos");
+      } else {
+        setTab("projects");
+        setView("overview");
+        setSaveState("Сначала выберите проект");
+      }
+    } else if (next === "reports") {
+      setTab("reports");
+      setReportView("create");
+    } else if (next === "tools") {
+      setTab("tools");
+    } else if (next === "settings") {
+      setTab("settings");
+    } else if (next === "diagnostics") {
+      setTab("activity");
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  async function openProjectWithView(id: string, target: ProjectView): Promise<void> {
+    await openProject(id);
+    setTab("projects");
+    setView(target);
+  }
+
+  async function makeSupportBundle(): Promise<void> {
+    setSupportBusy(true);
+    setSupportNotice("");
+    try {
+      const result = await createSupportBundle();
+      setSupportNotice(`Пакет готов: ${result.name} · ${result.size_mb} МБ`);
+      window.open(result.download_url, "_blank");
+    } catch (exc) {
+      setError(String(exc));
+    } finally {
+      setSupportBusy(false);
+    }
+  }
+
+  function goToUpdate(): void {
+    setTab("settings");
+    setSettingsView("updates");
+    setUpdateDismissed(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
   useEffect(() => {
     try {
       window.localStorage.setItem("kardon:role", role);
@@ -391,6 +522,36 @@ export function WorkspacePage() {
       // private mode may block storage
     }
   }, [role]);
+
+  useEffect(() => {
+    document.documentElement.dataset.density = density;
+    try {
+      window.localStorage.setItem("kardon:density", density);
+    } catch {
+      // private mode
+    }
+  }, [density]);
+
+  useEffect(() => {
+    document.documentElement.dataset.nav = navCollapsed ? "collapsed" : "expanded";
+    try {
+      window.localStorage.setItem("kardon:nav-collapsed", navCollapsed ? "1" : "0");
+    } catch {
+      // private mode
+    }
+  }, [navCollapsed]);
+
+  useEffect(() => {
+    if (!autoCheckDue()) return;
+    const timer = window.setTimeout(() => {
+      checkForUpdates()
+        .then((info) => {
+          if (info.available && !remindedRecently()) setUpdateInfo(info);
+        })
+        .catch(() => undefined);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     void refreshProjects();
@@ -414,7 +575,7 @@ export function WorkspacePage() {
   }, []);
 
   useEffect(() => {
-    if (tab === "reports") {
+    if (tab === "reports" || tab === "home") {
       void loadReportHistory();
       setOfflineDocs(listOfflineDocuments());
     }
@@ -431,13 +592,36 @@ export function WorkspacePage() {
       view,
       analysisId: analysis?.analysis_id,
       index: initialIndex,
+      settingsView,
+      reportView,
+      scrollY: saveScroll.current,
+      filterSeries,
+      filterClass,
+      filterReview,
+      density,
     };
     try {
       window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify(payload));
     } catch {
       // приватный режим может запрещать storage
     }
-  }, [project?.id, tab, view, analysis?.analysis_id, initialIndex]);
+  }, [project?.id, tab, view, analysis?.analysis_id, initialIndex, settingsView, reportView, filterSeries, filterClass, filterReview, density]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      saveScroll.current = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!project || !restoreScroll.current) return;
+    const target = restoreScroll.current;
+    restoreScroll.current = 0;
+    const timer = window.setTimeout(() => window.scrollTo({ top: target, behavior: "instant" }), 80);
+    return () => window.clearTimeout(timer);
+  }, [project?.id, tab, view]);
 
   useEffect(() => {
     let alive = true;
@@ -461,6 +645,9 @@ export function WorkspacePage() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPaletteOpen((value) => !value);
+      }
+      if (event.key === "Escape") {
+        setNavOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -530,6 +717,12 @@ export function WorkspacePage() {
         setTab(restore.tab);
         setView(restore.view);
         setInitialIndex(restore.index ?? null);
+        if (restore.settingsView) setSettingsView(restore.settingsView);
+        if (restore.reportView) setReportView(restore.reportView);
+        if (restore.filterSeries) setFilterSeries(restore.filterSeries);
+        if (restore.filterClass) setFilterClass(restore.filterClass);
+        if (restore.filterReview) setFilterReview(restore.filterReview);
+        if (typeof restore.scrollY === "number") restoreScroll.current = restore.scrollY;
         if (restore.analysisId) {
           try {
             const fresh = await getAnalysis(restore.analysisId);
@@ -915,7 +1108,6 @@ export function WorkspacePage() {
     .map((id) => ready.find((item) => item.analysis_id === id))
     .filter(Boolean) as ReadyItem[];
 
-  const modelName = models?.items.find((item) => item.key === models.selected)?.title || models?.selected || "";
   const paletteActions: PaletteAction[] = [
     ...TABS.map((entry) => ({
       id: `tab-${entry.id}`,
@@ -953,6 +1145,13 @@ export function WorkspacePage() {
         }
       },
     })),
+    ...(paletteResults?.documents || []).map((document) => ({
+      id: `doc-${document.doc_id}`,
+      label: document.title,
+      group: "Документы",
+      hint: document.kind === "report" ? "отчёт" : document.kind === "annotation" ? "разметка" : document.kind,
+      run: () => window.open(document.url, "_blank", "noopener"),
+    })),
     {
       id: "action-new-project",
       label: "Создать проект",
@@ -979,48 +1178,216 @@ export function WorkspacePage() {
     },
   ];
 
+  const primaryAction =
+    section === "home"
+      ? { label: t("home.newProject"), run: () => { setTab("projects"); setShowProjectForm(true); } }
+      : section === "projects"
+        ? {
+            label: project ? t("home.import") : t("home.newProject"),
+            run: () => {
+              if (project) setShowSeriesForm(true);
+              else setShowProjectForm(true);
+            },
+          }
+        : section === "materials"
+          ? { label: t("materials.import"), run: () => (project ? setTab("import") : goSection("projects")) }
+          : section === "reports"
+            ? { label: t("reports.new"), run: () => { setReportView("create"); window.scrollTo({ top: 0, behavior: "instant" }); } }
+            : null;
+
   return (
-    <main className={`workspace role-${role}${tab === "projects" && view === "review" ? " is-reviewing" : ""}`} id="workspace-main">
-      <div className="shell workspace-shell">
-        <header className="workspace-head">
-          <h1>{project ? project.name : "Проекты осмотров"}</h1>
-          <div className="workspace-role" role="group" aria-label="Режим интерфейса">
-            <button type="button" className={role === "operator" ? "is-active" : ""} onClick={() => setRole("operator")}>
-              Оператор
+    <main className={`workspace app-workspace role-${role}${tab === "projects" && view === "review" ? " is-reviewing" : ""}`} id="workspace-main">
+      <div className={`app-frame${navCollapsed ? " is-collapsed" : ""}${navOpen ? " is-nav-open" : ""}`}>
+        {navOpen ? (
+          <button className="nav-scrim" type="button" aria-label={t("common.close")} onClick={() => setNavOpen(false)} />
+        ) : null}
+        <aside className="side-nav" aria-label={t("nav.menu")}>
+          <div className="side-brand">
+            <button className="brand" onClick={() => goSection("home")} aria-label="KARDON">
+              <span className="brand-mark" aria-hidden="true" />
+              <span className="brand-word">KARDON</span>
             </button>
-            <button type="button" className={role === "expert" ? "is-active" : ""} onClick={() => setRole("expert")}>
-              Эксперт
+            <button
+              className="icon-button collapse-button"
+              type="button"
+              aria-label={navCollapsed ? t("nav.expand") : t("nav.collapse")}
+              onClick={() => setNavCollapsed((value) => !value)}
+            >
+              {navCollapsed ? "›" : "‹"}
             </button>
           </div>
-        </header>
 
-        <StatusStrip
-          diagnostics={diagnostics}
-          queueCount={queue.filter((item) => item.status === "pending" || item.status === "processing").length}
-          modelName={role === "expert" ? modelName : "Локальный анализ"}
-          onOpenHealth={() => setHealthOpen(true)}
-          onOpenPalette={() => setPaletteOpen(true)}
-        />
+          <nav className="side-groups">
+            {(["work", "system"] as const).map((group) => (
+              <div className="side-group" key={group}>
+                <span className="side-group-label">{t(group === "work" ? "nav.group.work" : "nav.group.system")}</span>
+                {NAV.filter((entry) => entry.group === group).map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    className={`side-link${section === entry.id ? " is-active" : ""}`}
+                    aria-current={section === entry.id ? "page" : undefined}
+                    onClick={() => goSection(entry.id)}
+                    title={t(entry.label)}
+                  >
+                    <span className={`side-icon is-${entry.id}`} aria-hidden="true" />
+                    <span>{t(entry.label)}</span>
+                    {entry.id === "diagnostics" && diagnostics?.recovery.interrupted ? (
+                      <em className="side-badge">{diagnostics.recovery.interrupted}</em>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </nav>
 
-        <nav className="workspace-tabs" role="tablist" aria-label="Разделы рабочего пространства">
-          {TABS.map((entry) => (
-            <button
-              key={entry.id}
-              role="tab"
-              aria-selected={tab === entry.id}
-              className={tab === entry.id ? "is-active" : ""}
-              onClick={() => setTab(entry.id)}
-            >
-              {entry.label}
+          <div className="side-foot">
+            <button className="side-status" type="button" onClick={() => (updateInfo?.available ? goToUpdate() : setHealthOpen(true))}>
+              <span className={`status-dot ${updateInfo?.available ? "is-new" : "is-ok"}`} aria-hidden="true" />
+              <span>
+                <b>KARDON {diagnostics?.app.version || "1.3.0"}</b>
+                <em>{updateInfo?.available ? `${t("updates.available")} ${updateInfo.version}` : t("app.local")}</em>
+              </span>
             </button>
-          ))}
-        </nav>
+          </div>
+        </aside>
 
+        <div className="app-body">
+          <header className="topbar">
+            <div className="topbar-left">
+              <button className="icon-button menu-button" type="button" aria-label={t("nav.menu")} onClick={() => setNavOpen(true)}>
+                ☰
+              </button>
+              <div className="breadcrumb">
+                <span>{sectionTitle}</span>
+                {project && section !== "home" ? (
+                  <>
+                    <i aria-hidden="true">/</i>
+                    <b>{project.name}</b>
+                  </>
+                ) : null}
+              </div>
+            </div>
+            <div className="topbar-actions">
+              <button className="search-trigger" type="button" onClick={() => setPaletteOpen(true)} aria-label={t("common.search")}>
+                <span aria-hidden="true">⌕</span>
+                <span className="search-trigger-text">{t("common.search")}</span>
+                <kbd>Ctrl K</kbd>
+              </button>
+              {primaryAction ? (
+                <button className="btn topbar-primary" type="button" onClick={primaryAction.run}>
+                  {primaryAction.label}
+                </button>
+              ) : null}
+              <button
+                className={`icon-button notification-button${updateInfo?.available ? " has-dot" : ""}`}
+                type="button"
+                aria-label={t("updates.title")}
+                onClick={goToUpdate}
+              >
+                <span aria-hidden="true">◔</span>
+              </button>
+            </div>
+          </header>
+
+          {updateInfo?.available && !updateDismissed ? (
+            <div className="update-banner" role="status">
+              <div>
+                <b>{t("updates.available")} {updateInfo.version}</b>
+                <span>{t("updates.signature")}</span>
+              </div>
+              <div className="update-banner-actions">
+                <button className="btn small" type="button" onClick={goToUpdate}>{t("updates.install")}</button>
+                <button className="link" type="button" onClick={() => { remindLater(); setUpdateDismissed(true); }}>
+                  {t("updates.later")}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="workspace-content">
         {error && (
           <p className="workspace-alert" role="alert">
             {error}
-            <button type="button" onClick={() => setError("")}>Закрыть</button>
+            <button type="button" onClick={() => setError("")}>{t("common.close")}</button>
           </p>
+        )}
+
+        {tab === "home" && (
+          <HomeDashboard
+            projects={projects}
+            recent={recentProjects}
+            reports={reportHistory}
+            diagnostics={diagnostics}
+            onOpenProject={(id) => void openProjectWithView(id, "photos")}
+            onReviewProject={(id) => void openProjectWithView(id, "review")}
+            onNewProject={() => { setTab("projects"); setShowProjectForm(true); }}
+            onDemo={() => {
+              getDemoPreview("objects")
+                .then((preview) => { setProject(preview); rememberProject(preview.id); setTab("projects"); })
+                .catch((exc) => setError(String(exc)));
+            }}
+            onReports={() => { setTab("reports"); setReportView("history"); }}
+          />
+        )}
+
+        {tab === "tools" && (
+          <section className="tools-hub" aria-labelledby="tools-title">
+            <header className="section-heading">
+              <div>
+                <h1 id="tools-title">{t("tools.title")}</h1>
+                <p>{t("home.subtitle")}</p>
+              </div>
+            </header>
+            <div className="tool-grid">
+              <button className="tool-card" onClick={() => setTab("compare")}>
+                <span className="tool-icon" aria-hidden="true">◫</span>
+                <b>{t("tools.compare")}</b>
+                <span>{t("tools.compareHint")}</span>
+              </button>
+              <button className="tool-card" onClick={() => setTab("map")} disabled={!project}>
+                <span className="tool-icon" aria-hidden="true">◎</span>
+                <b>{t("tools.map")}</b>
+                <span>{t("tools.mapHint")}</span>
+              </button>
+              <button className="tool-card" onClick={() => setTab("studio")} disabled={!project}>
+                <span className="tool-icon" aria-hidden="true">◇</span>
+                <b>{t("tools.studio")}</b>
+                <span>{t("tools.studioHint")}</span>
+              </button>
+            </div>
+          </section>
+        )}
+
+        {section === "materials" && (
+          <nav className="materials-subnav" aria-label={t("materials.title")}>
+            <button className={tab === "projects" && view === "photos" ? "is-active" : ""} onClick={() => { setTab("projects"); setView("photos"); }}>
+              {t("materials.archive")}<span className="count">{ready.length}</span>
+            </button>
+            <button className={tab === "projects" && view === "review" ? "is-active" : ""} onClick={() => { setTab("projects"); setView("review"); }} disabled={!project}>
+              {t("materials.review")}<span className="count">{Math.max(0, totalFindings(ready) - reviewedCount(ready))}</span>
+            </button>
+            <button className={tab === "analysis" ? "is-active" : ""} onClick={() => setTab("analysis")} disabled={!project}>
+              {t("materials.analysis")}
+            </button>
+            <button className={tab === "annotate" ? "is-active" : ""} onClick={() => setTab("annotate")} disabled={!project}>
+              {t("materials.annotate")}
+            </button>
+            <button className={tab === "import" ? "is-active" : ""} onClick={() => setTab("import")} disabled={!project}>
+              {t("materials.import")}
+            </button>
+            <button className={tab === "queue" ? "is-active" : ""} onClick={() => setTab("queue")}>
+              {t("materials.queue")}
+            </button>
+          </nav>
+        )}
+
+        {section === "materials" && !project && (
+          <section className="workspace-empty">
+            <h2>{t("materials.empty")}</h2>
+            <p>{t("materials.emptyHint")}</p>
+            <button className="btn" onClick={() => goSection("projects")}>{t("materials.choose")}</button>
+          </section>
         )}
 
         {project?.is_demo && !project.is_copy && tab === "projects" && (
@@ -1112,8 +1479,10 @@ export function WorkspacePage() {
           <section className="workspace-section" aria-labelledby="project-title">
             <div className="workspace-section-head">
               <div>
-                <button className="link-back" onClick={() => { setProject(null); setAnalysis(null); }}>← Все проекты</button>
-                <h2 id="project-title">{view === "overview" ? "Обзор проекта" : view === "photos" ? "Снимки" : "На проверке"}</h2>
+                {section === "projects" ? (
+                  <button className="link-back" onClick={() => { setProject(null); setAnalysis(null); }}>← Все проекты</button>
+                ) : null}
+                <h2 id="project-title" className={section === "materials" ? "visually-hidden" : ""}>{view === "overview" ? "Обзор проекта" : view === "photos" ? "Снимки" : "На проверке"}</h2>
               </div>
               <div className="workspace-actions">
                 {project.is_copy && <span className="mono workspace-note">Рабочая копия</span>}
@@ -1124,15 +1493,17 @@ export function WorkspacePage() {
               </div>
             </div>
 
-            <nav className="project-subnav" aria-label="Разделы проекта">
-              <button className={view === "overview" ? "is-active" : ""} onClick={() => setView("overview")}>Обзор</button>
-              <button className={view === "photos" ? "is-active" : ""} onClick={() => setView("photos")}>
-                Снимки<span className="count">{ready.length}</span>
-              </button>
-              <button className={view === "review" ? "is-active" : ""} onClick={() => setView("review")}>
-                На проверке<span className="count">{totalFindings(ready) - reviewedCount(ready)}</span>
-              </button>
-            </nav>
+            {section === "projects" && (
+              <nav className="project-subnav" aria-label="Разделы проекта">
+                <button className={view === "overview" ? "is-active" : ""} onClick={() => setView("overview")}>Обзор</button>
+                <button className={view === "photos" ? "is-active" : ""} onClick={() => setView("photos")}>
+                  Снимки<span className="count">{ready.length}</span>
+                </button>
+                <button className={view === "review" ? "is-active" : ""} onClick={() => setView("review")}>
+                  На проверке<span className="count">{totalFindings(ready) - reviewedCount(ready)}</span>
+                </button>
+              </nav>
+            )}
 
             {showSeriesForm && view === "overview" && (
               <form
@@ -1240,7 +1611,9 @@ export function WorkspacePage() {
                           {series.items.map((item) => (
                             <li key={item.id}>
                               <div className="workspace-thumb">
-                                {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
+                                {item.summary?.image_url ? (
+                        <LazyImage src={item.summary.thumb_url || item.summary.image_url} />
+                      ) : null}
                               </div>
                               <div className="workspace-item-body">
                                 <b>{item.source_name}</b>
@@ -1385,7 +1758,9 @@ export function WorkspacePage() {
                         aria-label={`Выбрать ${item.source_name}`}
                         onChange={() => toggleSelected(item.analysis_id as string)}
                       />
-                      {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
+                      {item.summary?.image_url ? (
+                        <LazyImage src={item.summary.thumb_url || item.summary.image_url} />
+                      ) : null}
                       <b>{item.source_name}</b>
                       <footer>
                         <span>{item.series_name}</span>
@@ -1481,7 +1856,9 @@ export function WorkspacePage() {
                   <div className="workspace-pick">
                     {ready.map((item) => (
                       <button key={item.id} onClick={() => void openAnalysis(item.analysis_id as string)}>
-                        {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
+                        {item.summary?.image_url ? (
+                        <LazyImage src={item.summary.thumb_url || item.summary.image_url} />
+                      ) : null}
                         <span>{item.source_name}</span>
                       </button>
                     ))}
@@ -1643,15 +2020,22 @@ export function WorkspacePage() {
           <section className="workspace-section" aria-labelledby="reports-title">
             <div className="workspace-section-head">
               <div>
-                <h2 id="reports-title">Отчёты</h2>
+                <h2 id="reports-title">{t("reports.title")}</h2>
                 <p>Шаблон задаёт структуру, порядок кадров и комментарии задаёте вы.</p>
               </div>
             </div>
-            <div className="templates" role="group" aria-label="Шаблоны отчётов">
+            <nav className="section-subnav" aria-label={t("reports.title")}>
+              <button className={reportView === "create" ? "is-active" : ""} onClick={() => setReportView("create")}>{t("reports.create")}</button>
+              <button className={reportView === "history" ? "is-active" : ""} onClick={() => { setReportView("history"); void loadReportHistory(); }}>{t("reports.history")}</button>
+            </nav>
+            {reportView === "create" && (
+              <>
+            <div className="template-strip" role="group" aria-label="Шаблоны отчётов">
               {templates.map((template) => (
                 <button
                   key={template.id}
-                  className={`template-card${templateId === template.id ? " is-active" : ""}`}
+                  className={`template-chip${templateId === template.id ? " is-active" : ""}`}
+                  title={template.description}
                   onClick={() => {
                     setTemplateId(template.id);
                     if (template.payload.title) setReportTitle(template.payload.title);
@@ -1660,9 +2044,8 @@ export function WorkspacePage() {
                     }
                   }}
                 >
-                  <span className="mono">{template.payload.comparison ? "СРАВНЕНИЕ" : "ОДИН ОСМОТР"}</span>
                   <b>{template.name}</b>
-                  <p>{template.description}</p>
+                  <span>{template.payload.comparison ? "Сравнение" : "Один осмотр"}</span>
                 </button>
               ))}
             </div>
@@ -1685,7 +2068,9 @@ export function WorkspacePage() {
                         checked={selected.includes(item.analysis_id as string)}
                         onChange={() => toggleSelected(item.analysis_id as string)}
                       />
-                      {item.summary?.image_url ? <img src={item.summary.thumb_url || item.summary.image_url} alt="" loading="lazy" /> : null}
+                      {item.summary?.image_url ? (
+                        <LazyImage src={item.summary.thumb_url || item.summary.image_url} />
+                      ) : null}
                       <span>{item.source_name}</span>
                     </label>
                   ))}
@@ -1760,15 +2145,19 @@ export function WorkspacePage() {
                 </div>
               </div>
             )}
+              </>
+            )}
 
+            {reportView === "history" && (
             <div className="report-history">
               <div className="workspace-section-head">
                 <div>
-                  <h3>История отчётов</h3>
+                  <h3>{t("reports.history")}</h3>
                   <p className="workspace-note">Каждый сформированный отчёт сохраняется отдельной версией с подписью и файлами.</p>
                 </div>
                 <button className="btn ghost" type="button" onClick={() => void loadReportHistory()}>Обновить</button>
               </div>
+              <ReportsVisualDiff reports={readyReports} />
               {reportHistory.length === 0 ? (
                 <p className="workspace-note">Сформированных отчётов пока нет.</p>
               ) : (
@@ -1853,56 +2242,48 @@ export function WorkspacePage() {
                 )}
               </div>
             </div>
-          </section>
-        )}
-
-        {tab === "activity" && (
-          <section className="workspace-section" aria-labelledby="activity-title">
-            <div className="workspace-section-head">
-              <div>
-                <h2 id="activity-title">Журнал действий</h2>
-                <p>Понятная история импорта, проверок, отчётов и резервных копий. Записи связаны контрольной цепочкой.</p>
-              </div>
-              <button className="btn ghost" type="button" onClick={() => void loadAudit()}>Обновить</button>
-            </div>
-            {!audit ? (
-              <p className="workspace-note">Читаем журнал…</p>
-            ) : (
-              <>
-                <p className={audit.verify.ok ? "studio-ok" : "studio-bad"}>
-                  {audit.verify.ok
-                    ? `Целостность журнала подтверждена · ${audit.verify.entries} записей`
-                    : `Цепочка нарушена около записи ${audit.verify.broken_at ?? "—"}`}
-                </p>
-                {audit.items.length === 0 ? (
-                  <div className="workspace-empty"><h3>Пока пусто</h3><p>Действия появятся после первого импорта или отчёта.</p></div>
-                ) : (
-                  <ul className="activity-list">
-                    {audit.items.slice(0, 120).map((entry, index) => (
-                      <li key={`${entry.hash}-${index}`}>
-                        <span className="activity-icon" aria-hidden="true" />
-                        <div>
-                          <b>{ACTIVITY_LABELS[entry.action] || entry.action.replaceAll("_", " ")}</b>
-                          <span className="workspace-note">{entry.entity || "локально"}</span>
-                        </div>
-                        <time className="mono">{shortDate(entry.created_at)}</time>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
             )}
           </section>
         )}
 
+        {tab === "activity" && (
+          <DiagnosticsPanel
+            diagnostics={diagnostics}
+            audit={audit}
+            onOpenHealth={() => setHealthOpen(true)}
+            onSupport={() => void makeSupportBundle()}
+            supportBusy={supportBusy}
+            notice={supportNotice}
+          />
+        )}
+
         {tab === "settings" && (
-          <section className="workspace-section" aria-labelledby="settings-title">
-            {organization && (
+          <section className="workspace-section settings-section" aria-labelledby="settings-title">
+            <header className="section-heading">
+              <div>
+                <h1 id="settings-title">{t("settings.title")}</h1>
+                <p>{t("settings.orgHint")}</p>
+              </div>
+            </header>
+            <nav className="section-subnav" aria-label={t("settings.title")}>
+              {([
+                ["organization", t("settings.organization")],
+                ["interface", t("settings.interface")],
+                ["updates", t("settings.updates")],
+                ["backups", t("settings.backups")],
+                ["extensions", t("settings.extensions")],
+                ["models", t("settings.models")],
+              ] as Array<[SettingsView, string]>).map(([id, label]) => (
+                <button key={id} className={settingsView === id ? "is-active" : ""} onClick={() => setSettingsView(id)}>{label}</button>
+              ))}
+            </nav>
+
+            {settingsView === "organization" && organization && (
               <div className="org-profile">
                 <div className="workspace-section-head">
                   <div>
-                    <h2>Организация</h2>
-                    <p>Название, подразделение и логотип попадут на титульный лист отчёта.</p>
+                    <h2>{t("settings.organization")}</h2>
+                    <p>{t("settings.orgHint")}</p>
                   </div>
                   {organization.logo_url ? <img className="org-logo" src={organization.logo_url} alt="Логотип организации" /> : null}
                 </div>
@@ -1965,9 +2346,63 @@ export function WorkspacePage() {
                 </div>
               </div>
             )}
+
+            {settingsView === "interface" && (
+              <div className="settings-panel">
+                <div className="section-heading">
+                  <div>
+                    <h2>{t("settings.interface")}</h2>
+                    <p>{t("settings.languageHint")}</p>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <b>{t("settings.language")}</b>
+                    <span>{t("settings.languageHint")}</span>
+                  </div>
+                  <div className="segmented" role="group" aria-label={t("settings.language")}>
+                    <button className={lang === "ru" ? "is-active" : ""} onClick={() => setLang("ru")}>Русский</button>
+                    <button className={lang === "en" ? "is-active" : ""} onClick={() => setLang("en")}>English</button>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <b>{t("settings.density")}</b>
+                    <span>{t("settings.density.compact")} / {t("settings.density.comfortable")}</span>
+                  </div>
+                  <div className="segmented" role="group" aria-label={t("settings.density")}>
+                    <button className={density === "comfortable" ? "is-active" : ""} onClick={() => setDensity("comfortable")}>{t("settings.density.comfortable")}</button>
+                    <button className={density === "compact" ? "is-active" : ""} onClick={() => setDensity("compact")}>{t("settings.density.compact")}</button>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <b>{t("settings.role")}</b>
+                    <span>{t("settings.roleHint")}</span>
+                  </div>
+                  <div className="segmented" role="group" aria-label={t("settings.role")}>
+                    <button className={role === "operator" ? "is-active" : ""} onClick={() => setRole("operator")}>{t("settings.role.operator")}</button>
+                    <button className={role === "expert" ? "is-active" : ""} onClick={() => setRole("expert")}>{t("settings.role.expert")}</button>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <b>{t("settings.shortcuts")}</b>
+                    <span>{t("settings.shortcutsHint")}</span>
+                  </div>
+                  <kbd>Ctrl K</kbd>
+                </div>
+              </div>
+            )}
+
+            {settingsView === "updates" && <UpdatesPanel />}
+            {settingsView === "backups" && <BackupsPanel />}
+            {settingsView === "extensions" && <PluginsPanel projectId={project?.id} />}
+            {settingsView === "models" && (
+              <>
             <div className="workspace-section-head">
               <div>
-                <h2 id="settings-title">Модели</h2>
+                <h2>Модели</h2>
                 <p>Локальные модели объектов и растительности. Прошлые результаты сохраняют паспорт модели, с которой получены.</p>
               </div>
             </div>
@@ -2011,8 +2446,12 @@ export function WorkspacePage() {
                 ))}
               </div>
             )}
+              </>
+            )}
           </section>
         )}
+      </div>
+      </div>
       </div>
 
       <HealthCenter open={healthOpen} onClose={() => setHealthOpen(false)} />

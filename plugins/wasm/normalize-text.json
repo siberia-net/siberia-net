@@ -1,0 +1,14 @@
+{
+  "id": "normalize-text",
+  "name": "Нормализация текста",
+  "type": "transform",
+  "api_version": 1,
+  "version": "1.0",
+  "entry": "normalize-text.wasm",
+  "permissions": [
+    "read:documents",
+    "write:derived"
+  ],
+  "description": "Приводит пробелы и переводы строк в тексте к аккуратному виду. Работает в изолированной песочнице без сети и файлов.",
+  "author": "KARDON"
+}

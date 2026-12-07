@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import streamlit as st
 
+from version import __version__
+
 APP_NAME = "KARDON"
-APP_VERSION = "0.9.0"
+APP_VERSION = __version__
 
 BG = "#101315"
 SURFACE = "#171C20"

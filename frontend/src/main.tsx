@@ -2,10 +2,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { getLang } from "./lib/i18n";
 import "./styles.css";
 import "./styles-final.css";
 import "./styles-objects.css";
 import "./styles-workspace.css";
+import "./styles-app.css";
 import "./styles-project.css";
 import "./styles-landing-v3.css";
 import "./styles-glass.css";
@@ -34,6 +36,7 @@ if (!isDesktopShell && "serviceWorker" in navigator && /^https?:$/.test(window.l
 
 const root = document.getElementById("root");
 if (!root) throw new Error("KARDON root element is missing");
+document.documentElement.lang = getLang();
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>

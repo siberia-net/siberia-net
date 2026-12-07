@@ -267,7 +267,7 @@ export default function App() {
       >
         Перейти к содержимому
       </a>
-      {!isConsole && (
+      {!isConsole && !isWorkspace && (
         <Header
           mode={isLanding ? "landing" : isWorkspace ? "workspace" : "analyzer"}
           onNavigate={navigate}

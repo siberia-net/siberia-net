@@ -115,3 +115,23 @@ tests/           pytest
 
 Только гражданский офлайн-анализ кадров. Нет управления БПЛА, роевой логики,
 телеметрии и трекинга людей/транспорта. Карта использует интернет-подложку.
+
+
+## KARDON 1.3 — оболочка, обновления и расширения
+
+- `app/version.py` — единый источник версии; `tools/sync_version.py` обновляет
+  frontend, Cargo, Tauri, lock-файлы и pyproject.
+- `frontend/src/styles-app.css` — дизайн-токены и оболочка приложения.
+- `frontend/src/lib/i18n.ts` — русская и английская локализация оболочки.
+- `frontend/src/lib/updater.ts` — Tauri Updater, backup, прогресс, перезапуск.
+- `desktop/src-tauri/capabilities/default.json` — IPC только для localhost.
+- `desktop/src-tauri/windows/hooks.nsh` — остановка desktop и sidecar до замены.
+- `app/pdf_diff.py` — PDFium + pypdf, без AGPL PyMuPDF.
+- `app/wasm_plugins.py` — Wasmtime, fuel, память, запрет импортов.
+- `app/delta.py` — content-addressed резервные копии.
+- `app/fts.py` — SQLite FTS5 по отчётам и разметке.
+- `desktop/build_portable.ps1` — переносимая сборка.
+- `.github/workflows/release.yml` — сборка, подпись, latest.json, draft release.
+
+Поток обновления: проверка latest.json → проверка версии → резервная копия →
+остановка backend → скачивание → проверка minisign → NSIS → перезапуск.

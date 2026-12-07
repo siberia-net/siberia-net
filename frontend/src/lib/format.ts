@@ -38,11 +38,11 @@ export function percent(value: number | null | undefined, digits = 0): string {
   return `${(value * 100).toFixed(digits)}%`;
 }
 
-export function shortDate(value: string): string {
+export function shortDate(value: string, lang = "ru"): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.slice(0, 16).replace("T", " ");
-  return new Intl.DateTimeFormat("ru-RU", {
+  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ru-RU", {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
