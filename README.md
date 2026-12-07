@@ -92,6 +92,9 @@ KARDON — локальное настольное приложение для �
 
 ### Windows
 
+[**Скачать KARDON 1.3.0 для Windows**](https://github.com/siberia-net/siberia-net/releases/download/v1.3.0/KARDON_1.3.0_x64-setup.exe)
+— один `.exe`, без Python, Node.js, Ollama и PowerShell-скриптов.
+
 Готовый установщик:
 
 `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.3.0_x64-setup.exe`

@@ -22,7 +22,7 @@
 | E-026 | Lazy decoding | P1 | VERIFIED | VirtualGrid, только видимые превью |
 | E-027 | Локализация RU/EN | P1 | IMPLEMENTED | оболочка, настройки, ключевые экраны |
 | E-028 | Portable edition | P2 | VERIFIED | запуск, API 200, локальная data |
-| E-029 | Release workflow | P2 | IMPLEMENTED | workflow добавлен, публикация не выполнялась |
+| E-029 | Release workflow | P2 | VERIFIED | GitHub Release v1.3.0 опубликован, 5 ассетов |
 | E-030 | Linux-приёмка | P0 | BLOCKED | нет целевой Ubuntu |
 
 ## Итерация 25 — продуктовая зрелость
