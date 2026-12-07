@@ -175,6 +175,9 @@ npm install
 npm run build
 ```
 
+Готовый установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.1.0_x64-setup.exe`
+(около 162 МБ; веса моделей кладутся рядом с приложением или в `models/`).
+
 Подробности — [desktop/README.md](desktop/README.md).
 
 ## Запуск
