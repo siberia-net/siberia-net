@@ -120,6 +120,7 @@ def _pdf(
     project: str,
     note: str,
     comparisons: list[list[str]] | None = None,
+    sections: list[str] | None = None,
 ) -> None:
     sans = _first(SANS_CANDIDATES)
     if not sans:
@@ -179,7 +180,7 @@ def _pdf(
 
     by_id = {item.analysis_id: item for item, _ in frames}
     max_height = 0.0
-    for pair in comparisons or []:
+    for pair in (comparisons or []) if not sections or "comparison" in sections else []:
         ids = [entry for entry in pair if entry in by_id]
         if len(ids) != 2:
             continue
@@ -228,7 +229,8 @@ def _pdf(
             )
         pdf.set_y(y + max_height + 26)
 
-    for index, (item, reviews) in enumerate(frames, start=1):
+    frame_list = frames if not sections or "frames" in sections else []
+    for index, (item, reviews) in enumerate(frame_list, start=1):
         pdf.add_page()
         _section(pdf, f"{index:02d}", f"Кадр · {Path(item.image_path).name}")
         _kv(pdf, "ID анализа", item.analysis_id)
@@ -264,6 +266,34 @@ def _pdf(
             pdf.set_font("Sans", size=8)
             pdf.set_text_color(*MUTED)
             pdf.multi_cell(0, 4, "Находок нет. Оригинал сохранён в архиве.", new_x="LMARGIN", new_y="NEXT")
+
+    if sections is None or "passport" in sections:
+        pdf.add_page()
+        _section(pdf, "P", "Паспорт кадров и ограничения")
+        pdf.set_font("Sans", size=8)
+        pdf.set_text_color(*MUTED)
+        pdf.multi_cell(
+            0, 4,
+            "Паспорт фиксирует модель, порог, SHA-256 исходника, качество кадра и решения "
+            "проверки. PDF подписывается отдельным файлом .sig; изменившийся PDF не пройдёт "
+            "проверку подписи.",
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.ln(3)
+        for item, reviews in frames:
+            _kv(pdf, "Кадр", item.analysis_id)
+            _kv(pdf, "SHA-256", item.image_sha256[:32] + "…")
+            _kv(pdf, "Модель", f"{item.model.model_id} · {item.model.runtime}")
+            _kv(pdf, "Порог", "—" if item.model.threshold is None else f"{item.model.threshold:.2f}")
+            quality = (getattr(item, "components", None) or {}).get("quality")
+            if quality:
+                _kv(pdf, "Качество", f"{quality.get('score', '—')} · {quality.get('status', '—')}")
+            _kv(pdf, "Проверено", f"{len(reviews)} из {len(item.detections)} находок")
+            for line in (item.limitations or [])[:2]:
+                pdf.set_font("Sans", size=6.5)
+                pdf.set_text_color(*MUTED)
+                pdf.multi_cell(0, 3.4, "• " + line, new_x="LMARGIN", new_y="NEXT")
+            pdf.ln(2)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     pdf.output(str(out))
@@ -309,6 +339,7 @@ def build_bundle(
     project: str = "",
     note: str = "",
     comparisons: list[list[str]] | None = None,
+    sections: list[str] | None = None,
 ) -> dict:
     frames = _frames(items)
     if not frames:
@@ -320,7 +351,7 @@ def build_bundle(
     csv_path = target / f"{base}.csv"
     json_path = target / f"{base}.json"
     zip_path = target / f"{base}.zip"
-    _pdf(frames, pdf_path, title, project, note, comparisons)
+    _pdf(frames, pdf_path, title, project, note, comparisons, sections)
     _csv(frames, csv_path)
     _json(frames, json_path, title, project)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:

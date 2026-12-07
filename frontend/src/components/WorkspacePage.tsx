@@ -33,10 +33,12 @@ import {
   getSavedFilters,
   retrySeriesItem,
   saveFilter,
+  saveReportTemplate,
   saveReview,
   selectModel,
   undoReview,
   uploadSeriesBatch,
+  verifyReport,
   type Analysis,
   type ModelEntry,
   type Project,
@@ -52,16 +54,21 @@ import { shortDate } from "../lib/format";
 import { ObjectWorkspace } from "./ObjectWorkspace";
 import { ResultView } from "./ResultView";
 import { ReviewDesk } from "./ReviewDesk";
+import { ImportPanel, MapPanel, StudioPanel } from "./WorkspaceStudio";
 
-type Tab = "projects" | "analysis" | "queue" | "compare" | "reports" | "settings";
+type Tab = "projects" | "analysis" | "queue" | "import" | "map" | "compare" | "reports" | "studio" | "settings";
 type ProjectView = "overview" | "photos" | "review";
+type Role = "operator" | "expert";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "projects", label: "Проекты" },
   { id: "analysis", label: "Разбор кадра" },
   { id: "queue", label: "Очередь" },
+  { id: "import", label: "Импорт" },
+  { id: "map", label: "Карта" },
   { id: "compare", label: "Сравнение" },
   { id: "reports", label: "Отчёты" },
+  { id: "studio", label: "Студия" },
   { id: "settings", label: "Настройки" },
 ];
 
@@ -148,6 +155,13 @@ function reviewedCount(items: ReadyItem[]): number {
 
 export function WorkspacePage() {
   const [tab, setTab] = useState<Tab>("projects");
+  const [role, setRole] = useState<Role>(() => {
+    try {
+      return (window.localStorage.getItem("kardon:role") as Role) === "expert" ? "expert" : "operator";
+    } catch {
+      return "operator";
+    }
+  });
   const [view, setView] = useState<ProjectView>("overview");
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
@@ -161,6 +175,8 @@ export function WorkspacePage() {
   const [report, setReport] = useState<ReportResult | null>(null);
   const [templates, setTemplates] = useState<ReportTemplate[]>([]);
   const [templateId, setTemplateId] = useState<string>("");
+  const [templateName, setTemplateName] = useState("Мой шаблон");
+  const [signatureCheck, setSignatureCheck] = useState<{ ok: boolean; sha256?: string; reason?: string } | null>(null);
   const [filters, setFilters] = useState<SavedFilter[]>([]);
   const [filterSeries, setFilterSeries] = useState("all");
   const [filterClass, setFilterClass] = useState("all");
@@ -176,7 +192,7 @@ export function WorkspacePage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [newProject, setNewProject] = useState({ name: "", description: "" });
-  const [newSeries, setNewSeries] = useState({ name: "", captured_at: "" });
+  const [newSeries, setNewSeries] = useState({ name: "", captured_at: "", mode: "objects", location: "" });
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showSeriesForm, setShowSeriesForm] = useState(false);
 
@@ -203,6 +219,15 @@ export function WorkspacePage() {
     }
   }
 
+  async function refreshProject(): Promise<void> {
+    if (!project) return;
+    try {
+      setProject(await getProject(project.id));
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
   async function loadProject(id: string): Promise<Project | null> {
     const fresh = await getProject(id);
     setProject(fresh);
@@ -214,6 +239,14 @@ export function WorkspacePage() {
     setView("overview");
     return fresh;
   }
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("kardon:role", role);
+    } catch {
+      // private mode may block storage
+    }
+  }, [role]);
 
   useEffect(() => {
     void refreshProjects();
@@ -337,8 +370,15 @@ export function WorkspacePage() {
     if (!project || !newSeries.name.trim()) return;
     setBusy(true);
     try {
-      await createSeries(project.id, newSeries.name, newSeries.captured_at);
-      setNewSeries({ name: "", captured_at: "" });
+      await createSeries(
+        project.id,
+        newSeries.name,
+        newSeries.captured_at,
+        newSeries.mode as "objects" | "fire" | "vegetation",
+        newSeries.location,
+        "local",
+      );
+      setNewSeries({ name: "", captured_at: "", mode: "objects", location: "" });
       setShowSeriesForm(false);
       setProject(await getProject(project.id));
     } catch (exc) {
@@ -505,10 +545,39 @@ export function WorkspacePage() {
         comparisons: compare.filter(Boolean).length === 2 ? [compare] : [],
       });
       setReport(result);
+      setSignatureCheck(null);
     } catch (exc) {
       setError(String(exc));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function persistTemplate(): Promise<void> {
+    if (!templateName.trim()) return;
+    try {
+      await saveReportTemplate({
+        name: templateName.trim(),
+        description: "Пользовательский шаблон KARDON",
+        payload: {
+          title: reportTitle,
+          sections: ["summary", "frames", "findings"],
+          comparison: compare.filter(Boolean).length === 2,
+        },
+      });
+      const data = await getReportTemplates();
+      setTemplates(data.items);
+    } catch (exc) {
+      setError(String(exc));
+    }
+  }
+
+  async function checkReportSignature(): Promise<void> {
+    if (!report) return;
+    try {
+      setSignatureCheck(await verifyReport(report.report_id));
+    } catch (exc) {
+      setError(String(exc));
     }
   }
 
@@ -590,10 +659,18 @@ export function WorkspacePage() {
     .filter(Boolean) as ReadyItem[];
 
   return (
-    <main className={`workspace${tab === "projects" && view === "review" ? " is-reviewing" : ""}`} id="workspace-main">
+    <main className={`workspace role-${role}${tab === "projects" && view === "review" ? " is-reviewing" : ""}`} id="workspace-main">
       <div className="shell workspace-shell">
         <header className="workspace-head">
           <h1>{project ? project.name : "Проекты осмотров"}</h1>
+          <div className="workspace-role" role="group" aria-label="Режим интерфейса">
+            <button type="button" className={role === "operator" ? "is-active" : ""} onClick={() => setRole("operator")}>
+              Оператор
+            </button>
+            <button type="button" className={role === "expert" ? "is-active" : ""} onClick={() => setRole("expert")}>
+              Эксперт
+            </button>
+          </div>
         </header>
 
         <nav className="workspace-tabs" role="tablist" aria-label="Разделы рабочего пространства">
@@ -739,6 +816,25 @@ export function WorkspacePage() {
                     type="date"
                     value={newSeries.captured_at}
                     onChange={(event) => setNewSeries({ ...newSeries, captured_at: event.target.value })}
+                  />
+                </label>
+                <label>
+                  Режим
+                  <select
+                    value={newSeries.mode}
+                    onChange={(event) => setNewSeries({ ...newSeries, mode: event.target.value })}
+                  >
+                    <option value="objects">Люди и транспорт</option>
+                    <option value="fire">Дым и огонь</option>
+                    <option value="vegetation">Растительность</option>
+                  </select>
+                </label>
+                <label>
+                  Место / источник
+                  <input
+                    value={newSeries.location}
+                    onChange={(event) => setNewSeries({ ...newSeries, location: event.target.value })}
+                    placeholder="Порламар / SD-карта"
                   />
                 </label>
                 <button className="btn" disabled={busy}>Добавить серию</button>
@@ -1086,6 +1182,30 @@ export function WorkspacePage() {
           </section>
         )}
 
+        {tab === "import" && (
+          project ? (
+            <ImportPanel project={project} onRefresh={refreshProject} />
+          ) : (
+            <section className="workspace-section"><div className="workspace-empty"><h3>Сначала выберите проект</h3></div></section>
+          )
+        )}
+
+        {tab === "map" && (
+          project ? (
+            <MapPanel project={project} onRefresh={refreshProject} />
+          ) : (
+            <section className="workspace-section"><div className="workspace-empty"><h3>Сначала выберите проект</h3></div></section>
+          )
+        )}
+
+        {tab === "studio" && (
+          project ? (
+            <StudioPanel project={project} analysis={analysis} onRefresh={refreshProject} />
+          ) : (
+            <section className="workspace-section"><div className="workspace-empty"><h3>Сначала выберите проект</h3></div></section>
+          )
+        )}
+
         {tab === "reports" && (
           <section className="workspace-section" aria-labelledby="reports-title">
             <div className="workspace-section-head">
@@ -1112,6 +1232,10 @@ export function WorkspacePage() {
                   <p>{template.description}</p>
                 </button>
               ))}
+            </div>
+            <div className="workspace-template-save">
+              <input value={templateName} onChange={(event) => setTemplateName(event.target.value)} placeholder="Название шаблона" />
+              <button className="btn" type="button" onClick={() => void persistTemplate()}>Сохранить шаблон</button>
             </div>
             {ready.length === 0 ? (
               <div className="workspace-empty">
@@ -1179,7 +1303,19 @@ export function WorkspacePage() {
                         <a href={report.csv_url}>CSV</a>
                         <a href={report.json_url}>JSON</a>
                         <a href={report.zip_url}>ZIP с оригиналами</a>
+                        {report.signature_url ? <a href={report.signature_url}>Подпись .sig</a> : null}
                       </div>
+                      <div className="workspace-report-actions">
+                        <button className="btn" type="button" onClick={() => window.open(report.pdf_url, "_blank")}>Печать / PDF</button>
+                        <button className="btn" type="button" onClick={() => void checkReportSignature()}>Проверить подпись</button>
+                      </div>
+                      {signatureCheck ? (
+                        <p className={signatureCheck.ok ? "studio-ok" : "studio-bad"}>
+                          {signatureCheck.ok
+                            ? `Подпись верна · SHA-256 ${signatureCheck.sha256?.slice(0, 16)}…`
+                            : signatureCheck.reason || "Подпись неверна или PDF изменился."}
+                        </p>
+                      ) : null}
                       <object className="workspace-pdf" data={`${report.pdf_url}?inline=1`} type="application/pdf" aria-label="Предпросмотр PDF-отчёта">
                         <a href={report.pdf_url}>Открыть PDF</a>
                       </object>

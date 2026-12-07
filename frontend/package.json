@@ -15,6 +15,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@panzoom/panzoom": "^4.6.2",
     "@react-three/fiber": "^9.4.0",
+    "@tauri-apps/api": "^2.13.0",
     "d3-contour": "^4.0.3",
     "gsap": "^3.13.0",
     "leaflet": "^1.9.4",
@@ -23,6 +24,7 @@
     "three": "^0.181.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
     "@types/d3-contour": "^3.0.6",
     "@types/leaflet": "^1.9.23",
     "@types/react": "^19.2.0",

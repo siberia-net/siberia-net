@@ -1,0 +1,10 @@
+{
+  "name": "KARDON Landsat · Canyonlands",
+  "version": "2026.1",
+  "bounds": [-110.2, 38.1, -109.4, 38.8],
+  "crs": "EPSG:4326",
+  "asset": "/media/landsat-canyonlands.webp",
+  "attribution": "NASA Earth Observatory / USGS · Landsat 8",
+  "offline": true,
+  "note": "Демонстрационный офлайн-пакет. Точки проекта рисуются векторно поверх подложки."
+}

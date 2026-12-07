@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,8 +18,9 @@ from PIL import Image
 from vision.runtime import onnx_providers, runtime_label
 
 ROOT = Path(__file__).resolve().parents[2]
-ONNX_PATH = ROOT / "models" / "yolos_tiny.onnx"
-ONNX_META = ROOT / "models" / "yolos_tiny.json"
+MODELS_DIR = Path(os.environ.get("KARDON_MODELS_DIR") or ROOT / "models")
+ONNX_PATH = MODELS_DIR / "yolos_tiny.onnx"
+ONNX_META = MODELS_DIR / "yolos_tiny.json"
 
 TARGET_CLASSES = ("person", "car", "truck", "bus", "motorcycle", "bicycle")
 MODELS = {

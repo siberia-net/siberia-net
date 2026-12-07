@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS series (
     project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     name        TEXT NOT NULL,
     captured_at TEXT NOT NULL DEFAULT '',
+    mode        TEXT NOT NULL DEFAULT 'objects',
+    location    TEXT NOT NULL DEFAULT '',
+    source      TEXT NOT NULL DEFAULT '',
+    quality_summary TEXT NOT NULL DEFAULT '{}',
     created_at  TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS series_items (
@@ -40,6 +44,15 @@ CREATE TABLE IF NOT EXISTS series_items (
     image_sha256 TEXT NOT NULL DEFAULT '',
     status       TEXT NOT NULL DEFAULT 'pending',
     error        TEXT NOT NULL DEFAULT '',
+    job_id       TEXT NOT NULL DEFAULT '',
+    width        INTEGER,
+    height       INTEGER,
+    taken_at     TEXT NOT NULL DEFAULT '',
+    lat          REAL,
+    lon          REAL,
+    quality_json TEXT NOT NULL DEFAULT '{}',
+    phash        TEXT NOT NULL DEFAULT '',
+    meta_json    TEXT NOT NULL DEFAULT '{}',
     created_at   TEXT NOT NULL,
     updated_at   TEXT NOT NULL
 );
@@ -84,6 +97,43 @@ CREATE TABLE IF NOT EXISTS demo_copies (
     project_id TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS import_jobs (
+    id          TEXT PRIMARY KEY,
+    series_id   TEXT NOT NULL,
+    mode        TEXT NOT NULL DEFAULT 'objects',
+    source      TEXT NOT NULL DEFAULT '',
+    status      TEXT NOT NULL DEFAULT 'running',
+    control     TEXT NOT NULL DEFAULT 'run',
+    total       INTEGER NOT NULL DEFAULT 0,
+    done        INTEGER NOT NULL DEFAULT 0,
+    failed      INTEGER NOT NULL DEFAULT 0,
+    message     TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit_log (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    actor      TEXT NOT NULL DEFAULT '',
+    action     TEXT NOT NULL,
+    entity     TEXT NOT NULL DEFAULT '',
+    payload    TEXT NOT NULL DEFAULT '{}',
+    prev_hash  TEXT NOT NULL DEFAULT '',
+    hash       TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS dataset_versions (
+    id          TEXT PRIMARY KEY,
+    project_id  TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    format      TEXT NOT NULL,
+    count_images INTEGER NOT NULL DEFAULT 0,
+    count_findings INTEGER NOT NULL DEFAULT 0,
+    path        TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_jobs_series ON import_jobs(series_id);
+CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log(entity);
+CREATE INDEX IF NOT EXISTS idx_datasets_project ON dataset_versions(project_id);
 CREATE INDEX IF NOT EXISTS idx_series_project ON series(project_id);
 CREATE INDEX IF NOT EXISTS idx_items_series ON series_items(series_id);
 CREATE INDEX IF NOT EXISTS idx_items_status ON series_items(status);
@@ -98,13 +148,13 @@ BUILTIN_TEMPLATES = (
         "template-object-inspection",
         "Осмотр объекта",
         "Титул, кадры, находки и подпись. Базовый шаблон для передачи заказчику.",
-        {"title": "Осмотр объекта", "sections": ["summary", "frames", "findings"], "comparison": False},
+        {"title": "Осмотр объекта", "sections": ["summary", "frames", "findings", "passport"], "comparison": False},
     ),
     (
         "template-two-visits",
         "Два выезда",
         "Сравнение двух серий: контекст, пара кадров и находки.",
-        {"title": "Сравнение двух выездов", "sections": ["summary", "comparison", "findings"], "comparison": True},
+        {"title": "Сравнение двух выездов", "sections": ["summary", "comparison", "findings", "passport"], "comparison": True},
     ),
 )
 
@@ -133,9 +183,38 @@ def _id(prefix: str) -> str:
 def connect(db_path: str | Path | None = None) -> sqlite3.Connection:
     db = storage.connect(db_path)
     db.executescript(SCHEMA)
+    _migrate_workspace(db)
     db.commit()
     _seed_templates(db)
     return db
+
+
+def _migrate_workspace(db: sqlite3.Connection) -> None:
+    columns = {
+        "series": {
+            "mode": "TEXT NOT NULL DEFAULT 'objects'",
+            "location": "TEXT NOT NULL DEFAULT ''",
+            "source": "TEXT NOT NULL DEFAULT ''",
+            "quality_summary": "TEXT NOT NULL DEFAULT '{}'",
+        },
+        "series_items": {
+            "job_id": "TEXT NOT NULL DEFAULT ''",
+            "width": "INTEGER",
+            "height": "INTEGER",
+            "taken_at": "TEXT NOT NULL DEFAULT ''",
+            "lat": "REAL",
+            "lon": "REAL",
+            "quality_json": "TEXT NOT NULL DEFAULT '{}'",
+            "phash": "TEXT NOT NULL DEFAULT ''",
+            "meta_json": "TEXT NOT NULL DEFAULT '{}'",
+        },
+    }
+    for table, additions in columns.items():
+        existing = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
+        for name, ddl in additions.items():
+            if name not in existing:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_items_job ON series_items(job_id)")
 
 
 def _clean_name(value: str, fallback: str) -> str:
@@ -231,15 +310,33 @@ def get_project(project_id: str, db_path=None) -> dict | None:
         db.close()
 
 
-def create_series(project_id: str, name: str, captured_at: str = "", db_path=None) -> dict:
+def create_series(
+    project_id: str,
+    name: str,
+    captured_at: str = "",
+    mode: str = "objects",
+    location: str = "",
+    source: str = "",
+    db_path=None,
+) -> dict:
     db = connect(db_path)
     try:
         if db.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone() is None:
             raise ValueError("Проект не найден.")
         series_id = _id("SER")
         db.execute(
-            "INSERT INTO series(id, project_id, name, captured_at, created_at) VALUES (?, ?, ?, ?, ?)",
-            (series_id, project_id, _clean_name(name, "Новая серия"), (captured_at or "")[:40], _now()),
+            "INSERT INTO series(id, project_id, name, captured_at, mode, location, source, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                series_id,
+                project_id,
+                _clean_name(name, "Новая серия"),
+                (captured_at or "")[:40],
+                mode if mode in ("objects", "fire", "vegetation") else "objects",
+                (location or "")[:160],
+                (source or "")[:160],
+                _now(),
+            ),
         )
         db.commit()
         row = db.execute("SELECT * FROM series WHERE id = ?", (series_id,)).fetchone()
@@ -293,6 +390,8 @@ def add_pending(
     source_name: str,
     source_path: str,
     image_sha256: str = "",
+    job_id: str = "",
+    meta: dict | None = None,
     db_path=None,
 ) -> dict:
     """Добавляет файл в серию. Повторный sha в этой серии не дублируется."""
@@ -307,12 +406,31 @@ def add_pending(
             ).fetchone()
             if existing is not None:
                 return dict(existing)
+        poster = meta or {}
         item_id = _id("ITM")
         now = _now()
         db.execute(
             "INSERT INTO series_items(id, series_id, source_name, source_path, image_sha256, "
-            "status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)",
-            (item_id, series_id, source_name[:200], source_path, image_sha256, now, now),
+            "status, job_id, width, height, taken_at, lat, lon, quality_json, phash, meta_json, "
+            "created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                item_id,
+                series_id,
+                source_name[:200],
+                source_path,
+                image_sha256,
+                job_id,
+                poster.get("width"),
+                poster.get("height"),
+                str(poster.get("taken_at") or "")[:40],
+                poster.get("lat"),
+                poster.get("lon"),
+                json.dumps(poster.get("quality") or {}, ensure_ascii=False),
+                str(poster.get("phash") or ""),
+                json.dumps(poster.get("meta") or {}, ensure_ascii=False),
+                now,
+                now,
+            ),
         )
         db.commit()
         row = db.execute("SELECT * FROM series_items WHERE id = ?", (item_id,)).fetchone()
@@ -648,5 +766,368 @@ def reviews(analysis_id: str, db_path=None) -> dict[str, dict]:
             (analysis_id,),
         ).fetchall()
         return {str(r["finding_index"]): dict(r) for r in rows}
+    finally:
+        db.close()
+
+# --- import jobs ---------------------------------------------------------
+
+
+def create_job(series_id: str, mode: str, source: str, total: int, db_path=None) -> dict:
+    db = connect(db_path)
+    try:
+        job_id = _id("IMP")
+        now = _now()
+        db.execute(
+            "INSERT INTO import_jobs(id, series_id, mode, source, status, control, total, "
+            "created_at, updated_at) VALUES (?, ?, ?, ?, 'preparing', 'pause', ?, ?, ?)",
+            (job_id, series_id, mode, source[:200], int(total), now, now),
+        )
+        db.commit()
+        return dict(db.execute("SELECT * FROM import_jobs WHERE id = ?", (job_id,)).fetchone())
+    finally:
+        db.close()
+
+
+def get_job(job_id: str, db_path=None) -> dict | None:
+    db = connect(db_path)
+    try:
+        row = db.execute("SELECT * FROM import_jobs WHERE id = ?", (job_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        db.close()
+
+
+def list_jobs(series_id: str | None = None, db_path=None) -> list[dict]:
+    db = connect(db_path)
+    try:
+        if series_id:
+            rows = db.execute(
+                "SELECT * FROM import_jobs WHERE series_id = ? ORDER BY created_at DESC LIMIT 50",
+                (series_id,),
+            ).fetchall()
+        else:
+            rows = db.execute("SELECT * FROM import_jobs ORDER BY created_at DESC LIMIT 50").fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        db.close()
+
+
+def set_job_control(job_id: str, control: str, db_path=None) -> dict | None:
+    if control not in ("run", "pause", "cancel"):
+        raise ValueError("Неизвестное управление очередью.")
+    db = connect(db_path)
+    try:
+        status = "running" if control == "run" else ("paused" if control == "pause" else "cancelled")
+        db.execute(
+            "UPDATE import_jobs SET control = ?, status = ?, updated_at = ? WHERE id = ?",
+            (control, status, _now(), job_id),
+        )
+        if control == "cancel":
+            db.execute(
+                "UPDATE series_items SET status = 'error', error = 'Отменено', updated_at = ? "
+                "WHERE job_id = ? AND status = 'pending'",
+                (_now(), job_id),
+            )
+        db.commit()
+        row = db.execute("SELECT * FROM import_jobs WHERE id = ?", (job_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        db.close()
+
+
+def claim_next(job_id: str, db_path=None) -> dict | None:
+    db = connect(db_path)
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(
+            "SELECT * FROM series_items WHERE job_id = ? AND status = 'pending' "
+            "ORDER BY created_at, id LIMIT 1",
+            (job_id,),
+        ).fetchone()
+        if row is None:
+            db.commit()
+            return None
+        db.execute(
+            "UPDATE series_items SET status = 'processing', updated_at = ? WHERE id = ?",
+            (_now(), row["id"]),
+        )
+        db.commit()
+        item = dict(row)
+        item["status"] = "processing"
+        return item
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def job_counts(job_id: str, db_path=None) -> dict:
+    db = connect(db_path)
+    try:
+        row = db.execute(
+            "SELECT SUM(status = 'ready') AS ready, SUM(status = 'error') AS failed, "
+            "SUM(status IN ('pending','processing')) AS waiting, COUNT(*) AS total "
+            "FROM series_items WHERE job_id = ?",
+            (job_id,),
+        ).fetchone()
+        data = dict(row or {})
+        return {key: int(value or 0) for key, value in data.items()}
+    finally:
+        db.close()
+
+
+def finish_job(job_id: str, message: str = "", db_path=None) -> None:
+    db = connect(db_path)
+    try:
+        counts = job_counts(job_id, db_path)
+        status = "cancelled" if db.execute(
+            "SELECT control FROM import_jobs WHERE id = ?", (job_id,)
+        ).fetchone()[0] == "cancel" else (
+            "done" if counts.get("waiting", 0) == 0 else "running"
+        )
+        db.execute(
+            "UPDATE import_jobs SET status = ?, done = ?, failed = ?, message = ?, updated_at = ? "
+            "WHERE id = ?",
+            (status, counts.get("ready", 0), counts.get("failed", 0), message[:300], _now(), job_id),
+        )
+        db.commit()
+    finally:
+        db.close()
+
+
+def recover_jobs(db_path=None) -> int:
+    db = connect(db_path)
+    try:
+        db.execute(
+            "UPDATE series_items SET status = 'pending', updated_at = ? "
+            "WHERE status = 'processing'",
+            (_now(),),
+        )
+        db.execute(
+            "UPDATE import_jobs SET status = 'running', control = 'run', updated_at = ? "
+            "WHERE status IN ('running','paused')",
+            (_now(),),
+        )
+        db.commit()
+        return int(db.execute("SELECT COUNT(*) FROM import_jobs WHERE status = 'running'").fetchone()[0])
+    finally:
+        db.close()
+
+
+def update_item_meta(item_id: str, meta: dict, db_path=None) -> None:
+    db = connect(db_path)
+    try:
+        db.execute(
+            "UPDATE series_items SET width = COALESCE(?, width), height = COALESCE(?, height), "
+            "taken_at = COALESCE(?, taken_at), lat = COALESCE(?, lat), lon = COALESCE(?, lon), "
+            "quality_json = COALESCE(?, quality_json), phash = COALESCE(?, phash), "
+            "meta_json = COALESCE(?, meta_json), updated_at = ? WHERE id = ?",
+            (
+                meta.get("width"),
+                meta.get("height"),
+                meta.get("taken_at"),
+                meta.get("lat"),
+                meta.get("lon"),
+                json.dumps(meta["quality"], ensure_ascii=False) if meta.get("quality") else None,
+                meta.get("phash"),
+                json.dumps(meta["meta"], ensure_ascii=False) if meta.get("meta") else None,
+                _now(),
+                item_id,
+            ),
+        )
+        db.commit()
+    finally:
+        db.close()
+
+
+def series_items(series_id: str, db_path=None) -> list[dict]:
+    db = connect(db_path)
+    try:
+        rows = db.execute(
+            "SELECT * FROM series_items WHERE series_id = ? ORDER BY created_at, id",
+            (series_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        db.close()
+
+
+# --- evidence / audit ----------------------------------------------------
+
+
+def audit_append(action: str, entity: str, payload: dict | None = None, actor: str = "local", db_path=None) -> dict:
+    import hashlib
+
+    db = connect(db_path)
+    try:
+        previous = db.execute("SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1").fetchone()
+        prev_hash = previous["hash"] if previous else ""
+        created = _now()
+        body = json.dumps(payload or {}, ensure_ascii=False, sort_keys=True)
+        digest = hashlib.sha256(
+            f"{prev_hash}|{created}|{actor}|{action}|{entity}|{body}".encode("utf-8")
+        ).hexdigest()
+        db.execute(
+            "INSERT INTO audit_log(created_at, actor, action, entity, payload, prev_hash, hash) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (created, actor[:80], action[:80], entity[:200], body, prev_hash, digest),
+        )
+        db.commit()
+        return {"created_at": created, "actor": actor, "action": action, "entity": entity,
+                "payload": payload or {}, "prev_hash": prev_hash, "hash": digest}
+    finally:
+        db.close()
+
+
+def audit_list(entity: str | None = None, limit: int = 200, db_path=None) -> list[dict]:
+    db = connect(db_path)
+    try:
+        if entity:
+            rows = db.execute(
+                "SELECT * FROM audit_log WHERE entity = ? ORDER BY id DESC LIMIT ?",
+                (entity, max(1, min(int(limit), 1000))),
+            ).fetchall()
+        else:
+            rows = db.execute(
+                "SELECT * FROM audit_log ORDER BY id DESC LIMIT ?",
+                (max(1, min(int(limit), 1000)),),
+            ).fetchall()
+        items = []
+        for row in rows:
+            item = dict(row)
+            item["payload"] = json.loads(item.get("payload") or "{}")
+            items.append(item)
+        return items
+    finally:
+        db.close()
+
+
+def audit_verify(db_path=None) -> dict:
+    import hashlib
+
+    db = connect(db_path)
+    try:
+        rows = db.execute("SELECT * FROM audit_log ORDER BY id").fetchall()
+        prev = ""
+        for row in rows:
+            body = row["payload"] or "{}"
+            expected = hashlib.sha256(
+                f"{prev}|{row['created_at']}|{row['actor']}|{row['action']}|{row['entity']}|{body}".encode("utf-8")
+            ).hexdigest()
+            if row["prev_hash"] != prev or row["hash"] != expected:
+                return {"ok": False, "broken_at": row["id"], "entries": len(rows)}
+            prev = row["hash"]
+        return {"ok": True, "entries": len(rows), "tail": prev}
+    finally:
+        db.close()
+
+
+# --- datasets ------------------------------------------------------------
+
+
+def create_dataset_version(project_id: str, name: str, fmt: str, images: int, findings: int,
+                           path: str = "", db_path=None) -> dict:
+    db = connect(db_path)
+    try:
+        version_id = _id("DS")
+        db.execute(
+            "INSERT INTO dataset_versions(id, project_id, name, format, count_images, "
+            "count_findings, path, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (version_id, project_id, name[:120], fmt, int(images), int(findings), path, _now()),
+        )
+        db.commit()
+        return dict(db.execute("SELECT * FROM dataset_versions WHERE id = ?", (version_id,)).fetchone())
+    finally:
+        db.close()
+
+
+def list_dataset_versions(project_id: str, db_path=None) -> list[dict]:
+    db = connect(db_path)
+    try:
+        rows = db.execute(
+            "SELECT * FROM dataset_versions WHERE project_id = ? ORDER BY created_at DESC",
+            (project_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        db.close()
+
+def assign_items_job(item_ids: list[str], job_id: str, db_path=None) -> int:
+    if not item_ids:
+        return 0
+    db = connect(db_path)
+    try:
+        updated = 0
+        for item_id in item_ids:
+            cursor = db.execute(
+                "UPDATE series_items SET job_id = ?, status = 'pending', error = '', updated_at = ? "
+                "WHERE id = ? AND status IN ('pending','error')",
+                (job_id, _now(), item_id),
+            )
+            updated += cursor.rowcount
+        db.commit()
+        return updated
+    finally:
+        db.close()
+
+def set_job_message(job_id: str, message: str, db_path=None) -> None:
+    db = connect(db_path)
+    try:
+        db.execute(
+            "UPDATE import_jobs SET message = ?, updated_at = ? WHERE id = ?",
+            (message[:300], _now(), job_id),
+        )
+        db.commit()
+    finally:
+        db.close()
+
+
+def append_job_message(job_id: str, message: str, db_path=None) -> None:
+    set_job_message(job_id, message, db_path=db_path)
+
+def set_series_location(series_id: str, lat: float | None, lon: float | None, location: str = "", db_path=None) -> dict:
+    db = connect(db_path)
+    try:
+        db.execute(
+            "UPDATE series SET location = ? WHERE id = ?",
+            ((location or "")[:160], series_id),
+        )
+        if lat is not None and lon is not None:
+            db.execute(
+                "UPDATE series_items SET lat = COALESCE(lat, ?), lon = COALESCE(lon, ?), updated_at = ? "
+                "WHERE series_id = ?",
+                (float(lat), float(lon), _now(), series_id),
+            )
+        db.commit()
+        row = db.execute("SELECT * FROM series WHERE id = ?", (series_id,)).fetchone()
+        return _series_row(db, row) if row else {}
+    finally:
+        db.close()
+
+def save_report_template(name: str, description: str, payload: dict, template_id: str = "", db_path=None) -> dict:
+    db = connect(db_path)
+    try:
+        tid = template_id or _id("TPL")
+        db.execute(
+            "INSERT OR REPLACE INTO report_templates(id, name, description, payload, created_at) "
+            "VALUES (?, ?, ?, ?, COALESCE((SELECT created_at FROM report_templates WHERE id = ?), ?))",
+            (tid, name[:120], description[:300], json.dumps(payload, ensure_ascii=False), tid, _now()),
+        )
+        db.commit()
+        row = db.execute("SELECT * FROM report_templates WHERE id = ?", (tid,)).fetchone()
+        item = dict(row)
+        item["payload"] = json.loads(item["payload"])
+        return item
+    finally:
+        db.close()
+
+
+def delete_report_template(template_id: str, db_path=None) -> bool:
+    db = connect(db_path)
+    try:
+        cursor = db.execute("DELETE FROM report_templates WHERE id = ?", (template_id,))
+        db.commit()
+        return cursor.rowcount > 0
     finally:
         db.close()

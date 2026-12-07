@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-REGISTRY_PATH = ROOT / "models" / "registry.json"
+ROOT = Path(os.environ.get("KARDON_ROOT") or Path(__file__).resolve().parents[2])
+MODELS_DIR = Path(os.environ.get("KARDON_MODELS_DIR") or ROOT / "models")
+REGISTRY_PATH = MODELS_DIR / "registry.json"
 
 STATUSES = (
     "CANDIDATE",
@@ -63,7 +65,12 @@ def default_model_id(path: str | Path | None = None) -> str:
 
 def model_path(entry: dict) -> Path:
     path = Path(entry["weights_file"])
-    return path if path.is_absolute() else ROOT / path
+    if path.is_absolute():
+        return path
+    parts = path.parts
+    if parts and parts[0] == "models":
+        return MODELS_DIR.joinpath(*parts[1:])
+    return MODELS_DIR / path
 
 
 def sha256_file(path: str | Path) -> str:

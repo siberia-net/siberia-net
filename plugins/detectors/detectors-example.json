@@ -1,0 +1,6 @@
+{
+  "name": "Свой ONNX-детектор",
+  "type": "detector",
+  "description": "Положите ONNX-веса и sidecar JSON в models/candidates.",
+  "verified": false
+}

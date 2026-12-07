@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -27,6 +28,7 @@ from vision.fire_smoke import load_fire_smoke
 from vision.vegetation import analyze_vegetation
 
 ROOT = Path(__file__).resolve().parents[2]
+DATA = Path(os.environ.get("KARDON_DATA_DIR") or ROOT / "data")
 ALLOWED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 
 BASE_LIMITATIONS = [
@@ -263,7 +265,7 @@ def analyze_image(
                 detector_info = detector.info()
                 if detections:
                     annotation_path = f"data/annotated/{analysis_id}.jpg"
-                    annotate(img, detections, ROOT / annotation_path)
+                    annotate(img, detections, DATA / annotation_path.removeprefix("data/"))
                 limitations.append(DETECTOR_LIMITATION)
             except Exception as exc:
                 warnings.append(f"fire/smoke detector failed: {exc.__class__.__name__}: {exc}")
@@ -271,7 +273,7 @@ def analyze_image(
             warnings.append(f"Детектор огня/дыма недоступен: {det_err}")
 
     mask_rel = f"data/masks/{analysis_id}.png"
-    vegetation = analyze_vegetation(img, mask_path=ROOT / mask_rel)
+    vegetation = analyze_vegetation(img, mask_path=DATA / mask_rel.removeprefix("data/"))
     vegetation["mask_path"] = mask_rel
     if use_semantic_vegetation:
         segmenter, seg_err = _cached_segmenter(
@@ -280,7 +282,7 @@ def analyze_image(
         if segmenter is not None:
             try:
                 semantic_mask = f"data/masks/{analysis_id}-semantic.jpg"
-                vegetation["semantic"] = segmenter.predict(img, ROOT / semantic_mask)
+                vegetation["semantic"] = segmenter.predict(img, DATA / semantic_mask.removeprefix("data/"))
                 vegetation["semantic"]["mask_path"] = semantic_mask
                 vegetation["semantic_fraction"] = vegetation["semantic"]["vegetation_fraction"]
             except Exception as exc:

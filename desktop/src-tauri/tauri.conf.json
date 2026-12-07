@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KARDON",
+  "version": "1.1.0",
+  "identifier": "net.siberia.kardon",
+  "build": {
+    "frontendDist": "../../web/static"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ],
+    "resources": [
+      "../../native/bin/kardon_metrics.dll",
+      "../../models/registry.json",
+      "resources/kardon-server"
+    ],
+    "shortDescription": "Локальный анализ фотографий KARDON",
+    "longDescription": "KARDON — локальная рабочая станция анализа фотографий: проекты, очередь, контроль качества, карта, отчёты и подпись. Без облака."
+  }
+}

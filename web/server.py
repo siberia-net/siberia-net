@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import shutil
 import threading
 import uuid
@@ -34,6 +35,9 @@ for candidate in (str(APP), str(ROOT)):
 
 import storage  # noqa: E402
 import workspace  # noqa: E402
+import jobs  # noqa: E402
+import imaging  # noqa: E402
+import evidence  # noqa: E402
 from lab.objects import (  # noqa: E402
     DEFAULT_THRESHOLD as OBJECTS_THRESHOLD,
     MODEL_ID as OBJECTS_MODEL_ID,
@@ -48,39 +52,48 @@ from vision.pipeline import (  # noqa: E402
     analyze_image,
 )
 from web.swarm_api import router as swarm_router  # noqa: E402
+from web.studio_api import router as studio_router  # noqa: E402
 
 APP_VERSION = "1.1.0"
 LOGGER = logging.getLogger("kardon.web")
 STATIC = ROOT / "web" / "static"
-UPLOADS = ROOT / "data" / "uploads"
-ANNOTATED = ROOT / "data" / "annotated"
-REPORTS = ROOT / "data" / "reports"
-THUMBS = ROOT / "data" / "thumbs"
+DATA = Path(os.environ.get("KARDON_DATA_DIR") or ROOT / "data")
+MODELS = Path(os.environ.get("KARDON_MODELS_DIR") or ROOT / "models")
+UPLOADS = DATA / "uploads"
+ANNOTATED = DATA / "annotated"
+REPORTS = DATA / "reports"
+THUMBS = DATA / "thumbs"
 MAX_BYTES = 20 * 1024 * 1024
 DEMO_CANDIDATES = (
     STATIC / "media" / "sample-smoke.webp",
     ROOT / "frontend" / "public" / "media" / "sample-smoke.webp",
     ROOT / "data" / "dfire_det" / "images" / "test_public" / "PublicDataset01092.jpg",
 )
-MEDIA_ROOTS = (UPLOADS, ANNOTATED, ROOT / "data" / "masks", ROOT / "data" / "samples")
+MEDIA_ROOTS = (UPLOADS, ANNOTATED, DATA / "masks", DATA / "samples")
 MODEL_FILES = (
-    ROOT / "models" / "pyro_rexnet1_0x.onnx",
-    ROOT / "models" / "vit_fire_smoke.onnx",
-    ROOT / "models" / "fire_smoke_retinanet.onnx",
+    MODELS / "pyro_rexnet1_0x.onnx",
+    MODELS / "vit_fire_smoke.onnx",
+    MODELS / "fire_smoke_retinanet.onnx",
 )
-OBJECTS_MODEL_FILE = ROOT / "models" / "yolos_tiny.onnx"
-VEGETATION_CANDIDATE = ROOT / "models" / "candidates" / "vegetation_deeplabv3.onnx"
+OBJECTS_MODEL_FILE = MODELS / "yolos_tiny.onnx"
+VEGETATION_CANDIDATE = MODELS / "candidates" / "vegetation_deeplabv3.onnx"
 _analyze_lock = threading.Lock()
 _objects_lock = threading.Lock()
 _pdf_lock = threading.Lock()
 _thumb_lock = threading.Lock()
 _demo_digest: tuple[tuple[str, int, int], str] | None = None
+LAN_TOKEN = os.environ.get("KARDON_LAN_TOKEN", "")
 
 for folder in (UPLOADS, ANNOTATED, REPORTS, THUMBS):
     folder.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="KARDON", version=APP_VERSION, docs_url=None, redoc_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+
+
+@app.on_event("startup")
+def _start_import_queue() -> None:
+    jobs.QUEUE.start()
 
 
 class ProjectIn(BaseModel):
@@ -136,6 +149,19 @@ async def cache_headers(request, call_next):
     return response
 
 
+@app.middleware("http")
+async def lan_guard(request, call_next):
+    path = request.url.path
+    if (
+        LAN_TOKEN
+        and path.startswith("/api/")
+        and path not in ("/api/health",)
+        and request.headers.get("x-kardon-token") != LAN_TOKEN
+    ):
+        return JSONResponse({"detail": "Нужен LAN-токен."}, status_code=401)
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
@@ -144,12 +170,17 @@ app.add_middleware(
 )
 
 app.include_router(swarm_router)
+app.include_router(studio_router)
 
 def _resolve(value: str | Path | None) -> Path | None:
     if not value:
         return None
     path = Path(value)
-    return path if path.is_absolute() else ROOT / path
+    if path.is_absolute():
+        return path
+    if path.parts and path.parts[0] == "data":
+        return DATA.joinpath(*path.parts[1:])
+    return ROOT / path
 
 
 def _inside(path: Path) -> bool:
@@ -270,7 +301,7 @@ def _vegetation_choice() -> tuple[bool, Path | None]:
     selected = workspace.get_setting("vegetation_model", "rgb")
     if selected == "rgb":
         return False, None
-    folder = ROOT / "models" / "candidates"
+    folder = MODELS / "candidates"
     for sidecar in sorted(folder.glob("*.json")):
         try:
             meta = json.loads(sidecar.read_text(encoding="utf-8"))
@@ -278,7 +309,7 @@ def _vegetation_choice() -> tuple[bool, Path | None]:
             continue
         if meta.get("key") != selected or not meta.get("file"):
             continue
-        target = (ROOT / "models" / str(meta["file"])).resolve()
+        target = (MODELS / str(meta["file"])).resolve()
         if folder.resolve() in target.parents and target.exists():
             return True, target
     return False, None
@@ -401,14 +432,14 @@ def model_catalog() -> dict:
         "sha256": "",
         "note": "Текущая основная версия растительности: индексы по RGB без отдельной модели.",
     }]
-    candidate_dir = ROOT / "models" / "candidates"
+    candidate_dir = MODELS / "candidates"
     if candidate_dir.exists():
         for meta_path in sorted(candidate_dir.glob("*.json")):
             try:
                 payload = json.loads(meta_path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
-            onnx = ROOT / "models" / payload.get("file", "")
+            onnx = MODELS / payload.get("file", "")
             entries.append({
                 "key": payload.get("key", meta_path.stem),
                 "task": payload.get("task", "detection"),
@@ -525,6 +556,10 @@ async def analyze(file: UploadFile = File(...)) -> dict:
             detail="Анализ не выполнен. Попробуйте другой файл.",
         ) from exc
     _thumb_for(item)
+    workspace.audit_append(
+        "analysis", f"analysis:{item.analysis_id}",
+        {"sha256": item.image_sha256, "category": item.category, "model": item.model.model_id},
+    )
     return _payload(item)
 
 
@@ -692,12 +727,45 @@ _demo_project_lock = threading.Lock()
 _veg_demo_lock = threading.Lock()
 
 
+def _demo_point(index: int) -> tuple[float, float]:
+    return 10.955 + index * 0.003, -63.848 + index * 0.004
+
+
+def _seed_demo_geo(project_id: str) -> None:
+    project = workspace.get_project(project_id)
+    if not project:
+        return
+    for index, series in enumerate(project.get("series", [])):
+        detail = workspace.get_series(series["id"]) or series
+        if any(item.get("lat") is not None for item in detail.get("items", [])):
+            continue
+        lat, lon = _demo_point(index)
+        workspace.set_series_location(series["id"], lat, lon, "Порламар")
+
+
+def _seed_demo_quality(project_id: str) -> None:
+    project = workspace.get_project(project_id)
+    if not project:
+        return
+    for series in project.get("series", []):
+        for item in workspace.series_items(series["id"]):
+            if item.get("quality_json") not in ("", "{}", None):
+                continue
+            try:
+                meta = imaging.inspect(item["source_path"])
+                workspace.update_item_meta(item["id"], meta)
+            except Exception:  # noqa: BLE001
+                continue
+
+
 def _ensure_demo_project() -> str:
     existing = next(
         (entry for entry in workspace.list_projects() if entry["name"] == _DEMO_PROJECT_NAME),
         None,
     )
     if existing is not None:
+        _seed_demo_geo(existing["id"])
+        _seed_demo_quality(existing["id"])
         return existing["id"]
     with _demo_project_lock:
         existing = next(
@@ -705,21 +773,27 @@ def _ensure_demo_project() -> str:
             None,
         )
         if existing is not None:
+            _seed_demo_geo(existing["id"])
+            _seed_demo_quality(existing["id"])
             return existing["id"]
         project = workspace.create_project(
             _DEMO_PROJECT_NAME,
             "Публичный пример: две серии уличных снимков, проверка находок, сравнение и отчёт.",
         )
-        for name, captured_at, asset in _DEMO_SERIES:
+        for index, (name, captured_at, asset) in enumerate(_DEMO_SERIES):
             source = ROOT / "web" / "static" / "media" / asset
             if not source.exists():
                 continue
-            series = workspace.create_series(project["id"], name, captured_at)
+            lat, lon = _demo_point(index)
+            series = workspace.create_series(
+                project["id"], name, captured_at, "objects", "Порламар", "Wikimedia CC0"
+            )
             target = UPLOADS / f"demo-project-{uuid.uuid4().hex}{source.suffix.lower()}"
             shutil.copyfile(source, target)
             digest = hashlib.sha256(source.read_bytes()).hexdigest()
             item = workspace.add_pending(
-                series["id"], asset, str(target), digest
+                series["id"], asset, str(target), digest,
+                meta={"lat": lat, "lon": lon, "taken_at": captured_at, "meta": {"place": "Порламар"}},
             )
             workspace.mark_processing(item["id"])
             try:
@@ -742,6 +816,7 @@ def _ensure_demo_project() -> str:
                     analysis.analysis_id, 1, "defer",
                     "Проверить по оригиналу",
                 )
+        _seed_demo_quality(project["id"])
         return project["id"]
 
 
@@ -887,12 +962,14 @@ def series_detail(series_id: str) -> dict:
 @app.post("/api/series/{series_id}/batch")
 async def series_batch(
     series_id: str,
-    background: BackgroundTasks,
     files: list[UploadFile] = File(...),
+    background: bool = Query(default=False),
 ) -> dict:
-    if workspace.get_series(series_id) is None:
+    series = workspace.get_series(series_id)
+    if series is None:
         raise HTTPException(status_code=404, detail="Серия не найдена.")
     accepted = 0
+    item_ids: list[str] = []
     for file in files:
         suffix = Path(file.filename or "").suffix.lower()
         if suffix not in ALLOWED_SUFFIXES:
@@ -908,19 +985,33 @@ async def series_batch(
         digest = hashlib.sha256(content).hexdigest()
         target = UPLOADS / f"{uuid.uuid4().hex}{suffix}"
         target.write_bytes(content)
+        try:
+            meta = imaging.inspect(target)
+        except Exception:  # noqa: BLE001 - a broken frame becomes a queue error, not a 500
+            meta = {"sha256": digest, "quality": {}, "meta": {}}
         entry = workspace.add_pending(
-            series_id, file.filename or target.name, str(target), digest
+            series_id, file.filename or target.name, str(target), digest, meta=meta
         )
         if entry["status"] == "pending" and entry["source_path"] == str(target):
             accepted += 1
-            background.add_task(_process_workspace_item, entry["id"], target, file.filename or target.name)
+            item_ids.append(entry["id"])
         else:
             target.unlink(missing_ok=True)
-    return {"series": _enrich_series(workspace.get_series(series_id)), "accepted": accepted}
+    job = (
+        jobs.enqueue_items(series_id, item_ids, mode=series.get("mode", "objects"))
+        if background and item_ids
+        else jobs.process_sync(series_id, item_ids, mode=series.get("mode", "objects")) if item_ids else None
+    )
+    workspace.audit_append("import", f"series:{series_id}", {"accepted": accepted, "files": len(files)})
+    return {
+        "series": _enrich_series(workspace.get_series(series_id)),
+        "accepted": accepted,
+        "job": job,
+    }
 
 
 @app.post("/api/series/items/{item_id}/retry")
-def retry_item(item_id: str, background: BackgroundTasks) -> dict:
+def retry_item(item_id: str) -> dict:
     entry = workspace.get_item(item_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="Файл не найден.")
@@ -932,8 +1023,11 @@ def retry_item(item_id: str, background: BackgroundTasks) -> dict:
             status_code=409,
             detail="Исходный файл не найден. Загрузите его в серию заново.",
         )
-    background.add_task(_process_workspace_item, item_id, path, entry["source_name"])
-    return {"item": entry, "queued": True}
+    series = workspace.get_series(entry["series_id"])
+    queued = jobs.enqueue_items(
+        entry["series_id"], [item_id], mode=(series or {}).get("mode", "objects"), source="retry"
+    )
+    return {"item": entry, "queued": True, "job": queued}
 
 
 @app.get("/api/queue")
@@ -960,9 +1054,14 @@ def save_review(analysis_id: str, payload: ReviewIn) -> dict:
     if payload.index >= len(item.detections):
         raise HTTPException(status_code=400, detail="Индекс находки вне результата.")
     try:
-        return workspace.set_review(analysis_id, payload.index, payload.decision, payload.note)
+        result = workspace.set_review(analysis_id, payload.index, payload.decision, payload.note)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workspace.audit_append(
+        "review", f"analysis:{analysis_id}",
+        {"index": payload.index, "decision": payload.decision, "note": payload.note[:300]},
+    )
+    return result
 
 
 @app.delete("/api/analysis/{analysis_id}/reviews/{index}")
@@ -1014,12 +1113,26 @@ def create_report(payload: ReportIn) -> dict:
             project=project_name,
             note=payload.note.strip()[:1000],
             comparisons=payload.comparisons,
+            sections=sections or None,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
         LOGGER.exception("report failed")
         raise HTTPException(status_code=500, detail=f"Отчёт не сформирован: {exc}") from exc
+    signature = None
+    try:
+        signature = evidence.sign_report(report_id, REPORTS / report_id)
+        import zipfile
+        with zipfile.ZipFile(REPORTS / report_id / "kardon-report.zip", "a", zipfile.ZIP_DEFLATED) as archive:
+            for name in ("kardon-report.sig", "kardon-public-key.pem", "kardon-signature.json"):
+                path = REPORTS / report_id / name
+                if path.exists():
+                    archive.write(path, name)
+    except Exception:  # noqa: BLE001 - report is still usable without a local key
+        LOGGER.exception("report signing failed")
+    workspace.audit_append("report", f"report:{report_id}",
+                           {"frames": result["frames"], "findings": result["findings"]})
     return {
         "report_id": report_id,
         "title": result["title"],
@@ -1029,6 +1142,8 @@ def create_report(payload: ReportIn) -> dict:
         "csv_url": f"/api/reports/{report_id}/csv",
         "json_url": f"/api/reports/{report_id}/json",
         "zip_url": f"/api/reports/{report_id}/zip",
+        "signature_url": f"/api/reports/{report_id}/signature" if signature else None,
+        "verify_url": f"/api/reports/{report_id}/verify",
     }
 
 

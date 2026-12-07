@@ -48,6 +48,32 @@ export function ReviewDesk({
 
   const ratio = active && active.width > 0 && active.height > 0 ? active.width / active.height : 4 / 3;
 
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        setSelected((value) => Math.min(findings.length - 1, value + 1));
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        setSelected((value) => Math.max(0, value - 1));
+      } else if (event.key === "Enter" && finding) {
+        event.preventDefault();
+        onReview(selected, "confirm", note || review?.note || "");
+      } else if (event.key === "Backspace" && finding) {
+        event.preventDefault();
+        onReview(selected, "error", note || review?.note || "");
+      } else if (event.key === " " && finding) {
+        event.preventDefault();
+        onReview(selected, "defer", note || review?.note || "");
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [active, findings.length, finding, selected, note, review, onReview]);
+
   const progress = useMemo(
     () =>
       items.map((item) => {

@@ -2,6 +2,36 @@
 
 Формат: Keep a Changelog. Версии проекта — смысловые, не semver-обещание.
 
+## [Unreleased] — итерация 23
+
+### Added
+
+- Tauri 2 desktop shell: Rust-окно, запуск Python sidecar, нативный выбор папки,
+  SHA-256 файлов, NSIS installer.
+- C++ `kardon_metrics.dll`: dHash через Windows Imaging Component.
+- Импорт папки/SD, автоскан, очередь с паузой/отменой/восстановлением.
+- Контроль качества съёмки, EXIF GPS, локальная карта покрытия, GeoJSON.
+- Паспорт снимка, цепочка аудита, Ed25519-подпись и проверка отчёта.
+- Активное обучение: COCO/YOLO/KARDON JSON, версии датасетов.
+- Локальный помощник Ollama, похожие кадры по dHash, режимы Оператор/Эксперт.
+- Portable-профиль (`portable.flag`), LAN-токен и мобильный браузер.
+- CLI `tools/kardon_cli.py`, плагины детекторов/экспорта, бенчмарк моделей.
+
+### Changed
+
+- `KARDON_DATA_DIR`, `KARDON_MODELS_DIR`, `KARDON_NATIVE_DIR` поддерживаются
+  сервером, реестром моделей и pipeline.
+- Шаблоны отчётов сохраняются пользователем; PDF получил страницу паспорта.
+- Sidecar собирается PyInstaller; installer ≈105 МБ.
+
+### Verified
+
+- `test_studio` + `test_web` + `test_storage` + `test_pipeline` +
+  `test_swarm_api` — 25 passed.
+- Tauri `cargo check` и release build; NSIS installer собран.
+- Smoke: импорт папки → очередь → паспорт → отчёт → подпись → dataset.
+- C++ DLL собрана MSVC и проверена на JPEG.
+
 ## [Unreleased] — итерация 22
 
 ### Added

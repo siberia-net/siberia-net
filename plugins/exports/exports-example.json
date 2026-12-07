@@ -1,0 +1,6 @@
+{
+  "name": "GeoJSON для QGIS",
+  "type": "export",
+  "format": "geojson",
+  "description": "Точки съёмки и маршруты серий в EPSG:4326."
+}

@@ -183,7 +183,7 @@ export function ResultView({
         </dl>
 
         {probabilityEntries.length > 0 && (
-          <section className="detail-block" aria-labelledby="probabilities-title">
+          <section className="detail-block expert-only" aria-labelledby="probabilities-title">
             <div className="detail-head">
               <h2 id="probabilities-title">Распределение fire/smoke</h2>
               <span>{components.fire_smoke?.model_id || "4-class ViT"}</span>
@@ -228,7 +228,7 @@ export function ResultView({
           )}
         </section>
 
-        <section className="detail-block" aria-labelledby="uncertainty-title">
+        <section className="detail-block expert-only" aria-labelledby="uncertainty-title">
           <div className="detail-head">
             <h2 id="uncertainty-title">Неопределённость и решение</h2>
             <span>{components.decision?.uncertain ? "нужна проверка" : "решение модели"}</span>

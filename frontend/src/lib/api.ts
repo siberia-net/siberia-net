@@ -112,6 +112,15 @@ export type SeriesItem = {
   error: string;
   created_at: string;
   updated_at: string;
+  job_id?: string;
+  width?: number | null;
+  height?: number | null;
+  taken_at?: string;
+  lat?: number | null;
+  lon?: number | null;
+  quality_json?: string;
+  phash?: string;
+  meta_json?: string;
   summary?: ArchiveItem | null;
   reviews?: Reviews;
 };
@@ -122,6 +131,9 @@ export type Series = {
   name: string;
   captured_at: string;
   created_at: string;
+  mode?: "objects" | "fire" | "vegetation";
+  location?: string;
+  source?: string;
   photos: number;
   ready: number;
   waiting: number;
@@ -192,10 +204,21 @@ export type ReportResult = {
   csv_url: string;
   json_url: string;
   zip_url: string;
+  signature_url?: string | null;
+  verify_url?: string;
 };
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  const headers = new Headers(init?.headers);
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("lan_token");
+    if (fromUrl) window.localStorage.setItem("kardon:lan-token", fromUrl);
+    const token = fromUrl || window.localStorage.getItem("kardon:lan-token");
+    if (token) headers.set("X-Kardon-Token", token);
+  } catch {
+    // storage can be blocked in private mode
+  }
+  const response = await fetch(url, { ...init, headers });
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
     try {
@@ -338,22 +361,31 @@ export function createSeries(
   projectId: string,
   name: string,
   capturedAt = "",
+  mode: "objects" | "fire" | "vegetation" = "objects",
+  location = "",
+  source = "",
 ): Promise<Series> {
   return request<Series>(`/api/projects/${encodeURIComponent(projectId)}/series`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, captured_at: capturedAt }),
+    body: JSON.stringify({
+      name,
+      captured_at: capturedAt,
+      mode,
+      location,
+      source,
+    }),
   });
 }
 
 export async function uploadSeriesBatch(
   seriesId: string,
   files: File[],
-): Promise<{ series: Series; accepted: number }> {
+): Promise<{ series: Series; accepted: number; job?: ImportJobResult | null }> {
   const form = new FormData();
   for (const file of files) form.append("files", file);
-  return request<{ series: Series; accepted: number }>(
-    `/api/series/${encodeURIComponent(seriesId)}/batch`,
+  return request<{ series: Series; accepted: number; job?: ImportJobResult | null }>(
+    `/api/series/${encodeURIComponent(seriesId)}/batch?background=1`,
     { method: "POST", body: form },
   );
 }
@@ -396,5 +428,310 @@ export function createReport(payload: {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+  });
+}
+
+// --- studio / app features ------------------------------------------------
+
+export type ImportJob = {
+  id: string;
+  series_id: string;
+  mode: string;
+  source: string;
+  status: "running" | "paused" | "done" | "cancelled" | "error";
+  control: "run" | "pause" | "cancel";
+  total: number;
+  done: number;
+  failed: number;
+  message: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ImportJobResult = {
+  job: ImportJob;
+  accepted: number;
+  ready: number;
+  failed: number;
+  waiting: number;
+  total: number;
+};
+
+export type QualityItem = {
+  score: number;
+  status: string;
+  advice: string;
+  usable: boolean;
+  sharpness?: number;
+  contrast?: number;
+  mean?: number;
+};
+
+export type QualityResponse = {
+  series_id: string;
+  summary: {
+    ready: boolean;
+    count: number;
+    usable: number;
+    average: number | null;
+    suitable: boolean;
+    advice: string[];
+  };
+  items: Array<{
+    id: string;
+    source_name: string;
+    status: string;
+    width?: number | null;
+    height?: number | null;
+    taken_at?: string;
+    lat?: number | null;
+    lon?: number | null;
+    quality: QualityItem | Record<string, never>;
+  }>;
+};
+
+export type Passport = {
+  schema: string;
+  analysis_id: string;
+  created_at: string;
+  source_id: string;
+  image_sha256: string;
+  category: string;
+  confidence: number | null;
+  model: Analysis["model"];
+  quality: Record<string, unknown>;
+  reviews: Reviews;
+  limitations: string[];
+  warnings: string[];
+  audit: Array<{ action: string; created_at: string; actor: string; hash: string }>;
+  audit_chain: { ok: boolean; entries: number };
+};
+
+export type SimilarItem = {
+  analysis_id: string;
+  distance: number;
+  source_id: string;
+  category: string;
+  confidence: number | null;
+  thumb_url: string;
+};
+
+export type DatasetVersion = {
+  id: string;
+  project_id: string;
+  name: string;
+  format: string;
+  count_images: number;
+  count_findings: number;
+  path: string;
+  created_at: string;
+};
+
+export type AssistantStatus = {
+  available: boolean;
+  models: string[];
+  model: string;
+  url: string;
+  error?: string;
+};
+
+export type PluginEntry = {
+  id: string;
+  name: string;
+  type: string;
+  version: string;
+  description?: string;
+  path: string;
+};
+
+export function scanImport(
+  seriesId: string,
+  payload: { folder?: string; paths?: string[]; mode?: string },
+): Promise<ImportJobResult> {
+  return request<ImportJobResult>("/api/import/scan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ series_id: seriesId, ...payload }),
+  });
+}
+
+export function getImportJobs(seriesId?: string): Promise<{ items: ImportJob[] }> {
+  const query = seriesId ? `?series_id=${encodeURIComponent(seriesId)}` : "";
+  return request<{ items: ImportJob[] }>(`/api/import/jobs${query}`);
+}
+
+export function getImportJob(jobId: string): Promise<ImportJobResult> {
+  return request<ImportJobResult>(`/api/import/jobs/${encodeURIComponent(jobId)}`);
+}
+
+export function controlImportJob(
+  jobId: string,
+  action: "pause" | "resume" | "cancel",
+): Promise<ImportJobResult> {
+  return request<ImportJobResult>(
+    `/api/import/jobs/${encodeURIComponent(jobId)}/${action}`,
+    { method: "POST" },
+  );
+}
+
+export function getSeriesQuality(seriesId: string): Promise<QualityResponse> {
+  return request<QualityResponse>(`/api/series/${encodeURIComponent(seriesId)}/quality`);
+}
+
+export function getProjectGeoJson(projectId: string): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>(`/api/projects/${encodeURIComponent(projectId)}/geojson`);
+}
+
+export function getProjectCoverage(projectId: string): Promise<{
+  points: number;
+  series: number;
+  bbox: number[] | null;
+  center?: number[];
+}> {
+  return request(`/api/projects/${encodeURIComponent(projectId)}/coverage`);
+}
+
+export function getMapPacks(): Promise<{ items: Array<Record<string, unknown>>; offline: boolean }> {
+  return request("/api/map-packs");
+}
+
+export function setSeriesLocation(
+  seriesId: string,
+  lat: number | null,
+  lon: number | null,
+  location = "",
+): Promise<unknown> {
+  return request(`/api/series/${encodeURIComponent(seriesId)}/location`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lat, lon, location }),
+  });
+}
+
+export function getPassport(analysisId: string): Promise<Passport> {
+  return request<Passport>(`/api/analysis/${encodeURIComponent(analysisId)}/passport`);
+}
+
+export function getSimilar(analysisId: string): Promise<{
+  analysis_id: string;
+  phash: string;
+  items: SimilarItem[];
+}> {
+  return request(`/api/analysis/${encodeURIComponent(analysisId)}/similar`);
+}
+
+export function getAudit(entity?: string): Promise<{
+  items: Array<{ action: string; entity: string; created_at: string; hash: string }>;
+  verify: { ok: boolean; entries: number; broken_at?: number };
+}> {
+  const query = entity ? `?entity=${encodeURIComponent(entity)}` : "";
+  return request(`/api/audit${query}`);
+}
+
+export function signReport(reportId: string): Promise<Record<string, unknown>> {
+  return request(`/api/reports/${encodeURIComponent(reportId)}/sign`, { method: "POST" });
+}
+
+export function verifyReport(reportId: string): Promise<{
+  ok: boolean;
+  report_id: string;
+  sha256?: string;
+  reason?: string;
+  public_key?: string;
+}> {
+  return request(`/api/reports/${encodeURIComponent(reportId)}/verify`);
+}
+
+export function createDataset(payload: {
+  project_id: string;
+  format: "coco" | "yolo" | "kardon";
+  name: string;
+  include_unreviewed?: boolean;
+}): Promise<{
+  version: string;
+  format: string;
+  images: number;
+  findings: number;
+  classes: string[];
+  zip: string;
+}> {
+  return request("/api/learning/datasets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getDatasets(projectId: string): Promise<{ items: DatasetVersion[] }> {
+  return request(`/api/learning/datasets?project_id=${encodeURIComponent(projectId)}`);
+}
+
+export function getAssistantStatus(): Promise<AssistantStatus> {
+  return request<AssistantStatus>("/api/assistant/status");
+}
+
+export function askAssistant(
+  question: string,
+  context = "",
+  model?: string,
+): Promise<{ ok: boolean; answer: string; source: string; model?: string }> {
+  return request("/api/assistant/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, context, model }),
+  });
+}
+
+export function explainAnalysis(analysisId: string): Promise<{ ok: boolean; answer: string; source: string }> {
+  return request(`/api/analysis/${encodeURIComponent(analysisId)}/explain`);
+}
+
+export function getPlugins(): Promise<{ items: PluginEntry[] }> {
+  return request("/api/plugins");
+}
+
+export function getLanInfo(): Promise<{
+  enabled: boolean;
+  url?: string;
+  token?: string;
+  reason?: string;
+  note?: string;
+}> {
+  return request("/api/lan/info");
+}
+
+export function saveReportTemplate(payload: {
+  name: string;
+  description?: string;
+  payload: Record<string, unknown>;
+  template_id?: string;
+}): Promise<ReportTemplate> {
+  return request("/api/report-templates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteReportTemplate(templateId: string): Promise<{ removed: boolean }> {
+  return request(`/api/report-templates/${encodeURIComponent(templateId)}`, { method: "DELETE" });
+}
+
+export function getBenchmarkInfo(): Promise<Record<string, unknown>> {
+  return request("/api/models/benchmark");
+}
+
+export function runBenchmark(analysisIds: string[] = [], limit = 5): Promise<{
+  model_key: string;
+  frames: number;
+  avg_ms: number;
+  detections: number;
+  runtime: string[];
+  runs: Array<{ threshold: number; frames: number; avg_ms: number; detections: number }>;
+}> {
+  return request("/api/models/benchmark", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ analysis_ids: analysisIds, limit, thresholds: [0.5, 0.85] }),
   });
 }
