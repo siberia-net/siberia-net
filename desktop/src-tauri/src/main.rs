@@ -182,7 +182,8 @@ fn build_launch(app: &tauri::App, port: u16, data_dir: &Path, models_dir: &Path,
         .join("kardon-server")
         .join(sidecar_name());
     let bundled_python = resource_dir.join("python").join(python_name());
-    let dev_python = repo.join(".venv").join("Scripts").join(python_name());
+    let venv_bin = if cfg!(windows) { "Scripts" } else { "bin" };
+    let dev_python = repo.join(".venv").join(venv_bin).join(python_name());
 
     let (program, module) = if server_exe.exists() {
         (server_exe, false)

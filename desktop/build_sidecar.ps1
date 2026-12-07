@@ -31,4 +31,14 @@ $target = Join-Path $PSScriptRoot "src-tauri\resources"
 New-Item -ItemType Directory -Force -Path $target | Out-Null
 if (Test-Path (Join-Path $target "kardon-server")) { Remove-Item -Recurse -Force (Join-Path $target "kardon-server") }
 Copy-Item -Recurse -Force $source (Join-Path $target "kardon-server")
-Write-Output "Sidecar copied to $target\kardon-server"
+
+# Проверяем, что в sidecar попали все собранные ассеты. Иначе UI откроется
+# пустым, если web/static менялся во время работы PyInstaller.
+$assetsSource = Get-ChildItem (Join-Path $root "web\static\assets") -File -ErrorAction SilentlyContinue
+$bundledDir = Join-Path $source "_internal\web\static\assets"
+if (-not (Test-Path $bundledDir)) { $bundledDir = Join-Path $source "web\static\assets" }
+$bundled = Get-ChildItem $bundledDir -File -ErrorAction SilentlyContinue
+if ($assetsSource.Count -gt 0 -and $bundled.Count -lt $assetsSource.Count) {
+  throw "Sidecar assets incomplete: $($bundled.Count) of $($assetsSource.Count). Rebuild without modifying web/static."
+}
+Write-Output "Sidecar copied to $target\kardon-server ($($bundled.Count) assets)"

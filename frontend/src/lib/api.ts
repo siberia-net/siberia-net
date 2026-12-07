@@ -334,8 +334,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function getDiagnostics(): Promise<Diagnostics> {
-  return request<Diagnostics>("/api/diagnostics");
+export function getDiagnostics(deep = false): Promise<Diagnostics> {
+  return request<Diagnostics>(`/api/diagnostics${deep ? "?deep=1" : ""}`);
 }
 
 export function searchAll(query: string, limit = 40): Promise<SearchResponse> {

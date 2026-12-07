@@ -34,4 +34,14 @@ mkdir -p "$TARGET"
 rm -rf "$TARGET/kardon-server"
 cp -a "$ROOT/desktop/dist/kardon-server" "$TARGET/kardon-server"
 chmod +x "$TARGET/kardon-server/kardon-server"
-echo "Sidecar copied to $TARGET/kardon-server"
+
+# Ассеты должны попасть в sidecar целиком.
+SRC_ASSETS=$(find "$ROOT/web/static/assets" -maxdepth 1 -type f | wc -l)
+BUNDLED_DIR="$TARGET/kardon-server/_internal/web/static/assets"
+if [ ! -d "$BUNDLED_DIR" ]; then BUNDLED_DIR="$TARGET/kardon-server/web/static/assets"; fi
+BUNDLED_ASSETS=$(find "$BUNDLED_DIR" -maxdepth 1 -type f 2>/dev/null | wc -l)
+if [ "$SRC_ASSETS" -gt 0 ] && [ "$BUNDLED_ASSETS" -lt "$SRC_ASSETS" ]; then
+  echo "Sidecar assets incomplete: $BUNDLED_ASSETS of $SRC_ASSETS" >&2
+  exit 1
+fi
+echo "Sidecar copied to $TARGET/kardon-server ($BUNDLED_ASSETS assets)"

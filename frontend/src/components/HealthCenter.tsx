@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { createBackup, type Diagnostics } from "../lib/api";
+import { createBackup, getDiagnostics, type Diagnostics } from "../lib/api";
 
 type Props = {
   open: boolean;
@@ -63,18 +63,12 @@ export function HealthCenter({ open, onClose }: Props) {
 
   const load = useCallback(async () => {
     try {
-      setData(await getDiagnosticsDeep());
+      setData(await getDiagnostics(true));
       setError("");
     } catch (exc) {
       setError(String(exc));
     }
   }, []);
-
-  async function getDiagnosticsDeep(): Promise<Diagnostics> {
-    const response = await fetch("/api/diagnostics?deep=1");
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return (await response.json()) as Diagnostics;
-  }
 
   useEffect(() => {
     if (!open) return;
