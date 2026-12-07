@@ -13,4 +13,6 @@ requests>=2.32
 pypdf>=5
 pypdfium2>=5
 wasmtime>=40
+httpx>=0.28
+cryptography>=43
 psutil>=6
