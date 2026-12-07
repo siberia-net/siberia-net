@@ -24,4 +24,15 @@ jobs:
           pip install -r requirements/requirements.txt -r requirements/requirements-analyzer.txt -r requirements/requirements-memory.txt pytest
           if [ -f requirements/requirements-swarm.txt ]; then pip install -r requirements/requirements-swarm.txt; fi
       - name: Run tests (no model weights, no training)
-        run: python -m pytest -q
+        id: tests
+        continue-on-error: true
+        run: python -m pytest -q --junitxml=test-results.xml
+      - name: Annotate test failures
+        if: steps.tests.outcome == 'failure'
+        run: python tools/ci_annotate.py test-results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pytest-results
+          path: test-results.xml
+          if-no-files-found: warn
