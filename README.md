@@ -247,7 +247,7 @@ Node.js нужен только для пересборки frontend (`--rebuild
 | Слои и галерея | ручной выбор, стык в обе стороны, slider 0/50/100, три кадра, zoom и клавиатура |
 | Пульт | выбор UNIT-02/03, ракурсы, возврат в обзор, drawer, Escape и клавиатура проверены |
 | Анализатор | демо-кадр, результат «Дым», мобильный архив с фокусом, PDF/JSON |
-| Тесты | `pytest tests/test_web.py tests/test_storage.py tests/test_pipeline.py tests/test_swarm_api.py` — 21 passed |
+| Тесты | `pytest tests/test_studio.py tests/test_web.py tests/test_storage.py tests/test_pipeline.py tests/test_swarm_api.py` — 25 passed |
 | Скорость | Lighthouse: mobile 77 / desktop 97 (медиана); TBT 210 / 110 ms; CLS 0 |
 | Передача | лендинг 0.72 МБ, `/app` 0.79 МБ, `/console` 0.87 МБ; gzip + ETag |
 | Сборка | `tsc --noEmit && vite build`; стартовый JS ≈ 446 kB, 3D/карта/кабинет отдельно |

@@ -1086,7 +1086,7 @@ def set_job_message(job_id: str, message: str, db_path=None) -> None:
 def append_job_message(job_id: str, message: str, db_path=None) -> None:
     set_job_message(job_id, message, db_path=db_path)
 
-def set_series_location(series_id: str, lat: float | None, lon: float | None, location: str = "", db_path=None) -> dict:
+def set_series_location(series_id: str, lat: float | None, lon: float | None, location: str = "", force: bool = False, db_path=None) -> dict:
     db = connect(db_path)
     try:
         db.execute(
@@ -1094,11 +1094,17 @@ def set_series_location(series_id: str, lat: float | None, lon: float | None, lo
             ((location or "")[:160], series_id),
         )
         if lat is not None and lon is not None:
-            db.execute(
-                "UPDATE series_items SET lat = COALESCE(lat, ?), lon = COALESCE(lon, ?), updated_at = ? "
-                "WHERE series_id = ?",
-                (float(lat), float(lon), _now(), series_id),
-            )
+            if force:
+                db.execute(
+                    "UPDATE series_items SET lat = ?, lon = ?, updated_at = ? WHERE series_id = ?",
+                    (float(lat), float(lon), _now(), series_id),
+                )
+            else:
+                db.execute(
+                    "UPDATE series_items SET lat = COALESCE(lat, ?), lon = COALESCE(lon, ?), updated_at = ? "
+                    "WHERE series_id = ?",
+                    (float(lat), float(lon), _now(), series_id),
+                )
         db.commit()
         row = db.execute("SELECT * FROM series WHERE id = ?", (series_id,)).fetchone()
         return _series_row(db, row) if row else {}

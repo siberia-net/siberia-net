@@ -97,7 +97,7 @@
 | Галерея | три кадра, клавиатура, zoom и возврат, сброс при смене |
 | Reduced motion / no-WebGL | фото, слои, галерея и `/app` доступны |
 | `/app` | демо, «Дым», мобильный архив → фокус h1, PDF/JSON |
-| Тесты | `test_web` + `test_storage` + `test_pipeline` + `test_swarm_api` — 21 passed |
+| Тесты | `test_studio` + `test_web` + `test_storage` + `test_pipeline` + `test_swarm_api` — 25 passed |
 | Lighthouse | mobile 72→78, desktop 98→98; TBT 400→160 ms; CLS 0.001→0 |
 | Передача | лендинг 0.72 МБ, `/app` 0.79 МБ, `/console` 0.87 МБ; gzip + ETag |
 

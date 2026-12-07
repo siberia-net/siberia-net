@@ -728,7 +728,7 @@ _veg_demo_lock = threading.Lock()
 
 
 def _demo_point(index: int) -> tuple[float, float]:
-    return 10.955 + index * 0.003, -63.848 + index * 0.004
+    return 10.950 + index * 0.010, -63.850 + index * 0.010
 
 
 def _seed_demo_geo(project_id: str) -> None:
@@ -736,11 +736,8 @@ def _seed_demo_geo(project_id: str) -> None:
     if not project:
         return
     for index, series in enumerate(project.get("series", [])):
-        detail = workspace.get_series(series["id"]) or series
-        if any(item.get("lat") is not None for item in detail.get("items", [])):
-            continue
         lat, lon = _demo_point(index)
-        workspace.set_series_location(series["id"], lat, lon, "Порламар")
+        workspace.set_series_location(series["id"], lat, lon, "Порламар", force=True)
 
 
 def _seed_demo_quality(project_id: str) -> None:
