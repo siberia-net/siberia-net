@@ -672,7 +672,7 @@ latency — `ml/benchmark_runtime.py`.
 
 **Решение.** В `Siberia-Net-Windows.zip` включаются RetinaNet, ViT и YOLOS ONNX
 (разрешённые лицензии). PyroVision скачивается при первом запуске. DPT остаётся
-опциональным из-за размера. ZIP собирается `tools/build_user_zip.py`.
+опциональным из-за размера. Windows-установщик собирается Tauri/NSIS.
 
 **Последствия.** После распаковки анализ работает без платных API и без обучения.
 **Статус:** VERIFIED.
