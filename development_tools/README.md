@@ -1,29 +1,28 @@
 # Инструменты разработки
 
-Локальная среда AI-assisted разработки. Пользовательскому приложению не нужны
-OpenCode, Ollama или MCP.
+Локальная среда для разработки KARDON. Пользовательскому приложению эти
+инструменты не нужны: готовый установщик содержит всё необходимое.
 
-## Что где
+## Состав
 
 | Путь | Назначение |
 |---|---|
-| `memory/` | SQLite + FTS5 + sqlite-vec, индексатор, MCP-сервер |
-| `instructions/` | правила проекта, экономия токенов, карта проекта |
-| `opencode/` | шаблон конфигурации OpenCode |
-| `local/` | SQLite-память, usage, личные файлы (вне Git) |
-| `design/` | DESIGN.md — правила интерфейса |
-| `skills/ui-design/` | skill для задач UI |
-| `scripts/` | e2e, smoke, seed, sync_progress |
+| `memory/` | SQLite + FTS5 + sqlite-vec, индексация и MCP-сервер |
+| `instructions/` | правила проекта и экономия токенов |
+| `local/` | локальная SQLite-память, метрики, логи (не в Git) |
+| `design/` | `DESIGN.md` — правила интерфейса |
+| `skills/ui-design/` | рабочий чек-лист UI |
+| `scripts/` | e2e, smoke, seed, синхронизация прогресса |
 
 ## Запуск
 
-1. Один раз: `tools/setup.ps1 -Memory -Dev`.
-2. `START_DEV.bat` — открывает OpenCode в корне проекта.
-3. Приложение запускается отдельно: `START.bat`.
+1. Установить окружение: `tools/setup.ps1 -Memory -Dev`.
+2. Запустить backend: `.venv\Scripts\python.exe -m uvicorn web.server:app --port 8765`.
+3. Frontend для разработки: `cd frontend; npm run dev`.
 
-## Память
+## Память и прогресс
 
-- База: `development_tools/local/siberia.db` (вне Git).
+- База: `development_tools/local/siberia.db` (не в Git).
 - MCP: `opencode.json`, переменные `PYTHONPATH` и `SIBERIA_MEMORY_DB`.
 - CLI:
   ```powershell
@@ -31,22 +30,22 @@ OpenCode, Ollama или MCP.
   .venv\Scripts\python.exe -m memory.cli status
   .venv\Scripts\python.exe -m memory.cli search "RetinaNet"
   ```
-- При отсутствии Ollama поиск работает через FTS5 и помечает деградацию.
+- Без локальной модели память работает через FTS5 и выдаёт результаты поиска.
 
-## Продолжить задачу
+## Начало сессии
 
 1. `git status`, `git log --oneline -5`, `git fetch`.
 2. `progress/STATUS.md` и `progress/TASKS.md`.
-3. Последний checkpoint: `memory.cli status`.
+3. Последний checkpoint памяти: `memory.cli status`.
 4. Поиск: `memory.cli search "<тема>"` или MCP `project_memory_search`.
 
-## Прогресс и Git
+## Синхронизация с Git
 
 `.venv\Scripts\python.exe development_tools\scripts\sync_progress.py` обновляет
-`progress/activity` и `progress/contributors` по Git SHA; повторный запуск не
-создаёт дубликаты. Последний HEAD хранится в локальной SQLite.
+`progress/activity` и `progress/contributors` по Git SHA; ручные даты не
+создаются. Последний HEAD хранится в локальной SQLite.
 
-## Расход токенов
+## Учёт токенов
 
-`development_tools/local/usage/` — локальные сводки. Источник — штатная
-статистика OpenCode, если доступна; выдуманные значения не сохраняются.
+`development_tools/local/usage/` — локальная статистика. Значения не
+подменяются и не выдумываются.

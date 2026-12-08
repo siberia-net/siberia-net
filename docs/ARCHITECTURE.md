@@ -26,7 +26,6 @@ tools/           установка, загрузка весов, сборка Z
 models/          веса и registry.json (вне Git)
 data/            результаты, загрузки, маски (вне Git)
 docs/            пользовательская и техническая документация
-docs/internal/   история решений и исследований
 progress/        статус, задачи, changelog, решения, логи
 development_tools/
   memory/        SQLite + FTS5 + sqlite-vec, MCP

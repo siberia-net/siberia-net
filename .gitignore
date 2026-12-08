@@ -47,11 +47,8 @@ __pycache__/
 .mypy_cache/
 *.egg-info/
 dist/
+frontend/dist/
 build/
-
-# --- agent tooling ---
-.agents/
-.claude/
 
 # --- editors / os ---
 .idea/

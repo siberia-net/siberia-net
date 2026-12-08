@@ -27,7 +27,7 @@
 | `models/fire_smoke_fasterrcnn.pt` | 72.5 MB | `04b9be36481b` | негативный эксперимент; ONNX-экспорт сломан | BSD-3-Clause + CC0 |
 | `models/fire_smoke_fasterrcnn_last.pt` | 72.5 MB | `edcfa193a6c5` | последняя эпоха | то же |
 | `models/dfire_multilabel_mobilenet.onnx/.pt` | 5.8/5.9 MB | `1d259fb9bb37` / `ab82d1c82b94` | отклонён (smoke FPR 0.775) | Apache-2.0 |
-| `models/candidates/*.onnx` | 11.6–36.3 MB | см. `docs/internal/RESEARCH.md` | проверенные кандидаты | разные, отклонены |
+| `models/candidates/*.onnx` | 11.6–36.3 MB | см. `docs/ML_GUIDE.md` | проверенные кандидаты | разные, отклонены |
 | `models/rejected/*` | 6.0–11.7 MB | — | отклонённые детекторы | отклонены |
 
 Конфиги обучения и метрики: `models/*.json`,

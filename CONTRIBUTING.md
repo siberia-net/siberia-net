@@ -3,24 +3,23 @@
 Приватный технический репозиторий. Изменения в `main` — через Pull Request.
 Небольшие проверяемые изменения предпочтительнее крупных рефакторингов.
 
-## Установка
+## Установка для разработки
 
 ```powershell
-# Windows, CPU
-powershell -ExecutionPolicy Bypass -File tools/setup.ps1
-.\start.ps1
-
-# Windows, NVIDIA GPU (отдельное окружение)
-powershell -ExecutionPolicy Bypass -File tools/setup.ps1 -Gpu
-.\start.ps1 -Gpu
-
-# Linux/macOS (синтаксис проверен, запуск не тестировался)
-./setup.sh --objects
-./start.sh
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements/requirements.txt -r requirements/requirements-analyzer.txt
+cd frontend; npm ci; npm run build; cd ..
+Copy-Item frontend/dist/* web/static -Recurse -Force
+.\desktop\build_sidecar.ps1
 ```
 
-ML-разработка и обучение — отдельное окружение `.venv-ml`; подробности:
-`docs/ML_GUIDE.md`.
+Запуск backend без установщика:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn web.server:app --host 127.0.0.1 --port 8765
+```
+
+ML-эксперименты используют отдельное окружение `.venv-ml`; см. `docs/ML_GUIDE.md`.
 
 ## Ветки и PR
 
