@@ -8,7 +8,7 @@
 - Обновления: Tauri Updater, minisign, latest.json, GitHub Releases, NSIS hook.
 - Новое: PDF diff, WASM-песочница, delta backup, FTS5, workspace restore,
   lazy decoding, portable, i18n, performance center.
-- Проверено: 111 тестов, обновление 1.2.9 → 1.3.0, отказ повреждённой подписи,
+- Проверено: 111 тестов, обновление 1.2.9 → 1.3.0 → 1.3.1, отказ повреждённой подписи,
   сохранность данных, portable API 200.
 - Ограничения: Linux-пакеты не запускались на целевой Ubuntu; Windows
   Authenticode отсутствует; NSIS не проверен на чистом профиле.
