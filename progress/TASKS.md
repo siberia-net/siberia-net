@@ -24,6 +24,7 @@
 | E-028 | Portable edition | P2 | VERIFIED | запуск, API 200, локальная data |
 | E-029 | Release workflow | P2 | VERIFIED | GitHub Release v1.3.0 опубликован, 5 ассетов |
 | E-030 | Linux-приёмка | P0 | BLOCKED | нет целевой Ubuntu |
+| E-031 | Запуск без WebView2 и браузерный fallback | P0 | VERIFIED | release exe, process alive, `/workspace` |
 
 ## Итерация 25 — продуктовая зрелость
 

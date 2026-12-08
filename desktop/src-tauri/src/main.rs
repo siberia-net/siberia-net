@@ -4,7 +4,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::fs::{self, File, OpenOptions};
-use std::io::Read;
+use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -19,7 +19,81 @@ static INFO: Mutex<Option<serde_json::Value>> = Mutex::new(None);
 static LAUNCH: Mutex<Option<Launch>> = Mutex::new(None);
 static SHUTDOWN: AtomicBool = AtomicBool::new(false);
 static RESTARTS: AtomicUsize = AtomicUsize::new(0);
+static BROWSER_MODE: AtomicBool = AtomicBool::new(false);
 const MAX_RESTARTS: usize = 3;
+
+fn launcher_log_path() -> PathBuf {
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        return PathBuf::from(local).join("KARDON").join("launcher.log");
+    }
+    std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("launcher.log")
+}
+
+fn launcher_log(message: &str) {
+    let path = launcher_log_path();
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|value| value.as_secs())
+            .unwrap_or(0);
+        let _ = writeln!(file, "[{stamp}] {message}");
+    }
+}
+
+fn show_error(message: &str) {
+    launcher_log(message);
+    rfd::MessageDialog::new()
+        .set_title("KARDON")
+        .set_description(message)
+        .set_level(rfd::MessageLevel::Error)
+        .show();
+}
+
+fn open_in_browser(url: &str) {
+    launcher_log(&format!("opening browser fallback: {url}"));
+    #[cfg(windows)]
+    {
+        let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = Command::new("xdg-open").arg(url).spawn();
+    }
+    BROWSER_MODE.store(true, Ordering::SeqCst);
+}
+
+fn webview2_version() -> Option<String> {
+    #[cfg(windows)]
+    {
+        let keys = [
+            r"HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+            r"HKLM\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+            r"HKCU\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+        ];
+        for key in keys {
+            let output = Command::new("reg").args(["query", key, "/v", "pv"]).output();
+            if let Ok(output) = output {
+                if output.status.success() {
+                    let text = String::from_utf8_lossy(&output.stdout);
+                    if let Some(line) = text.lines().find(|line| line.contains("pv")) {
+                        let version = line.split_whitespace().last().unwrap_or("").trim();
+                        if !version.is_empty() {
+                            return Some(version.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
 
 const IMAGE_EXT: &[&str] = &["jpg", "jpeg", "png", "webp", "bmp", "tif", "tiff"];
 
@@ -296,8 +370,130 @@ fn prepare_update() -> Result<(), String> {
     Ok(())
 }
 
+fn run_setup(app: &mut tauri::App) -> Result<(), String> {
+    launcher_log(&format!(
+        "KARDON {} starting; exe={}; arch={}; webview2={}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::current_exe()
+            .map(|path| path.display().to_string())
+            .unwrap_or_else(|_| "unknown".into()),
+        std::env::consts::ARCH,
+        webview2_version().unwrap_or_else(|| "not-found".into())
+    ));
+    let repo = repo_root();
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| repo.clone());
+    let portable = std::env::var("KARDON_PORTABLE").map(|value| value == "1").unwrap_or(false)
+        || exe_dir.join("portable.flag").exists();
+    let data_dir = if portable {
+        exe_dir.join("data")
+    } else if cfg!(debug_assertions) {
+        repo.join("data")
+    } else {
+        app.path().app_data_dir().unwrap_or_else(|_| exe_dir.join("data"))
+    };
+    let resource_dir = app.path().resource_dir().unwrap_or_else(|_| repo.clone());
+    let models_dir = if portable {
+        exe_dir.join("models")
+    } else if exe_dir.join("models").exists() {
+        exe_dir.join("models")
+    } else if resource_dir.join("models").exists() {
+        resource_dir.join("models")
+    } else if repo.join("models").exists() {
+        repo.join("models")
+    } else {
+        data_dir.join("models")
+    };
+    let native_dir = if exe_dir.join("native").join("bin").exists() {
+        exe_dir.join("native")
+    } else if resource_dir.join("native").exists() {
+        resource_dir.join("native")
+    } else {
+        repo.join("native")
+    };
+    let port = free_port();
+    let launch = build_launch(app, port, &data_dir, &models_dir, &native_dir)?;
+    launcher_log(&format!(
+        "sidecar={}; data={}; models={}",
+        launch.program.display(),
+        data_dir.display(),
+        models_dir.display()
+    ));
+    if let Ok(mut guard) = LAUNCH.lock() {
+        *guard = Some(launch.clone());
+    }
+    let child = spawn_launch(&launch)?;
+    if let Ok(mut guard) = SERVER.lock() {
+        *guard = Some(child);
+    }
+    std::thread::spawn(supervise);
+    let ready = wait_health(port);
+    launcher_log(&format!("sidecar health ready={ready} port={port}"));
+    if let Ok(mut guard) = INFO.lock() {
+        *guard = Some(serde_json::json!({
+            "desktop": true,
+            "portable": portable,
+            "port": port,
+            "ready": ready,
+            "data_dir": data_dir.to_string_lossy(),
+            "models_dir": models_dir.to_string_lossy(),
+            "native_dir": native_dir.to_string_lossy(),
+            "repo": repo.to_string_lossy(),
+        }));
+    }
+    let url_text = if std::env::var("KARDON_DEMO").map(|value| value == "1").unwrap_or(false) {
+        format!("http://127.0.0.1:{port}/workspace?demo=1")
+    } else {
+        format!("http://127.0.0.1:{port}")
+    };
+    let url: tauri::Url = url_text
+        .parse()
+        .map_err(|error| format!("Некорректный адрес локального сервера: {error}"))?;
+    let force_browser = std::env::var("KARDON_BROWSER").map(|value| value == "1").unwrap_or(false);
+    let browser_url = if url_text.ends_with("/workspace?demo=1") {
+        url_text.clone()
+    } else {
+        format!("{url_text}/workspace")
+    };
+    if force_browser {
+        open_in_browser(&browser_url);
+        return Ok(());
+    }
+    let window = match WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+        .title("KARDON — рабочее пространство")
+        .inner_size(1440.0, 920.0)
+        .min_inner_size(980.0, 680.0)
+        .build()
+    {
+        Ok(window) => window,
+        Err(error) => {
+            launcher_log(&format!("webview window failed: {error}"));
+            open_in_browser(&browser_url);
+            return Ok(());
+        }
+    };
+    if !ready {
+        let message = format!(
+            "Python sidecar не ответил.\\n\\nЖурнал: {}\\n\\nЕсли окно пустое, закройте KARDON и запустите снова.",
+            data_dir.join("desktop-server.log").display()
+        );
+        launcher_log(&message);
+        let escaped = message.replace('\\', "\\\\").replace('\'', "\\'");
+        let _ = window.eval(format!(
+            "document.body.innerHTML='<main style=\"font:16px system-ui;padding:40px;color:#eee;background:#151020;min-height:100vh\"><h1>KARDON</h1><p>{escaped}</p></main>'"
+        ));
+    }
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|value| value == "--browser") {
+        std::env::set_var("KARDON_BROWSER", "1");
+    }
+    launcher_log("launcher started");
     if let Some(index) = args.iter().position(|value| value == "--hash-bench") {
         let folder = args.get(index + 1).cloned().unwrap_or_else(|| ".".into());
         let files = scan_folder(folder);
@@ -311,7 +507,7 @@ fn main() {
         );
         return;
     }
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
@@ -323,91 +519,38 @@ fn main() {
             prepare_update
         ])
         .setup(|app| {
-            let repo = repo_root();
-            let exe_dir = std::env::current_exe()
-                .ok()
-                .and_then(|path| path.parent().map(Path::to_path_buf))
-                .unwrap_or_else(|| repo.clone());
-            let portable = std::env::var("KARDON_PORTABLE").map(|value| value == "1").unwrap_or(false)
-                || exe_dir.join("portable.flag").exists();
-            let data_dir = if portable {
-                exe_dir.join("data")
-            } else if cfg!(debug_assertions) {
-                repo.join("data")
-            } else {
-                app.path().app_data_dir().unwrap_or_else(|_| exe_dir.join("data"))
-            };
-            let resource_dir = app.path().resource_dir().unwrap_or_else(|_| repo.clone());
-            let models_dir = if portable {
-                exe_dir.join("models")
-            } else if exe_dir.join("models").exists() {
-                exe_dir.join("models")
-            } else if resource_dir.join("models").exists() {
-                resource_dir.join("models")
-            } else if repo.join("models").exists() {
-                repo.join("models")
-            } else {
-                data_dir.join("models")
-            };
-            let native_dir = if exe_dir.join("native").join("bin").exists() {
-                exe_dir.join("native")
-            } else if resource_dir.join("native").exists() {
-                resource_dir.join("native")
-            } else {
-                repo.join("native")
-            };
-            let port = free_port();
-            let launch = build_launch(app, port, &data_dir, &models_dir, &native_dir)
-                .map_err(|error| Box::<dyn std::error::Error>::from(error))?;
-            if let Ok(mut guard) = LAUNCH.lock() {
-                *guard = Some(launch.clone());
-            }
-            let child = spawn_launch(&launch)
-                .map_err(|error| Box::<dyn std::error::Error>::from(error))?;
-            if let Ok(mut guard) = SERVER.lock() {
-                *guard = Some(child);
-            }
-            std::thread::spawn(supervise);
-            let ready = wait_health(port);
-            if let Ok(mut guard) = INFO.lock() {
-                *guard = Some(serde_json::json!({
-                    "desktop": true,
-                    "portable": portable,
-                    "port": port,
-                    "ready": ready,
-                    "data_dir": data_dir.to_string_lossy(),
-                    "models_dir": models_dir.to_string_lossy(),
-                    "native_dir": native_dir.to_string_lossy(),
-                    "repo": repo.to_string_lossy(),
-                }));
-            }
-            let url = if std::env::var("KARDON_DEMO").map(|value| value == "1").unwrap_or(false) {
-                format!("http://127.0.0.1:{port}/workspace?demo=1").parse()?
-            } else {
-                format!("http://127.0.0.1:{port}").parse()?
-            };
-            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-                .title("KARDON — материя кадра")
-                .inner_size(1440.0, 920.0)
-                .min_inner_size(980.0, 680.0)
-                .build()?;
-            if !ready {
-                let _ = window.eval(
-                    "document.body.innerHTML='<main style=\"font:16px system-ui;padding:40px;color:#eee;background:#151020;min-height:100vh\"><h1>KARDON</h1><p>Python sidecar не ответил. Откройте data/desktop-server.log.</p></main>'",
-                );
+            if let Err(error) = run_setup(app) {
+                show_error(&format!(
+                    "KARDON не смог запуститься.\n\n{error}\n\nЖурнал: {}",
+                    launcher_log_path().display()
+                ));
+                return Err(error.into());
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
-        .expect("error while building KARDON")
-        .run(|_app, event| {
-            if matches!(event, RunEvent::Exit | RunEvent::ExitRequested { .. }) {
-                SHUTDOWN.store(true, Ordering::SeqCst);
-                if let Ok(mut guard) = SERVER.lock() {
-                    if let Some(mut child) = guard.take() {
-                        let _ = child.kill();
-                    }
+        .build(tauri::generate_context!());
+    let app = match app {
+        Ok(app) => app,
+        Err(error) => {
+            show_error(&format!(
+                "KARDON не смог создать приложение.\n\n{error}\n\nЖурнал: {}",
+                launcher_log_path().display()
+            ));
+            return;
+        }
+    };
+    app.run(|_app, event| match event {
+        RunEvent::ExitRequested { api, .. } if BROWSER_MODE.load(Ordering::SeqCst) => {
+            api.prevent_exit();
+        }
+        RunEvent::Exit | RunEvent::ExitRequested { .. } => {
+            SHUTDOWN.store(true, Ordering::SeqCst);
+            if let Ok(mut guard) = SERVER.lock() {
+                if let Some(mut child) = guard.take() {
+                    let _ = child.kill();
                 }
             }
-        });
+        }
+        _ => {}
+    });
 }

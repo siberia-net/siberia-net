@@ -2,13 +2,13 @@
 
 ## Итерация 26
 
-- Версия: 1.3.0 (Windows NSIS 173,34 МиБ, SHA-256
-  `6C7B8B35FE1755EF9044445F8122F312BF66E36A5E2FC2FB2D6E6531F26A8F7B`).
+- Версия: 1.3.1 (Windows NSIS 175,12 МиБ, SHA-256
+  `D7896B3EDDEA05A7A3A5248BC423261F658B71A9524B418E6600E5E37E81287A`).
 - UX: Главная, Проекты, Материалы, Отчёты, Инструменты, Настройки, Диагностика.
 - Обновления: Tauri Updater, minisign, latest.json, GitHub Releases, NSIS hook.
 - Новое: PDF diff, WASM-песочница, delta backup, FTS5, workspace restore,
   lazy decoding, portable, i18n, performance center.
-- Проверено: 110 тестов, обновление 1.2.9 → 1.3.0, отказ повреждённой подписи,
+- Проверено: 111 тестов, обновление 1.2.9 → 1.3.0, отказ повреждённой подписи,
   сохранность данных, portable API 200.
 - Ограничения: Linux-пакеты не запускались на целевой Ubuntu; Windows
   Authenticode отсутствует; NSIS не проверен на чистом профиле.

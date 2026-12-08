@@ -10,7 +10,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-local-009688?style=flat-square&logo=fastapi&logoColor=white)](web/server.py)
 [![ONNX](https://img.shields.io/badge/ONNX-Runtime-005CED?style=flat-square&logo=onnx&logoColor=white)](app/vision)
 [![Offline](https://img.shields.io/badge/offline--first-9b9488?style=flat-square)](docs/ARCHITECTURE.md)
-[![Version](https://img.shields.io/badge/version-1.3.0-d08a3e?style=flat-square)](app/version.py)
+[![Version](https://img.shields.io/badge/version-1.3.1-d08a3e?style=flat-square)](app/version.py)
 
 [Возможности](#возможности) · [Установка](#установка) · [Обновления](#обновления) · [Архитектура](#архитектура) · [Проверки](#проверки) · [Ограничения](#ограничения)
 
@@ -23,7 +23,7 @@ KARDON — локальное настольное приложение для �
 сделать разметку, собрать подписанный отчёт и сохранить результат. Данные
 не отправляются в облако; основной сценарий работает без сети.
 
-## Что нового в 1.3.0
+## Что нового в 1.3.1
 
 - **Новая навигация.** Семь понятных разделов вместо одиннадцати равнозначных
   вкладок: Главная, Проекты, Материалы, Отчёты, Инструменты, Настройки,
@@ -92,22 +92,22 @@ KARDON — локальное настольное приложение для �
 
 ### Windows
 
-[**Скачать KARDON 1.3.0 для Windows**](https://github.com/siberia-net/siberia-net/releases/download/v1.3.0/KARDON_1.3.0_x64-setup.exe)
+[**Скачать KARDON 1.3.1 для Windows**](https://github.com/siberia-net/siberia-net/releases/download/v1.3.1/KARDON_1.3.1_x64-setup.exe)
 — один `.exe`, без Python, Node.js, Ollama и PowerShell-скриптов.
 
 Готовый установщик:
 
-`desktop/src-tauri/target/release/bundle/nsis/KARDON_1.3.0_x64-setup.exe`
+`desktop/src-tauri/target/release/bundle/nsis/KARDON_1.3.1_x64-setup.exe`
 
-Размер 173,34 МиБ, SHA-256
-`6C7B8B35FE1755EF9044445F8122F312BF66E36A5E2FC2FB2D6E6531F26A8F7B`.
-Установка не требует Python, Node.js, Ollama или OpenCode. Для анализа новых
+Размер 175,12 МиБ, SHA-256
+`D7896B3EDDEA05A7A3A5248BC423261F658B71A9524B418E6600E5E37E81287A`.
+Установка не требует Python, Node.js, Ollama или OpenCode. Если после установки окно не открывается, в меню «Пуск» есть резервный пункт **«KARDON (браузер)»**, а журнал запуска лежит в `%LOCALAPPDATA%\KARDON\launcher.log`. Минимальная система: Windows 10/11 x64. Для анализа новых
 изображений нужны веса моделей `.onnx` в папке `models` (в Git они не входят).
 Сохранённые проекты, отчёты и разметка открываются без весов.
 
 ### Portable
 
-`dist/KARDON-Portable-1.3.0.zip` — распакуйте и запустите `kardon-desktop.exe`.
+`dist/KARDON-Portable-1.3.1.zip` — распакуйте и запустите `kardon-desktop.exe`.
 Данные хранятся в `data` рядом с программой. Подробности — `docs/PORTABLE.md`.
 
 ### Linux
@@ -157,7 +157,7 @@ SHA-256, lifecycle sidecar. Python остаётся основным языко�
 |---|---|
 | Python-тесты | 110 passed |
 | Версия | `1.3.0` во frontend, Cargo, Tauri, установщике и API |
-| Обновление | 1.2.9 → 1.3.0: обнаружение, загрузка, установка, перезапуск |
+| Обновление | 1.2.9 → 1.3.0 и 1.3.0 → 1.3.1: обнаружение, подпись, установка, перезапуск |
 | Повреждённая подпись | отклонена, установщик не запущен, версия не изменилась |
 | Данные при обновлении | проект, БД и marker сохранились; `integrity_check = ok` |
 | VirtualGrid | 10 000 карточек → 16 DOM, 0 long tasks |
