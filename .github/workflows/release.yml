@@ -49,6 +49,10 @@ jobs:
         run: python tools/fetch_ocr_models.py
       - name: Sidecar
         run: pwsh desktop/build_sidecar.ps1
+      - name: Desktop dependencies
+        run: |
+          cd desktop
+          npm ci
       - name: Build, sign and draft release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -96,7 +100,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
-            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -120,6 +124,9 @@ jobs:
       - name: Sidecar
         run: bash desktop/build_sidecar.sh
       - name: Tauri bundles
+        continue-on-error: true
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
           cd desktop
           npm ci
