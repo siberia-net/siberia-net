@@ -114,16 +114,16 @@ KARDON — локальное настольное приложение для �
 
 ### Windows
 
-[**Скачать последний проверенный установщик KARDON**](https://github.com/siberia-net/siberia-net/releases/download/v1.3.1/KARDON_1.3.1_x64-setup.exe)
+[**Скачать KARDON 1.4.0 для Windows**](https://github.com/siberia-net/siberia-net/releases/download/v1.4.0/KARDON_1.4.0_x64-setup.exe)
 — один `.exe`, без Python, Node.js, Ollama и PowerShell-скриптов.
 
 Готовый установщик:
 
 `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.4.0_x64-setup.exe`
 
-Версия 1.4.0 собирается и подписывается workflow `.github/workflows/release.yml`
-по тегу `v1.4.0`. Последний проверенный установщик — 1.3.1, 175,12 МиБ, SHA-256
-`D7896B3EDDEA05A7A3A5248BC423261F658B71A9524B418E6600E5E37E81287A`.
+Размер 162,21 МиБ, SHA-256
+`C702A74C9D995E09F0C1397478BE0F3A7B7DD1499C4245E796972BEC09341721`.
+Установщик подписан ключом обновлений, `latest.json` и `.sig` приложены к релизу.
 Установка не требует Python, Node.js, Ollama или OpenCode. Если после установки окно не открывается, в меню «Пуск» есть резервный пункт **«KARDON (браузер)»**, а журнал запуска лежит в `%LOCALAPPDATA%\KARDON\launcher.log`. Минимальная система: Windows 10/11 x64. Для анализа новых
 изображений нужны веса моделей `.onnx` в папке `models` (в Git они не входят).
 Сохранённые проекты, отчёты и разметка открываются без весов.
