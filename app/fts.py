@@ -307,3 +307,26 @@ def count(data_dir: Path) -> int:
         return int(db.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
     finally:
         db.close()
+
+
+def all_documents(data_dir: Path) -> list[dict]:
+    """Все проиндексированные записи для построения семантического индекса."""
+    db = _connect(Path(data_dir))
+    try:
+        rows = db.execute(
+            "SELECT doc_id, kind, title, body, project_id, url, updated_at FROM documents"
+        ).fetchall()
+        return [
+            {
+                "doc_id": row["doc_id"],
+                "kind": row["kind"],
+                "title": row["title"],
+                "text": row["body"],
+                "url": row["url"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+            if row["body"]
+        ]
+    finally:
+        db.close()

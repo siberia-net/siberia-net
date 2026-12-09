@@ -6,6 +6,7 @@ import { LayerToggle } from "./LayerToggle";
 import { ResultStudy } from "./ResultStudy";
 import { PhotoInspection } from "./PhotoInspection";
 import { useLandingScroll } from "./useLandingScroll";
+import { useMagnetic } from "./ExperienceLayer";
 import { Deliverables, IndustrySpreads, ObjectsDemo, ReviewDemo, TaskSwitch, TwoVisits } from "./LandingSections";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
@@ -18,6 +19,7 @@ type Props = {
 export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }: Props) {
   const page = useRef<HTMLElement>(null);
   useLandingScroll(page);
+  const primaryCta = useMagnetic<HTMLAnchorElement>(0.16);
   const [zoom, setZoom] = useState(false);
   const [compareOverride, setCompare] = useState<boolean | null>(null);
   const comparisonScroll = useRef<gsap.core.Tween | null>(null);
@@ -67,6 +69,20 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
     plate.style.setProperty("--plate-light", `${x * 100}%`);
   };
 
+  const moveHero = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    event.currentTarget.style.setProperty("--hero-x", x.toFixed(3));
+    event.currentTarget.style.setProperty("--hero-y", y.toFixed(3));
+  };
+
+  const resetHero = (event: PointerEvent<HTMLElement>) => {
+    event.currentTarget.style.setProperty("--hero-x", "0");
+    event.currentTarget.style.setProperty("--hero-y", "0");
+  };
+
   const goReport = () => {
     const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     document.getElementById("deliverables")?.scrollIntoView({ behavior });
@@ -75,12 +91,12 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
   return (
     <main id="experience" ref={page}>
       <div className="landing-scroll-progress" aria-hidden="true" />
-      <section className="hero-new" id="top">
+      <section className="hero-new" id="top" onPointerMove={moveHero} onPointerLeave={resetHero}>
         <h1 className="hero-title">Снимки <em>с БПЛА</em></h1>
         <div className="hero-new-copy">
           <p>Разберите снимки, проверьте находки и соберите отчёт по осмотру на своём компьютере.</p>
           <div className="hero-actions">
-            <a className="hero-new-cta" href="/workspace?demo=1">
+            <a className="hero-new-cta" href="/workspace?demo=1" ref={primaryCta}>
               Открыть демопроект
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
             </a>

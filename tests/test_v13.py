@@ -28,7 +28,7 @@ def _pdf(path: Path, lines: list[str]) -> None:
 
 
 def test_version_is_consistent_across_packages():
-    assert __version__ == "1.3.1"
+    assert __version__ == "1.4.0"
     package = json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
     desktop = json.loads((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))
     conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))

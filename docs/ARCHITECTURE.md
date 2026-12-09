@@ -17,6 +17,12 @@ app/
   culling.py            дубли, резкость, экспозиция
   search.py             локальный естественный поиск
   product_api.py        продуктовые HTTP-маршруты
+  documents.py          приём сканов, OCR, реквизиты и страницы
+  hybrid_search.py      FTS5 + sqlite-vec + эмбеддинги, RRF
+  annotation_io.py      COCO, YOLO, CVAT, Label Studio
+  report_templates.py   шаблоны отчётов, Typst и встроенный PDF
+  model_registry.py     каталог моделей, SHA-256 и VRAM
+  intelligence_api.py   HTTP-маршруты новых возможностей
 
 frontend/         React + TypeScript + Vite, VirtualGrid, разметка, PWA
 desktop/          Tauri 2 + Rust: окно, sidecar, супервизор, SHA-256

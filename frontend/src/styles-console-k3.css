@@ -936,7 +936,7 @@
   cursor: pointer;
 }
 .k3-map-source button[aria-pressed="true"] { background: #e6d9f4; color: #211830; }
-.k3-map-source button:focus-visible { outline: 2px solid #cbb7f2; outline-offset: -3px; }
+.k3-map-source button:focus-visible { outline: 2px solid #c9a46a; outline-offset: -3px; }
 .k3-satellite { position: absolute; inset: 0; overflow: hidden; margin: 0; background: #15111e; }
 .k3-satellite img { width: 100%; height: 100%; object-fit: cover; object-position: 48% 48%; }
 .k3-source-link { text-decoration: none; display: flex; align-items: center; justify-content: center; }
@@ -949,7 +949,7 @@
 .k3-flat-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .k3-flat-layer { position: absolute; inset: 0; cursor: grab; }
 .k3-flat-layer:active, .k3-scene.is-map canvas:active { cursor: grabbing; }
-.k3-flat-viewport:focus-visible, .k3-scene canvas:focus-visible { outline: 2px solid #cbb7f2; outline-offset: -3px; }
+.k3-flat-viewport:focus-visible, .k3-scene canvas:focus-visible { outline: 2px solid #c9a46a; outline-offset: -3px; }
 .k3-flat-layer .k3-terrain-fallback svg { display: block; }
 .k3-scene.is-map canvas { cursor: grab; }
 .k3-satellite-credit {
@@ -980,7 +980,7 @@
   background: #161224; color: #f2edf5; font: 500 13px/1.2 var(--sans); cursor: pointer;
 }
 .k3-part-controls button[aria-pressed="true"] { background: #e6d9f4; color: #211830; }
-.k3-part-controls button:focus-visible { outline: 2px solid #cbb7f2; outline-offset: -3px; }
+.k3-part-controls button:focus-visible { outline: 2px solid #c9a46a; outline-offset: -3px; }
 .k3-part-inspector p { margin: 12px 0 0; min-height: 3em; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 .k3-stage.has-street-map::after { display: none; }
@@ -1060,7 +1060,7 @@
   paint-order: stroke;
   font: 600 22px var(--sans);
 }
-.k3-scheme-marker[aria-pressed="true"] .k3-scheme-dot { fill: #c7ace5; stroke-width: 4px; }
+.k3-scheme-marker[aria-pressed="true"] .k3-scheme-dot { fill: #d8cbb0; stroke-width: 4px; }
 .k3-scheme-marker:focus-visible .k3-scheme-hit { stroke: #4a3c58; stroke-width: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   .k3-scheme-marker[aria-pressed="true"] .k3-scheme-dot { animation: scheme-select .42s ease-out; }
@@ -1091,7 +1091,7 @@
 .k3-info .k3-part-inspector { background: #e4dbe2; }
 .k3-info .k3-secondary { min-height: 44px; border-radius: 3px; font: 500 14px var(--sans); text-transform: none; letter-spacing: 0; }
 .k3-info .k3-secondary:hover { background: #e1d6e5; }
-.k3-info :is(button,a):focus-visible { outline: 2px solid #775996; outline-offset: 3px; }
+.k3-info :is(button,a):focus-visible { outline: 2px solid #8a7a52; outline-offset: 3px; }
 .k3-map-picker, .k3-viewbar, .k3-drawer-trigger { border-radius: 3px; }
 .k3-map-picker { overflow: hidden; }
 .k3-drawer-trigger { min-height: 44px; }
@@ -1148,7 +1148,7 @@
   opacity: 0;
   cursor: pointer;
 }
-.k3-model-upload:focus-within { outline: 2px solid #775996; outline-offset: 3px; }
+.k3-model-upload:focus-within { outline: 2px solid #8a7a52; outline-offset: 3px; }
 .k3-model-upload:has(input:disabled) { opacity: .7; cursor: wait; }
 .k3-scene.is-satellite { background: #1d172b; }
 

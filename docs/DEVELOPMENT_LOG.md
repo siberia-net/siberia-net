@@ -1180,3 +1180,17 @@ MCP проверяется через `opencode mcp list` (должно быть
 - Workspace restore: проект, раздел, фильтры, плотность, scroll.
 - Portable и release workflow.
 - Проверки: 110 тестов; обновление 1.2.9 → 1.3.0; подпись; portable; WASM.
+
+## Итерация 28 — документы, гибридный поиск, дизайн (1.4.0)
+
+- `app/documents.py`: приём PDF/сканов, текстовый слой, рендер страниц,
+  локальный OCR, реквизиты, FTS по страницам.
+- `app/hybrid_search.py`: sqlite-vec, эмбеддинги Ollama, RRF и lexical fallback.
+- `app/annotation_io.py`: COCO, YOLO, CVAT и Label Studio.
+- `app/report_templates.py`: шаблоны, Typst-исходник, встроенный PDF.
+- `app/model_registry.py`: каталог, SHA-256, лицензии, VRAM, план CPU/GPU.
+- `web/intelligence_api.py`: маршруты документов, поиска, обмена, отчётов и моделей.
+- `tools/fetch_ocr_models.py`: кириллическая модель PP-OCRv5, входит в sidecar.
+- Frontend: экран «Документы», ExperienceLayer, магнитный CTA, параллакс;
+  графитовая палитра и охра вместо фиолетовой.
+- Проверено: 134 теста, OCR 98%, гибридный поиск, PDF, Chromium 1440/390.

@@ -11,6 +11,8 @@ import "./styles-app.css";
 import "./styles-project.css";
 import "./styles-landing-v3.css";
 import "./styles-glass.css";
+import "./styles-documents.css";
+import "./styles-experience.css";
 
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   document.documentElement.classList.add("js-motion");

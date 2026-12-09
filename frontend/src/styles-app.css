@@ -1,17 +1,17 @@
 /* KARDON 1.3 — оболочка приложения, дизайн-токены и новые панели. */
 .app-workspace {
-  --app-bg: #0f0d16;
+  --app-bg: #0c0f0d;
   --app-bg-soft: #13101c;
-  --app-panel: #181422;
+  --app-panel: #141a15;
   --app-panel-2: #1e192b;
   --app-panel-3: #251f34;
   --app-text: #f2eef7;
   --app-muted: #a89fb7;
   --app-faint: #776f87;
-  --app-line: rgba(215, 195, 239, 0.12);
+  --app-line: rgba(201, 164, 106, 0.10);
   --app-line-strong: rgba(215, 195, 239, 0.22);
-  --app-accent: #d7c3ef;
-  --app-accent-strong: #b99de6;
+  --app-accent: #c9a46a;
+  --app-accent-strong: #d8cbb0;
   --app-ok: #8fbf9a;
   --app-warn: #d8b273;
   --app-bad: #d98578;
@@ -50,7 +50,7 @@
   flex-direction: column;
   height: 100vh;
   padding: 18px 12px 14px;
-  background: linear-gradient(180deg, #15111f 0%, #100d18 100%);
+  background: linear-gradient(180deg, #0c0f0d 0%, #0a0d0b 100%);
   border-right: 1px solid var(--app-line);
 }
 
@@ -82,7 +82,7 @@
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  background: linear-gradient(145deg, var(--app-accent), #8f75bb);
+  background: linear-gradient(145deg, var(--app-accent), #a98f5f);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
@@ -386,7 +386,7 @@ kbd {
   padding: 10px 14px;
   border: 1px solid rgba(215, 195, 239, 0.24);
   border-radius: var(--app-radius);
-  background: linear-gradient(90deg, rgba(215, 195, 239, 0.12), rgba(215, 195, 239, 0.04));
+  background: linear-gradient(90deg, rgba(201, 164, 106, 0.10), rgba(201, 164, 106, 0.04));
   animation: rise-in 260ms var(--app-ease) both;
 }
 
@@ -502,8 +502,8 @@ kbd {
   border: 1px solid var(--app-line);
   border-radius: var(--app-radius);
   background:
-    radial-gradient(120% 180% at 8% 0%, rgba(215, 195, 239, 0.13), transparent 52%),
-    linear-gradient(115deg, #1b1626 0%, #15111f 100%);
+    radial-gradient(120% 180% at 8% 0%, rgba(201, 164, 106, 0.12), transparent 52%),
+    linear-gradient(115deg, #141a15 0%, #0c0f0d 100%);
   box-shadow: var(--app-shadow);
 }
 .home-primary-copy { max-width: 62ch; }
@@ -545,7 +545,7 @@ kbd {
   cursor: pointer;
   padding: 2px;
 }
-.link:hover { color: #eadffb; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: #e9e2d2; text-decoration: underline; text-underline-offset: 3px; }
 
 .home-projects, .home-reports { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .home-projects button {
@@ -640,7 +640,7 @@ kbd {
 .section-subnav button:hover,
 .materials-subnav button:hover { color: var(--app-text); }
 .section-subnav button.is-active,
-.materials-subnav button.is-active { background: rgba(215, 195, 239, 0.13); color: var(--app-text); }
+.materials-subnav button.is-active { background: rgba(201, 164, 106, 0.12); color: var(--app-text); }
 .section-subnav button:disabled,
 .materials-subnav button:disabled { opacity: 0.38; cursor: not-allowed; }
 
@@ -682,7 +682,7 @@ kbd {
 .app-workspace .btn {
   border-radius: 8px;
   border-color: var(--app-line-strong);
-  background: rgba(215, 195, 239, 0.12);
+  background: rgba(201, 164, 106, 0.10);
   color: var(--app-text);
   font-size: 12px;
   min-height: 34px;
@@ -820,7 +820,7 @@ kbd {
   position: relative;
   display: block;
   overflow: hidden;
-  background: linear-gradient(100deg, #1b1626, #221b31);
+  background: linear-gradient(100deg, #141a15, #171d18);
 }
 .lazy-image img {
   width: 100%;
@@ -898,7 +898,7 @@ kbd {
   font-size: 11.5px;
   cursor: pointer;
 }
-.visual-diff-pages button.is-active { background: rgba(215, 195, 239, 0.12); color: var(--app-text); }
+.visual-diff-pages button.is-active { background: rgba(201, 164, 106, 0.10); color: var(--app-text); }
 .visual-diff-pages b { margin-left: auto; font-weight: 500; }
 .visual-diff-pages em { color: var(--app-warn); font-size: 9.5px; font-style: normal; }
 .visual-diff-stage { min-width: 0; display: grid; gap: 10px; }
@@ -970,13 +970,13 @@ kbd {
   background: var(--app-panel);
 }
 .update-version { display: flex; align-items: center; gap: 12px; }
-.update-mark { width: 34px; height: 34px; border-radius: 9px; background: radial-gradient(circle at 35% 30%, #eadffb, #8f75bb); }
+.update-mark { width: 34px; height: 34px; border-radius: 9px; background: radial-gradient(circle at 35% 30%, #e9e2d2, #a98f5f); }
 .update-version b { display: block; font-size: 14px; }
 .update-version span { display: block; color: var(--app-muted); font-size: 11.5px; }
 .update-actions { display: flex; gap: 8px; }
 .update-progress { display: grid; gap: 6px; }
 .update-progress p { margin: 0; font-size: 12px; }
-.progress-track { height: 5px; overflow: hidden; border-radius: 4px; background: rgba(215, 195, 239, 0.12); }
+.progress-track { height: 5px; overflow: hidden; border-radius: 4px; background: rgba(201, 164, 106, 0.10); }
 .progress-track span { display: block; height: 100%; transform-origin: left; background: var(--app-accent); transition: transform 160ms linear; }
 .update-progress.is-error p { color: var(--app-bad); }
 .update-notes { padding: 14px 16px; border: 1px solid var(--app-line); border-radius: var(--app-radius); background: rgba(255, 255, 255, 0.02); }
@@ -1018,7 +1018,7 @@ kbd {
   padding: 10px;
   border: 1px solid var(--app-line);
   border-radius: 6px;
-  background: #100d18;
+  background: #0a0d0b;
   color: var(--app-text);
   font: 11.5px/1.5 var(--mono);
   white-space: pre-wrap;

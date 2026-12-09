@@ -108,7 +108,7 @@
   z-index: 81;
   height: 2px;
   pointer-events: none;
-  background: linear-gradient(90deg, #986cce, #e0c3f6);
+  background: linear-gradient(90deg, #8fa17a, #c9a46a);
   transform: scaleX(0);
   transform-origin: left center;
 }
@@ -157,7 +157,7 @@
   position: absolute;
   inset: 0;
   z-index: 4;
-  border-left: 2px solid #e8ddff;
+  border-left: 2px solid #e9e2d2;
   box-shadow: -8px 0 20px #cea7fa70;
   opacity: 0;
   pointer-events: none;

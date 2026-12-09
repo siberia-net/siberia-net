@@ -6,8 +6,12 @@ import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/LandingPage";
 import { AnalyzerPage } from "./components/AnalyzerPage";
+import { ExperienceLayer } from "./components/ExperienceLayer";
 const WorkspacePage = lazy(() =>
   import("./components/WorkspacePage").then((module) => ({ default: module.WorkspacePage })),
+);
+const DocumentsPage = lazy(() =>
+  import("./components/DocumentsPage").then((module) => ({ default: module.DocumentsPage })),
 );
 const ConsolePage = lazy(() =>
   import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
@@ -21,6 +25,7 @@ function readPath(): string {
   if (value === "/app") return "/app";
   if (value === "/console") return "/console";
   if (value === "/workspace") return "/workspace";
+  if (value === "/documents") return "/documents";
   return "/";
 }
 
@@ -222,7 +227,9 @@ export default function App() {
           ? "KARDON — анализатор"
           : path === "/workspace"
             ? "KARDON — рабочее пространство"
-            : "KARDON — материя кадра";
+            : path === "/documents"
+              ? "KARDON — документы"
+              : "KARDON — материя кадра";
   }, [path]);
 
   const navigate = (next: string) => {
@@ -259,11 +266,13 @@ export default function App() {
   const isLanding = path === "/";
   const isConsole = path === "/console";
   const isWorkspace = path === "/workspace";
+  const isDocuments = path === "/documents";
   return (
     <>
+      {isLanding && <ExperienceLayer />}
       <a
         className="skip-link"
-        href={isConsole ? "#main" : isLanding ? "#experience" : isWorkspace ? "#workspace-main" : "#result-panel"}
+        href={isConsole ? "#main" : isLanding ? "#experience" : isWorkspace ? "#workspace-main" : isDocuments ? "#documents-main" : "#result-panel"}
       >
         Перейти к содержимому
       </a>
@@ -286,6 +295,10 @@ export default function App() {
       ) : isWorkspace ? (
         <Suspense fallback={<p className="route-opening" role="status">Открываем пространство…</p>}>
           <WorkspacePage />
+        </Suspense>
+      ) : isDocuments ? (
+        <Suspense fallback={<p className="route-opening" role="status">Открываем документы…</p>}>
+          <DocumentsPage />
         </Suspense>
       ) : (
         <div className="analyzer">

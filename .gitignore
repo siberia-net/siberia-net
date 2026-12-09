@@ -87,3 +87,8 @@ desktop/src-tauri/resources/kardon-server/
 desktop/kardon-server.spec
 desktop/src-tauri/gen/
 
+# --- OCR models (fetched by tools/fetch_ocr_models.py) ---
+models/ocr/*.onnx
+models/ocr/cyrillic_keys.txt
+models/ocr/cyrillic_rec.yml
+

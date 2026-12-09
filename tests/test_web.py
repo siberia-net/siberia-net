@@ -19,6 +19,17 @@ def test_health_and_archive(tmp_path, monkeypatch):
     assert archive.json()["items"] == []
 
 
+def test_archive_hides_records_without_image_files(tmp_path, monkeypatch):
+    from tests.test_schema import make
+
+    monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
+    storage.save(make(analysis_id="SBN-MISSING"), db_path=tmp_path / "results.db")
+    client = TestClient(app)
+    payload = client.get("/api/archive").json()
+    assert payload["items"] == []
+    assert payload["total"] == 0
+
+
 def test_demo_analysis_and_files(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
     client = TestClient(app)

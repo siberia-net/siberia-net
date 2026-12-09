@@ -5,29 +5,35 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-if [[ ! -x .venv/bin/python ]]; then
-  python3 -m venv .venv
+if [[ -x .venv/bin/python ]]; then
+  PYTHON=".venv/bin/python"
+else
+  PYTHON="python3"
 fi
-PYTHON=".venv/bin/python"
+
+if [[ ! -f "$ROOT/models/ocr/cyrillic_rec.onnx" ]]; then
+  "$PYTHON" "$ROOT/tools/fetch_ocr_models.py"
+fi
 
 "$PYTHON" -m PyInstaller --noconfirm --clean --onedir --name kardon-server \
   --paths "$ROOT" --paths "$ROOT/app" \
   --collect-all onnxruntime \
   --collect-all cryptography \
   --collect-all wasmtime \
+  --collect-all rapidocr_onnxruntime \
   --exclude-module torch \
   --exclude-module torchvision \
   --exclude-module matplotlib \
   --exclude-module pandas \
   --exclude-module sympy \
   --exclude-module numba \
-  --exclude-module cv2 \
   --exclude-module pyarrow \
   --add-data "$ROOT/app:app" \
   --add-data "$ROOT/web:web" \
   --add-data "$ROOT/swarm:swarm" \
   --add-data "$ROOT/plugins:plugins" \
   --add-data "$ROOT/models/registry.json:models" \
+  --add-data "$ROOT/models/ocr:models/ocr" \
   --distpath "$ROOT/desktop/dist" --workpath "$ROOT/desktop/build" --specpath "$ROOT/desktop" \
   "$ROOT/desktop/sidecar_entry.py"
 

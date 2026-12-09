@@ -1,27 +1,35 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv\Scripts\python.exe"
-if (-not (Test-Path $python)) { throw "Run from the repository with .venv present" }
+if (-not (Test-Path $python)) {
+  $python = (Get-Command python -ErrorAction SilentlyContinue).Source
+}
+if (-not $python) { throw "Python is not available" }
 Push-Location $root
 try {
+  $ocrModel = Join-Path $root "models\ocr\cyrillic_rec.onnx"
+  if (-not (Test-Path $ocrModel)) {
+    & $python (Join-Path $root "tools\fetch_ocr_models.py")
+  }
   & $python -m PyInstaller --noconfirm --clean --onedir --name kardon-server `
     --paths $root --paths (Join-Path $root "app") `
     --collect-all onnxruntime `
     --collect-all cryptography `
     --collect-all wasmtime `
+    --collect-all rapidocr_onnxruntime `
     --exclude-module torch `
     --exclude-module torchvision `
     --exclude-module matplotlib `
     --exclude-module pandas `
     --exclude-module sympy `
     --exclude-module numba `
-    --exclude-module cv2 `
     --exclude-module pyarrow `
     --add-data "$root\app;app" `
     --add-data "$root\web;web" `
     --add-data "$root\swarm;swarm" `
     --add-data "$root\plugins;plugins" `
     --add-data "$root\models\registry.json;models" `
+    --add-data "$root\models\ocr;models/ocr" `
     --add-data "$root\native\bin;native/bin" `
     --distpath "$root\desktop\dist" --workpath "$root\desktop\build" --specpath "$root\desktop" `
     "$root\desktop\sidecar_entry.py"

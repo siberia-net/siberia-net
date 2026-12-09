@@ -56,6 +56,7 @@ export function Header({ mode, onNavigate }: Props) {
                 <button className="tools-section" onClick={() => goSection("live-demo")}>Живое демо</button>
                 <button className="tools-section" onClick={() => goSection("deliverables")}>Пример отчёта</button>
                 <button onClick={() => onNavigate("/app")}>Анализатор</button>
+                <button onClick={() => onNavigate("/documents")}>Документы</button>
                 <button onClick={() => onNavigate("/console")}>Пульт</button>
               </div>
             </details>
@@ -63,6 +64,7 @@ export function Header({ mode, onNavigate }: Props) {
         ) : (
           <div className="app-nav">
             <button onClick={() => onNavigate("/")}>На главную</button>
+            <button onClick={() => onNavigate("/documents")}>Документы</button>
             {mode === "workspace"
               ? <button onClick={() => onNavigate("/app")}>Анализатор</button>
               : <button onClick={() => onNavigate("/workspace")}>Кабинет</button>}

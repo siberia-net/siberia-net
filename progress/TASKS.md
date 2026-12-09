@@ -77,6 +77,11 @@
 | B-020 | Детектор с локализацией fire/smoke (bbox) | P1 | BLOCKED | 4 кандидата отклонены (RESEARCH §9) |
 | B-021 | Хранить порог и метку источника в записи анализа | P2 | VERIFIED | `ModelInfo.threshold`, `source_id` |
 | B-022 | CSV/JSON-экспорт истории | P2 | IMPLEMENTED | CSV-кнопка и JSON на карточке; скачивание не автоматизировано |
+| C-001 | OCR сканов и экран «Документы» | P0 | VERIFIED | RapidOCR PP-OCRv5 Cyrillic, 98% |
+| C-002 | Гибридный поиск FTS5 + sqlite-vec | P0 | VERIFIED | RRF, 26 фрагментов, fallback |
+| C-003 | Обмен разметкой COCO/YOLO/CVAT/LS | P1 | VERIFIED | round-trip тесты |
+| C-004 | Шаблоны отчётов и Typst | P1 | VERIFIED | PDF 61 КБ и .typ |
+| C-005 | Каталог моделей и VRAM | P1 | VERIFIED | SHA-256, план CPU/GPU |
 | B-023 | Ручная привязка кадров к участку и карта | P2 | PARTIAL | карта и выбор области есть; привязки кадра к области нет |
 | B-024 | Косметика: обновление счётчиков после анализа | P2 | VERIFIED | `st.rerun` + свежие запросы |
 | B-025 | Remote GitHub и PR-процесс | P0 | BLOCKED | нужен URL/доступ от владельца |

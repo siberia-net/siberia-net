@@ -1,0 +1,123 @@
+/* Интерактивный слой: свет за курсором, параллакс героя, магнитный CTA. */
+
+.ambient-spot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgba(201, 164, 106, 0.13), rgba(201, 164, 106, 0.05) 45%, transparent 72%);
+  mix-blend-mode: screen;
+  transition: opacity .5s var(--ease);
+  will-change: transform;
+}
+
+.ambient-spot.is-visible { opacity: 1; }
+
+.ambient-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+}
+
+::selection { background: var(--ochre); color: var(--ink); }
+
+.hero-new {
+  position: relative;
+  --hero-x: 0;
+  --hero-y: 0;
+}
+
+/* Световой акцент следует за курсором внутри первого экрана. */
+.hero-new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    620px circle at calc(58% + var(--hero-x) * 46%) calc(42% + var(--hero-y) * 40%),
+    rgba(201, 164, 106, 0.11),
+    transparent 64%
+  );
+  transition: background-position .5s var(--ease);
+}
+
+.hero-new .hero-figure {
+  position: relative;
+  z-index: 2;
+  transform: translate3d(calc(var(--hero-x) * 14px), calc(var(--hero-y) * 10px), 0);
+  transition: transform .85s var(--ease);
+}
+
+.hero-new .hero-new-copy {
+  transform: translate3d(calc(var(--hero-x) * -12px), calc(var(--hero-y) * -8px), 0);
+  transition: transform .85s var(--ease);
+}
+
+.hero-new-cta {
+  transition: background .25s var(--ease), transform .35s var(--ease), box-shadow .35s var(--ease);
+  will-change: transform;
+}
+
+.hero-new-cta:hover { box-shadow: 0 10px 26px rgba(10, 13, 11, 0.28); }
+
+/* Тонкая интерактивная линия под активным пунктом навигации. */
+.nav-section,
+.tools-section {
+  position: relative;
+}
+
+.nav-section::after,
+.tools-section::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: .45;
+  transition: transform .35s var(--ease);
+}
+
+.nav-section:hover::after,
+.nav-section:focus-visible::after,
+.tools-section:hover::after,
+.tools-section:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-spot,
+  .ambient-grain { display: none; }
+  .hero-new::after { display: none; }
+  .hero-new .hero-figure,
+  .hero-new .hero-new-copy,
+  .hero-new-cta { transform: none !important; transition: none; }
+  .nav-section::after,
+  .tools-section::after { display: none; }
+}
+
+@media (max-width: 700px) {
+  .app-header .app-nav { gap: 10px; }
+  .app-header .app-nav button { font-size: 11px; letter-spacing: .05em; }
+  .app-header .app-nav button:first-child { display: none; }
+}
+
+@media (max-width: 420px) {
+  .app-header .header-inner { gap: 8px; }
+  .app-header .app-nav { gap: 8px; }
+  .app-header .app-nav button { font-size: 10px; letter-spacing: .02em; }
+}

@@ -1132,3 +1132,228 @@ export function runBenchmark(analysisIds: string[] = [], limit = 5): Promise<{
     body: JSON.stringify({ analysis_ids: analysisIds, limit, thresholds: [0.5, 0.85] }),
   });
 }
+
+// --- documents, hybrid search, interop, reports, models ----------------------
+
+export type DocumentPage = {
+  page: number;
+  text: string;
+  engine: string;
+  confidence: number | null;
+  status: "text" | "pending" | "done" | "empty" | string;
+  width: number;
+  height: number;
+};
+
+export type KardonDocument = {
+  id: string;
+  title: string;
+  filename: string;
+  sha256: string;
+  kind: "pdf" | "image" | string;
+  pages: number;
+  ocr_pages: number;
+  text_chars: number;
+  engine: string;
+  meta: {
+    fields?: Record<string, string[]>;
+    pending_pages?: number;
+    original?: string;
+    organization?: string;
+    [key: string]: unknown;
+  };
+  created_at: string;
+  updated_at: string;
+  content?: DocumentPage[];
+  text?: string;
+};
+
+export type SearchHit = {
+  doc_id: string;
+  kind: string;
+  title: string;
+  snippet?: string;
+  url?: string;
+  score?: number;
+  fused_score?: number;
+  page?: number;
+  source?: string;
+};
+
+export type HybridSearchResponse = {
+  query: string;
+  mode: "hybrid" | "lexical" | "semantic";
+  degraded: string;
+  lexical: number;
+  semantic: number;
+  results: SearchHit[];
+};
+
+export type Capabilities = {
+  documents: number;
+  ocr: { engine: string; model: string; available: boolean };
+  search: { ollama: boolean; model: string; model_present: boolean; sqlite_vec: string };
+  models: { tracked: number; present: number; ok: number; mismatch: number };
+  interop: string[];
+  report_engine: { typst: boolean; templates: number };
+  hardware: { ram_mb: number; gpu: { name: string; vram_mb: number; free_mb: number } | null };
+};
+
+export type ReportRender = {
+  id: string;
+  engine: string;
+  bytes: number;
+  pdf: string;
+  typst: string;
+};
+
+export type AnnotationExport = {
+  format: string;
+  image: string;
+  files: Record<string, string>;
+  summary: { shapes: number; rects: number; lines: number; texts: number };
+};
+
+export function getCapabilities(): Promise<Capabilities> {
+  return request("/api/capabilities");
+}
+
+export function listDocuments(): Promise<{ documents: KardonDocument[] }> {
+  return request("/api/documents");
+}
+
+export function getDocument(id: string): Promise<KardonDocument> {
+  return request(`/api/documents/${encodeURIComponent(id)}`);
+}
+
+export function uploadDocument(file: File, title = "", ocr = false): Promise<KardonDocument> {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("title", title || file.name);
+  body.append("ocr", ocr ? "true" : "false");
+  return request("/api/documents", { method: "POST", body });
+}
+
+export function runDocumentOcr(
+  id: string,
+  pages: number[] | null = null,
+  limit = 3,
+): Promise<{
+  document_id: string;
+  processed: number;
+  engine: string;
+  model: string;
+  remaining: number;
+  results: Array<{ page: number; status: string; chars?: number; reason?: string }>;
+}> {
+  return request(`/api/documents/${encodeURIComponent(id)}/ocr`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pages, limit, engine: "auto" }),
+  });
+}
+
+export function deleteDocument(id: string): Promise<{ deleted: string }> {
+  return request(`/api/documents/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function renderDocumentReport(id: string, templateId = "doc-standard"): Promise<ReportRender> {
+  return request(`/api/documents/${encodeURIComponent(id)}/report?template_id=${encodeURIComponent(templateId)}`, {
+    method: "POST",
+  });
+}
+
+export function searchHybrid(query: string, limit = 20): Promise<HybridSearchResponse> {
+  return request(`/api/search/hybrid?q=${encodeURIComponent(query)}&limit=${limit}`);
+}
+
+export function reindexSemantic(limit = 200): Promise<Record<string, unknown>> {
+  return request("/api/search/semantic/reindex", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ limit }),
+  });
+}
+
+export function getInteropFormats(): Promise<{ formats: Array<{ id: string; name: string }> }> {
+  return request("/api/interop/formats");
+}
+
+export function exportAnnotation(analysisId: string, format: string): Promise<AnnotationExport> {
+  return request(`/api/interop/export/${encodeURIComponent(analysisId)}?fmt=${encodeURIComponent(format)}`);
+}
+
+export function importAnnotation(
+  format: string,
+  data: string,
+  width = 0,
+  height = 0,
+): Promise<{ payload: AnnotationPayload; format: string; notes: string[]; rects: number; texts: number }> {
+  return request("/api/interop/import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ format, data, width, height }),
+  });
+}
+
+export function getEngineTemplates(): Promise<{
+  templates: Array<{ id: string; name: string; description: string; blocks: string[]; source?: string }>;
+  typst: boolean;
+}> {
+  return request("/api/report-engine/templates");
+}
+
+export function renderReport(templateId: string, context: Record<string, unknown>): Promise<ReportRender> {
+  return request("/api/report-engine/render", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ template_id: templateId, context }),
+  });
+}
+
+export function getModelCatalog(verify = false): Promise<{
+  models: Array<{
+    id: string;
+    architecture: string;
+    task: string;
+    file: string;
+    exists: boolean;
+    size_mb: number;
+    license: string;
+    integrity: string;
+    vram_estimate_mb: number;
+    fits_gpu: boolean;
+    limitations: string[];
+  }>;
+  extra: Array<{ id: string; file: string; folder: string; size_mb: number }>;
+  hardware: { ram_mb: number; gpu: { name: string; vram_mb: number; free_mb: number } | null };
+  counts: { tracked: number; present: number; ok: number; mismatch: number };
+}> {
+  return request(`/api/models/catalog${verify ? "?verify=true" : ""}`);
+}
+
+export function verifyModel(modelId: string): Promise<{
+  id: string;
+  status: string;
+  ok: boolean;
+  sha256_expected?: string;
+  sha256_actual?: string;
+  size_mb?: number;
+}> {
+  return request("/api/models/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model_id: modelId }),
+  });
+}
+
+export function planModel(modelId: string, vramMb = 0): Promise<{
+  id: string;
+  provider: string;
+  ok: boolean;
+  reason: string;
+  vram_mb?: number;
+  available_mb?: number;
+}> {
+  return request(`/api/models/plan?model_id=${encodeURIComponent(modelId)}&vram_mb=${vramMb}`);
+}

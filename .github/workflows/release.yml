@@ -45,6 +45,8 @@ jobs:
           cd ..
           Remove-Item -Recurse -Force web/static/assets -ErrorAction SilentlyContinue
           Copy-Item -Recurse -Force frontend/dist/* web/static/
+      - name: OCR models
+        run: python tools/fetch_ocr_models.py
       - name: Sidecar
         run: pwsh desktop/build_sidecar.ps1
       - name: Build, sign and draft release

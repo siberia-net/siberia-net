@@ -539,7 +539,7 @@ main {
 }
 .display em {
   font-style: normal;
-  color: var(--headline-accent, #d8c1f0);
+  color: var(--headline-accent, #c9a46a);
 }
 .display-xl {
   font-size: clamp(2.5rem, 5.7vw, 5.8rem);

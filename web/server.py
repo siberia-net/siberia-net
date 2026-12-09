@@ -57,6 +57,7 @@ from vision.pipeline import (  # noqa: E402
 from web.swarm_api import router as swarm_router  # noqa: E402
 from web.studio_api import router as studio_router  # noqa: E402
 from web.product_api import router as product_router  # noqa: E402
+from web.intelligence_api import router as intelligence_router  # noqa: E402
 
 APP_VERSION = __version__
 LOGGER = logging.getLogger("kardon.web")
@@ -228,6 +229,7 @@ app.add_middleware(
 app.include_router(swarm_router)
 app.include_router(studio_router)
 app.include_router(product_router)
+app.include_router(intelligence_router)
 
 def _resolve(value: str | Path | None) -> Path | None:
     if not value:
@@ -558,6 +560,7 @@ def archive(
         items = storage.query(category=category, search=search, limit=limit)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    items = [item for item in items if item.image_path and Path(item.image_path).exists()]
     return {"items": [_summary(item) for item in items], "total": len(items)}
 
 
