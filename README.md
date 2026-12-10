@@ -10,7 +10,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-local-009688?style=flat-square&logo=fastapi&logoColor=white)](web/server.py)
 [![ONNX](https://img.shields.io/badge/ONNX-Runtime-005CED?style=flat-square&logo=onnx&logoColor=white)](app/vision)
 [![Offline](https://img.shields.io/badge/offline--first-9b9488?style=flat-square)](docs/ARCHITECTURE.md)
-[![Version](https://img.shields.io/badge/version-1.4.0-d08a3e?style=flat-square)](app/version.py)
+[![Version](https://img.shields.io/badge/version-1.4.1-d08a3e?style=flat-square)](app/version.py)
 
 [Возможности](#возможности) · [Установка](#установка) · [Обновления](#обновления) · [Архитектура](#архитектура) · [Проверки](#проверки) · [Ограничения](#ограничения)
 
@@ -24,6 +24,16 @@ KARDON — локальное настольное приложение для �
 обследований. Оно помогает разобрать архив изображений, проверить находки,
 сделать разметку, собрать подписанный отчёт и сохранить результат. Данные
 не отправляются в облако; основной сценарий работает без сети.
+
+## Что нового в 1.4.1
+
+- **Исправлен запуск установленной версии.** Sidecar больше не наследует путь
+  сборки CI как рабочий каталог — устранена ошибка `os error 267` после
+  установки.
+- **Меньше установщик.** 117,15 МиБ вместо 162 МиБ: убраны неиспользуемые
+  polars/scipy/streamlit/ffmpeg, при этом OCR и sqlite-vec остаются внутри.
+- **Проверен CI-сборкой.** Установщик скачан из релиза, установлен и запущен:
+  API 1.4.1, OCR 92 символа, PDF 55 КБ, «Документы» отвечают 200.
 
 ## Что нового в 1.4.0
 
@@ -114,15 +124,15 @@ KARDON — локальное настольное приложение для �
 
 ### Windows
 
-[**Скачать KARDON 1.4.0 для Windows**](https://github.com/siberia-net/siberia-net/releases/download/v1.4.0/KARDON_1.4.0_x64-setup.exe)
+[**Скачать KARDON 1.4.1 для Windows**](https://github.com/siberia-net/siberia-net/releases/download/v1.4.1/KARDON_1.4.1_x64-setup.exe)
 — один `.exe`, без Python, Node.js, Ollama и PowerShell-скриптов.
 
 Готовый установщик:
 
-`desktop/src-tauri/target/release/bundle/nsis/KARDON_1.4.0_x64-setup.exe`
+`desktop/src-tauri/target/release/bundle/nsis/KARDON_1.4.1_x64-setup.exe`
 
-Размер 162,21 МиБ, SHA-256
-`C702A74C9D995E09F0C1397478BE0F3A7B7DD1499C4245E796972BEC09341721`.
+Размер 117,15 МиБ, SHA-256
+`829EF5C358942F3F05F3D3C54C9DF0E3FCC3BE4DA68957EC9D7822D0E79563F7`.
 Установщик подписан ключом обновлений, `latest.json` и `.sig` приложены к релизу.
 Установка не требует Python, Node.js, Ollama или OpenCode. Если после установки окно не открывается, в меню «Пуск» есть резервный пункт **«KARDON (браузер)»**, а журнал запуска лежит в `%LOCALAPPDATA%\KARDON\launcher.log`. Минимальная система: Windows 10/11 x64. Для анализа новых
 изображений нужны веса моделей `.onnx` в папке `models` (в Git они не входят).

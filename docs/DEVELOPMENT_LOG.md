@@ -1197,3 +1197,15 @@ MCP проверяется через `opencode mcp list` (должно быть
 - Release v1.4.0: NSIS 162,21 МиБ, SHA-256 C702A74C9D995E09F0C1397478BE0F3A7B7DD1499C4245E796972BEC09341721,
   подпись обновлений и latest.json опубликованы; установщик проверен на этой машине.
 - CI secrets обновлены ключом из %USERPROFILE%\.kardon, релизная сборка зелёная.
+
+## Итерация 29 — исправление запуска 1.4.1
+
+- Причина: `repo_root()` из `CARGO_MANIFEST_DIR` попадал в релиз и становился
+  `current_dir`; на машине пользователя путь `D:\a\...` отсутствовал.
+- `desktop/src-tauri/src/main.rs`: рабочий каталог — каталог программы,
+  каталоги данных создаются до `spawn`, модели — из встроенного sidecar.
+- `app/documents.py`: кириллическая OCR-модель ищется и во встроенном каталоге.
+- `security/anomaly.py`, `swarm/dispatcher.py`: sklearn/scipy необязательны.
+- Sidecar: `--collect-all sqlite_vec`, исключены polars/scipy/sklearn/
+  transformers/streamlit и ffmpeg OpenCV.
+- Release v1.4.1: 117,15 МиБ, SHA-256 `829EF5C358942F3F05F3D3C54C9DF0E3FCC3BE4DA68957EC9D7822D0E79563F7`; проверено установкой.
