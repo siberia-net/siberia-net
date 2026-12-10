@@ -21,6 +21,7 @@ fi
   --collect-all cryptography \
   --collect-all wasmtime \
   --collect-all rapidocr_onnxruntime \
+  --collect-all sqlite_vec \
   --exclude-module torch \
   --exclude-module torchvision \
   --exclude-module matplotlib \
@@ -28,6 +29,13 @@ fi
   --exclude-module sympy \
   --exclude-module numba \
   --exclude-module pyarrow \
+  --exclude-module polars \
+  --exclude-module scipy \
+  --exclude-module sklearn \
+  --exclude-module transformers \
+  --exclude-module streamlit \
+  --exclude-module altair \
+  --exclude-module plotly \
   --add-data "$ROOT/app:app" \
   --add-data "$ROOT/web:web" \
   --add-data "$ROOT/swarm:swarm" \
@@ -42,6 +50,8 @@ mkdir -p "$TARGET"
 rm -rf "$TARGET/kardon-server"
 cp -a "$ROOT/desktop/dist/kardon-server" "$TARGET/kardon-server"
 chmod +x "$TARGET/kardon-server/kardon-server"
+# Видео не обрабатывается: ffmpeg-библиотека OpenCV только увеличивает пакет.
+find "$TARGET/kardon-server" -name 'opencv_videoio_ffmpeg*' -delete 2>/dev/null || true
 
 # Ассеты должны попасть в sidecar целиком.
 SRC_ASSETS=$(find "$ROOT/web/static/assets" -maxdepth 1 -type f | wc -l)

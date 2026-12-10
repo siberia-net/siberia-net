@@ -1,6 +1,10 @@
 import numpy as np
-from scipy.optimize import linear_sum_assignment
 from shapely.geometry import Point, Polygon
+
+try:
+    from scipy.optimize import linear_sum_assignment
+except ImportError:  # компактный sidecar: остаётся жадное назначение
+    linear_sum_assignment = None
 
 def generate_grid(polygon_coords: list[tuple[float, float]], step: float = 0.01) -> list[tuple[float, float]]:
     poly = Polygon(polygon_coords)
@@ -28,7 +32,19 @@ def assign_routes(drones: list, waypoints: list[tuple[float, float]]) -> None:
     drone_pos = np.array([[d.x, d.y] for d in active])
 
     cost_matrix = np.linalg.norm(drone_pos[:, None, :] - centroids[None, :, :], axis = 2)
-    row_ind, col_ind = linear_sum_assignment(cost_matrix)
+    if linear_sum_assignment is not None:
+        row_ind, col_ind = linear_sum_assignment(cost_matrix)
+    else:
+        row_ind, col_ind = [], []
+        used: set[int] = set()
+        for row in range(cost_matrix.shape[0]):
+            for candidate in np.argsort(cost_matrix[row]):
+                column = int(candidate)
+                if column not in used:
+                    used.add(column)
+                    row_ind.append(row)
+                    col_ind.append(column)
+                    break
 
     for r, c in zip(row_ind, col_ind):
         active[r].route = [(float(pt[0]), float(pt[1])) for pt in chunks[c]]

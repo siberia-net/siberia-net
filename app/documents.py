@@ -160,12 +160,22 @@ def rapidocr_available() -> bool:
 
 
 def rapidocr_cyrillic() -> tuple[Path, Path] | None:
-    """Пути к кириллической модели и словарю, если они загружены."""
-    folder = models_root() / "ocr"
-    model = folder / "cyrillic_rec.onnx"
-    keys = folder / "cyrillic_keys.txt"
-    if model.exists() and keys.exists():
-        return model, keys
+    """Пути к кириллической модели и словарю, если они загружены.
+
+    Сначала проверяется каталог из окружения, затем встроенный `models/ocr`
+    рядом с пакетом — так модель находится и в установленном sidecar.
+    """
+    candidates: list[Path] = []
+    configured = os.environ.get("KARDON_MODELS_DIR")
+    if configured:
+        candidates.append(Path(configured))
+    candidates.append(Path(__file__).resolve().parents[1] / "models")
+    for base in candidates:
+        folder = base / "ocr"
+        model = folder / "cyrillic_rec.onnx"
+        keys = folder / "cyrillic_keys.txt"
+        if model.exists() and keys.exists():
+            return model, keys
     return None
 
 

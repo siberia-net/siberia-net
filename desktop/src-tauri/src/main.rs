@@ -243,7 +243,14 @@ fn wait_health(port: u16) -> bool {
     false
 }
 
-fn build_launch(app: &tauri::App, port: u16, data_dir: &Path, models_dir: &Path, native_dir: &Path) -> Result<Launch, String> {
+fn build_launch(
+    app: &tauri::App,
+    port: u16,
+    data_dir: &Path,
+    models_dir: &Path,
+    native_dir: &Path,
+    cwd: &Path,
+) -> Result<Launch, String> {
     let repo = repo_root();
     let exe_dir = std::env::current_exe()
         .ok()
@@ -275,7 +282,7 @@ fn build_launch(app: &tauri::App, port: u16, data_dir: &Path, models_dir: &Path,
     Ok(Launch {
         program,
         module,
-        cwd: repo,
+        cwd: cwd.to_path_buf(),
         data_dir: data_dir.to_path_buf(),
         models_dir: models_dir.to_path_buf(),
         native_dir: native_dir.to_path_buf(),
@@ -298,16 +305,22 @@ fn spawn_launch(launch: &Launch) -> Result<Child, String> {
         "--log-level",
         "warning",
     ]);
+    let _ = fs::create_dir_all(&launch.data_dir);
+    let _ = fs::create_dir_all(&launch.cwd);
+    if !launch.cwd.exists() {
+        return Err(format!("Рабочий каталог запуска недоступен: {}", launch.cwd.display()));
+    }
     command.current_dir(&launch.cwd);
     command.env("KARDON_PORT", launch.port.to_string());
     command.env("KARDON_DATA_DIR", &launch.data_dir);
     command.env("KARDON_RESULTS_DB", launch.data_dir.join("results.db"));
-    command.env("KARDON_MODELS_DIR", &launch.models_dir);
+    if !launch.models_dir.as_os_str().is_empty() {
+        command.env("KARDON_MODELS_DIR", &launch.models_dir);
+    }
     command.env("KARDON_NATIVE_DIR", &launch.native_dir);
     command.env("KARDON_PORTABLE", if launch.portable { "1" } else { "0" });
     command.env("PYTHONIOENCODING", "utf-8");
     command.stdin(Stdio::null());
-    fs::create_dir_all(&launch.data_dir).ok();
     let file = OpenOptions::new()
         .create(true)
         .append(true)
@@ -395,16 +408,27 @@ fn run_setup(app: &mut tauri::App) -> Result<(), String> {
         app.path().app_data_dir().unwrap_or_else(|_| exe_dir.join("data"))
     };
     let resource_dir = app.path().resource_dir().unwrap_or_else(|_| repo.clone());
+    let cwd = if cfg!(debug_assertions) && repo.exists() {
+        repo.clone()
+    } else {
+        exe_dir.clone()
+    };
+    let bundled_models = resource_dir
+        .join("kardon-server")
+        .join("_internal")
+        .join("models");
     let models_dir = if portable {
         exe_dir.join("models")
     } else if exe_dir.join("models").exists() {
         exe_dir.join("models")
     } else if resource_dir.join("models").exists() {
         resource_dir.join("models")
-    } else if repo.join("models").exists() {
+    } else if bundled_models.exists() {
+        bundled_models
+    } else if cfg!(debug_assertions) && repo.join("models").exists() {
         repo.join("models")
     } else {
-        data_dir.join("models")
+        PathBuf::new()
     };
     let native_dir = if exe_dir.join("native").join("bin").exists() {
         exe_dir.join("native")
@@ -414,12 +438,17 @@ fn run_setup(app: &mut tauri::App) -> Result<(), String> {
         repo.join("native")
     };
     let port = free_port();
-    let launch = build_launch(app, port, &data_dir, &models_dir, &native_dir)?;
+    let launch = build_launch(app, port, &data_dir, &models_dir, &native_dir, &cwd)?;
     launcher_log(&format!(
-        "sidecar={}; data={}; models={}",
+        "cwd={}; sidecar={}; data={}; models={}",
+        cwd.display(),
         launch.program.display(),
         data_dir.display(),
-        models_dir.display()
+        if models_dir.as_os_str().is_empty() {
+            "(встроенные)".to_string()
+        } else {
+            models_dir.display().to_string()
+        }
     ));
     if let Ok(mut guard) = LAUNCH.lock() {
         *guard = Some(launch.clone());

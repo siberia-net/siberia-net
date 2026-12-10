@@ -1,5 +1,4 @@
 import numpy as np
-from sklearn.ensemble import IsolationForest
 from app.schemas import DroneState
 
 
@@ -14,11 +13,18 @@ class AnomalyDetector:
         self.max_drain = max_drain
         self.max_charge = max_charge
         self._last_state: dict[str, DroneState] = {}
-        self._model: IsolationForest | None = None
+        self._model: object | None = None
 
     def fit(self, normal_samples: list[tuple[float, float]]) -> None:
-        self._model = IsolationForest(contamination=0.01, random_state=42)
-        self._model.fit(np.array(normal_samples, dtype=float))
+        """Обучить модель, если scikit-learn доступен; иначе остаются правила."""
+        try:
+            from sklearn.ensemble import IsolationForest
+        except ImportError:
+            self._model = None
+            return
+        model = IsolationForest(contamination=0.01, random_state=42)
+        model.fit(np.array(normal_samples, dtype=float))
+        self._model = model
 
     def _violates_physics(self, prev: DroneState, curr: DroneState, speed: float, dbat: float) -> bool:
         if curr.tick <= prev.tick:

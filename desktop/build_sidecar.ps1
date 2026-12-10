@@ -17,6 +17,7 @@ try {
     --collect-all cryptography `
     --collect-all wasmtime `
     --collect-all rapidocr_onnxruntime `
+    --collect-all sqlite_vec `
     --exclude-module torch `
     --exclude-module torchvision `
     --exclude-module matplotlib `
@@ -24,6 +25,13 @@ try {
     --exclude-module sympy `
     --exclude-module numba `
     --exclude-module pyarrow `
+    --exclude-module polars `
+    --exclude-module scipy `
+    --exclude-module sklearn `
+    --exclude-module transformers `
+    --exclude-module streamlit `
+    --exclude-module altair `
+    --exclude-module plotly `
     --add-data "$root\app;app" `
     --add-data "$root\web;web" `
     --add-data "$root\swarm;swarm" `
@@ -63,4 +71,7 @@ if (-not (Test-Path $pluginBundled)) { $pluginBundled = Join-Path $source "plugi
 if (-not (Test-Path $pluginBundled)) {
   throw "Sidecar is missing the plugins directory"
 }
+# Видео не обрабатывается: ffmpeg-библиотека OpenCV только увеличивает установщик.
+Get-ChildItem (Join-Path $target "kardon-server") -Recurse -Filter "opencv_videoio_ffmpeg*.dll" -ErrorAction SilentlyContinue |
+  Remove-Item -Force -ErrorAction SilentlyContinue
 Write-Output "Sidecar copied to $target\kardon-server ($($bundled.Count) assets, plugins present)"
