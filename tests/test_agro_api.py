@@ -48,6 +48,9 @@ def test_plan_requires_approval_before_export() -> None:
     assert exported.status_code == 200
     assert plan['plan_id'] in exported.text
 
+    stored = client.get('/api/agro/plans?limit=20').json()['items']
+    assert any(item['plan_id'] == plan['plan_id'] for item in stored)
+
 
 def test_wind_limit_changes_skips() -> None:
     calm = client.post('/api/agro/plan', json={'wind_ms': 0}).json()

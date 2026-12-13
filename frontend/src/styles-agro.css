@@ -374,6 +374,64 @@
   font-size: 11px;
 }
 
+.agro-history {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--agro-line);
+}
+
+.agro-history h3 {
+  margin: 0 0 8px;
+  color: var(--agro-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.agro-history ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agro-history li {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) 44px 64px 140px;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(201, 164, 106, 0.07);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agro-history li:last-child { border-bottom: 0; }
+.agro-history time,
+.agro-history-meta { color: var(--agro-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agro-history-label { color: var(--agro-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.agro-plan-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agro-plan-list li {
+  display: grid;
+  grid-template-columns: 92px 118px 84px minmax(0, 1fr) 140px;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(201, 164, 106, 0.07);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agro-plan-list li:last-child { border-bottom: 0; }
+.agro-plan-list time { color: var(--agro-faint); }
+
 .agro-approve {
   display: flex;
   flex-wrap: wrap;
@@ -442,4 +500,8 @@
   .agro-controls label { min-width: 100%; }
   .agro-tasks li { grid-template-columns: 46px 56px minmax(0, 1fr) 44px 38px 48px; gap: 6px; font-size: 10.5px; }
   .agro-leaf-grid { grid-template-columns: minmax(0, 1fr); }
+  .agro-history li { grid-template-columns: 100px minmax(0, 1fr) 40px 56px; }
+  .agro-history li span:last-child { display: none; }
+  .agro-plan-list li { grid-template-columns: 78px 96px 72px minmax(0, 1fr); }
+  .agro-plan-list li span:last-child { display: none; }
 }

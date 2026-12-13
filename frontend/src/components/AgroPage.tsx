@@ -4,12 +4,16 @@ import {
   approveAgroPlan,
   buildAgroPlan,
   diagnoseLeaf,
+  getAgroHistory,
   getAgroModel,
+  getAgroPlans,
   type AgroComparison,
   type AgroDiagnosis,
   type AgroField,
   type AgroModelInfo,
+  type AgroObservation,
   type AgroPlan,
+  type AgroPlanSummary,
 } from "../lib/api";
 
 const STRATEGY: Record<string, string> = {
@@ -53,11 +57,19 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [diagnosis, setDiagnosis] = useState<AgroDiagnosis | null>(null);
   const [diagBusy, setDiagBusy] = useState(false);
   const [diagError, setDiagError] = useState("");
+  const [history, setHistory] = useState<AgroObservation[]>([]);
+  const [plans, setPlans] = useState<AgroPlanSummary[]>([]);
 
   useEffect(() => {
     getAgroModel()
       .then(setModelInfo)
       .catch(() => setModelInfo(null));
+    getAgroHistory(6)
+      .then((data) => setHistory(data.items))
+      .catch(() => setHistory([]));
+    getAgroPlans(6)
+      .then((data) => setPlans(data.items))
+      .catch(() => setPlans([]));
   }, []);
 
   useEffect(() => {
@@ -119,6 +131,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setField(data.field);
       setPlan(data.plan);
       setComparison(data.comparison);
+      getAgroPlans(6)
+        .then((items) => setPlans(items.items))
+        .catch(() => undefined);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Не удалось построить план");
     } finally {
@@ -134,6 +149,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       const data = await approveAgroPlan(plan.plan_id, operator.trim() || "оператор");
       setPlan(data.plan);
       setNotice("План утверждён. Экспорт доступен.");
+      getAgroPlans(6)
+        .then((items) => setPlans(items.items))
+        .catch(() => undefined);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Не удалось утвердить план");
     } finally {
@@ -157,6 +175,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     try {
       const data = await diagnoseLeaf(leafFile);
       setDiagnosis(data.diagnosis);
+      getAgroHistory(6)
+        .then((items) => setHistory(items.items))
+        .catch(() => undefined);
     } catch (reason) {
       setDiagError(reason instanceof Error ? reason.message : "Не удалось проверить фото");
     } finally {
@@ -297,6 +318,31 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               </button>
             </div>
           </div>
+          <div className="agro-history">
+            <h3>История наблюдений</h3>
+            {history.length ? (
+              <ul>
+                {history.map((item) => (
+                  <li key={item.id}>
+                    <time dateTime={item.created_at}>
+                      {new Date(item.created_at).toLocaleString("ru-RU", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })}
+                    </time>
+                    <span className="agro-history-label">
+                      {item.crop} · {item.disease}
+                    </span>
+                    <span>{Math.round(item.confidence * 100)}%</span>
+                    <span className="agro-history-meta">{item.sector_id}</span>
+                    <span className="agro-history-meta">{item.model}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="agro-note">Пока нет сохранённых наблюдений.</p>
+            )}
+          </div>
         </section>
 
         <div className="agro-grid">
@@ -433,6 +479,35 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
             «Проблемных» считается по скрытой разметке синтетического демо. Метка не
             участвует в построении плана — только в оценке результата.
           </p>
+        </section>
+
+        <section className="agro-panel" aria-labelledby="agro-plans-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-plans-title">Последние планы</h2>
+            <span className="agro-meta">сохраняются в базе KARDON</span>
+          </div>
+          {plans.length ? (
+            <ul className="agro-plan-list">
+              {plans.map((item) => (
+                <li key={item.plan_id}>
+                  <span className="mono">{item.plan_id}</span>
+                  <time dateTime={item.created_at}>
+                    {new Date(item.created_at).toLocaleString("ru-RU", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </time>
+                  <span className={`agro-badge is-${item.state.toLowerCase()}`}>
+                    {item.state}
+                  </span>
+                  <span>{item.treat_count} задач · {item.liters.toFixed(1)} л</span>
+                  <span className="agro-history-meta">{item.approved_by || "—"}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="agro-note">Планы появятся после построения.</p>
+          )}
         </section>
 
         <section className="agro-approve" aria-labelledby="agro-approve-title">

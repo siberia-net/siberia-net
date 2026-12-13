@@ -7,6 +7,12 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.agro.risk import ModelUnavailable
+from app.agro.store import (
+    get_plan,
+    list_observations,
+    save_observation,
+    save_plan,
+)
 from app.agro.vision import AgroVisionModel, preprocess, split_label
 from web.server import app
 
@@ -53,3 +59,46 @@ def test_diagnose_rejects_non_image() -> None:
         files={'file': ('note.txt', b'hello', 'text/plain')},
     )
     assert response.status_code == 415
+
+
+def test_observation_roundtrip(tmp_path: Path) -> None:
+    db = tmp_path / 'kardon.db'
+    observation_id = save_observation(
+        sector_id='F001',
+        crop='Apple',
+        disease='Apple scab',
+        confidence=0.91,
+        needs_review=False,
+        model='test-model',
+        source='upload',
+        image_sha256='a' * 64,
+        payload={'crop': 'Apple'},
+        db_path=db,
+    )
+    rows = list_observations(5, db_path=db)
+    assert rows[0]['id'] == observation_id
+    assert rows[0]['crop'] == 'Apple'
+    assert rows[0]['sector_id'] == 'F001'
+    assert rows[0]['needs_review'] is False
+
+
+def test_plan_store_roundtrip(tmp_path: Path) -> None:
+    db = tmp_path / 'kardon.db'
+    payload = {
+        'plan_id': 'plan-0001',
+        'state': 'APPROVED',
+        'approved_by': 'агроном',
+        'seed': 7,
+        'tasks': [],
+        'skipped': {},
+        'drained_l': {},
+        'pheromone': {},
+    }
+    save_plan('plan-0001', 'APPROVED', 'агроном', payload, db_path=db)
+    stored = get_plan('plan-0001', db_path=db)
+    assert stored is not None
+    assert stored['state'] == 'APPROVED'
+    assert stored['approved_by'] == 'агроном'
+    save_plan('plan-0001', 'REJECTED', 'агроном', payload, db_path=db)
+    assert get_plan('plan-0001', db_path=db)['state'] == 'REJECTED'
+    assert get_plan('missing', db_path=db) is None

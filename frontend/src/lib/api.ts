@@ -1498,3 +1498,33 @@ export function diagnoseLeaf(file: File): Promise<{ file: string; diagnosis: Agr
   form.append("file", file);
   return request("/api/agro/diagnose", { method: "POST", body: form });
 }
+
+export type AgroObservation = {
+  id: string;
+  created_at: string;
+  sector_id: string;
+  crop: string;
+  disease: string;
+  confidence: number;
+  needs_review: boolean;
+  model: string;
+  source: string;
+  image_sha256: string;
+};
+
+export function getAgroHistory(limit = 8): Promise<{ items: AgroObservation[] }> {
+  return request(`/api/agro/history?limit=${limit}`);
+}
+
+export type AgroPlanSummary = {
+  plan_id: string;
+  created_at: string;
+  state: string;
+  approved_by: string;
+  treat_count: number;
+  liters: number;
+};
+
+export function getAgroPlans(limit = 6): Promise<{ items: AgroPlanSummary[] }> {
+  return request(`/api/agro/plans?limit=${limit}`);
+}

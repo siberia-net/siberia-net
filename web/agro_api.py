@@ -6,15 +6,16 @@ for the session; a human must approve a plan before any export.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import threading
 from dataclasses import asdict, replace
 from io import BytesIO
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
@@ -22,6 +23,7 @@ from pydantic import BaseModel, Field
 from app.agro.contracts import (
     DronePassport,
     MissionPlan,
+    MissionTask,
     Sector,
     approve,
     request_review,
@@ -30,6 +32,13 @@ from app.agro.demo import make_demo_field
 from app.agro.export import PlanNotApproved, to_csv, to_exchange_xml, to_json
 from app.agro.planner import compare_strategies, plan_field
 from app.agro.risk import ModelUnavailable
+from app.agro.store import (
+    get_plan,
+    list_observations,
+    list_plans,
+    save_observation,
+    save_plan,
+)
 from app.agro.vision import AgroVisionModel
 
 router = APIRouter(prefix='/api/agro', tags=['agro'])
@@ -123,6 +132,20 @@ def _field_payload(
     }
 
 
+def _plan_from_payload(payload: dict[str, Any]) -> MissionPlan:
+    tasks = tuple(MissionTask(**task) for task in payload['tasks'])
+    return MissionPlan(
+        plan_id=str(payload['plan_id']),
+        state=payload['state'],
+        tasks=tasks,
+        skipped=dict(payload.get('skipped', {})),
+        drained_l=dict(payload.get('drained_l', {})),
+        pheromone=dict(payload.get('pheromone', {})),
+        seed=int(payload.get('seed', 0)),
+        approved_by=str(payload.get('approved_by', '')),
+    )
+
+
 def _plan_payload(plan: MissionPlan) -> dict[str, object]:
     treat = plan.treat_tasks
     return {
@@ -187,11 +210,21 @@ def build_plan(body: PlanRequest) -> dict[str, object]:
         _plan_seq += 1
         draft = replace(draft, plan_id=f'plan-{_plan_seq:04d}')
         _plans[draft.plan_id] = draft
+        save_plan(
+            draft.plan_id, draft.state, draft.approved_by, _plan_payload(draft)
+        )
         return {
             'field': _field_payload(sectors, fleet),
             'plan': _plan_payload(draft),
             'comparison': _comparison_payload(sectors, fleet, body.seed),
         }
+
+
+@router.get('/plans')
+def plans(limit: int = 10) -> dict[str, object]:
+    if not 1 <= limit <= 100:
+        raise HTTPException(status_code=422, detail='limit вне диапазона 1..100')
+    return {'items': list_plans(limit)}
 
 
 @router.post('/plans/{plan_id}/approve')
@@ -209,6 +242,7 @@ def approve_plan(plan_id: str, body: ApproveRequest) -> dict[str, object]:
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
         _plans[plan_id] = plan
+        save_plan(plan.plan_id, plan.state, plan.approved_by, _plan_payload(plan))
         return {'plan': _plan_payload(plan)}
 
 
@@ -219,6 +253,11 @@ def export_plan(
 ) -> Response:
     with _lock:
         plan = _plans.get(plan_id)
+        if plan is None:
+            stored = get_plan(plan_id)
+            if stored is not None:
+                plan = _plan_from_payload(stored)
+                _plans[plan_id] = plan
         if plan is None:
             raise HTTPException(status_code=404, detail='план не найден')
         try:
@@ -283,7 +322,11 @@ def model_info() -> dict[str, object]:
 
 
 @router.post('/diagnose')
-async def diagnose(file: Annotated[UploadFile, File()]) -> dict[str, object]:
+async def diagnose(
+    file: Annotated[UploadFile, File()],
+    sector_id: Annotated[str, Form()] = 'manual',
+    source: Annotated[str, Form()] = 'upload',
+) -> dict[str, object]:
     if not (file.content_type or '').startswith('image/'):
         raise HTTPException(status_code=415, detail='нужен файл изображения')
     payload = await file.read()
@@ -297,8 +340,28 @@ async def diagnose(file: Annotated[UploadFile, File()]) -> dict[str, object]:
         raise HTTPException(status_code=422, detail='не удалось открыть изображение') from error
     except ModelUnavailable as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
+    diagnosis = result.as_dict()
+    observation_id = save_observation(
+        sector_id=sector_id,
+        crop=result.crop,
+        disease=result.disease,
+        confidence=result.confidence,
+        needs_review=result.needs_review,
+        model=result.model,
+        source=source,
+        image_sha256=hashlib.sha256(payload).hexdigest(),
+        payload=diagnosis,
+    )
     return {
         'file': file.filename,
-        'diagnosis': result.as_dict(),
+        'observation_id': observation_id,
+        'diagnosis': diagnosis,
         'note': 'результат модели требует подтверждения специалистом',
     }
+
+
+@router.get('/history')
+def history(limit: int = 50) -> dict[str, object]:
+    if not 1 <= limit <= 200:
+        raise HTTPException(status_code=422, detail='limit вне диапазона 1..200')
+    return {'items': list_observations(limit)}
