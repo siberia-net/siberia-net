@@ -73,6 +73,19 @@ CREATE TABLE IF NOT EXISTS agro_exchanges (
 );
 CREATE INDEX IF NOT EXISTS idx_agro_exchanges_plan
   ON agro_exchanges(plan_id, sha256);
+CREATE TABLE IF NOT EXISTS agro_equipment (
+  equipment_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  serial TEXT NOT NULL DEFAULT '',
+  year INTEGER NOT NULL DEFAULT 0,
+  hours REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'OK',
+  next_service TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 """
 
 _READY: set[str] = set()
@@ -478,3 +491,122 @@ def list_exchanges(
     finally:
         db.close()
     return [dict(row) for row in rows]
+
+
+def save_equipment(
+    *,
+    name: str,
+    kind: str,
+    serial: str = '',
+    year: int = 0,
+    hours: float = 0,
+    status: str = 'OK',
+    next_service: str = '',
+    notes: str = '',
+    equipment_id: str | None = None,
+    db_path: str | Path | None = None,
+) -> str:
+    if not name.strip() or not kind.strip():
+        raise ValueError('Empty equipment name or kind')
+    if status not in ('OK', 'WARN', 'CRITICAL'):
+        raise ValueError('Invalid equipment status')
+    if not 0 <= year <= 2100:
+        raise ValueError('Year out of range')
+    if hours < 0:
+        raise ValueError('Hours must be non-negative')
+    identifier = equipment_id or f'eq-{uuid.uuid4().hex[:8]}'
+    now = datetime.now(UTC).isoformat(timespec='seconds')
+    db = _db(db_path)
+    try:
+        db.execute(
+            'INSERT INTO agro_equipment (equipment_id, name, kind, serial, year, hours, '
+            'status, next_service, notes, created_at, updated_at) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+            'ON CONFLICT(equipment_id) DO UPDATE SET name = excluded.name, '
+            'kind = excluded.kind, serial = excluded.serial, year = excluded.year, '
+            'hours = excluded.hours, status = excluded.status, '
+            'next_service = excluded.next_service, notes = excluded.notes, '
+            'updated_at = excluded.updated_at',
+            (
+                identifier, name.strip(), kind.strip(), serial.strip(), year, hours,
+                status, next_service.strip(), notes.strip(), now, now,
+            ),
+        )
+        db.commit()
+    finally:
+        db.close()
+    return identifier
+
+
+def list_equipment(db_path: str | Path | None = None) -> list[dict[str, object]]:
+    db = _db(db_path)
+    try:
+        rows = db.execute(
+            'SELECT equipment_id, name, kind, serial, year, hours, status, '
+            'next_service, notes, created_at, updated_at FROM agro_equipment '
+            'ORDER BY created_at DESC, equipment_id DESC'
+        ).fetchall()
+    finally:
+        db.close()
+    return [dict(row) for row in rows]
+
+
+def get_equipment(
+    equipment_id: str, db_path: str | Path | None = None
+) -> dict[str, object] | None:
+    db = _db(db_path)
+    try:
+        row = db.execute(
+            'SELECT equipment_id, name, kind, serial, year, hours, status, '
+            'next_service, notes, created_at, updated_at FROM agro_equipment '
+            'WHERE equipment_id = ?',
+            (equipment_id,),
+        ).fetchone()
+    finally:
+        db.close()
+    return dict(row) if row else None
+
+
+def ensure_demo_equipment(
+    db_path: str | Path | None = None,
+) -> list[dict[str, object]]:
+    items = list_equipment(db_path)
+    if items:
+        return items
+    save_equipment(
+        equipment_id='eq-demo-tractor',
+        name='Трактор МТЗ-82',
+        kind='трактор',
+        serial='MTZ-0082',
+        year=2019,
+        hours=4200,
+        status='OK',
+        next_service='2027-03-01',
+        notes='Демонстрационная карточка.',
+        db_path=db_path,
+    )
+    save_equipment(
+        equipment_id='eq-demo-pump',
+        name='Насосная станция №1',
+        kind='насос',
+        serial='PUMP-114',
+        year=2021,
+        hours=1800,
+        status='WARN',
+        next_service='2026-12-20',
+        notes='Плановое ТО на этой неделе.',
+        db_path=db_path,
+    )
+    save_equipment(
+        equipment_id='eq-demo-sprayer',
+        name='Опрыскиватель AGR-200',
+        kind='машина',
+        serial='AGR-200-07',
+        year=2022,
+        hours=960,
+        status='OK',
+        next_service='2027-04-15',
+        notes='Демонстрационная карточка.',
+        db_path=db_path,
+    )
+    return list_equipment(db_path)

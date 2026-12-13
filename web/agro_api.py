@@ -40,14 +40,17 @@ from app.agro.planner import compare_strategies, plan_field
 from app.agro.report import ReportUnavailable, build_plan_pdf
 from app.agro.risk import ModelUnavailable
 from app.agro.store import (
+    ensure_demo_equipment,
     ensure_demo_field,
     find_exchange,
+    get_equipment,
     get_field,
     get_plan,
     list_exchanges,
     list_fields,
     list_observations,
     list_plans,
+    save_equipment,
     save_exchange,
     save_field,
     save_observation,
@@ -83,6 +86,17 @@ class FieldCreate(BaseModel):
     season: str = Field(default='', max_length=20)
     area_ha: float = Field(gt=0, le=100_000)
     soil: str = Field(default='', max_length=200)
+    notes: str = Field(default='', max_length=2000)
+
+
+class EquipmentCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    kind: str = Field(min_length=1, max_length=60)
+    serial: str = Field(default='', max_length=80)
+    year: int = Field(default=0, ge=0, le=2100)
+    hours: float = Field(default=0, ge=0, le=1_000_000)
+    status: Literal['OK', 'WARN', 'CRITICAL'] = 'OK'
+    next_service: str = Field(default='', max_length=40)
     notes: str = Field(default='', max_length=2000)
 
 
@@ -545,3 +559,31 @@ def field_card(field_id: str) -> dict[str, object]:
     if field is None:
         raise HTTPException(status_code=404, detail='поле не найдено')
     return {'field': field, 'observations': list_observations(20, field_id)}
+
+
+@router.get('/equipment')
+def equipment() -> dict[str, object]:
+    return {'items': ensure_demo_equipment()}
+
+
+@router.post('/equipment')
+def create_equipment(body: EquipmentCreate) -> dict[str, object]:
+    equipment_id = save_equipment(
+        name=body.name,
+        kind=body.kind,
+        serial=body.serial,
+        year=body.year,
+        hours=body.hours,
+        status=body.status,
+        next_service=body.next_service,
+        notes=body.notes,
+    )
+    return {'equipment': get_equipment(equipment_id)}
+
+
+@router.get('/equipment/{equipment_id}')
+def equipment_card(equipment_id: str) -> dict[str, object]:
+    item = get_equipment(equipment_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail='оборудование не найдено')
+    return {'equipment': item}

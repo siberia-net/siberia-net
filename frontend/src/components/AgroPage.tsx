@@ -5,8 +5,10 @@ import {
   agroReportUrl,
   approveAgroPlan,
   buildAgroPlan,
+  createAgroEquipment,
   createAgroField,
   diagnoseLeaf,
+  getAgroEquipment,
   getAgroExchanges,
   getAgroFields,
   getAgroHistory,
@@ -17,6 +19,7 @@ import {
   selectAgroModel,
   type AgroComparison,
   type AgroDiagnosis,
+  type AgroEquipment,
   type AgroExchangePreview,
   type AgroExchangeRecord,
   type AgroField,
@@ -76,6 +79,15 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [exchange, setExchange] = useState<AgroExchangePreview | null>(null);
   const [exchanges, setExchanges] = useState<AgroExchangeRecord[]>([]);
   const [exchangeError, setExchangeError] = useState("");
+  const [equipment, setEquipment] = useState<AgroEquipment[]>([]);
+  const [showEquipmentForm, setShowEquipmentForm] = useState(false);
+  const [eqName, setEqName] = useState("");
+  const [eqKind, setEqKind] = useState("");
+  const [eqSerial, setEqSerial] = useState("");
+  const [eqYear, setEqYear] = useState("2020");
+  const [eqHours, setEqHours] = useState("0");
+  const [eqNext, setEqNext] = useState("");
+  const [equipmentError, setEquipmentError] = useState("");
   const [plans, setPlans] = useState<AgroPlanSummary[]>([]);
   const [fields, setFields] = useState<AgroFieldRecord[]>([]);
   const [activeFieldId, setActiveFieldId] = useState("");
@@ -104,6 +116,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     getAgroExchanges(6)
       .then((data) => setExchanges(data.items))
       .catch(() => setExchanges([]));
+    getAgroEquipment()
+      .then((data) => setEquipment(data.items))
+      .catch(() => setEquipment([]));
   }, []);
 
   useEffect(() => {
@@ -235,6 +250,36 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setDiagError("");
     } catch (reason) {
       setDiagError(reason instanceof Error ? reason.message : "Не удалось выбрать модель");
+    }
+  }
+
+  async function addEquipment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setEquipmentError("");
+    const year = Number(eqYear);
+    const hours = Number(eqHours.replace(",", "."));
+    if (!eqName.trim() || !eqKind.trim()) {
+      setEquipmentError("Укажите название и тип.");
+      return;
+    }
+    try {
+      const data = await createAgroEquipment({
+        name: eqName.trim(),
+        kind: eqKind.trim(),
+        serial: eqSerial.trim(),
+        year: Number.isFinite(year) ? year : 0,
+        hours: Number.isFinite(hours) ? hours : 0,
+        next_service: eqNext,
+      });
+      setEquipment((current) => [data.equipment, ...current]);
+      setShowEquipmentForm(false);
+      setEqName("");
+      setEqKind("");
+      setEqSerial("");
+      setEqNext("");
+      setEqHours("0");
+    } catch (reason) {
+      setEquipmentError(reason instanceof Error ? reason.message : "Не удалось добавить");
     }
   }
 
@@ -431,6 +476,86 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               </label>
               <button className="btn" type="submit">Создать поле</button>
               {fieldError ? <p className="agro-alert" role="alert">{fieldError}</p> : null}
+            </form>
+          ) : null}
+        </section>
+
+        <section className="agro-panel" aria-labelledby="agro-equipment-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-equipment-title">Оборудование</h2>
+            <span className="agro-meta">{equipment.length} в парке</span>
+          </div>
+          <div className="agro-field-bar">
+            <button
+              className="btn small ghost"
+              type="button"
+              onClick={() => setShowEquipmentForm((value) => !value)}
+            >
+              {showEquipmentForm ? "Отмена" : "Добавить единицу"}
+            </button>
+          </div>
+          <div className="agro-table-wrap">
+            <table className="agro-table">
+              <thead>
+                <tr>
+                  <th>Название</th><th>Тип</th><th>Серийный</th>
+                  <th>Моточасы</th><th>Статус</th><th>ТО</th>
+                </tr>
+              </thead>
+              <tbody>
+                {equipment.map((item) => (
+                  <tr key={item.equipment_id}>
+                    <td>{item.name}</td>
+                    <td>{item.kind}</td>
+                    <td className="mono">{item.serial || "—"}</td>
+                    <td>{item.hours.toFixed(0)}</td>
+                    <td>
+                      <span className={`agro-status is-${item.status.toLowerCase()}`}>
+                        {item.status}
+                      </span>
+                    </td>
+                    <td>{item.next_service || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {showEquipmentForm ? (
+            <form className="agro-field-form" onSubmit={(event) => void addEquipment(event)}>
+              <label>
+                <span>Название</span>
+                <input value={eqName} maxLength={120} required
+                  onChange={(event) => setEqName(event.target.value)} />
+              </label>
+              <label>
+                <span>Тип</span>
+                <input value={eqKind} maxLength={60} required
+                  onChange={(event) => setEqKind(event.target.value)} />
+              </label>
+              <label>
+                <span>Серийный</span>
+                <input value={eqSerial} maxLength={80}
+                  onChange={(event) => setEqSerial(event.target.value)} />
+              </label>
+              <label>
+                <span>Год</span>
+                <input type="number" min={0} max={2100} value={eqYear}
+                  onChange={(event) => setEqYear(event.target.value)} />
+              </label>
+              <label>
+                <span>Моточасы</span>
+                <input type="number" min={0} step={1} value={eqHours}
+                  onChange={(event) => setEqHours(event.target.value)} />
+              </label>
+              <label>
+                <span>Следующее ТО</span>
+                <input type="date" value={eqNext}
+                  onChange={(event) => setEqNext(event.target.value)} />
+              </label>
+              <button className="btn" type="submit">Добавить</button>
+              {equipmentError ? (
+                <p className="agro-alert" role="alert">{equipmentError}</p>
+              ) : null}
             </form>
           ) : null}
         </section>

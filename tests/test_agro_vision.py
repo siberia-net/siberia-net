@@ -9,10 +9,12 @@ from PIL import Image
 from app.agro.risk import ModelUnavailable
 from app.agro.store import (
     ensure_demo_field,
+    get_equipment,
     get_field,
     get_plan,
     list_fields,
     list_observations,
+    save_equipment,
     save_field,
     save_observation,
     save_plan,
@@ -124,6 +126,17 @@ def test_search_observations(tmp_path: Path) -> None:
     assert [row['crop'] for row in search_observations('Apple', db_path=db)] == ['Apple']
     assert [row['crop'] for row in search_observations('scab', db_path=db)] == ['Apple']
     assert search_observations('unknown', db_path=db) == []
+
+
+def test_equipment_roundtrip(tmp_path: Path) -> None:
+    db = tmp_path / 'kardon.db'
+    equipment_id = save_equipment(
+        name='Насос', kind='насос', serial='P-1', year=2021, hours=120, db_path=db
+    )
+    item = get_equipment(equipment_id, db_path=db)
+    assert item is not None
+    assert item['name'] == 'Насос'
+    assert item['hours'] == 120
 
 
 def test_plan_store_roundtrip(tmp_path: Path) -> None:

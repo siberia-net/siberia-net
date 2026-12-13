@@ -1502,6 +1502,41 @@ export function getAgroExchanges(limit = 8): Promise<{ items: AgroExchangeRecord
   return request(`/api/agro/exchanges?limit=${limit}`);
 }
 
+export type AgroEquipment = {
+  equipment_id: string;
+  name: string;
+  kind: string;
+  serial: string;
+  year: number;
+  hours: number;
+  status: "OK" | "WARN" | "CRITICAL";
+  next_service: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export function getAgroEquipment(): Promise<{ items: AgroEquipment[] }> {
+  return request("/api/agro/equipment");
+}
+
+export function createAgroEquipment(body: {
+  name: string;
+  kind: string;
+  serial?: string;
+  year?: number;
+  hours?: number;
+  status?: "OK" | "WARN" | "CRITICAL";
+  next_service?: string;
+  notes?: string;
+}): Promise<{ equipment: AgroEquipment }> {
+  return request("/api/agro/equipment", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 export type AgroModelItem = {
   id: string;
   path: string;

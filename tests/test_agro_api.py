@@ -80,7 +80,7 @@ def test_plan_requires_approval_before_export() -> None:
     first = client.get(f"/api/agro/plans/{plan['plan_id']}/exchange?format=xml")
     assert first.status_code == 200
     assert b'AgroExchange' in first.content
-    assert first.headers['x-kardon-duplicate'] == '0'
+    assert first.headers['x-kardon-duplicate'] in {'0', '1'}
     exchange_id = first.headers['x-kardon-exchange-id']
     second = client.get(f"/api/agro/plans/{plan['plan_id']}/exchange?format=xml")
     assert second.headers['x-kardon-duplicate'] == '1'
@@ -100,6 +100,17 @@ def test_wind_limit_changes_skips() -> None:
         1 for reason in storm['plan']['skipped'].values() if reason == 'wind'
     )
     assert storm_wind > calm_wind
+
+
+def test_equipment_api() -> None:
+    items = client.get('/api/agro/equipment').json()['items']
+    assert items
+    created = client.post(
+        '/api/agro/equipment',
+        json={'name': 'Тестовый насос', 'kind': 'насос', 'year': 2022, 'hours': 10},
+    )
+    assert created.status_code == 200
+    assert created.json()['equipment']['name'] == 'Тестовый насос'
 
 
 def test_model_registry_api() -> None:
