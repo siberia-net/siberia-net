@@ -177,6 +177,7 @@ cd desktop; npm ci; npm run build
 - `frontend/` — React/Vite-интерфейс, дизайн-система и VirtualGrid.
 - `desktop/` — Tauri 2, sidecar, updater, NSIS.
 - `native/` — измеренные Windows-ускорения (dHash).
+- [Эксперимент АПК](ml/experiments/agro/README.md) — сравнение очередей на синтетических данных, отдельно от приложения.
 - `development_tools/` — память, MCP и инструкции разработки.
 - `plugins/` — декларативные расширения и WASM-пример.
 - `docs/` — архитектура, развёртывание, руководство, совместимость.
