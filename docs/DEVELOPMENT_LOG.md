@@ -1312,5 +1312,10 @@ MCP проверяется через `opencode mcp list` (должно быть
 - `tools/night_report.py`, `night_perf.py`, `night_ui_check.py` — детерминированные
   шаги без LLM. Отчёт 55,8 КБ, planner median 52,9 мс, ONNX median 3,7 мс.
 - Task Scheduler `KARDON-NightQueue`: 23:30, IgnoreNew, 9 ч, StartWhenAvailable.
+- Проверка планировщика: тестовая задача выполнила report/perf/ui с
+  `LastTaskResult=0`; build-шаг очереди: frontend 7 с, sidecar 76 с, bundle
+  191 с, установщик 121,37 МиБ, `web/static` восстановлен.
+- RAG-индекс пропускается, если Ollama недоступна: ночная очередь не висит
+  на таймаутах embeddings.
 - `agro_observations_fts` (FTS5) + `GET /api/agro/search` + поиск в истории.
 - Проверено: шаги report/perf/ui, поиск Apple в браузере, 28 тестов, ruff.

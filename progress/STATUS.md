@@ -71,6 +71,9 @@
   perf, сборка frontend/desktop, API/UI-smoke.
 - Windows Task Scheduler: **KARDON-NightQueue**, ежедневно 23:30,
   `IgnoreNew`, лимит 9 часов, запуск при пропуске.
+- Проверка планировщика: одноразовая задача выполнила report/perf/ui,
+  `LastTaskResult=0`; build-шаг очереди собрал установщик 121,37 МиБ и
+  восстановил `web/static`.
 - RAG-lite: FTS5 по наблюдениям, `GET /api/agro/search`, поиск в истории на `/agro`.
 - Проверено: шаги report/perf/ui выполнены, поиск «Apple» в браузере, 28 тестов.
 

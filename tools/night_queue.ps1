@@ -155,7 +155,16 @@ function Invoke-DesktopBuild {
 
 $StepMap = [ordered]@{
   index = {
-    Invoke-External 'index' $Python @('tools\memory.py', 'index') 900 $Root @(0) $Retries
+    try {
+      $null = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:11434/api/tags -TimeoutSec 3
+    } catch {
+      Write-Log 'SKIP index: Ollama offline, embeddings/RAG index not refreshed'
+      return
+    }
+    Invoke-External 'index' $Python @(
+      'tools\memory.py', 'index', '--paths', 'app', 'docs', 'ml', 'tools',
+      'web', 'tests', 'progress', 'frontend/src'
+    ) 900 $Root @(0) 0
   }
   ml_eval = {
     $data = Join-Path $Root 'data\agro\plantdoc\PlantDoc-Dataset-master'
