@@ -1319,3 +1319,13 @@ MCP проверяется через `opencode mcp list` (должно быть
   на таймаутах embeddings.
 - `agro_observations_fts` (FTS5) + `GET /api/agro/search` + поиск в истории.
 - Проверено: шаги report/perf/ui, поиск Apple в браузере, 28 тестов, ruff.
+
+## 2026-12-13 — реестр агро-моделей
+
+- `app/agro/models.py`: список моделей из `models/agro/*` (ONNX + classes +
+  metrics), активная модель в `data/agro/active_model.json`.
+- API: `GET /api/agro/models`, `POST /api/agro/models/select`; инференс берёт
+  активную модель, кэш переключается по id.
+- UI: селектор моделей в панели диагностики с macro-F1; выбор сохраняется.
+- Проверено: PlantDoc (F1 0,538) и PlantVillage (F1 0,965) в списке, смена
+  активной модели отражается в `/api/agro/model`.

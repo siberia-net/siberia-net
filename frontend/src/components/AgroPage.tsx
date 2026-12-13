@@ -11,6 +11,7 @@ import {
   getAgroModel,
   getAgroPlans,
   searchAgroHistory,
+  selectAgroModel,
   type AgroComparison,
   type AgroDiagnosis,
   type AgroField,
@@ -210,6 +211,18 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setDiagError(reason instanceof Error ? reason.message : "Не удалось проверить фото");
     } finally {
       setDiagBusy(false);
+    }
+  }
+
+  async function changeModel(id: string) {
+    try {
+      await selectAgroModel(id);
+      const info = await getAgroModel();
+      setModelInfo(info);
+      setDiagnosis(null);
+      setDiagError("");
+    } catch (reason) {
+      setDiagError(reason instanceof Error ? reason.message : "Не удалось выбрать модель");
     }
   }
 
@@ -432,11 +445,26 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
         <section className="agro-panel agro-leaf" aria-labelledby="agro-leaf-title">
           <div className="agro-panel-head">
             <h2 id="agro-leaf-title">Диагностика листа</h2>
-            <span className="agro-meta">
-              {modelInfo?.available
-                ? `${modelInfo.model} · macro-F1 ${(modelInfo.metrics?.test_macro_f1 ?? 0).toFixed(3)}`
-                : "модель не установлена"}
-            </span>
+            {modelInfo?.items?.length ? (
+              <select
+                className="agro-model-select"
+                value={modelInfo.model}
+                aria-label="Активная модель"
+                onChange={(event) => void changeModel(event.target.value)}
+              >
+                {modelInfo.items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.id} · F1 {item.metrics?.test_macro_f1?.toFixed(3) ?? "—"}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="agro-meta">
+                {modelInfo?.available
+                  ? `${modelInfo.model} · macro-F1 ${(modelInfo.metrics?.test_macro_f1 ?? 0).toFixed(3)}`
+                  : "модель не установлена"}
+              </span>
+            )}
           </div>
           <div className="agro-leaf-grid">
             <div className="agro-leaf-preview">

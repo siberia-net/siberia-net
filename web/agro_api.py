@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import threading
 from dataclasses import asdict, replace
 from io import BytesIO
@@ -30,6 +29,12 @@ from app.agro.contracts import (
 )
 from app.agro.demo import make_demo_field
 from app.agro.export import PlanNotApproved, to_csv, to_exchange_xml, to_json
+from app.agro.models import (
+    active_model_id,
+    available_models,
+    model_dir,
+    select_model,
+)
 from app.agro.planner import compare_strategies, plan_field
 from app.agro.report import ReportUnavailable, build_plan_pdf
 from app.agro.risk import ModelUnavailable
@@ -50,10 +55,6 @@ from app.agro.vision import AgroVisionModel
 router = APIRouter(prefix='/api/agro', tags=['agro'])
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_DIR = Path(
-    os.environ.get('KARDON_AGRO_MODEL_DIR')
-    or ROOT / 'models' / 'agro' / 'plantvillage-mobilenetv3'
-)
 
 _lock = threading.Lock()
 _field = make_demo_field(seed=7)
@@ -330,14 +331,35 @@ def plan_report(plan_id: str) -> Response:
 
 def _vision_model() -> AgroVisionModel:
     global _vision
-    if _vision is None:
-        _vision = AgroVisionModel(MODEL_DIR / 'model.onnx')
+    current = active_model_id()
+    if _vision is None or _vision.model_path.parent.name != current:
+        _vision = AgroVisionModel(model_dir(current) / 'model.onnx')
     return _vision
+
+
+class SelectModelRequest(BaseModel):
+    model: str = Field(min_length=1, max_length=120)
+
+
+@router.get('/models')
+def models() -> dict[str, object]:
+    return {'active': active_model_id(), 'items': available_models()}
+
+
+@router.post('/models/select')
+def select(body: SelectModelRequest) -> dict[str, object]:
+    try:
+        selected = select_model(body.model)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    return {'active': selected, 'items': available_models()}
 
 
 @router.get('/model')
 def model_info() -> dict[str, object]:
-    metrics_path = MODEL_DIR / 'metrics.json'
+    current = active_model_id()
+    directory = model_dir(current)
+    metrics_path = directory / 'metrics.json'
     metrics: dict[str, object] | None = None
     if metrics_path.exists():
         raw = json.loads(metrics_path.read_text(encoding='utf-8'))
@@ -352,12 +374,13 @@ def model_info() -> dict[str, object]:
             'test_macro_f1': raw.get('test_macro_f1'),
             'gpu_peak_mb': raw.get('gpu_peak_mb'),
         }
-    available = (MODEL_DIR / 'model.onnx').exists() and metrics is not None
+    available = (directory / 'model.onnx').exists() and metrics is not None
     return {
         'available': available,
-        'model': MODEL_DIR.name,
-        'path': str(MODEL_DIR),
+        'model': current,
+        'path': str(directory),
         'metrics': metrics,
+        'items': available_models(),
         'note': (
             'PlantVillage снят в лабораторных условиях; качество на полевых '
             'фотографиях ниже и требует проверки специалистом.'

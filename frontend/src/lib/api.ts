@@ -1466,10 +1466,28 @@ export function agroReportUrl(planId: string): string {
   return `/api/agro/plans/${encodeURIComponent(planId)}/report.pdf`;
 }
 
+export type AgroModelItem = {
+  id: string;
+  path: string;
+  size_mb: number;
+  classes: number;
+  metrics: {
+    dataset?: string;
+    license?: string;
+    architecture?: string;
+    classes?: number;
+    test_accuracy?: number;
+    test_macro_f1?: number;
+    train_images?: number;
+    test_images?: number;
+  } | null;
+};
+
 export type AgroModelInfo = {
   available: boolean;
   model: string;
   path: string;
+  items?: AgroModelItem[];
   metrics: {
     dataset?: string;
     license?: string;
@@ -1495,6 +1513,14 @@ export type AgroDiagnosis = {
 
 export function getAgroModel(): Promise<AgroModelInfo> {
   return request("/api/agro/model");
+}
+
+export function selectAgroModel(model: string): Promise<{ active: string; items: AgroModelItem[] }> {
+  return request("/api/agro/models/select", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model }),
+  });
 }
 
 export function diagnoseLeaf(

@@ -386,6 +386,17 @@
   line-height: 1.55;
 }
 
+.agro-model-select {
+  max-width: 360px;
+  padding: 5px 8px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-muted);
+  font: inherit;
+  font-size: 11px;
+}
+
 .agro-leaf-grid {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);

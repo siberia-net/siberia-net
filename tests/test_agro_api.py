@@ -80,6 +80,18 @@ def test_wind_limit_changes_skips() -> None:
     assert storm_wind > calm_wind
 
 
+def test_model_registry_api() -> None:
+    data = client.get('/api/agro/models').json()
+    assert 'active' in data
+    assert isinstance(data['items'], list)
+    if data['items']:
+        target = data['items'][0]['id']
+        selected = client.post('/api/agro/models/select', json={'model': target})
+        assert selected.status_code == 200
+        assert selected.json()['active'] == target
+    assert client.post('/api/agro/models/select', json={'model': 'missing'}).status_code == 404
+
+
 def test_search_api() -> None:
     response = client.get('/api/agro/search?q=Apple&limit=5')
     assert response.status_code == 200
