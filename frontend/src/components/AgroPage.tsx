@@ -11,7 +11,7 @@ import {
 const STRATEGY: Record<string, string> = {
   input: "Исходный порядок",
   cv: "По уверенности CV",
-  ml: "По риску ML",
+  ml: "По риску (эвристика)",
   aco: "Феромонный план",
 };
 

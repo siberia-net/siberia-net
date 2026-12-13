@@ -115,6 +115,7 @@ def _plan_payload(plan: MissionPlan) -> dict[str, object]:
         'plan_id': plan.plan_id,
         'state': plan.state,
         'approved_by': plan.approved_by,
+        'model': 'heuristic-v1',
         'seed': plan.seed,
         'tasks': [asdict(task) for task in plan.tasks],
         'scout_count': len(plan.scout_tasks),

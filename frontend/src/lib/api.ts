@@ -1398,6 +1398,7 @@ export type AgroPlan = {
   plan_id: string;
   state: string;
   approved_by: string;
+  model: string;
   seed: number;
   tasks: AgroTask[];
   scout_count: number;
