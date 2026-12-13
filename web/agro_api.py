@@ -34,9 +34,13 @@ from app.agro.planner import compare_strategies, plan_field
 from app.agro.report import ReportUnavailable, build_plan_pdf
 from app.agro.risk import ModelUnavailable
 from app.agro.store import (
+    ensure_demo_field,
+    get_field,
     get_plan,
+    list_fields,
     list_observations,
     list_plans,
+    save_field,
     save_observation,
     save_plan,
 )
@@ -65,6 +69,15 @@ class PlanRequest(BaseModel):
 
 class ApproveRequest(BaseModel):
     operator: str = Field(min_length=2, max_length=120)
+
+
+class FieldCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    crop: str = Field(default='', max_length=80)
+    season: str = Field(default='', max_length=20)
+    area_ha: float = Field(gt=0, le=100_000)
+    soil: str = Field(default='', max_length=200)
+    notes: str = Field(default='', max_length=2000)
 
 
 def _fleet_for_budget(
@@ -354,6 +367,7 @@ def model_info() -> dict[str, object]:
 @router.post('/diagnose')
 async def diagnose(
     file: Annotated[UploadFile, File()],
+    field_id: Annotated[str, Form()] = '',
     sector_id: Annotated[str, Form()] = 'manual',
     source: Annotated[str, Form()] = 'upload',
 ) -> dict[str, object]:
@@ -373,6 +387,7 @@ async def diagnose(
     diagnosis = result.as_dict()
     observation_id = save_observation(
         sector_id=sector_id,
+        field_id=field_id,
         crop=result.crop,
         disease=result.disease,
         confidence=result.confidence,
@@ -391,7 +406,40 @@ async def diagnose(
 
 
 @router.get('/history')
-def history(limit: int = 50) -> dict[str, object]:
+def history(
+    limit: int = 50, field_id: str | None = None
+) -> dict[str, object]:
     if not 1 <= limit <= 200:
         raise HTTPException(status_code=422, detail='limit вне диапазона 1..200')
-    return {'items': list_observations(limit)}
+    return {'items': list_observations(limit, field_id)}
+
+
+@router.get('/fields')
+def fields() -> dict[str, object]:
+    items = list_fields()
+    if not items:
+        ensure_demo_field()
+        items = list_fields()
+    return {'items': items}
+
+
+@router.post('/fields')
+def create_field(body: FieldCreate) -> dict[str, object]:
+    field_id = save_field(
+        name=body.name,
+        crop=body.crop,
+        season=body.season,
+        area_ha=body.area_ha,
+        soil=body.soil,
+        notes=body.notes,
+    )
+    field = get_field(field_id)
+    return {'field': field}
+
+
+@router.get('/fields/{field_id}')
+def field_card(field_id: str) -> dict[str, object]:
+    field = get_field(field_id)
+    if field is None:
+        raise HTTPException(status_code=404, detail='поле не найдено')
+    return {'field': field, 'observations': list_observations(20, field_id)}

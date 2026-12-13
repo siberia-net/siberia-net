@@ -43,3 +43,19 @@ tar -xf data\agro\plantvillage.zip -C data\agro\plantvillage
 Метрики на лабораторных снимках не доказывают качество на полевых фотографиях:
 PlantVillage снят в контролируемых условиях. Для реального поля нужен отдельный
 набор (PlantDoc и собственные снимки) и проверка специалиста.
+
+## Проверка на PlantDoc
+
+PlantDoc — полевые фотографии, лицензия CC-BY-4.0. Скрипт сопоставляет 27
+классов PlantDoc с ближайшими классами PlantVillage и считает accuracy,
+macro-F1 и top-3 на тестовом сплите.
+
+```powershell
+curl.exe -L --fail -o data\agro\plantdoc.zip `
+  https://github.com/pratikkayal/PlantDoc-Dataset/archive/refs/heads/master.zip
+tar -xf data\agro\plantdoc.zip -C data\agro\plantdoc
+.venv\Scripts\python.exe ml\training\evaluate_plantdoc.py
+```
+
+Результат: `ml/training/results/plantdoc-mobilenetv3.json`. Это измерение
+доменного разрыва, а не замена полевой валидации.

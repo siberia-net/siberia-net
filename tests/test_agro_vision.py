@@ -8,8 +8,12 @@ from PIL import Image
 
 from app.agro.risk import ModelUnavailable
 from app.agro.store import (
+    ensure_demo_field,
+    get_field,
     get_plan,
+    list_fields,
     list_observations,
+    save_field,
     save_observation,
     save_plan,
 )
@@ -65,6 +69,7 @@ def test_observation_roundtrip(tmp_path: Path) -> None:
     db = tmp_path / 'kardon.db'
     observation_id = save_observation(
         sector_id='F001',
+        field_id='field-1',
         crop='Apple',
         disease='Apple scab',
         confidence=0.91,
@@ -75,11 +80,32 @@ def test_observation_roundtrip(tmp_path: Path) -> None:
         payload={'crop': 'Apple'},
         db_path=db,
     )
-    rows = list_observations(5, db_path=db)
+    rows = list_observations(5, field_id='field-1', db_path=db)
     assert rows[0]['id'] == observation_id
     assert rows[0]['crop'] == 'Apple'
     assert rows[0]['sector_id'] == 'F001'
+    assert rows[0]['field_id'] == 'field-1'
     assert rows[0]['needs_review'] is False
+    assert list_observations(5, field_id='other', db_path=db) == []
+
+
+def test_field_store_roundtrip(tmp_path: Path) -> None:
+    db = tmp_path / 'kardon.db'
+    field_id = save_field(
+        name='Поле 1',
+        crop='пшеница',
+        season='2026',
+        area_ha=120.5,
+        soil='чернозём',
+        db_path=db,
+    )
+    field = get_field(field_id, db_path=db)
+    assert field is not None
+    assert field['name'] == 'Поле 1'
+    assert field['area_ha'] == 120.5
+    assert [item['field_id'] for item in list_fields(db_path=db)] == [field_id]
+    demo = ensure_demo_field(db_path=db)
+    assert demo['field_id'] == field_id
 
 
 def test_plan_store_roundtrip(tmp_path: Path) -> None:

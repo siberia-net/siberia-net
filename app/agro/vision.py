@@ -92,12 +92,16 @@ class AgroVisionModel:
         self._classes = json.loads(self.classes_path.read_text(encoding='utf-8'))
         return self._session, self._classes
 
-    def predict(self, image: Image.Image, top_k: int = 3) -> AgroDiagnosis:
-        session, classes = self._load()
+    def probabilities(self, image: Image.Image) -> np.ndarray:
+        session, _classes = self._load()
         tensor = preprocess(image)
         logits = session.run(None, {session.get_inputs()[0].name: tensor})[0][0]
         shifted = logits - logits.max()
-        probabilities = np.exp(shifted) / np.exp(shifted).sum()
+        return np.exp(shifted) / np.exp(shifted).sum()
+
+    def predict(self, image: Image.Image, top_k: int = 3) -> AgroDiagnosis:
+        _session, classes = self._load()
+        probabilities = self.probabilities(image)
         order = np.argsort(probabilities)[::-1][:top_k]
         ranked = [(classes[index], float(probabilities[index])) for index in order]
         crop, disease = split_label(ranked[0][0])

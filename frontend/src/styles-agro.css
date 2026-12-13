@@ -95,6 +95,69 @@
   font-variant-numeric: tabular-nums;
 }
 
+.agro-field-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.agro-field-bar label {
+  display: grid;
+  gap: 4px;
+  min-width: 260px;
+  color: var(--agro-muted);
+  font-size: 11.5px;
+}
+
+.agro-field-bar select {
+  padding: 7px 10px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-text);
+  font: inherit;
+}
+
+.agro-field-card {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--agro-line);
+  border: 1px solid var(--agro-line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.agro-field-card div { padding: 9px 11px; background: var(--agro-panel-2); }
+.agro-field-card dt { color: var(--agro-faint); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.agro-field-card dd { margin: 3px 0 0; font-size: 12.5px; }
+.agro-field-notes { grid-column: 1 / -1; }
+
+.agro-field-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  align-items: end;
+}
+
+.agro-field-form label { display: grid; gap: 4px; color: var(--agro-muted); font-size: 11px; }
+
+.agro-field-form input {
+  padding: 7px 9px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-text);
+  font: inherit;
+}
+
+.agro-field-form button { justify-self: start; }
+.agro-field-form .agro-alert { grid-column: 1 / -1; }
+
 .agro-controls {
   display: flex;
   flex-wrap: wrap;
@@ -504,4 +567,6 @@
   .agro-history li span:last-child { display: none; }
   .agro-plan-list li { grid-template-columns: 78px 96px 72px minmax(0, 1fr); }
   .agro-plan-list li span:last-child { display: none; }
+  .agro-field-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agro-field-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

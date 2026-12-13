@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   agroExportUrl,
   agroReportUrl,
   approveAgroPlan,
   buildAgroPlan,
+  createAgroField,
   diagnoseLeaf,
+  getAgroFields,
   getAgroHistory,
   getAgroModel,
   getAgroPlans,
   type AgroComparison,
   type AgroDiagnosis,
   type AgroField,
+  type AgroFieldRecord,
   type AgroModelInfo,
   type AgroObservation,
   type AgroPlan,
@@ -60,18 +63,35 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [diagError, setDiagError] = useState("");
   const [history, setHistory] = useState<AgroObservation[]>([]);
   const [plans, setPlans] = useState<AgroPlanSummary[]>([]);
+  const [fields, setFields] = useState<AgroFieldRecord[]>([]);
+  const [activeFieldId, setActiveFieldId] = useState("");
+  const [showFieldForm, setShowFieldForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newCrop, setNewCrop] = useState("");
+  const [newSeason, setNewSeason] = useState("2026");
+  const [newArea, setNewArea] = useState("100");
+  const [fieldError, setFieldError] = useState("");
 
   useEffect(() => {
     getAgroModel()
       .then(setModelInfo)
       .catch(() => setModelInfo(null));
-    getAgroHistory(6)
-      .then((data) => setHistory(data.items))
-      .catch(() => setHistory([]));
+    getAgroFields()
+      .then((data) => {
+        setFields(data.items);
+        setActiveFieldId((current) => current || data.items[0]?.field_id || "");
+      })
+      .catch(() => setFields([]));
     getAgroPlans(6)
       .then((data) => setPlans(data.items))
       .catch(() => setPlans([]));
   }, []);
+
+  useEffect(() => {
+    getAgroHistory(6, activeFieldId || undefined)
+      .then((data) => setHistory(data.items))
+      .catch(() => setHistory([]));
+  }, [activeFieldId]);
 
   useEffect(() => {
     return () => {
@@ -174,15 +194,40 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     setDiagBusy(true);
     setDiagError("");
     try {
-      const data = await diagnoseLeaf(leafFile);
+      const data = await diagnoseLeaf(leafFile, activeFieldId || undefined);
       setDiagnosis(data.diagnosis);
-      getAgroHistory(6)
+      getAgroHistory(6, activeFieldId || undefined)
         .then((items) => setHistory(items.items))
         .catch(() => undefined);
     } catch (reason) {
       setDiagError(reason instanceof Error ? reason.message : "Не удалось проверить фото");
     } finally {
       setDiagBusy(false);
+    }
+  }
+
+  async function addField(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFieldError("");
+    const area = Number(newArea.replace(",", "."));
+    if (!newName.trim() || !Number.isFinite(area) || area <= 0) {
+      setFieldError("Укажите название и площадь больше нуля.");
+      return;
+    }
+    try {
+      const data = await createAgroField({
+        name: newName.trim(),
+        crop: newCrop.trim(),
+        season: newSeason.trim(),
+        area_ha: area,
+      });
+      setFields((current) => [data.field, ...current]);
+      setActiveFieldId(data.field.field_id);
+      setShowFieldForm(false);
+      setNewName("");
+      setNewCrop("");
+    } catch (reason) {
+      setFieldError(reason instanceof Error ? reason.message : "Не удалось создать поле");
     }
   }
 
@@ -201,6 +246,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   }
 
   const approved = plan?.state === "APPROVED";
+  const activeField = fields.find((item) => item.field_id === activeFieldId);
 
   return (
     <main className="agro-page" id="agro-main">
@@ -229,6 +275,91 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
             <div><dt>Проблемных</dt><dd>{field.problem_sectors}</dd></div>
           </dl>
         </header>
+
+        <section className="agro-panel" aria-labelledby="agro-field-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-field-title">Паспорт поля</h2>
+            <span className="agro-meta">{fields.length} в базе</span>
+          </div>
+          <div className="agro-field-bar">
+            <label>
+              <span>Поле</span>
+              <select
+                value={activeFieldId}
+                onChange={(event) => setActiveFieldId(event.target.value)}
+              >
+                {fields.map((item) => (
+                  <option key={item.field_id} value={item.field_id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="btn small ghost"
+              type="button"
+              onClick={() => setShowFieldForm((value) => !value)}
+            >
+              {showFieldForm ? "Отмена" : "Новое поле"}
+            </button>
+          </div>
+          {activeField ? (
+            <dl className="agro-field-card">
+              <div><dt>Название</dt><dd>{activeField.name}</dd></div>
+              <div><dt>Культура</dt><dd>{activeField.crop || "—"}</dd></div>
+              <div><dt>Сезон</dt><dd>{activeField.season || "—"}</dd></div>
+              <div><dt>Площадь</dt><dd>{activeField.area_ha.toFixed(1)} га</dd></div>
+              <div><dt>Почва</dt><dd>{activeField.soil || "—"}</dd></div>
+              <div><dt>ID</dt><dd className="mono">{activeField.field_id}</dd></div>
+              <div className="agro-field-notes">
+                <dt>Заметки</dt><dd>{activeField.notes || "—"}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="agro-note">Поле ещё не создано.</p>
+          )}
+          {showFieldForm ? (
+            <form className="agro-field-form" onSubmit={(event) => void addField(event)}>
+              <label>
+                <span>Название</span>
+                <input
+                  value={newName}
+                  maxLength={120}
+                  required
+                  onChange={(event) => setNewName(event.target.value)}
+                />
+              </label>
+              <label>
+                <span>Культура</span>
+                <input
+                  value={newCrop}
+                  maxLength={80}
+                  onChange={(event) => setNewCrop(event.target.value)}
+                />
+              </label>
+              <label>
+                <span>Сезон</span>
+                <input
+                  value={newSeason}
+                  maxLength={20}
+                  onChange={(event) => setNewSeason(event.target.value)}
+                />
+              </label>
+              <label>
+                <span>Площадь, га</span>
+                <input
+                  type="number"
+                  min={0.1}
+                  step={0.1}
+                  value={newArea}
+                  onChange={(event) => setNewArea(event.target.value)}
+                />
+              </label>
+              <button className="btn" type="submit">Создать поле</button>
+              {fieldError ? <p className="agro-alert" role="alert">{fieldError}</p> : null}
+            </form>
+          ) : null}
+        </section>
 
         <section className="agro-controls" aria-label="Параметры плана">
           <label>

@@ -70,6 +70,21 @@ def test_wind_limit_changes_skips() -> None:
     assert storm_wind > calm_wind
 
 
+def test_field_api_creates_and_lists() -> None:
+    created = client.post(
+        '/api/agro/fields',
+        json={'name': 'Тест поле', 'crop': 'пшеница', 'season': '2026', 'area_ha': 42.5},
+    )
+    assert created.status_code == 200
+    field_id = created.json()['field']['field_id']
+    items = client.get('/api/agro/fields').json()['items']
+    assert any(item['field_id'] == field_id for item in items)
+    card = client.get(f'/api/agro/fields/{field_id}')
+    assert card.status_code == 200
+    assert card.json()['field']['name'] == 'Тест поле'
+    assert client.get('/api/agro/fields/missing').status_code == 404
+
+
 def test_unknown_plan_and_bad_operator() -> None:
     assert client.post(
         '/api/agro/plans/plan-9999/approve', json={'operator': 'агроном'}

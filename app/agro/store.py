@@ -16,10 +16,22 @@ from pathlib import Path
 from app.storage import connect
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS agro_fields (
+  field_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  crop TEXT NOT NULL,
+  season TEXT NOT NULL,
+  area_ha REAL NOT NULL,
+  soil TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS agro_observations (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL,
   sector_id TEXT NOT NULL,
+  field_id TEXT NOT NULL DEFAULT '',
   crop TEXT NOT NULL,
   disease TEXT NOT NULL,
   confidence REAL NOT NULL,
@@ -46,6 +58,20 @@ _READY: set[str] = set()
 _LOCK = threading.Lock()
 
 
+def _migrate(db: sqlite3.Connection) -> None:
+    columns = {
+        row['name'] for row in db.execute('PRAGMA table_info(agro_observations)')
+    }
+    if columns and 'field_id' not in columns:
+        db.execute(
+            "ALTER TABLE agro_observations ADD COLUMN field_id TEXT NOT NULL DEFAULT ''"
+        )
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_agro_observations_field '
+        'ON agro_observations(field_id)'
+    )
+
+
 def _db(db_path: str | Path | None = None) -> sqlite3.Connection:
     db = connect(db_path)
     key = str(Path(db_path).resolve()) if db_path else 'default'
@@ -53,6 +79,7 @@ def _db(db_path: str | Path | None = None) -> sqlite3.Connection:
         with _LOCK:
             if key not in _READY:
                 db.executescript(SCHEMA)
+                _migrate(db)
                 db.commit()
                 _READY.add(key)
     return db
@@ -69,19 +96,21 @@ def save_observation(
     source: str,
     image_sha256: str,
     payload: dict[str, object],
+    field_id: str = '',
     db_path: str | Path | None = None,
 ) -> str:
     observation_id = f'obs-{uuid.uuid4().hex[:12]}'
     db = _db(db_path)
     try:
         db.execute(
-            'INSERT INTO agro_observations (id, created_at, sector_id, crop, disease, '
-            'confidence, needs_review, model, source, image_sha256, payload_json) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO agro_observations (id, created_at, sector_id, field_id, crop, '
+            'disease, confidence, needs_review, model, source, image_sha256, payload_json) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             (
                 observation_id,
                 datetime.now(UTC).isoformat(timespec='seconds'),
                 sector_id,
+                field_id,
                 crop,
                 disease,
                 confidence,
@@ -99,18 +128,27 @@ def save_observation(
 
 
 def list_observations(
-    limit: int = 50, db_path: str | Path | None = None
+    limit: int = 50,
+    field_id: str | None = None,
+    db_path: str | Path | None = None,
 ) -> list[dict[str, object]]:
     if limit < 1:
         raise ValueError('limit must be positive')
     db = _db(db_path)
     try:
-        rows = db.execute(
-            'SELECT id, created_at, sector_id, crop, disease, confidence, '
-            'needs_review, model, source, image_sha256 '
-            'FROM agro_observations ORDER BY created_at DESC LIMIT ?',
-            (limit,),
-        ).fetchall()
+        base = (
+            'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
+            'needs_review, model, source, image_sha256 FROM agro_observations '
+        )
+        if field_id:
+            rows = db.execute(
+                base + 'WHERE field_id = ? ORDER BY created_at DESC LIMIT ?',
+                (field_id, limit),
+            ).fetchall()
+        else:
+            rows = db.execute(
+                base + 'ORDER BY created_at DESC LIMIT ?', (limit,)
+            ).fetchall()
     finally:
         db.close()
     return [
@@ -118,6 +156,7 @@ def list_observations(
             'id': row['id'],
             'created_at': row['created_at'],
             'sector_id': row['sector_id'],
+            'field_id': row['field_id'],
             'crop': row['crop'],
             'disease': row['disease'],
             'confidence': row['confidence'],
@@ -128,6 +167,86 @@ def list_observations(
         }
         for row in rows
     ]
+
+
+def save_field(
+    *,
+    name: str,
+    crop: str,
+    season: str,
+    area_ha: float,
+    soil: str = '',
+    notes: str = '',
+    field_id: str | None = None,
+    db_path: str | Path | None = None,
+) -> str:
+    if not name.strip():
+        raise ValueError('Empty field name')
+    if area_ha <= 0:
+        raise ValueError('Field area must be positive')
+    identifier = field_id or f'field-{uuid.uuid4().hex[:8]}'
+    now = datetime.now(UTC).isoformat(timespec='seconds')
+    db = _db(db_path)
+    try:
+        db.execute(
+            'INSERT INTO agro_fields (field_id, name, crop, season, area_ha, soil, '
+            'notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) '
+            'ON CONFLICT(field_id) DO UPDATE SET name = excluded.name, '
+            'crop = excluded.crop, season = excluded.season, area_ha = excluded.area_ha, '
+            'soil = excluded.soil, notes = excluded.notes, updated_at = excluded.updated_at',
+            (identifier, name.strip(), crop.strip(), season.strip(), area_ha,
+             soil.strip(), notes.strip(), now, now),
+        )
+        db.commit()
+    finally:
+        db.close()
+    return identifier
+
+
+def list_fields(db_path: str | Path | None = None) -> list[dict[str, object]]:
+    db = _db(db_path)
+    try:
+        rows = db.execute(
+            'SELECT field_id, name, crop, season, area_ha, soil, notes, '
+            'created_at, updated_at FROM agro_fields ORDER BY created_at DESC'
+        ).fetchall()
+    finally:
+        db.close()
+    return [dict(row) for row in rows]
+
+
+def get_field(
+    field_id: str, db_path: str | Path | None = None
+) -> dict[str, object] | None:
+    db = _db(db_path)
+    try:
+        row = db.execute(
+            'SELECT field_id, name, crop, season, area_ha, soil, notes, '
+            'created_at, updated_at FROM agro_fields WHERE field_id = ?',
+            (field_id,),
+        ).fetchone()
+    finally:
+        db.close()
+    return dict(row) if row else None
+
+
+def ensure_demo_field(db_path: str | Path | None = None) -> dict[str, object]:
+    fields = list_fields(db_path)
+    if fields:
+        return fields[0]
+    save_field(
+        field_id='demo-field',
+        name='Демо-поле · 100 секторов',
+        crop='смешанные',
+        season='2026',
+        area_ha=158.57,
+        soil='синтетика',
+        notes='Демонстрационные данные KARDON Agro. Не является полем клиента.',
+        db_path=db_path,
+    )
+    field = get_field('demo-field', db_path)
+    assert field is not None
+    return field
 
 
 def save_plan(

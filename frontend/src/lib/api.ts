@@ -1497,9 +1497,13 @@ export function getAgroModel(): Promise<AgroModelInfo> {
   return request("/api/agro/model");
 }
 
-export function diagnoseLeaf(file: File): Promise<{ file: string; diagnosis: AgroDiagnosis; note: string }> {
+export function diagnoseLeaf(
+  file: File,
+  fieldId?: string,
+): Promise<{ file: string; diagnosis: AgroDiagnosis; note: string }> {
   const form = new FormData();
   form.append("file", file);
+  if (fieldId) form.append("field_id", fieldId);
   return request("/api/agro/diagnose", { method: "POST", body: form });
 }
 
@@ -1516,8 +1520,44 @@ export type AgroObservation = {
   image_sha256: string;
 };
 
-export function getAgroHistory(limit = 8): Promise<{ items: AgroObservation[] }> {
-  return request(`/api/agro/history?limit=${limit}`);
+export function getAgroHistory(
+  limit = 8,
+  fieldId?: string,
+): Promise<{ items: AgroObservation[] }> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (fieldId) query.set("field_id", fieldId);
+  return request(`/api/agro/history?${query.toString()}`);
+}
+
+export type AgroFieldRecord = {
+  field_id: string;
+  name: string;
+  crop: string;
+  season: string;
+  area_ha: number;
+  soil: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export function getAgroFields(): Promise<{ items: AgroFieldRecord[] }> {
+  return request("/api/agro/fields");
+}
+
+export function createAgroField(body: {
+  name: string;
+  crop?: string;
+  season?: string;
+  area_ha: number;
+  soil?: string;
+  notes?: string;
+}): Promise<{ field: AgroFieldRecord }> {
+  return request("/api/agro/fields", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 export type AgroPlanSummary = {
