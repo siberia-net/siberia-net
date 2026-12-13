@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
   agroExportUrl,
   approveAgroPlan,
   buildAgroPlan,
+  diagnoseLeaf,
+  getAgroModel,
   type AgroComparison,
+  type AgroDiagnosis,
   type AgroField,
+  type AgroModelInfo,
   type AgroPlan,
 } from "../lib/api";
 
@@ -43,6 +47,24 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [operator, setOperator] = useState("агроном");
+  const [modelInfo, setModelInfo] = useState<AgroModelInfo | null>(null);
+  const [leafFile, setLeafFile] = useState<File | null>(null);
+  const [leafUrl, setLeafUrl] = useState("");
+  const [diagnosis, setDiagnosis] = useState<AgroDiagnosis | null>(null);
+  const [diagBusy, setDiagBusy] = useState(false);
+  const [diagError, setDiagError] = useState("");
+
+  useEffect(() => {
+    getAgroModel()
+      .then(setModelInfo)
+      .catch(() => setModelInfo(null));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (leafUrl) URL.revokeObjectURL(leafUrl);
+    };
+  }, [leafUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +138,29 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setError(reason instanceof Error ? reason.message : "Не удалось утвердить план");
     } finally {
       setBusy(false);
+    }
+  }
+
+  function pickLeaf(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setLeafFile(file);
+    setLeafUrl(URL.createObjectURL(file));
+    setDiagnosis(null);
+    setDiagError("");
+  }
+
+  async function checkLeaf() {
+    if (!leafFile) return;
+    setDiagBusy(true);
+    setDiagError("");
+    try {
+      const data = await diagnoseLeaf(leafFile);
+      setDiagnosis(data.diagnosis);
+    } catch (reason) {
+      setDiagError(reason instanceof Error ? reason.message : "Не удалось проверить фото");
+    } finally {
+      setDiagBusy(false);
     }
   }
 
@@ -193,6 +238,65 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           </button>
           {error ? <p className="agro-alert" role="alert">{error}</p> : null}
           {notice ? <p className="agro-notice" role="status">{notice}</p> : null}
+        </section>
+
+        <section className="agro-panel agro-leaf" aria-labelledby="agro-leaf-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-leaf-title">Диагностика листа</h2>
+            <span className="agro-meta">
+              {modelInfo?.available
+                ? `${modelInfo.model} · macro-F1 ${(modelInfo.metrics?.test_macro_f1 ?? 0).toFixed(3)}`
+                : "модель не установлена"}
+            </span>
+          </div>
+          <div className="agro-leaf-grid">
+            <div className="agro-leaf-preview">
+              {leafUrl ? <img src={leafUrl} alt="Выбранный лист" /> : <span>Фото листа</span>}
+              <label className="agro-file">
+                <input type="file" accept="image/*" onChange={pickLeaf} />
+                <span>Выбрать фото</span>
+              </label>
+            </div>
+            <div className="agro-leaf-result">
+              {diagnosis ? (
+                <>
+                  <p className="agro-diagnosis">
+                    <b>{diagnosis.crop}</b> · {diagnosis.disease}
+                  </p>
+                  <p className="agro-confidence">
+                    уверенность {(diagnosis.confidence * 100).toFixed(1)}%
+                  </p>
+                  {diagnosis.needs_review ? (
+                    <p className="agro-warn">низкая уверенность: нужно подтверждение специалиста</p>
+                  ) : null}
+                  {diagnosis.alternatives.length ? (
+                    <ul className="agro-alts">
+                      {diagnosis.alternatives.map((item) => (
+                        <li key={item.label}>
+                          {item.label} — {(item.confidence * 100).toFixed(1)}%
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
+              ) : (
+                <p className="agro-note">
+                  {modelInfo?.available
+                    ? "Загрузите снимок листа. Модель обучена на PlantVillage и предупреждает о низкой уверенности."
+                    : "Модель ещё не обучена. Запустите ml/training/plant_classifier.py, затем повторите."}
+                </p>
+              )}
+              {diagError ? <p className="agro-alert" role="alert">{diagError}</p> : null}
+              <button
+                className="btn"
+                type="button"
+                onClick={() => void checkLeaf()}
+                disabled={!leafFile || diagBusy || !modelInfo?.available}
+              >
+                {diagBusy ? "Проверяем…" : "Проверить фото"}
+              </button>
+            </div>
+          </div>
         </section>
 
         <div className="agro-grid">

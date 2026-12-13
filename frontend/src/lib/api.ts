@@ -1461,3 +1461,40 @@ export function approveAgroPlan(planId: string, operator: string): Promise<{ pla
 export function agroExportUrl(planId: string, format: "csv" | "json" | "xml"): string {
   return `/api/agro/plans/${encodeURIComponent(planId)}/export?format=${format}`;
 }
+
+export type AgroModelInfo = {
+  available: boolean;
+  model: string;
+  path: string;
+  metrics: {
+    dataset?: string;
+    license?: string;
+    architecture?: string;
+    classes?: number;
+    train_images?: number;
+    test_images?: number;
+    test_accuracy?: number;
+    test_macro_f1?: number;
+    gpu_peak_mb?: number;
+  } | null;
+  note: string;
+};
+
+export type AgroDiagnosis = {
+  crop: string;
+  disease: string;
+  confidence: number;
+  alternatives: { label: string; confidence: number }[];
+  needs_review: boolean;
+  model: string;
+};
+
+export function getAgroModel(): Promise<AgroModelInfo> {
+  return request("/api/agro/model");
+}
+
+export function diagnoseLeaf(file: File): Promise<{ file: string; diagnosis: AgroDiagnosis; note: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  return request("/api/agro/diagnose", { method: "POST", body: form });
+}

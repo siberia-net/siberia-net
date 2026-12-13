@@ -6,12 +6,17 @@ for the session; a human must approve a plan before any export.
 
 from __future__ import annotations
 
+import json
+import os
 import threading
 from dataclasses import asdict, replace
-from typing import Literal
+from io import BytesIO
+from pathlib import Path
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import Response
+from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
 from app.agro.contracts import (
@@ -24,13 +29,22 @@ from app.agro.contracts import (
 from app.agro.demo import make_demo_field
 from app.agro.export import PlanNotApproved, to_csv, to_exchange_xml, to_json
 from app.agro.planner import compare_strategies, plan_field
+from app.agro.risk import ModelUnavailable
+from app.agro.vision import AgroVisionModel
 
 router = APIRouter(prefix='/api/agro', tags=['agro'])
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_DIR = Path(
+    os.environ.get('KARDON_AGRO_MODEL_DIR')
+    or ROOT / 'models' / 'agro' / 'plantvillage-mobilenetv3'
+)
 
 _lock = threading.Lock()
 _field = make_demo_field(seed=7)
 _plans: dict[str, MissionPlan] = {}
 _plan_seq = 0
+_vision: AgroVisionModel | None = None
 
 
 class PlanRequest(BaseModel):
@@ -229,3 +243,62 @@ def export_plan(
             )
         },
     )
+
+
+def _vision_model() -> AgroVisionModel:
+    global _vision
+    if _vision is None:
+        _vision = AgroVisionModel(MODEL_DIR / 'model.onnx')
+    return _vision
+
+
+@router.get('/model')
+def model_info() -> dict[str, object]:
+    metrics_path = MODEL_DIR / 'metrics.json'
+    metrics: dict[str, object] | None = None
+    if metrics_path.exists():
+        raw = json.loads(metrics_path.read_text(encoding='utf-8'))
+        metrics = {
+            'dataset': raw.get('dataset'),
+            'license': raw.get('license'),
+            'architecture': raw.get('architecture'),
+            'classes': len(raw.get('classes', [])),
+            'train_images': raw.get('train_images'),
+            'test_images': raw.get('test_images'),
+            'test_accuracy': raw.get('test_accuracy'),
+            'test_macro_f1': raw.get('test_macro_f1'),
+            'gpu_peak_mb': raw.get('gpu_peak_mb'),
+        }
+    available = (MODEL_DIR / 'model.onnx').exists() and metrics is not None
+    return {
+        'available': available,
+        'model': MODEL_DIR.name,
+        'path': str(MODEL_DIR),
+        'metrics': metrics,
+        'note': (
+            'PlantVillage снят в лабораторных условиях; качество на полевых '
+            'фотографиях ниже и требует проверки специалистом.'
+        ),
+    }
+
+
+@router.post('/diagnose')
+async def diagnose(file: Annotated[UploadFile, File()]) -> dict[str, object]:
+    if not (file.content_type or '').startswith('image/'):
+        raise HTTPException(status_code=415, detail='нужен файл изображения')
+    payload = await file.read()
+    if len(payload) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail='файл больше 10 МБ')
+    try:
+        with Image.open(BytesIO(payload)) as image:
+            image.load()
+            result = _vision_model().predict(image)
+    except UnidentifiedImageError as error:
+        raise HTTPException(status_code=422, detail='не удалось открыть изображение') from error
+    except ModelUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    return {
+        'file': file.filename,
+        'diagnosis': result.as_dict(),
+        'note': 'результат модели требует подтверждения специалистом',
+    }

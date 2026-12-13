@@ -1239,3 +1239,16 @@ MCP проверяется через `opencode mcp list` (должно быть
 - `frontend/src/components/AgroPage.tsx` и `styles-agro.css`: карта секторов,
   слайдеры, паспорта бортов, сравнение, утверждение и экспорт.
 - Проверено: `npm run build`, 17 тестов, ruff. Визуальный прогон — Playwright.
+
+## 2026-12-13 — CV-модель болезней растений (P3/P4)
+
+- `ml/training/plant_classifier.py`: MobileNetV3-Small, PlantVillage, канонические
+  сплиты, mixed precision, macro-F1 без sklearn, сохранение metrics.json.
+- Данные: 38 классов, 5 670 train / 2 244 test (150/60 на класс), CC-BY-SA-3.0.
+- RTX 3050, CUDA 12.8, torch 2.10.0+cu128: accuracy 0,9661, macro-F1 0,9654,
+  пик VRAM 584,6 МБ, ~85 с. Модель Experimental, полевое качество не измерено.
+- `ml/training/export_onnx.py`: legacy-экспорт ONNX 6,2 МБ (dynamo-экспорт падал
+  из-за tensor на CUDA).
+- `app/agro/vision.py`, `POST /api/agro/diagnose`, загрузка фото на `/agro`.
+  Браузер: Apple scab 99,1%, 0 ошибок консоли.
+- `docs/agro/MODEL_CARD.md`, метрики в `ml/training/results/`.
