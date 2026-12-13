@@ -1466,6 +1466,42 @@ export function agroReportUrl(planId: string): string {
   return `/api/agro/plans/${encodeURIComponent(planId)}/report.pdf`;
 }
 
+export type AgroExchangePreview = {
+  plan_id: string;
+  valid: boolean;
+  issues: string[];
+  warnings: string[];
+  rows: number;
+  liters: number;
+  scouts: number;
+  sha256: string;
+  schema_version: string;
+};
+
+export type AgroExchangeRecord = {
+  id: string;
+  plan_id: string;
+  created_at: string;
+  format: string;
+  sha256: string;
+  rows: number;
+  liters: number;
+  status: string;
+  message: string;
+};
+
+export function previewAgroExchange(planId: string): Promise<AgroExchangePreview> {
+  return request(`/api/agro/plans/${encodeURIComponent(planId)}/exchange/preview`);
+}
+
+export function agroExchangeUrl(planId: string, format: "xml" | "csv"): string {
+  return `/api/agro/plans/${encodeURIComponent(planId)}/exchange?format=${format}`;
+}
+
+export function getAgroExchanges(limit = 8): Promise<{ items: AgroExchangeRecord[] }> {
+  return request(`/api/agro/exchanges?limit=${limit}`);
+}
+
 export type AgroModelItem = {
   id: string;
   path: string;

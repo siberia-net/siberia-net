@@ -33,6 +33,9 @@ def test_plan_requires_approval_before_export() -> None:
         f"/api/agro/plans/{plan['plan_id']}/export?format=csv"
     )
     assert blocked.status_code == 409
+    assert client.get(
+        f"/api/agro/plans/{plan['plan_id']}/exchange?format=xml"
+    ).status_code == 409
 
     approved = client.post(
         f"/api/agro/plans/{plan['plan_id']}/approve",
@@ -66,6 +69,25 @@ def test_plan_requires_approval_before_export() -> None:
         )
         assert 'Задание на обработку' in text
         assert plan['plan_id'] in text
+
+    preview = client.get(f"/api/agro/plans/{plan['plan_id']}/exchange/preview")
+    assert preview.status_code == 200
+    payload = preview.json()
+    assert payload['valid'] is True
+    assert payload['rows'] == plan['treat_count']
+    assert payload['schema_version'] == '1.0'
+
+    first = client.get(f"/api/agro/plans/{plan['plan_id']}/exchange?format=xml")
+    assert first.status_code == 200
+    assert b'AgroExchange' in first.content
+    assert first.headers['x-kardon-duplicate'] == '0'
+    exchange_id = first.headers['x-kardon-exchange-id']
+    second = client.get(f"/api/agro/plans/{plan['plan_id']}/exchange?format=xml")
+    assert second.headers['x-kardon-duplicate'] == '1'
+    assert second.headers['x-kardon-exchange-id'] == exchange_id
+
+    journal = client.get('/api/agro/exchanges?limit=50').json()['items']
+    assert any(item['id'] == exchange_id for item in journal)
 
 
 def test_wind_limit_changes_skips() -> None:

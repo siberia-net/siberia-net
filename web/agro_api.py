@@ -28,6 +28,7 @@ from app.agro.contracts import (
     request_review,
 )
 from app.agro.demo import make_demo_field
+from app.agro.exchange import build_packet, render
 from app.agro.export import PlanNotApproved, to_csv, to_exchange_xml, to_json
 from app.agro.models import (
     active_model_id,
@@ -40,11 +41,14 @@ from app.agro.report import ReportUnavailable, build_plan_pdf
 from app.agro.risk import ModelUnavailable
 from app.agro.store import (
     ensure_demo_field,
+    find_exchange,
     get_field,
     get_plan,
+    list_exchanges,
     list_fields,
     list_observations,
     list_plans,
+    save_exchange,
     save_field,
     save_observation,
     save_plan,
@@ -327,6 +331,70 @@ def plan_report(plan_id: str) -> Response:
             'Content-Disposition': f'attachment; filename="{plan.plan_id}.pdf"'
         },
     )
+
+
+@router.get('/plans/{plan_id}/exchange/preview')
+def exchange_preview(plan_id: str) -> dict[str, object]:
+    with _lock:
+        plan = _load_plan(plan_id)
+        if plan is None:
+            raise HTTPException(status_code=404, detail='план не найден')
+        sectors = {sector.sector_id: sector for sector in _field.sectors}
+        packet = build_packet(plan, sectors)
+    return packet.summary()
+
+
+@router.get('/plans/{plan_id}/exchange')
+def exchange_file(
+    plan_id: str,
+    format: Literal['csv', 'json', 'xml'] = 'xml',
+    force: bool = False,
+) -> Response:
+    with _lock:
+        plan = _load_plan(plan_id)
+        if plan is None:
+            raise HTTPException(status_code=404, detail='план не найден')
+        sectors = {sector.sector_id: sector for sector in _field.sectors}
+        packet = build_packet(plan, sectors)
+        if not packet.valid:
+            raise HTTPException(
+                status_code=409, detail='; '.join(packet.issues)
+            )
+        existing = find_exchange(plan_id, packet.sha256)
+        duplicate = existing is not None and not force
+        if duplicate and existing is not None:
+            exchange_id = str(existing['id'])
+        else:
+            exchange_id = save_exchange(
+                plan_id=plan_id,
+                fmt=format,
+                sha256=packet.sha256,
+                rows=len(packet.rows),
+                liters=packet.liters,
+                message='; '.join(packet.warnings),
+            )
+        content = render(packet, plan, format)
+    media = {
+        'csv': 'text/csv; charset=utf-8',
+        'json': 'application/json; charset=utf-8',
+        'xml': 'application/xml; charset=utf-8',
+    }[format]
+    return Response(
+        content=content,
+        media_type=media,
+        headers={
+            'Content-Disposition': f'attachment; filename="{plan_id}-1c.{format}"',
+            'X-Kardon-Exchange-Id': exchange_id,
+            'X-Kardon-Duplicate': '1' if duplicate else '0',
+        },
+    )
+
+
+@router.get('/exchanges')
+def exchanges(limit: int = 20) -> dict[str, object]:
+    if not 1 <= limit <= 200:
+        raise HTTPException(status_code=422, detail='limit вне диапазона 1..200')
+    return {'items': list_exchanges(limit)}
 
 
 def _vision_model() -> AgroVisionModel:

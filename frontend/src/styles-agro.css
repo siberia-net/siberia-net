@@ -563,6 +563,59 @@
 .agro-econ-metrics dt { color: var(--agro-faint); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; }
 .agro-econ-metrics dd { margin: 3px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 
+.agro-exchange-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.agro-exchange-actions a { color: var(--agro-accent); font-size: 12px; }
+
+.agro-exchange-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--agro-line);
+  border-radius: 7px;
+  background: var(--agro-panel-2);
+  font-size: 11.5px;
+}
+
+.agro-exchange-issue { color: var(--agro-bad); font-style: normal; }
+.agro-exchange-warning { color: var(--agro-warn); font-style: normal; }
+
+.agro-exchange-log h3 {
+  margin: 0 0 8px;
+  color: var(--agro-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.agro-exchange-log ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agro-exchange-log li {
+  display: grid;
+  grid-template-columns: 110px 130px 52px minmax(0, 1fr);
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(201, 164, 106, 0.07);
+  font-size: 11.5px;
+  color: var(--agro-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.agro-exchange-log li:last-child { border-bottom: 0; }
+
 .agro-approve {
   display: flex;
   flex-wrap: wrap;

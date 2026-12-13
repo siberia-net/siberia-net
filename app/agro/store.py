@@ -60,6 +60,19 @@ CREATE TABLE IF NOT EXISTS agro_plans (
 );
 CREATE INDEX IF NOT EXISTS idx_agro_plans_created
   ON agro_plans(created_at DESC);
+CREATE TABLE IF NOT EXISTS agro_exchanges (
+  id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  format TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  rows INTEGER NOT NULL,
+  liters REAL NOT NULL,
+  status TEXT NOT NULL,
+  message TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_agro_exchanges_plan
+  ON agro_exchanges(plan_id, sha256);
 """
 
 _READY: set[str] = set()
@@ -397,3 +410,71 @@ def list_plans(
             }
         )
     return items
+
+
+def find_exchange(
+    plan_id: str, sha256: str, db_path: str | Path | None = None
+) -> dict[str, object] | None:
+    db = _db(db_path)
+    try:
+        row = db.execute(
+            'SELECT id, plan_id, created_at, format, sha256, rows, liters, status, message '
+            'FROM agro_exchanges WHERE plan_id = ? AND sha256 = ? '
+            'ORDER BY created_at DESC LIMIT 1',
+            (plan_id, sha256),
+        ).fetchone()
+    finally:
+        db.close()
+    return dict(row) if row else None
+
+
+def save_exchange(
+    *,
+    plan_id: str,
+    fmt: str,
+    sha256: str,
+    rows: int,
+    liters: float,
+    status: str = 'ok',
+    message: str = '',
+    db_path: str | Path | None = None,
+) -> str:
+    identifier = f'exc-{uuid.uuid4().hex[:10]}'
+    db = _db(db_path)
+    try:
+        db.execute(
+            'INSERT INTO agro_exchanges (id, plan_id, created_at, format, sha256, rows, '
+            'liters, status, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            (
+                identifier,
+                plan_id,
+                datetime.now(UTC).isoformat(timespec='seconds'),
+                fmt,
+                sha256,
+                rows,
+                round(liters, 3),
+                status,
+                message,
+            ),
+        )
+        db.commit()
+    finally:
+        db.close()
+    return identifier
+
+
+def list_exchanges(
+    limit: int = 20, db_path: str | Path | None = None
+) -> list[dict[str, object]]:
+    if limit < 1:
+        raise ValueError('limit must be positive')
+    db = _db(db_path)
+    try:
+        rows = db.execute(
+            'SELECT id, plan_id, created_at, format, sha256, rows, liters, status, message '
+            'FROM agro_exchanges ORDER BY created_at DESC, id DESC LIMIT ?',
+            (limit,),
+        ).fetchall()
+    finally:
+        db.close()
+    return [dict(row) for row in rows]

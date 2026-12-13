@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import {
+  agroExchangeUrl,
   agroExportUrl,
   agroReportUrl,
   approveAgroPlan,
   buildAgroPlan,
   createAgroField,
   diagnoseLeaf,
+  getAgroExchanges,
   getAgroFields,
   getAgroHistory,
   getAgroModel,
   getAgroPlans,
+  previewAgroExchange,
   searchAgroHistory,
   selectAgroModel,
   type AgroComparison,
   type AgroDiagnosis,
+  type AgroExchangePreview,
+  type AgroExchangeRecord,
   type AgroField,
   type AgroFieldRecord,
   type AgroModelInfo,
@@ -68,6 +73,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [searchResults, setSearchResults] = useState<AgroObservation[] | null>(null);
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const [exchange, setExchange] = useState<AgroExchangePreview | null>(null);
+  const [exchanges, setExchanges] = useState<AgroExchangeRecord[]>([]);
+  const [exchangeError, setExchangeError] = useState("");
   const [plans, setPlans] = useState<AgroPlanSummary[]>([]);
   const [fields, setFields] = useState<AgroFieldRecord[]>([]);
   const [activeFieldId, setActiveFieldId] = useState("");
@@ -93,6 +101,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     getAgroPlans(6)
       .then((data) => setPlans(data.items))
       .catch(() => setPlans([]));
+    getAgroExchanges(6)
+      .then((data) => setExchanges(data.items))
+      .catch(() => setExchanges([]));
   }, []);
 
   useEffect(() => {
@@ -160,6 +171,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setField(data.field);
       setPlan(data.plan);
       setComparison(data.comparison);
+      setExchange(null);
       getAgroPlans(6)
         .then((items) => setPlans(items.items))
         .catch(() => undefined);
@@ -223,6 +235,19 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setDiagError("");
     } catch (reason) {
       setDiagError(reason instanceof Error ? reason.message : "Не удалось выбрать модель");
+    }
+  }
+
+  async function checkExchange() {
+    if (!plan) return;
+    setExchangeError("");
+    try {
+      const data = await previewAgroExchange(plan.plan_id);
+      setExchange(data);
+      const journal = await getAgroExchanges(6);
+      setExchanges(journal.items);
+    } catch (reason) {
+      setExchangeError(reason instanceof Error ? reason.message : "Проверка не удалась");
     }
   }
 
@@ -808,6 +833,69 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               <a href={agroExportUrl(plan.plan_id, "xml")} download>XML</a>
             </div>
           ) : null}
+        </section>
+
+        <section className="agro-panel" aria-labelledby="agro-exchange-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-exchange-title">Обмен с 1С</h2>
+            <span className="agro-meta">файловый контур, не сертифицирован</span>
+          </div>
+          {approved && plan ? (
+            <>
+              <div className="agro-exchange-actions">
+                <button
+                  className="btn small"
+                  type="button"
+                  onClick={() => void checkExchange()}
+                >
+                  Проверить выгрузку
+                </button>
+                <a href={agroExchangeUrl(plan.plan_id, "xml")} download>XML 1С</a>
+                <a href={agroExchangeUrl(plan.plan_id, "csv")} download>CSV 1С</a>
+              </div>
+              {exchange ? (
+                <div className="agro-exchange-summary">
+                  <b>{exchange.valid ? "Проверка пройдена" : "Есть ошибки"}</b>
+                  <span>{exchange.rows} строк · {exchange.liters.toFixed(1)} л</span>
+                  <span className="mono">sha {exchange.sha256.slice(0, 12)}…</span>
+                  <span>схема {exchange.schema_version}</span>
+                  {exchange.issues.map((issue) => (
+                    <em key={issue} className="agro-exchange-issue">{issue}</em>
+                  ))}
+                  {exchange.warnings.map((warning) => (
+                    <em key={warning} className="agro-exchange-warning">{warning}</em>
+                  ))}
+                </div>
+              ) : null}
+              {exchangeError ? (
+                <p className="agro-alert" role="alert">{exchangeError}</p>
+              ) : null}
+              <div className="agro-exchange-log">
+                <h3>Журнал обмена</h3>
+                {exchanges.length ? (
+                  <ul>
+                    {exchanges.slice(0, 5).map((item) => (
+                      <li key={item.id}>
+                        <span className="mono">{item.id}</span>
+                        <span>
+                          {new Date(item.created_at).toLocaleString("ru-RU", {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                          })}
+                        </span>
+                        <span>{item.format.toUpperCase()}</span>
+                        <span>{item.rows} строк · {item.liters.toFixed(1)} л</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="agro-note">Выгрузок ещё не было.</p>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="agro-note">Доступно после утверждения плана.</p>
+          )}
         </section>
       </div>
     </main>
