@@ -1290,3 +1290,16 @@ MCP проверяется через `opencode mcp list` (должно быть
   входят в установщик).
 - Подпись обновления не создана: нет приватного ключа. Ошибка ожидаемая.
 - `web/static` после проверки восстановлен из Git, чтобы не коммитить сборку.
+
+## 2026-12-13 — PlantDoc и полевые метрики
+
+- `ml/training/evaluate_plantdoc.py`: 27 классов, сопоставление с PlantVillage,
+  accuracy/macro-F1/top-3, список ошибок. Тест 236 фото.
+- Zero-shot: accuracy 0,2076, macro-F1 0,1416, top-3 0,3814 — доменный разрыв
+  лабораторной модели.
+- `ml/training/finetune_plantdoc.py`: 27 классов, 1 997/337, 6 эпох, старт с
+  PlantVillage, mixed precision. Тест: accuracy 0,5593, macro-F1 0,5384.
+- ONNX `models/agro/plantdoc-mobilenetv3/model.onnx`; метрики в
+  `ml/training/results/`. Веса и датасет не коммитятся.
+- На `/agro` — сценарная экономика: цена препарата, потери, чистый эффект, ROI;
+  подписано как оценка, а не факт.

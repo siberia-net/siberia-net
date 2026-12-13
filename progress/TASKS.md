@@ -32,6 +32,9 @@
 | A-019 | Паспорт поля: SQLite, выбор и создание, привязка наблюдений | P0 | VERIFIED | API-тесты, браузер: «Северное поле» 84,5 га |
 | A-020 | EXE/NSIS сборка с новым UI | P0 | VERIFIED | exe 21,6 МБ запущен, health 1.4.1; NSIS 121,35 МиБ |
 | A-021 | Схема файлового обмена с 1С | P1 | IMPLEMENTED | `docs/agro/EXCHANGE_1C.md`, не сверена с конфигурацией |
+| A-022 | PlantDoc zero-shot: доменный разрыв | P0 | VERIFIED | 236 фото: accuracy 0,2076, macro-F1 0,1416 |
+| A-023 | Fine-tune на PlantDoc | P0 | VERIFIED | 27 классов: accuracy 0,5593, macro-F1 0,5384 |
+| A-024 | Сценарная экономика на `/agro` | P1 | VERIFIED | цена, потери, ROI; помечено как оценка |
 
 
 ## Итерация 26 — KARDON 1.3.0

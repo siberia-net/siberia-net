@@ -59,3 +59,14 @@ tar -xf data\agro\plantdoc.zip -C data\agro\plantdoc
 
 Результат: `ml/training/results/plantdoc-mobilenetv3.json`. Это измерение
 доменного разрыва, а не замена полевой валидации.
+
+## Fine-tune на PlantDoc
+
+Адаптация полевой модели к 27 классам PlantDoc:
+
+```powershell
+.venv\Scripts\python.exe ml\training\finetune_plantdoc.py
+```
+
+Веса: `models/agro/plantdoc-mobilenetv3/`. Результат на официальном тесте:
+accuracy 0,5593, macro-F1 0,5384 против 0,2076 / 0,1416 zero-shot.

@@ -495,6 +495,39 @@
 .agro-plan-list li:last-child { border-bottom: 0; }
 .agro-plan-list time { color: var(--agro-faint); }
 
+.agro-econ {
+  display: grid;
+  grid-template-columns: 190px 240px minmax(0, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+
+.agro-econ label { display: grid; gap: 4px; color: var(--agro-muted); font-size: 11px; }
+
+.agro-econ input {
+  padding: 7px 9px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-text);
+  font: inherit;
+}
+
+.agro-econ-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--agro-line);
+  border: 1px solid var(--agro-line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.agro-econ-metrics div { padding: 8px 10px; background: var(--agro-panel-2); }
+.agro-econ-metrics dt { color: var(--agro-faint); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+.agro-econ-metrics dd { margin: 3px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+
 .agro-approve {
   display: flex;
   flex-wrap: wrap;
@@ -569,4 +602,6 @@
   .agro-plan-list li span:last-child { display: none; }
   .agro-field-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .agro-field-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agro-econ { grid-template-columns: minmax(0, 1fr); }
+  .agro-econ-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

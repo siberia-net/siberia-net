@@ -71,6 +71,8 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [newSeason, setNewSeason] = useState("2026");
   const [newArea, setNewArea] = useState("100");
   const [fieldError, setFieldError] = useState("");
+  const [pricePerLiter, setPricePerLiter] = useState(1200);
+  const [lossPerSector, setLossPerSector] = useState(15000);
 
   useEffect(() => {
     getAgroModel()
@@ -247,6 +249,14 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
 
   const approved = plan?.state === "APPROVED";
   const activeField = fields.find((item) => item.field_id === activeFieldId);
+  const treatTasks = (plan?.tasks ?? []).filter((task) => task.kind === "treat");
+  const expected = treatTasks.reduce((sum, task) => sum + task.risk, 0);
+  const saved = expected * lossPerSector;
+  const cost = (plan?.liters ?? 0) * pricePerLiter;
+  const net = saved - cost;
+  const roi = cost > 0 ? (saved - cost) / cost : 0;
+  const money = (value: number) =>
+    `${new Intl.NumberFormat("ru-RU").format(Math.round(value))} ₽`;
 
   return (
     <main className="agro-page" id="agro-main">
@@ -610,6 +620,45 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           <p className="agro-note">
             «Проблемных» считается по скрытой разметке синтетического демо. Метка не
             участвует в построении плана — только в оценке результата.
+          </p>
+        </section>
+
+        <section className="agro-panel" aria-labelledby="agro-econ-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-econ-title">Экономика сценария</h2>
+            <span className="agro-meta">оценка, не факт</span>
+          </div>
+          <div className="agro-econ">
+            <label>
+              <span>Цена препарата, ₽/л</span>
+              <input
+                type="number"
+                min={0}
+                step={10}
+                value={pricePerLiter}
+                onChange={(event) => setPricePerLiter(Number(event.target.value) || 0)}
+              />
+            </label>
+            <label>
+              <span>Потери с проблемного сектора, ₽</span>
+              <input
+                type="number"
+                min={0}
+                step={500}
+                value={lossPerSector}
+                onChange={(event) => setLossPerSector(Number(event.target.value) || 0)}
+              />
+            </label>
+            <dl className="agro-econ-metrics">
+              <div><dt>Ожидаемая польза</dt><dd>{money(saved)}</dd></div>
+              <div><dt>Стоимость обработки</dt><dd>{money(cost)}</dd></div>
+              <div><dt>Чистый эффект</dt><dd>{money(net)}</dd></div>
+              <div><dt>ROI</dt><dd>{(roi * 100).toFixed(0)}%</dd></div>
+            </dl>
+          </div>
+          <p className="agro-note">
+            Сценарная оценка: ожидаемая польза = Σ риска обработанных задач × потери
+            с сектора. Это не измерение урожая и не обещание экономии.
           </p>
         </section>
 

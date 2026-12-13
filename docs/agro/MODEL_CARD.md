@@ -39,6 +39,24 @@
 
 Матрица ошибок и история эпох — `ml/training/results/plantvillage-mobilenetv3.json`.
 
+## Проверка на полевых фото (PlantDoc)
+
+PlantDoc — 236 тестовых фото, 27 классов, лицензия CC-BY-4.0.
+
+| Модель | Accuracy | Macro-F1 | Top-3 |
+|---|---:|---:|---:|
+| PlantVillage, zero-shot | 0,2076 | 0,1416 | 0,3814 |
+| Fine-tune на PlantDoc train | **0,5593** | **0,5384** | — |
+
+- Fine-tune: 1 997 train / 337 val, 6 эпох, старт с весов PlantVillage,
+  RTX 3050, ONNX 6,2 МБ.
+- Артефакты: `models/agro/plantdoc-mobilenetv3/` (локально).
+- Вывод: лабораторные 0,97 не переносятся на поле. Адаптация поднимает
+  accuracy до 0,56 и macro-F1 до 0,54, но модель остаётся Experimental и
+  требует проверки специалистом.
+- Метрики: `ml/training/results/plantdoc-mobilenetv3.json` (zero-shot) и
+  `plantdoc-finetuned.json`.
+
 ## Артефакты (локально, вне Git)
 
 - `models/agro/plantvillage-mobilenetv3/model.pt` — 6,35 МБ.

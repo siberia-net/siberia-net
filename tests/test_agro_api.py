@@ -56,6 +56,16 @@ def test_plan_requires_approval_before_export() -> None:
     if report.status_code == 200:
         assert report.content.startswith(b'%PDF')
         assert len(report.content) > 1000
+        from io import BytesIO
+
+        from pypdf import PdfReader
+
+        text = ''.join(
+            page.extract_text() or ''
+            for page in PdfReader(BytesIO(report.content)).pages
+        )
+        assert 'Задание на обработку' in text
+        assert plan['plan_id'] in text
 
 
 def test_wind_limit_changes_skips() -> None:
