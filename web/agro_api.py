@@ -43,6 +43,7 @@ from app.agro.store import (
     save_field,
     save_observation,
     save_plan,
+    search_observations,
 )
 from app.agro.vision import AgroVisionModel
 
@@ -412,6 +413,16 @@ def history(
     if not 1 <= limit <= 200:
         raise HTTPException(status_code=422, detail='limit вне диапазона 1..200')
     return {'items': list_observations(limit, field_id)}
+
+
+@router.get('/search')
+def search(q: str, limit: int = 20) -> dict[str, object]:
+    text = q.strip()
+    if not 2 <= len(text) <= 120:
+        raise HTTPException(status_code=422, detail='запрос должен быть от 2 до 120 символов')
+    if not 1 <= limit <= 100:
+        raise HTTPException(status_code=422, detail='limit вне диапазона 1..100')
+    return {'query': text, 'items': search_observations(text, limit)}
 
 
 @router.get('/fields')

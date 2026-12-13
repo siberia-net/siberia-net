@@ -16,6 +16,7 @@ from app.agro.store import (
     save_field,
     save_observation,
     save_plan,
+    search_observations,
 )
 from app.agro.vision import AgroVisionModel, preprocess, split_label
 from web.server import app
@@ -106,6 +107,23 @@ def test_field_store_roundtrip(tmp_path: Path) -> None:
     assert [item['field_id'] for item in list_fields(db_path=db)] == [field_id]
     demo = ensure_demo_field(db_path=db)
     assert demo['field_id'] == field_id
+
+
+def test_search_observations(tmp_path: Path) -> None:
+    db = tmp_path / 'kardon.db'
+    save_observation(
+        sector_id='F001', crop='Apple', disease='Apple scab', confidence=0.9,
+        needs_review=False, model='m', source='upload', image_sha256='b' * 64,
+        payload={}, db_path=db,
+    )
+    save_observation(
+        sector_id='F002', crop='Tomato', disease='healthy', confidence=0.8,
+        needs_review=False, model='m', source='upload', image_sha256='c' * 64,
+        payload={}, db_path=db,
+    )
+    assert [row['crop'] for row in search_observations('Apple', db_path=db)] == ['Apple']
+    assert [row['crop'] for row in search_observations('scab', db_path=db)] == ['Apple']
+    assert search_observations('unknown', db_path=db) == []
 
 
 def test_plan_store_roundtrip(tmp_path: Path) -> None:

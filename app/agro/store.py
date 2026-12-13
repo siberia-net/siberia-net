@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS agro_observations (
 );
 CREATE INDEX IF NOT EXISTS idx_agro_observations_created
   ON agro_observations(created_at DESC);
+CREATE VIRTUAL TABLE IF NOT EXISTS agro_observations_fts USING fts5(
+  observation_id UNINDEXED,
+  crop,
+  disease,
+  sector_id,
+  model,
+  tokenize = 'unicode61'
+);
 CREATE TABLE IF NOT EXISTS agro_plans (
   plan_id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL,
@@ -69,6 +77,11 @@ def _migrate(db: sqlite3.Connection) -> None:
     db.execute(
         'CREATE INDEX IF NOT EXISTS idx_agro_observations_field '
         'ON agro_observations(field_id)'
+    )
+    db.execute(
+        'INSERT INTO agro_observations_fts (observation_id, crop, disease, sector_id, model) '
+        'SELECT id, crop, disease, sector_id, model FROM agro_observations '
+        'WHERE id NOT IN (SELECT observation_id FROM agro_observations_fts)'
     )
 
 
@@ -121,6 +134,11 @@ def save_observation(
                 json.dumps(payload, ensure_ascii=False),
             ),
         )
+        db.execute(
+            'INSERT INTO agro_observations_fts (observation_id, crop, disease, sector_id, model) '
+            'VALUES (?, ?, ?, ?, ?)',
+            (observation_id, crop, disease, sector_id, model),
+        )
         db.commit()
     finally:
         db.close()
@@ -148,6 +166,58 @@ def list_observations(
         else:
             rows = db.execute(
                 base + 'ORDER BY created_at DESC LIMIT ?', (limit,)
+            ).fetchall()
+    finally:
+        db.close()
+    return [
+        {
+            'id': row['id'],
+            'created_at': row['created_at'],
+            'sector_id': row['sector_id'],
+            'field_id': row['field_id'],
+            'crop': row['crop'],
+            'disease': row['disease'],
+            'confidence': row['confidence'],
+            'needs_review': bool(row['needs_review']),
+            'model': row['model'],
+            'source': row['source'],
+            'image_sha256': row['image_sha256'],
+        }
+        for row in rows
+    ]
+
+
+def search_observations(
+    query: str,
+    limit: int = 20,
+    db_path: str | Path | None = None,
+) -> list[dict[str, object]]:
+    if limit < 1:
+        raise ValueError('limit must be positive')
+    tokens = [token for token in query.replace('"', ' ').split() if token]
+    if not tokens:
+        return []
+    match = ' '.join(f'"{token}"' for token in tokens)
+    db = _db(db_path)
+    try:
+        try:
+            rows = db.execute(
+                'SELECT o.id, o.created_at, o.sector_id, o.field_id, o.crop, '
+                'o.disease, o.confidence, o.needs_review, o.model, o.source, '
+                'o.image_sha256 FROM agro_observations_fts f '
+                'JOIN agro_observations o ON o.id = f.observation_id '
+                'WHERE agro_observations_fts MATCH ? '
+                'ORDER BY bm25(agro_observations_fts) LIMIT ?',
+                (match, limit),
+            ).fetchall()
+        except sqlite3.OperationalError:
+            pattern = f'%{query}%'
+            rows = db.execute(
+                'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
+                'needs_review, model, source, image_sha256 FROM agro_observations '
+                'WHERE crop LIKE ? OR disease LIKE ? OR sector_id LIKE ? '
+                'ORDER BY created_at DESC LIMIT ?',
+                (pattern, pattern, pattern, limit),
             ).fetchall()
     finally:
         db.close()
@@ -306,7 +376,7 @@ def list_plans(
     try:
         rows = db.execute(
             'SELECT plan_id, created_at, state, approved_by, payload_json '
-            'FROM agro_plans ORDER BY created_at DESC LIMIT ?',
+            'FROM agro_plans ORDER BY created_at DESC, plan_id DESC LIMIT ?',
             (limit,),
         ).fetchall()
     finally:

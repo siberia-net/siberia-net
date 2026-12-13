@@ -10,6 +10,7 @@ import {
   getAgroHistory,
   getAgroModel,
   getAgroPlans,
+  searchAgroHistory,
   type AgroComparison,
   type AgroDiagnosis,
   type AgroField,
@@ -62,6 +63,10 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [diagBusy, setDiagBusy] = useState(false);
   const [diagError, setDiagError] = useState("");
   const [history, setHistory] = useState<AgroObservation[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<AgroObservation[] | null>(null);
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const [plans, setPlans] = useState<AgroPlanSummary[]>([]);
   const [fields, setFields] = useState<AgroFieldRecord[]>([]);
   const [activeFieldId, setActiveFieldId] = useState("");
@@ -208,6 +213,26 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     }
   }
 
+  async function runSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = searchQuery.trim();
+    setSearchError("");
+    if (!text) {
+      setSearchResults(null);
+      return;
+    }
+    setSearchBusy(true);
+    try {
+      const data = await searchAgroHistory(text, 20);
+      setSearchResults(data.items);
+    } catch (reason) {
+      setSearchError(reason instanceof Error ? reason.message : "Поиск не удался");
+      setSearchResults([]);
+    } finally {
+      setSearchBusy(false);
+    }
+  }
+
   async function addField(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFieldError("");
@@ -249,6 +274,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
 
   const approved = plan?.state === "APPROVED";
   const activeField = fields.find((item) => item.field_id === activeFieldId);
+  const shownHistory = searchResults ?? history;
   const treatTasks = (plan?.tasks ?? []).filter((task) => task.kind === "treat");
   const expected = treatTasks.reduce((sum, task) => sum + task.risk, 0);
   const saved = expected * lossPerSector;
@@ -461,10 +487,38 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
             </div>
           </div>
           <div className="agro-history">
-            <h3>История наблюдений</h3>
-            {history.length ? (
+            <div className="agro-history-head">
+              <h3>История наблюдений</h3>
+              <form className="agro-search" onSubmit={(event) => void runSearch(event)}>
+                <input
+                  value={searchQuery}
+                  maxLength={120}
+                  placeholder="Культура, болезнь, сектор"
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
+                <button className="btn small" type="submit" disabled={searchBusy}>
+                  {searchBusy ? "…" : "Найти"}
+                </button>
+                {searchResults !== null ? (
+                  <button
+                    className="link"
+                    type="button"
+                    onClick={() => {
+                      setSearchResults(null);
+                      setSearchQuery("");
+                    }}
+                  >
+                    Сброс
+                  </button>
+                ) : null}
+              </form>
+            </div>
+            {searchError ? (
+              <p className="agro-alert" role="alert">{searchError}</p>
+            ) : null}
+            {shownHistory.length ? (
               <ul>
-                {history.map((item) => (
+                {shownHistory.map((item) => (
                   <li key={item.id}>
                     <time dateTime={item.created_at}>
                       {new Date(item.created_at).toLocaleString("ru-RU", {
@@ -482,7 +536,11 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                 ))}
               </ul>
             ) : (
-              <p className="agro-note">Пока нет сохранённых наблюдений.</p>
+              <p className="agro-note">
+                {searchResults !== null
+                  ? "Ничего не найдено."
+                  : "Пока нет сохранённых наблюдений."}
+              </p>
             )}
           </div>
         </section>

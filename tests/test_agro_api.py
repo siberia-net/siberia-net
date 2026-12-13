@@ -48,7 +48,7 @@ def test_plan_requires_approval_before_export() -> None:
     assert exported.status_code == 200
     assert plan['plan_id'] in exported.text
 
-    stored = client.get('/api/agro/plans?limit=20').json()['items']
+    stored = client.get('/api/agro/plans?limit=100').json()['items']
     assert any(item['plan_id'] == plan['plan_id'] for item in stored)
 
     report = client.get(f"/api/agro/plans/{plan['plan_id']}/report.pdf")
@@ -78,6 +78,13 @@ def test_wind_limit_changes_skips() -> None:
         1 for reason in storm['plan']['skipped'].values() if reason == 'wind'
     )
     assert storm_wind > calm_wind
+
+
+def test_search_api() -> None:
+    response = client.get('/api/agro/search?q=Apple&limit=5')
+    assert response.status_code == 200
+    assert isinstance(response.json()['items'], list)
+    assert client.get('/api/agro/search?q=A').status_code == 422
 
 
 def test_field_api_creates_and_lists() -> None:

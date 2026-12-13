@@ -1303,3 +1303,14 @@ MCP проверяется через `opencode mcp list` (должно быть
   `ml/training/results/`. Веса и датасет не коммитятся.
 - На `/agro` — сценарная экономика: цена препарата, потери, чистый эффект, ROI;
   подписано как оценка, а не факт.
+
+## 2026-12-13 — ночная очередь и FTS-поиск
+
+- `tools/night_queue.ps1`: lock, окно, таймауты, retry, лог, checkpoint,
+  восстановление `web/static`; шаги index, ml_eval, tests, report, perf,
+  frontend_build, desktop_build, ui_check.
+- `tools/night_report.py`, `night_perf.py`, `night_ui_check.py` — детерминированные
+  шаги без LLM. Отчёт 55,8 КБ, planner median 52,9 мс, ONNX median 3,7 мс.
+- Task Scheduler `KARDON-NightQueue`: 23:30, IgnoreNew, 9 ч, StartWhenAvailable.
+- `agro_observations_fts` (FTS5) + `GET /api/agro/search` + поиск в истории.
+- Проверено: шаги report/perf/ui, поиск Apple в браузере, 28 тестов, ruff.

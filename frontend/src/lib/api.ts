@@ -1529,6 +1529,14 @@ export function getAgroHistory(
   return request(`/api/agro/history?${query.toString()}`);
 }
 
+export function searchAgroHistory(
+  text: string,
+  limit = 20,
+): Promise<{ query: string; items: AgroObservation[] }> {
+  const query = new URLSearchParams({ q: text, limit: String(limit) });
+  return request(`/api/agro/search?${query.toString()}`);
+}
+
 export type AgroFieldRecord = {
   field_id: string;
   name: string;

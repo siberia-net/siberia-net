@@ -35,6 +35,8 @@
 | A-022 | PlantDoc zero-shot: доменный разрыв | P0 | VERIFIED | 236 фото: accuracy 0,2076, macro-F1 0,1416 |
 | A-023 | Fine-tune на PlantDoc | P0 | VERIFIED | 27 классов: accuracy 0,5593, macro-F1 0,5384 |
 | A-024 | Сценарная экономика на `/agro` | P1 | VERIFIED | цена, потери, ROI; помечено как оценка |
+| A-025 | Ночная очередь и Task Scheduler | P0 | VERIFIED | шаги report/perf/ui, задача Ready, лог и checkpoint |
+| A-026 | FTS5-поиск по истории наблюдений | P1 | VERIFIED | `/api/agro/search`, поиск Apple в браузере |
 
 
 ## Итерация 26 — KARDON 1.3.0

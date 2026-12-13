@@ -450,6 +450,30 @@
   font-weight: 500;
 }
 
+.agro-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.agro-history-head h3 { margin: 0; }
+
+.agro-search { display: flex; gap: 6px; align-items: center; }
+
+.agro-search input {
+  min-width: 200px;
+  padding: 6px 9px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-text);
+  font: inherit;
+  font-size: 11.5px;
+}
+
 .agro-history ul {
   display: grid;
   gap: 2px;
