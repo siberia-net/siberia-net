@@ -1,0 +1,368 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  agroExportUrl,
+  approveAgroPlan,
+  buildAgroPlan,
+  type AgroComparison,
+  type AgroField,
+  type AgroPlan,
+} from "../lib/api";
+
+const STRATEGY: Record<string, string> = {
+  input: "Исходный порядок",
+  cv: "По уверенности CV",
+  ml: "По риску ML",
+  aco: "Феромонный план",
+};
+
+const SKIP: Record<string, string> = {
+  no_finding: "нет находки",
+  review_multiple_findings: "нужна проверка",
+  no_rule: "нет регламента",
+  wind: "ветер выше нормы",
+  drone_wind: "ветер борта",
+  tank: "не хватает бака",
+  no_worker: "нет борта",
+  no_scout: "нет разведчика",
+};
+
+const DEFAULT_BUDGET = 48;
+const DEFAULT_WIND = 6;
+
+function pct(value: number): string {
+  return `${Math.round(value * 100)}%`;
+}
+
+export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }) {
+  const [field, setField] = useState<AgroField | null>(null);
+  const [plan, setPlan] = useState<AgroPlan | null>(null);
+  const [comparison, setComparison] = useState<AgroComparison[]>([]);
+  const [budget, setBudget] = useState(DEFAULT_BUDGET);
+  const [wind, setWind] = useState(DEFAULT_WIND);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [operator, setOperator] = useState("агроном");
+
+  useEffect(() => {
+    let cancelled = false;
+    buildAgroPlan({ budget_l: DEFAULT_BUDGET, wind_ms: DEFAULT_WIND })
+      .then((data) => {
+        if (cancelled) return;
+        setField(data.field);
+        setPlan(data.plan);
+        setComparison(data.comparison);
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : "Не удалось получить план");
+      })
+      .finally(() => {
+        if (!cancelled) setBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const taskBySector = useMemo(() => {
+    const map = new Map<string, { kind: string; risk: number; drone: string }>();
+    for (const task of plan?.tasks ?? []) {
+      map.set(task.sector_id, { kind: task.kind, risk: task.risk, drone: task.drone_id });
+    }
+    return map;
+  }, [plan]);
+
+  const skippedCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const [key, reason] of Object.entries(plan?.skipped ?? {})) {
+      if (key.startsWith("_")) continue;
+      counts[reason] = (counts[reason] ?? 0) + 1;
+    }
+    return counts;
+  }, [plan]);
+
+  const visibleTasks = useMemo(() => {
+    const tasks = plan?.tasks ?? [];
+    const treats = tasks.filter((task) => task.kind === "treat");
+    const scouts = tasks.filter((task) => task.kind === "scout");
+    return [...treats.slice(0, 6), ...scouts.slice(0, 4)];
+  }, [plan]);
+
+  async function rebuild() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await buildAgroPlan({ budget_l: budget, wind_ms: wind });
+      setField(data.field);
+      setPlan(data.plan);
+      setComparison(data.comparison);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось построить план");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirm() {
+    if (!plan) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await approveAgroPlan(plan.plan_id, operator.trim() || "оператор");
+      setPlan(data.plan);
+      setNotice("План утверждён. Экспорт доступен.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось утвердить план");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!field) {
+    return (
+      <main className="agro-page" id="agro-main">
+        <div className="agro-shell">
+          {error ? (
+            <p className="agro-alert" role="alert">{error}</p>
+          ) : (
+            <p className="agro-loading" role="status">Считаем план и риски секторов…</p>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  const approved = plan?.state === "APPROVED";
+
+  return (
+    <main className="agro-page" id="agro-main">
+      <div className="agro-shell">
+        <header className="agro-head">
+          <div className="agro-head-copy">
+            <p className="agro-kicker">KARDON Agro · офлайн-планировщик</p>
+            <h1>Очередь работ по полю</h1>
+            <p className="agro-lead">
+              Модель оценивает риск, «феромон» ведёт план, оператор утверждает.
+              Данные синтетические — это демонстрация метода, а не поля клиента.
+            </p>
+            <div className="agro-head-actions">
+              <button className="btn small" type="button" onClick={() => onNavigate?.("/workspace")}>
+                Личный кабинет
+              </button>
+              <button className="btn small ghost" type="button" onClick={() => onNavigate?.("/app")}>
+                Анализатор
+              </button>
+            </div>
+          </div>
+          <dl className="agro-stats">
+            <div><dt>Площадь</dt><dd>{field.area_ha.toFixed(1)} га</dd></div>
+            <div><dt>Секторов</dt><dd>{field.sectors.length}</dd></div>
+            <div><dt>С находками</dt><dd>{field.candidates}</dd></div>
+            <div><dt>Проблемных</dt><dd>{field.problem_sectors}</dd></div>
+          </dl>
+        </header>
+
+        <section className="agro-controls" aria-label="Параметры плана">
+          <label>
+            <span>Остаток жидкости</span>
+            <input
+              type="range"
+              min={10}
+              max={60}
+              step={1}
+              value={budget}
+              onChange={(event) => setBudget(Number(event.target.value))}
+            />
+            <output>{budget} л</output>
+          </label>
+          <label>
+            <span>Ветер у земли</span>
+            <input
+              type="range"
+              min={0}
+              max={10}
+              step={0.5}
+              value={wind}
+              onChange={(event) => setWind(Number(event.target.value))}
+            />
+            <output>{wind} м/с</output>
+          </label>
+          <button className="btn" type="button" onClick={() => void rebuild()} disabled={busy}>
+            {busy ? "Считаем…" : "Построить план"}
+          </button>
+          {error ? <p className="agro-alert" role="alert">{error}</p> : null}
+          {notice ? <p className="agro-notice" role="status">{notice}</p> : null}
+        </section>
+
+        <div className="agro-grid">
+          <section className="agro-panel" aria-labelledby="agro-map-title">
+            <div className="agro-panel-head">
+              <h2 id="agro-map-title">Карта секторов</h2>
+              <span className="agro-meta">риск · разведка · пропуск</span>
+            </div>
+            <div className="agro-map" role="list" aria-label="Сектора поля">
+              {field.sectors.map((sector) => {
+                const task = taskBySector.get(sector.sector_id);
+                const state = task?.kind === "treat" ? "treat" : task?.kind === "scout" ? "scout" : "idle";
+                const title = task
+                  ? `${sector.sector_id} · ${sector.crop} · ${task.kind === "treat" ? "обработка" : "разведка"} · риск ${pct(task.risk)} · ${task.drone}`
+                  : `${sector.sector_id} · ${sector.crop} · вне плана`;
+                return (
+                  <span
+                    key={sector.sector_id}
+                    role="listitem"
+                    className={`agro-cell is-${state}`}
+                    style={task ? { ["--risk" as string]: String(task.risk) } : undefined}
+                    title={title}
+                    aria-label={title}
+                  />
+                );
+              })}
+            </div>
+            <ul className="agro-legend">
+              <li><i className="is-treat" /> обработка</li>
+              <li><i className="is-scout" /> разведка</li>
+              <li><i className="is-idle" /> вне плана</li>
+            </ul>
+          </section>
+
+          <section className="agro-panel" aria-labelledby="agro-plan-title">
+            <div className="agro-panel-head">
+              <h2 id="agro-plan-title">План {plan?.plan_id ?? ""}</h2>
+              <span className={`agro-badge is-${(plan?.state ?? "DRAFT").toLowerCase()}`}>
+                {plan?.state ?? "DRAFT"}
+              </span>
+            </div>
+            <div className="agro-plan-stats">
+              <div><span>Разведка</span><b>{plan?.scout_count ?? 0}</b></div>
+              <div><span>Обработка</span><b>{plan?.treat_count ?? 0}</b></div>
+              <div><span>Жидкость</span><b>{(plan?.liters ?? 0).toFixed(1)} л</b></div>
+            </div>
+            <ol className="agro-tasks">
+              {visibleTasks.map((task) => (
+                <li key={task.task_id}>
+                  <span className="agro-task-id">{task.task_id}</span>
+                  <span className="agro-task-sector">{task.sector_id}</span>
+                  <span className={`agro-task-kind is-${task.kind}`}>
+                    {task.kind === "treat" ? "обработка" : "разведка"}
+                  </span>
+                  <span className="agro-task-drone">{task.drone_id}</span>
+                  <span className="agro-task-risk">{pct(task.risk)}</span>
+                  <span className="agro-task-volume">{task.volume_l.toFixed(1)} л</span>
+                </li>
+              ))}
+            </ol>
+            {Object.keys(skippedCounts).length ? (
+              <p className="agro-skips">
+                Пропуски:{" "}
+                {Object.entries(skippedCounts)
+                  .map(([reason, count]) => `${SKIP[reason] ?? reason} — ${count}`)
+                  .join(", ")}
+              </p>
+            ) : null}
+          </section>
+        </div>
+
+        <section className="agro-panel" aria-labelledby="agro-fleet-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-fleet-title">Паспорта бортов</h2>
+            <span className="agro-meta">допуск по состоянию, баку и ветру</span>
+          </div>
+          <div className="agro-table-wrap">
+            <table className="agro-table">
+              <thead>
+                <tr>
+                  <th>Борт</th><th>Роль</th><th>Статус</th><th>Бак</th>
+                  <th>Заряд</th><th>Ветер</th><th>Допуск</th>
+                </tr>
+              </thead>
+              <tbody>
+                {field.fleet.map((drone) => {
+                  const denied = !drone.available
+                    ? drone.status === "CRITICAL" ? "CRITICAL" : drone.is_anomaly ? "аномалия" : "нет допуска"
+                    : "";
+                  return (
+                    <tr key={drone.drone_id} className={denied ? "is-denied" : undefined}>
+                      <td className="mono">{drone.drone_id}</td>
+                      <td>{drone.role}</td>
+                      <td><span className={`agro-status is-${drone.status.toLowerCase()}`}>{drone.status}</span></td>
+                      <td>{drone.tank_l.toFixed(0)} / {drone.tank_capacity_l.toFixed(0)} л</td>
+                      <td>{drone.battery_pct.toFixed(0)}%</td>
+                      <td>до {drone.max_wind_ms.toFixed(0)} м/с</td>
+                      <td>{denied ? <em>{denied}</em> : "допущен"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="agro-panel" aria-labelledby="agro-compare-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-compare-title">Сравнение стратегий</h2>
+            <span className="agro-meta">одинаковый бак и ветер</span>
+          </div>
+          <div className="agro-table-wrap">
+            <table className="agro-table">
+              <thead>
+                <tr>
+                  <th>Стратегия</th><th>Выбрано</th><th>Проблемных</th>
+                  <th>Ожидаемо</th><th>Жидкость</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.map((row) => (
+                  <tr key={row.name} className={row.name === "aco" ? "is-best" : undefined}>
+                    <td>{STRATEGY[row.name] ?? row.name}</td>
+                    <td>{row.selected}</td>
+                    <td>{row.positive}</td>
+                    <td>{row.expected.toFixed(1)}</td>
+                    <td>{row.liters.toFixed(1)} л</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="agro-note">
+            «Проблемных» считается по скрытой разметке синтетического демо. Метка не
+            участвует в построении плана — только в оценке результата.
+          </p>
+        </section>
+
+        <section className="agro-approve" aria-labelledby="agro-approve-title">
+          <div>
+            <h2 id="agro-approve-title">Утверждение оператора</h2>
+            <p>Без утверждения экспорт закрыт: план остаётся черновиком.</p>
+          </div>
+          <label>
+            <span>Оператор</span>
+            <input
+              type="text"
+              value={operator}
+              maxLength={120}
+              onChange={(event) => setOperator(event.target.value)}
+            />
+          </label>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => void confirm()}
+            disabled={!plan || approved || busy}
+          >
+            {approved ? "План утверждён" : "Утвердить план"}
+          </button>
+          {approved && plan ? (
+            <div className="agro-exports">
+              <span>Экспорт:</span>
+              <a href={agroExportUrl(plan.plan_id, "csv")} download>CSV</a>
+              <a href={agroExportUrl(plan.plan_id, "json")} download>JSON</a>
+              <a href={agroExportUrl(plan.plan_id, "xml")} download>XML</a>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </main>
+  );
+}

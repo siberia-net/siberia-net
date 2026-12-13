@@ -232,7 +232,7 @@ function reviewedCount(items: ReadyItem[]): number {
   return items.reduce((sum, item) => sum + Object.keys(item.reviews || {}).length, 0);
 }
 
-export function WorkspacePage() {
+export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => void }) {
   const { lang, setLang, t } = useI18n();
   const [tab, setTab] = useState<Tab>("home");
   const [settingsView, setSettingsView] = useState<SettingsView>("organization");
@@ -1203,7 +1203,7 @@ export function WorkspacePage() {
         ) : null}
         <aside className="side-nav" aria-label={t("nav.menu")}>
           <div className="side-brand">
-            <button className="brand" onClick={() => goSection("home")} aria-label="KARDON">
+            <button className="brand" onClick={() => (onNavigate ? onNavigate("/") : goSection("home"))} aria-label="KARDON, на главную">
               <span className="brand-mark" aria-hidden="true" />
               <span className="brand-word">KARDON</span>
             </button>
@@ -1239,6 +1239,25 @@ export function WorkspacePage() {
                 ))}
               </div>
             ))}
+          </nav>
+
+          <nav className="side-routes" aria-label="Переходы между разделами">
+            <span className="side-group-label">Переходы</span>
+            <button className="side-link" type="button" onClick={() => onNavigate?.("/agro")}>
+              <span className="side-dot" aria-hidden="true" />Агро-план
+            </button>
+            <button className="side-link" type="button" onClick={() => onNavigate?.("/app")}>
+              <span className="side-dot" aria-hidden="true" />Анализатор
+            </button>
+            <button className="side-link" type="button" onClick={() => onNavigate?.("/documents")}>
+              <span className="side-dot" aria-hidden="true" />Документы
+            </button>
+            <button className="side-link" type="button" onClick={() => onNavigate?.("/console")}>
+              <span className="side-dot" aria-hidden="true" />Пульт · симуляция
+            </button>
+            <button className="side-link" type="button" onClick={() => onNavigate?.("/")}>
+              <span className="side-dot" aria-hidden="true" />На главную
+            </button>
           </nav>
 
           <div className="side-foot">

@@ -16,6 +16,9 @@ const DocumentsPage = lazy(() =>
 const ConsolePage = lazy(() =>
   import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
 );
+const AgroPage = lazy(() =>
+  import("./components/AgroPage").then((module) => ({ default: module.AgroPage })),
+);
 import type { LayerMode } from "./lib/layers";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
@@ -26,6 +29,7 @@ function readPath(): string {
   if (value === "/console") return "/console";
   if (value === "/workspace") return "/workspace";
   if (value === "/documents") return "/documents";
+  if (value === "/agro") return "/agro";
   return "/";
 }
 
@@ -229,7 +233,9 @@ export default function App() {
             ? "KARDON — рабочее пространство"
             : path === "/documents"
               ? "KARDON — документы"
-              : "KARDON — материя кадра";
+              : path === "/agro"
+                ? "KARDON — агро"
+                : "KARDON — материя кадра";
   }, [path]);
 
   const navigate = (next: string) => {
@@ -267,12 +273,13 @@ export default function App() {
   const isConsole = path === "/console";
   const isWorkspace = path === "/workspace";
   const isDocuments = path === "/documents";
+  const isAgro = path === "/agro";
   return (
     <>
       {isLanding && <ExperienceLayer />}
       <a
         className="skip-link"
-        href={isConsole ? "#main" : isLanding ? "#experience" : isWorkspace ? "#workspace-main" : isDocuments ? "#documents-main" : "#result-panel"}
+        href={isConsole ? "#main" : isLanding ? "#experience" : isWorkspace ? "#workspace-main" : isAgro ? "#agro-main" : isDocuments ? "#documents-main" : "#result-panel"}
       >
         Перейти к содержимому
       </a>
@@ -294,7 +301,11 @@ export default function App() {
         />
       ) : isWorkspace ? (
         <Suspense fallback={<p className="route-opening" role="status">Открываем пространство…</p>}>
-          <WorkspacePage />
+          <WorkspacePage onNavigate={navigate} />
+        </Suspense>
+      ) : isAgro ? (
+        <Suspense fallback={<p className="route-opening" role="status">Открываем агро-план…</p>}>
+          <AgroPage onNavigate={navigate} />
         </Suspense>
       ) : isDocuments ? (
         <Suspense fallback={<p className="route-opening" role="status">Открываем документы…</p>}>

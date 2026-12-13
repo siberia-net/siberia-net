@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from web.server import app
+
+client = TestClient(app)
+
+
+def test_field_overview_is_synthetic_and_complete() -> None:
+    response = client.get('/api/agro/field')
+    assert response.status_code == 200
+    data = response.json()
+    field = data['field']
+    assert field['synthetic'] is True
+    assert len(field['sectors']) == 100
+    assert field['candidates'] > 0
+    assert len(field['fleet']) >= 5
+    assert {row['name'] for row in data['comparison']} == {
+        'input', 'cv', 'ml', 'aco'
+    }
+
+
+def test_plan_requires_approval_before_export() -> None:
+    response = client.post('/api/agro/plan', json={'budget_l': 40, 'wind_ms': 5})
+    assert response.status_code == 200
+    plan = response.json()['plan']
+    assert plan['state'] == 'DRAFT'
+    assert plan['treat_count'] >= 0
+    assert plan['liters'] <= 40 + 1e-6
+
+    blocked = client.get(
+        f"/api/agro/plans/{plan['plan_id']}/export?format=csv"
+    )
+    assert blocked.status_code == 409
+
+    approved = client.post(
+        f"/api/agro/plans/{plan['plan_id']}/approve",
+        json={'operator': 'агроном'},
+    )
+    assert approved.status_code == 200
+    assert approved.json()['plan']['state'] == 'APPROVED'
+    assert approved.json()['plan']['approved_by'] == 'агроном'
+
+    exported = client.get(
+        f"/api/agro/plans/{plan['plan_id']}/export?format=csv"
+    )
+    assert exported.status_code == 200
+    assert plan['plan_id'] in exported.text
+
+
+def test_wind_limit_changes_skips() -> None:
+    calm = client.post('/api/agro/plan', json={'wind_ms': 0}).json()
+    storm = client.post('/api/agro/plan', json={'wind_ms': 10}).json()
+    calm_wind = sum(
+        1 for reason in calm['plan']['skipped'].values() if reason == 'wind'
+    )
+    storm_wind = sum(
+        1 for reason in storm['plan']['skipped'].values() if reason == 'wind'
+    )
+    assert storm_wind > calm_wind
+
+
+def test_unknown_plan_and_bad_operator() -> None:
+    assert client.post(
+        '/api/agro/plans/plan-9999/approve', json={'operator': 'агроном'}
+    ).status_code == 404
+    plan = client.post('/api/agro/plan', json={}).json()['plan']
+    assert client.post(
+        f"/api/agro/plans/{plan['plan_id']}/approve", json={'operator': 'x'}
+    ).status_code == 422

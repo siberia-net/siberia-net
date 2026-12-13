@@ -64,6 +64,7 @@ export function Header({ mode, onNavigate }: Props) {
         ) : (
           <div className="app-nav">
             <button onClick={() => onNavigate("/")}>На главную</button>
+            <button onClick={() => onNavigate("/agro")}>АПК</button>
             <button onClick={() => onNavigate("/documents")}>Документы</button>
             {mode === "workspace"
               ? <button onClick={() => onNavigate("/app")}>Анализатор</button>

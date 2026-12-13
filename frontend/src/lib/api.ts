@@ -1357,3 +1357,106 @@ export function planModel(modelId: string, vramMb = 0): Promise<{
 }> {
   return request(`/api/models/plan?model_id=${encodeURIComponent(modelId)}&vram_mb=${vramMb}`);
 }
+
+export type AgroSector = {
+  sector_id: string;
+  lat: number;
+  lon: number;
+  crop: string;
+  area_ha: number;
+  wind_ms: number;
+  moisture: number;
+  history: number;
+};
+
+export type AgroDrone = {
+  drone_id: string;
+  status: string;
+  role: string;
+  tank_l: number;
+  tank_capacity_l: number;
+  battery_pct: number;
+  max_wind_ms: number;
+  is_anomaly: boolean;
+  anomaly_score: number;
+  available: boolean;
+  can_scout: boolean;
+  can_treat: boolean;
+};
+
+export type AgroTask = {
+  task_id: string;
+  sector_id: string;
+  drone_id: string;
+  kind: "scout" | "treat";
+  risk: number;
+  volume_l: number;
+  reason: string;
+};
+
+export type AgroPlan = {
+  plan_id: string;
+  state: string;
+  approved_by: string;
+  seed: number;
+  tasks: AgroTask[];
+  scout_count: number;
+  treat_count: number;
+  liters: number;
+  skipped: Record<string, string>;
+  drained_l: Record<string, number>;
+  pheromone: Record<string, number>;
+};
+
+export type AgroComparison = {
+  name: string;
+  selected: number;
+  positive: number;
+  liters: number;
+  expected: number;
+};
+
+export type AgroField = {
+  id: string;
+  title: string;
+  synthetic: boolean;
+  area_ha: number;
+  candidates: number;
+  problem_sectors: number;
+  sectors: AgroSector[];
+  fleet: AgroDrone[];
+};
+
+export type AgroPlanResponse = {
+  field: AgroField;
+  plan: AgroPlan;
+  comparison: AgroComparison[];
+};
+
+export function getAgroField(): Promise<{ field: AgroField; comparison: AgroComparison[] }> {
+  return request("/api/agro/field");
+}
+
+export function buildAgroPlan(body: {
+  budget_l?: number | null;
+  wind_ms?: number | null;
+  seed?: number;
+}): Promise<AgroPlanResponse> {
+  return request("/api/agro/plan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function approveAgroPlan(planId: string, operator: string): Promise<{ plan: AgroPlan }> {
+  return request(`/api/agro/plans/${encodeURIComponent(planId)}/approve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ operator }),
+  });
+}
+
+export function agroExportUrl(planId: string, format: "csv" | "json" | "xml"): string {
+  return `/api/agro/plans/${encodeURIComponent(planId)}/export?format=${format}`;
+}

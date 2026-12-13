@@ -1,0 +1,393 @@
+/* KARDON Agro — offline planning screen. Dark professional shell, one accent. */
+
+.agro-page {
+  --agro-bg: #0c0f0d;
+  --agro-panel: #131814;
+  --agro-panel-2: #171d18;
+  --agro-line: rgba(201, 164, 106, 0.14);
+  --agro-text: #f2eef7;
+  --agro-muted: #a89fb7;
+  --agro-faint: #776f87;
+  --agro-accent: #c9a46a;
+  --agro-ok: #8fbf9a;
+  --agro-warn: #d8b273;
+  --agro-bad: #d98578;
+  --agro-radius: 10px;
+  min-height: 100vh;
+  padding: 92px 24px 72px;
+  background: var(--agro-bg);
+  color: var(--agro-text);
+}
+
+.agro-shell {
+  display: grid;
+  gap: 18px;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+}
+
+.agro-shell > * { min-width: 0; }
+
+.agro-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: end;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--agro-line);
+}
+
+.agro-kicker {
+  margin: 0 0 8px;
+  color: var(--agro-accent);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.agro-head h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 42px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.agro-lead {
+  max-width: 56ch;
+  margin: 10px 0 0;
+  color: var(--agro-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.agro-head-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.agro-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--agro-line);
+  border: 1px solid var(--agro-line);
+  border-radius: var(--agro-radius);
+  overflow: hidden;
+}
+
+.agro-stats div {
+  padding: 14px 16px;
+  background: var(--agro-panel);
+}
+
+.agro-stats dt {
+  color: var(--agro-faint);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.agro-stats dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agro-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px 32px;
+  align-items: end;
+  padding: 16px 18px;
+  background: var(--agro-panel);
+  border: 1px solid var(--agro-line);
+  border-radius: var(--agro-radius);
+}
+
+.agro-controls label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  min-width: 220px;
+  color: var(--agro-muted);
+  font-size: 11.5px;
+}
+
+.agro-controls label span { grid-column: 1; }
+.agro-controls label output { grid-column: 2; color: var(--agro-text); font-variant-numeric: tabular-nums; }
+.agro-controls input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--agro-accent); }
+
+.agro-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.agro-grid > * { min-width: 0; }
+
+.agro-panel {
+  padding: 18px;
+  background: var(--agro-panel);
+  border: 1px solid var(--agro-line);
+  border-radius: var(--agro-radius);
+}
+
+.agro-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.agro-panel h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.agro-meta {
+  color: var(--agro-faint);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+.agro-map {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.agro-cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: #1f2620;
+  border: 1px solid rgba(201, 164, 106, 0.06);
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.agro-cell.is-treat {
+  background: rgba(201, 164, 106, calc(0.18 + var(--risk, 0.5) * 0.72));
+  border-color: rgba(201, 164, 106, 0.35);
+}
+
+.agro-cell.is-scout {
+  background: rgba(201, 164, 106, 0.08);
+  border: 1px dashed rgba(201, 164, 106, 0.6);
+}
+
+.agro-cell:hover {
+  transform: scale(1.12);
+  border-color: var(--agro-accent);
+  z-index: 1;
+}
+
+.agro-legend {
+  display: flex;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--agro-muted);
+  font-size: 11px;
+}
+
+.agro-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.agro-legend i { width: 10px; height: 10px; border-radius: 2px; background: #1f2620; }
+.agro-legend i.is-treat { background: rgba(201, 164, 106, 0.8); }
+.agro-legend i.is-scout { background: rgba(201, 164, 106, 0.12); border: 1px dashed var(--agro-accent); }
+.agro-legend i.is-idle { background: #1f2620; border: 1px solid rgba(201, 164, 106, 0.06); }
+
+.agro-badge {
+  padding: 3px 8px;
+  border: 1px solid var(--agro-line);
+  border-radius: 999px;
+  color: var(--agro-muted);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.agro-badge.is-approved { color: var(--agro-ok); border-color: rgba(143, 191, 154, 0.4); }
+.agro-badge.is-rejected { color: var(--agro-bad); border-color: rgba(217, 133, 120, 0.4); }
+
+.agro-plan-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 14px;
+  background: var(--agro-line);
+  border: 1px solid var(--agro-line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.agro-plan-stats div {
+  display: grid;
+  gap: 2px;
+  padding: 9px 11px;
+  background: var(--agro-panel-2);
+}
+
+.agro-plan-stats span { color: var(--agro-faint); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+.agro-plan-stats b { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.agro-tasks {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agro-tasks li {
+  display: grid;
+  grid-template-columns: 52px 62px minmax(0, 1fr) 52px 44px 56px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(201, 164, 106, 0.07);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agro-task-kind { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.agro-tasks li:last-child { border-bottom: 0; }
+.agro-task-id { color: var(--agro-faint); }
+.agro-task-sector { color: var(--agro-text); }
+.agro-task-kind { font-size: 10.5px; }
+.agro-task-kind.is-treat { color: var(--agro-accent); }
+.agro-task-kind.is-scout { color: var(--agro-muted); }
+.agro-task-drone { color: var(--agro-muted); }
+.agro-task-risk { color: var(--agro-text); text-align: right; }
+.agro-task-volume { color: var(--agro-muted); text-align: right; }
+
+.agro-skips {
+  margin: 12px 0 0;
+  color: var(--agro-faint);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.agro-table-wrap { overflow-x: auto; }
+
+.agro-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agro-table th {
+  padding: 6px 8px;
+  color: var(--agro-faint);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--agro-line);
+}
+
+.agro-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(201, 164, 106, 0.07);
+  white-space: nowrap;
+}
+
+.agro-table tr:last-child td { border-bottom: 0; }
+.agro-table tr.is-denied td { color: var(--agro-faint); }
+.agro-table tr.is-denied em { color: var(--agro-bad); font-style: normal; }
+.agro-table tr.is-best td { background: rgba(201, 164, 106, 0.06); }
+.agro-table tr.is-best td:first-child { color: var(--agro-accent); }
+
+.agro-status {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.agro-status.is-ok { color: var(--agro-ok); background: rgba(143, 191, 154, 0.1); }
+.agro-status.is-warn { color: var(--agro-warn); background: rgba(216, 178, 115, 0.1); }
+.agro-status.is-critical { color: var(--agro-bad); background: rgba(217, 133, 120, 0.1); }
+
+.agro-note {
+  margin: 12px 0 0;
+  color: var(--agro-faint);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.agro-approve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 18px;
+  background: var(--agro-panel-2);
+  border: 1px solid var(--agro-line);
+  border-left: 2px solid var(--agro-accent);
+  border-radius: var(--agro-radius);
+}
+
+.agro-approve h2 { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
+.agro-approve p { margin: 0; color: var(--agro-muted); font-size: 11.5px; }
+
+.agro-approve label { display: grid; gap: 4px; color: var(--agro-muted); font-size: 11px; }
+
+.agro-approve input {
+  min-width: 180px;
+  padding: 8px 10px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-text);
+  font: inherit;
+}
+
+.agro-exports {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--agro-muted);
+  font-size: 12px;
+}
+
+.agro-exports a {
+  color: var(--agro-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.agro-alert {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--agro-bad);
+  font-size: 12px;
+}
+
+.agro-notice {
+  margin: 0;
+  color: var(--agro-ok);
+  font-size: 12px;
+}
+
+.agro-loading {
+  padding: 60px 0;
+  color: var(--agro-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .agro-page { padding: 84px 16px 56px; }
+  .agro-head { grid-template-columns: minmax(0, 1fr); }
+  .agro-grid { grid-template-columns: minmax(0, 1fr); }
+  .agro-controls { gap: 16px; }
+  .agro-controls label { min-width: 100%; }
+  .agro-tasks li { grid-template-columns: 46px 56px minmax(0, 1fr) 44px 38px 48px; gap: 6px; font-size: 10.5px; }
+}
