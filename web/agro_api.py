@@ -31,6 +31,7 @@ from app.agro.contracts import (
 from app.agro.demo import make_demo_field
 from app.agro.export import PlanNotApproved, to_csv, to_exchange_xml, to_json
 from app.agro.planner import compare_strategies, plan_field
+from app.agro.report import ReportUnavailable, build_plan_pdf
 from app.agro.risk import ModelUnavailable
 from app.agro.store import (
     get_plan,
@@ -146,6 +147,16 @@ def _plan_from_payload(payload: dict[str, Any]) -> MissionPlan:
     )
 
 
+def _load_plan(plan_id: str) -> MissionPlan | None:
+    plan = _plans.get(plan_id)
+    if plan is None:
+        stored = get_plan(plan_id)
+        if stored is not None:
+            plan = _plan_from_payload(stored)
+            _plans[plan_id] = plan
+    return plan
+
+
 def _plan_payload(plan: MissionPlan) -> dict[str, object]:
     treat = plan.treat_tasks
     return {
@@ -230,7 +241,7 @@ def plans(limit: int = 10) -> dict[str, object]:
 @router.post('/plans/{plan_id}/approve')
 def approve_plan(plan_id: str, body: ApproveRequest) -> dict[str, object]:
     with _lock:
-        plan = _plans.get(plan_id)
+        plan = _load_plan(plan_id)
         if plan is None:
             raise HTTPException(status_code=404, detail='план не найден')
         if plan.state == 'APPROVED':
@@ -252,12 +263,7 @@ def export_plan(
     format: Literal['csv', 'json', 'xml'] = 'csv',
 ) -> Response:
     with _lock:
-        plan = _plans.get(plan_id)
-        if plan is None:
-            stored = get_plan(plan_id)
-            if stored is not None:
-                plan = _plan_from_payload(stored)
-                _plans[plan_id] = plan
+        plan = _load_plan(plan_id)
         if plan is None:
             raise HTTPException(status_code=404, detail='план не найден')
         try:
@@ -280,6 +286,30 @@ def export_plan(
             'Content-Disposition': (
                 f'attachment; filename="{plan.plan_id}.{format}"'
             )
+        },
+    )
+
+
+@router.get('/plans/{plan_id}/report.pdf')
+def plan_report(plan_id: str) -> Response:
+    with _lock:
+        plan = _load_plan(plan_id)
+        if plan is None:
+            raise HTTPException(status_code=404, detail='план не найден')
+        if plan.state != 'APPROVED':
+            raise HTTPException(
+                status_code=409, detail='PDF доступен только для утверждённого плана'
+            )
+        sectors = {sector.sector_id: sector for sector in _field.sectors}
+        try:
+            data = build_plan_pdf(plan, sectors)
+        except ReportUnavailable as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+    return Response(
+        content=data,
+        media_type='application/pdf',
+        headers={
+            'Content-Disposition': f'attachment; filename="{plan.plan_id}.pdf"'
         },
     )
 

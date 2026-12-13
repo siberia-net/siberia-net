@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
   agroExportUrl,
+  agroReportUrl,
   approveAgroPlan,
   buildAgroPlan,
   diagnoseLeaf,
@@ -535,6 +536,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           {approved && plan ? (
             <div className="agro-exports">
               <span>Экспорт:</span>
+              <a href={agroReportUrl(plan.plan_id)} download>PDF</a>
               <a href={agroExportUrl(plan.plan_id, "csv")} download>CSV</a>
               <a href={agroExportUrl(plan.plan_id, "json")} download>JSON</a>
               <a href={agroExportUrl(plan.plan_id, "xml")} download>XML</a>

@@ -1462,6 +1462,10 @@ export function agroExportUrl(planId: string, format: "csv" | "json" | "xml"): s
   return `/api/agro/plans/${encodeURIComponent(planId)}/export?format=${format}`;
 }
 
+export function agroReportUrl(planId: string): string {
+  return `/api/agro/plans/${encodeURIComponent(planId)}/report.pdf`;
+}
+
 export type AgroModelInfo = {
   available: boolean;
   model: string;
