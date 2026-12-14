@@ -1,5 +1,8 @@
 # KARDON Agro 1.5.1 — 2026-12-14
 
+Опубликован: https://github.com/siberia-net/siberia-net/releases/tag/v1.5.1-agro.20261214
+(prerelease; SHA-256 на GitHub совпадает с локальным, asset state=uploaded).
+
 Новый визуальный язык главного экрана LIVING MATTER распространён на рабочие
 разделы: агро, анализатор, кабинет, документы и пульт. Функциональность
 backend, API и ML-моделей сохранена.
