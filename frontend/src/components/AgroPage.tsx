@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ContourBand } from "./ContourBand";
 import { FieldMap } from "./FieldMap";
+
+const LivingField = lazy(() => import("./LivingField").then((module) => ({ default: module.LivingField })));
 import {
   agroExchangeUrl,
   agroExportUrl,
@@ -141,6 +143,11 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [modelInfo, setModelInfo] = useState<AgroModelInfo | null>(null);
   const [leafFile, setLeafFile] = useState<File | null>(null);
   const [leafUrl, setLeafUrl] = useState("");
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    setLive(window.matchMedia("(min-width: 960px) and (prefers-reduced-motion: no-preference)").matches);
+  }, []);
   const [diagnosis, setDiagnosis] = useState<AgroDiagnosis | null>(null);
   const [diagBusy, setDiagBusy] = useState(false);
   const [diagError, setDiagError] = useState("");
@@ -667,6 +674,11 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       <div className="agro-shell">
         <header className="agro-head instrument-rise">
           <ContourBand tone="pollen" className="agro-head-band" seed={11} />
+          {live && (
+            <Suspense fallback={null}>
+              <LivingField compact forcedTier="low" />
+            </Suspense>
+          )}
           <div className="agro-head-copy">
             <p className="agro-kicker">KARDON Agro · офлайн-планировщик</p>
             <h1>Очередь работ <em>по полю</em></h1>

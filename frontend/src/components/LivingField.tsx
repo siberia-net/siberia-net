@@ -210,10 +210,14 @@ function makeGeometry(preset: { blades: number; segments: number; radius: number
   return geometry;
 }
 
-export function LivingField() {
+export function LivingField({ compact = false, forcedTier }: { compact?: boolean; forcedTier?: Tier } = {}) {
   const host = useRef<HTMLDivElement>(null);
-  const [setting, setSetting] = useState<Setting>(readSetting);
-  const [tier, setTier] = useState<Tier>(() => (readSetting() === "auto" ? autoTier() : (readSetting() as Tier)));
+  const [setting, setSetting] = useState<Setting>(() => forcedTier ?? readSetting());
+  const [tier, setTier] = useState<Tier>(() => {
+    if (forcedTier) return forcedTier;
+    const initial = readSetting();
+    return initial === "auto" ? autoTier() : (initial as Tier);
+  });
   const [fps, setFps] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -363,7 +367,7 @@ export function LivingField() {
       elapsed += delta;
       if (elapsed >= 1) {
         const measured = frames / elapsed;
-        setFps(Math.round(measured));
+        if (!compact) setFps(Math.round(measured));
         // Адаптивное внутреннее разрешение: держим бюджет кадра.
         if (measured < 45 && dpr > 0.6) {
           dpr = Math.max(0.6, dpr - 0.15);
@@ -400,23 +404,25 @@ export function LivingField() {
       (ground.material as THREE.Material).dispose();
       renderer.dispose();
     };
-  }, [tier, reduced]);
+  }, [tier, reduced, compact]);
 
   if (failed) return null;
 
   return (
-    <div className="living-field-wrap">
+    <div className={compact ? "living-field-wrap is-compact" : "living-field-wrap"}>
       <div className="living-field" ref={host} aria-hidden="true" />
-      <button
-        type="button"
-        className="living-field-tier mono"
-        onClick={cycle}
-        aria-label={`Графика сцены: ${LABEL[setting]}. Нажмите, чтобы сменить уровень качества.`}
-      >
-        {LABEL[setting]}
-        {setting === "auto" ? ` · ${LABEL[tier]}` : ""}
-        {fps ? ` · ${fps} к/с` : ""}
-      </button>
+      {!compact && (
+        <button
+          type="button"
+          className="living-field-tier mono"
+          onClick={cycle}
+          aria-label={`Графика сцены: ${LABEL[setting]}. Нажмите, чтобы сменить уровень качества.`}
+        >
+          {LABEL[setting]}
+          {setting === "auto" ? ` · ${LABEL[tier]}` : ""}
+          {fps ? ` · ${fps} к/с` : ""}
+        </button>
+      )}
     </div>
   );
 }

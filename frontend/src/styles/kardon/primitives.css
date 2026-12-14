@@ -180,10 +180,23 @@ label > input[type="radio"] {
 }
 
 .section-heading {
-  font-size: var(--fs-400);
-  font-weight: 600;
-  letter-spacing: var(--track-tight);
-  margin-bottom: var(--sp-3);
+  display: grid;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+.section-heading h1,
+.section-heading h2 {
+  font-size: clamp(2rem, 3.4vw, 4rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.section-heading p {
+  max-width: 62ch;
+  color: var(--bone-2);
+  font-size: var(--fs-300);
 }
 
 .workspace-section-head {
@@ -197,7 +210,13 @@ label > input[type="radio"] {
   border-bottom: 1px solid var(--line);
 }
 
-.workspace-section-head h2,
+.workspace-section-head h2 {
+  font-size: clamp(1.5rem, 2.2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
 .workspace-section-head h3 {
   font-size: var(--fs-400);
   font-weight: 600;
@@ -317,6 +336,49 @@ label > input[type="radio"] {
 
 .chip-remove:hover {
   color: var(--clay);
+}
+
+/* Шаблоны отчётов: карточки выбора с двумя строками. */
+.template-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.template-chip {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--ink-2);
+  text-align: start;
+  font-family: var(--sans);
+  font-size: var(--fs-200);
+  letter-spacing: 0;
+  color: var(--bone-2);
+  white-space: normal;
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+
+.template-chip b {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.template-chip span {
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+}
+
+.template-chip:hover {
+  border-color: var(--line-3);
+}
+
+.template-chip.is-active,
+.template-chip[aria-pressed="true"] {
+  border-color: var(--pollen);
+  background: var(--pollen-soft);
 }
 
 .status-dot {

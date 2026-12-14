@@ -221,6 +221,31 @@
   outline-offset: -2px;
 }
 
+/* Живое поле в шапке агро: переиспользует герой-сцену в компактном виде. */
+.agro-head .living-field-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.92;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.55) 42%, transparent 78%);
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.55) 42%, transparent 78%);
+}
+
+.agro-head .living-field {
+  position: absolute;
+  inset: 0;
+}
+
+.agro-head .living-field-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.agro-head .living-field-tier {
+  display: none;
+}
+
 @media (min-width: 2000px) {
   .field-map {
     max-width: min(100%, 46rem);
