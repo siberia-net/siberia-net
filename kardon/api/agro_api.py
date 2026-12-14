@@ -321,6 +321,14 @@ def plans(limit: int = 10) -> dict[str, object]:
     return {'items': list_plans(limit)}
 
 
+@router.get('/plans/{plan_id}')
+def plan_detail(plan_id: str) -> dict[str, object]:
+    plan = get_plan(plan_id)
+    if plan is None:
+        raise HTTPException(status_code=404, detail='план не найден')
+    return {'plan': plan}
+
+
 @router.post('/plans/{plan_id}/approve')
 def approve_plan(plan_id: str, body: ApproveRequest) -> dict[str, object]:
     with _lock:

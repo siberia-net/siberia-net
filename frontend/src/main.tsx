@@ -3,17 +3,17 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { getLang } from "./lib/i18n";
-import "./styles.css";
-import "./styles-final.css";
-import "./styles-objects.css";
-import "./styles-workspace.css";
-import "./styles-app.css";
-import "./styles-project.css";
-import "./styles-landing-v3.css";
-import "./styles-glass.css";
-import "./styles-documents.css";
-import "./styles-experience.css";
-import "./styles-agro.css";
+import "./styles/base.css";
+import "./styles/overrides.css";
+import "./styles/objects.css";
+import "./styles/workspace.css";
+import "./styles/app.css";
+import "./styles/project.css";
+import "./styles/landing.css";
+import "./styles/glass.css";
+import "./styles/documents.css";
+import "./styles/experience.css";
+import "./styles/agro.css";
 
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   document.documentElement.classList.add("js-motion");

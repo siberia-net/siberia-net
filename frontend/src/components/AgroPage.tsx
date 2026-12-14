@@ -17,9 +17,11 @@ import {
   getAgroEquipment,
   getAgroEconomics,
   getAgroExchanges,
+  getAgroField,
   getAgroFields,
   getAgroHistory,
   getAgroModel,
+  getAgroPlan,
   getAgroPlans,
   getAgroRole,
   getAgroService,
@@ -75,6 +77,16 @@ const AGRO_TABS: { id: AgroTab; label: string; hint: string }[] = [
 
 function TabPanel({ active, children }: { active: boolean; children: ReactNode }) {
   return active ? <div className="agro-tabpanel">{children}</div> : null;
+}
+
+const MODEL_LABEL: Record<string, string> = {
+  "plantvillage-mobilenetv3": "PlantVillage · лабораторная",
+  "plantdoc-mobilenetv3": "PlantDoc v1 · полевая",
+  "plantdoc-mobilenetv3-v2": "PlantDoc v2 · полевая",
+};
+
+function modelLabel(id: string): string {
+  return MODEL_LABEL[id] ?? id;
 }
 
 const SKIP: Record<string, string> = {
@@ -226,16 +238,26 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
 
   useEffect(() => {
     let cancelled = false;
-    buildAgroPlan({ budget_l: DEFAULT_BUDGET, wind_ms: DEFAULT_WIND })
+    getAgroField()
       .then((data) => {
         if (cancelled) return;
         setField(data.field);
-        setPlan(data.plan);
         setComparison(data.comparison);
       })
       .catch((reason: unknown) => {
-        if (!cancelled) setError(reason instanceof Error ? reason.message : "Не удалось получить план");
+        if (!cancelled) {
+          setError(reason instanceof Error ? reason.message : "Не удалось загрузить карту поля");
+        }
+      });
+    getAgroPlans(1)
+      .then((data) => {
+        const latest = data.items[0];
+        return latest ? getAgroPlan(latest.plan_id) : null;
       })
+      .then((loaded) => {
+        if (!cancelled && loaded) setPlan(loaded.plan);
+      })
+      .catch(() => undefined)
       .finally(() => {
         if (!cancelled) setBusy(false);
       });
@@ -903,8 +925,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                   onChange={(event) => void changeModel(event.target.value)}
                 >
                   {modelInfo.items.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.id} · F1 {item.metrics?.test_macro_f1?.toFixed(3) ?? "—"}
+                    <option key={item.id} value={item.id} title={item.id}>
+                      {modelLabel(item.id)} · F1{" "}
+                      {item.metrics?.test_macro_f1?.toFixed(2) ?? "—"}
                     </option>
                   ))}
                 </select>

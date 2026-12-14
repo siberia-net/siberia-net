@@ -1813,6 +1813,10 @@ export function getAgroPlans(limit = 6): Promise<{ items: AgroPlanSummary[] }> {
   return request(`/api/agro/plans?limit=${limit}`);
 }
 
+export function getAgroPlan(planId: string): Promise<{ plan: AgroPlan }> {
+  return request(`/api/agro/plans/${encodeURIComponent(planId)}`);
+}
+
 export type AgroRole = "viewer" | "operator" | "expert";
 
 export function getAgroRole(): Promise<{ role: AgroRole }> {

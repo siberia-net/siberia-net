@@ -161,6 +161,14 @@ def test_model_registry_api() -> None:
     assert client.post('/api/agro/models/select', json={'model': 'missing'}).status_code == 404
 
 
+def test_plan_detail_and_404() -> None:
+    created = client.post('/api/agro/plan', json={'budget_l': 40, 'wind_ms': 5}).json()['plan']
+    fetched = client.get(f"/api/agro/plans/{created['plan_id']}")
+    assert fetched.status_code == 200
+    assert fetched.json()['plan']['plan_id'] == created['plan_id']
+    assert client.get('/api/agro/plans/plan-missing').status_code == 404
+
+
 def test_agro_economics() -> None:
     equipment_id = client.get('/api/agro/equipment').json()['items'][0]['equipment_id']
     client.post(

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import "../styles-studio.css";
+import "../styles/studio.css";
 import { isDesktop, pickFolder } from "../lib/desktop";
 import {
   askAssistant,
