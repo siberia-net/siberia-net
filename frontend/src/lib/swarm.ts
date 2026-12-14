@@ -1,6 +1,6 @@
 export type DroneStatus = "active" | "charging" | "failed" | "compromised";
 
-export type SwarmMetrics = {
+type SwarmMetrics = {
   tick: number;
   coverage: number;
   active: number;
@@ -21,7 +21,7 @@ export type SwarmDrone = {
   route: [number, number][];
 };
 
-export type SwarmFinding = {
+type SwarmFinding = {
   tick: number;
   drone_id: string;
   lat: number;

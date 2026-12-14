@@ -21,6 +21,19 @@ _NATIVE = None
 _NATIVE_TRIED = False
 
 
+class _NativeMetrics(ctypes.Structure):
+    _fields_ = [
+        ("width", ctypes.c_int),
+        ("height", ctypes.c_int),
+        ("mean", ctypes.c_double),
+        ("contrast", ctypes.c_double),
+        ("sharpness", ctypes.c_double),
+        ("dark_fraction", ctypes.c_double),
+        ("bright_fraction", ctypes.c_double),
+        ("dhash", ctypes.c_char * 17),
+    ]
+
+
 def _native_lib():
     global _NATIVE, _NATIVE_TRIED
     if _NATIVE_TRIED:
@@ -39,6 +52,11 @@ def _native_lib():
             lib = ctypes.CDLL(str(path))
             lib.kardon_dhash.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
             lib.kardon_dhash.restype = ctypes.c_int
+            try:
+                lib.kardon_analyze.argtypes = [ctypes.c_char_p, ctypes.POINTER(_NativeMetrics)]
+                lib.kardon_analyze.restype = ctypes.c_int
+            except AttributeError:
+                pass
             _NATIVE = lib
             break
         except OSError:
@@ -111,6 +129,35 @@ def native_dhash(path: str | Path) -> str:
     return ""
 
 
+_WIC_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
+
+
+def native_analyze(path: str | Path) -> dict | None:
+    """Один проход WIC: dHash и метрики качества без полного декодирования в PIL."""
+    if Path(path).suffix.lower() not in _WIC_SUFFIXES:
+        return None
+    lib = _native_lib()
+    analyze = getattr(lib, "kardon_analyze", None) if lib is not None else None
+    if analyze is None:
+        return None
+    metrics = _NativeMetrics()
+    try:
+        if not analyze(str(path).encode("utf-8"), ctypes.byref(metrics)):
+            return None
+    except Exception:  # noqa: BLE001 - нативный путь не должен ломать импорт
+        return None
+    return {
+        "width": int(metrics.width),
+        "height": int(metrics.height),
+        "mean": float(metrics.mean),
+        "contrast": float(metrics.contrast),
+        "sharpness": float(metrics.sharpness),
+        "dark": float(metrics.dark_fraction),
+        "bright": float(metrics.bright_fraction),
+        "phash": metrics.dhash.decode("ascii", "ignore"),
+    }
+
+
 def hamming(a: str, b: str) -> int:
     try:
         return (int(a, 16) ^ int(b, 16)).bit_count()
@@ -130,6 +177,10 @@ def quality_metrics(image: Image.Image) -> dict:
     sharpness = float(edges.var())
     dark = float((pixels < 18).mean())
     bright = float((pixels > 242).mean())
+    return _quality_summary(mean, std, sharpness, dark, bright, rgb.width, rgb.height)
+
+
+def _quality_summary(mean: float, std: float, sharpness: float, dark: float, bright: float, width: int, height: int) -> dict:
     score = 1.0
     if mean < 42:
         score -= min(0.45, (42 - mean) / 80)
@@ -162,20 +213,42 @@ def quality_metrics(image: Image.Image) -> dict:
         "bright_fraction": round(bright, 3),
         "advice": advice,
         "usable": score >= 0.35,
-        "width": rgb.width,
-        "height": rgb.height,
+        "width": width,
+        "height": height,
     }
 
 
 def inspect(path: str | Path) -> dict:
     path = Path(path)
-    with Image.open(path) as image:
-        image = ImageOps.exif_transpose(image)
-        if image.mode not in ("RGB", "L"):
-            image = image.convert("RGB")
-        meta = exif_meta(image)
-        quality = quality_metrics(image)
-        phash = native_dhash(path) or dhash(image)
+    native = native_analyze(path)
+    if native and native["phash"] and native["width"] > 0 and native["height"] > 0:
+        with Image.open(path) as image:
+            meta = exif_meta(image)
+            width, height = native["width"], native["height"]
+            try:
+                orientation = int(image.getexif().get(274, 1))
+            except (TypeError, ValueError):
+                orientation = 1
+        if orientation in (5, 6, 7, 8):
+            width, height = height, width
+        quality = _quality_summary(
+            native["mean"],
+            native["contrast"],
+            native["sharpness"],
+            native["dark"],
+            native["bright"],
+            width,
+            height,
+        )
+        phash = native["phash"]
+    else:
+        with Image.open(path) as image:
+            image = ImageOps.exif_transpose(image)
+            if image.mode not in ("RGB", "L"):
+                image = image.convert("RGB")
+            meta = exif_meta(image)
+            quality = quality_metrics(image)
+            phash = native_dhash(path) or dhash(image)
     return {
         "path": str(path),
         "name": path.name,

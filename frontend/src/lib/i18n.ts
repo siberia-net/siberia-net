@@ -21,7 +21,7 @@ export function getLang(): Lang {
   return current;
 }
 
-export function setLang(next: Lang): void {
+function setLang(next: Lang): void {
   if (next === current) return;
   current = next;
   try {
@@ -38,7 +38,7 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function useLang(): Lang {
+function useLang(): Lang {
   return useSyncExternalStore(subscribe, getLang, getLang);
 }
 
@@ -368,7 +368,7 @@ const en: Dictionary = {
 
 const DICTIONARIES: Record<Lang, Dictionary> = { ru, en };
 
-export function translate(key: string, lang: Lang = current, vars?: Record<string, string | number>): string {
+function translate(key: string, lang: Lang = current, vars?: Record<string, string | number>): string {
   let text = DICTIONARIES[lang][key] ?? DICTIONARIES.ru[key] ?? key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
