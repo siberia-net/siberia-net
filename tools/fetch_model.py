@@ -9,7 +9,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
 from pathlib import Path
 
@@ -17,9 +16,8 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 
-from vision import model_registry  # noqa: E402
+from kardon.vision import model_registry  # noqa: E402
 
 
 def _download(entry: dict, force: bool = False) -> Path:

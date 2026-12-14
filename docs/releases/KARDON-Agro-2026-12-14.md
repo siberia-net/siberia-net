@@ -5,8 +5,8 @@
 ## Артефакт
 
 - `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.4.1_x64-setup.exe`
-- Размер: **134 858 757 байт (128,61 МиБ)**
-- SHA-256: `88D59330B1D88C6D25EC3E20327D1C89D5DA59680C52080AEAACD8EF931FF3F6`
+- Размер: **134 905 805 байт (128,66 МиБ)**
+- SHA-256: `3CAB6337C4F5ED7EC284044A242D16A18D8E7F2FA554A52BC38700A4B81F1E04`
 - Версия: 1.4.1
 - Подпись updater: **не создана** (локально нет приватного ключа).
 
@@ -26,9 +26,10 @@
 
 ## Проверка сборки
 
-- `kardon-desktop.exe` запущен, sidecar `/api/health` — ok 1.4.1.
-- `/api/agro/model` — `available=true`, модель `plantvillage-mobilenetv3`.
-- 21 API/vision тест, ruff, Vite build.
+- Собрано после реорганизации пакетов (`kardon/`, `static/`, `research/`).
+- `kardon-desktop.exe` запущен, sidecar `/api/health` — 200.
+- `/api/agro/model` — `available=true`; `/api/agro/equipment/{id}/service` — 200.
+- 172 теста, ruff (E4/E7/E9/F), Vite build.
 - Пилот PlantDoc v2 на 236 полевых фото: accuracy 0,5890, macro-F1 0,5747
   (предобработка приложения; обучающая метрика 0,6059 — другой transform).
 

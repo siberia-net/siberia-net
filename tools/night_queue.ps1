@@ -138,9 +138,9 @@ function Invoke-External {
 
 function Invoke-FrontendBuild {
   Invoke-External 'frontend_build' $Npm @('run', 'build') 1800 (Join-Path $Root 'frontend') @(0) $Retries
-  Remove-Item -Recurse -Force (Join-Path $Root 'web\static\assets') -ErrorAction SilentlyContinue
-  Copy-Item -Recurse -Force (Join-Path $Root 'frontend\dist\*') (Join-Path $Root 'web\static\')
-  Write-Log 'frontend assets copied to web/static'
+  Remove-Item -Recurse -Force (Join-Path $Root 'static\assets') -ErrorAction SilentlyContinue
+  Copy-Item -Recurse -Force (Join-Path $Root 'frontend\dist\*') (Join-Path $Root 'static\')
+  Write-Log 'frontend assets copied to static'
 }
 
 function Invoke-DesktopBuild {
@@ -244,11 +244,11 @@ try {
 } finally {
   if ($buildRan) {
     try {
-      & git checkout -- web/static 2>$null
-      & git clean -fdq web/static 2>$null
-      Write-Log 'web/static restored from git'
+      & git checkout -- static 2>$null
+      & git clean -fdq static 2>$null
+      Write-Log 'static restored from git'
     } catch {
-      Write-Log "WARN: web/static restore failed: $_"
+      Write-Log "WARN: static restore failed: $_"
     }
   }
   $lock.Close()

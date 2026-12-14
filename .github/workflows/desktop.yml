@@ -35,7 +35,7 @@ jobs:
       - name: Frontend
         run: |
           cd frontend && npm ci && npm run build
-          cd .. && rm -rf web/static/assets && cp -a frontend/dist/. web/static/
+          cd .. && rm -rf static/assets && cp -a frontend/dist/. static/
       - name: Sidecar
         run: bash desktop/build_sidecar.sh
       - name: Tauri bundles
@@ -73,8 +73,8 @@ jobs:
       - name: Frontend
         run: |
           cd frontend; npm ci; npm run build
-          cd ..; Remove-Item -Recurse -Force web/static/assets -ErrorAction SilentlyContinue
-          Copy-Item -Recurse -Force frontend/dist/* web/static/
+          cd ..; Remove-Item -Recurse -Force static/assets -ErrorAction SilentlyContinue
+          Copy-Item -Recurse -Force frontend/dist/* static/
       - name: Sidecar
         run: pwsh desktop/build_sidecar.ps1
       - name: Tauri bundle

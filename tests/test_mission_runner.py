@@ -1,6 +1,6 @@
 import json
 
-from swarm.mission_runner import MissionRunner
+from research.swarm.mission_runner import MissionRunner
 
 
 def test_runner_patrol_and_failure_rebalance():

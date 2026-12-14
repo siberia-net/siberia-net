@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.agro.vision import AgroVisionModel
+from kardon.agro.vision import AgroVisionModel
 
 MODEL_DIR = ROOT / 'models' / 'agro' / 'plantdoc-mobilenetv3-v2'
 DATA = ROOT / 'data' / 'agro' / 'plantdoc' / 'PlantDoc-Dataset-master' / 'test'

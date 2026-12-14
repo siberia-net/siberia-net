@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from schemas import Detection, FrameAnalysis, ModelInfo
+from kardon.core.schemas import Detection, FrameAnalysis, ModelInfo
 
 
 def make(**overrides) -> FrameAnalysis:

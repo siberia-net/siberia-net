@@ -9,13 +9,11 @@ from __future__ import annotations
 
 import json
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "app"))
 
-from version import __version__  # noqa: E402
+from kardon.version import __version__  # noqa: E402
 
 
 def _json_version(path: Path, *, lock: bool = False) -> None:

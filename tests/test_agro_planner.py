@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from app.agro.contracts import (
+from kardon.agro.contracts import (
     CVFinding,
     DronePassport,
     Sector,
@@ -13,16 +13,16 @@ from app.agro.contracts import (
     reject,
     request_review,
 )
-from app.agro.demo import average_comparison, make_demo_field
-from app.agro.export import (
+from kardon.agro.demo import average_comparison, make_demo_field
+from kardon.agro.export import (
     PlanNotApproved,
     to_csv,
     to_exchange_xml,
     to_json,
     to_mission_json,
 )
-from app.agro.pheromone import entropy, evaporate, reinforce
-from app.agro.planner import compare_strategies, plan_field
+from kardon.agro.pheromone import entropy, evaporate, reinforce
+from kardon.agro.planner import compare_strategies, plan_field
 
 
 def _sector(

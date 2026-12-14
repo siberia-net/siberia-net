@@ -36,9 +36,9 @@ fi
   --exclude-module streamlit \
   --exclude-module altair \
   --exclude-module plotly \
-  --add-data "$ROOT/app:app" \
-  --add-data "$ROOT/web:web" \
-  --add-data "$ROOT/swarm:swarm" \
+  --add-data "$ROOT/kardon:kardon" \
+  --add-data "$ROOT/static:static" \
+  --add-data "$ROOT/research:research" \
   --add-data "$ROOT/plugins:plugins" \
   --add-data "$ROOT/models/registry.json:models" \
   --add-data "$ROOT/models/ocr:models/ocr" \
@@ -54,19 +54,19 @@ chmod +x "$TARGET/kardon-server/kardon-server"
 find "$TARGET/kardon-server" -name 'opencv_videoio_ffmpeg*' -delete 2>/dev/null || true
 
 # Ассеты должны попасть в sidecar целиком.
-SRC_ASSETS=$(find "$ROOT/web/static/assets" -maxdepth 1 -type f | wc -l)
-BUNDLED_DIR="$TARGET/kardon-server/_internal/web/static/assets"
-if [ ! -d "$BUNDLED_DIR" ]; then BUNDLED_DIR="$TARGET/kardon-server/web/static/assets"; fi
+SRC_ASSETS=$(find "$ROOT/static/assets" -maxdepth 1 -type f | wc -l)
+BUNDLED_DIR="$TARGET/kardon-server/_internal/static/assets"
+if [ ! -d "$BUNDLED_DIR" ]; then BUNDLED_DIR="$TARGET/kardon-server/static/assets"; fi
 BUNDLED_ASSETS=$(find "$BUNDLED_DIR" -maxdepth 1 -type f 2>/dev/null | wc -l)
 if [ "$SRC_ASSETS" -gt 0 ] && [ "$BUNDLED_ASSETS" -lt "$SRC_ASSETS" ]; then
   echo "Sidecar assets incomplete: $BUNDLED_ASSETS of $SRC_ASSETS" >&2
   exit 1
 fi
-STATIC_BUNDLED="$TARGET/kardon-server/_internal/web/static"
-if [ ! -d "$STATIC_BUNDLED" ]; then STATIC_BUNDLED="$TARGET/kardon-server/web/static"; fi
+STATIC_BUNDLED="$TARGET/kardon-server/_internal/static"
+if [ ! -d "$STATIC_BUNDLED" ]; then STATIC_BUNDLED="$TARGET/kardon-server/static"; fi
 for required in index.html manifest.webmanifest sw.js; do
   if [ ! -f "$STATIC_BUNDLED/$required" ]; then
-    echo "Sidecar is missing web/static/$required" >&2
+    echo "Sidecar is missing static/$required" >&2
     exit 1
   fi
 done

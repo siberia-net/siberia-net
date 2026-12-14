@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.agro.demo import make_demo_field
-from app.agro.planner import plan_field
+from kardon.agro.demo import make_demo_field
+from kardon.agro.planner import plan_field
 
 
 def _vision_probe() -> dict[str, object] | None:
@@ -27,7 +27,7 @@ def _vision_probe() -> dict[str, object] | None:
         return None
     from PIL import Image
 
-    from app.agro.vision import AgroVisionModel
+    from kardon.agro.vision import AgroVisionModel
 
     model = AgroVisionModel(model_path)
     with Image.open(samples[0]) as image:

@@ -13,7 +13,6 @@ import gc
 import json
 import sys
 import time
-from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,7 +25,6 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 
 MANIFEST = ROOT / "benchmarks" / "manifest_dfire_4class.json"
 MODELS = [
@@ -58,7 +56,7 @@ def _metrics(y_true: list[int], y_pred: list[int]) -> dict:
             "support": sum(cm[i]),
         }
     accuracy = sum(cm[i][i] for i in range(4)) / n if n else 0.0
-    macro_f1 = sum(per_class[l]["f1"] for l in LABELS) / 4
+    macro_f1 = sum(per_class[label]["f1"] for label in LABELS) / 4
     # бинарная свёртка: любой fire/smoke vs none
     yb = [0 if y == 0 else 1 for y in y_true]
     pb = [0 if p == 0 else 1 for p in y_pred]

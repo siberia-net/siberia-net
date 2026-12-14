@@ -74,7 +74,7 @@ def test_boundaries_and_abstention() -> None:
 
 
 def test_filter_and_capacity() -> None:
-    from swarm.fleet_health import DronePassport
+    from research.swarm.fleet_health import DronePassport
 
     broken = DronePassport(drone_id="b", battery=10)
     fleet = [

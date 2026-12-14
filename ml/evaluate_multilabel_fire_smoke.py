@@ -20,16 +20,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import psutil
-import torch
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 
-from vision.classifier import WildfireClassifier  # noqa: E402
-from vision.fire_smoke import load_fire_smoke  # noqa: E402
+from kardon.vision.classifier import WildfireClassifier  # noqa: E402
+from kardon.vision.fire_smoke import load_fire_smoke  # noqa: E402
 
 PARQUET = ROOT / "data" / "benchmark" / "dfire" / "test-00001.parquet"
 MANIFEST = ROOT / "benchmarks" / "manifest_dfire_multilabel_test.json"
@@ -123,8 +120,10 @@ def per_label_metrics(y: np.ndarray, p: np.ndarray, thresholds: tuple[float, flo
     out["hamming"] = round(float((pred != y).mean()), 4)
     yb = (y.any(axis=1)).astype(int)
     pb = (pred.any(axis=1)).astype(int)
-    tp = int(((yb == 1) & (pb == 1)).sum()); tn = int(((yb == 0) & (pb == 0)).sum())
-    fp = int(((yb == 0) & (pb == 1)).sum()); fn = int(((yb == 1) & (pb == 0)).sum())
+    tp = int(((yb == 1) & (pb == 1)).sum())
+    tn = int(((yb == 0) & (pb == 0)).sum())
+    fp = int(((yb == 0) & (pb == 1)).sum())
+    fn = int(((yb == 1) & (pb == 0)).sum())
     out["any_hazard"] = {
         "precision": round(tp / (tp + fp), 4) if tp + fp else 0.0,
         "recall": round(tp / (tp + fn), 4) if tp + fn else 0.0,
@@ -161,7 +160,7 @@ def prep_onnx(img: Image.Image) -> np.ndarray:
 
 
 def main() -> int:
-    manifest = maybe = load_manifest()
+    manifest = load_manifest()
     items = manifest["items"]
     paths = [ROOT / it["file"] for it in items]
     y = np.array([[it["fire"], it["smoke"]] for it in items], dtype=int)
@@ -217,8 +216,10 @@ def main() -> int:
     bp = np.array(bp)
     yb = y.any(axis=1).astype(int)
     pbp = (bp >= 0.5).astype(int)
-    tp = int(((yb == 1) & (pbp == 1)).sum()); tn = int(((yb == 0) & (pbp == 0)).sum())
-    fp = int(((yb == 0) & (pbp == 1)).sum()); fn = int(((yb == 1) & (pbp == 0)).sum())
+    tp = int(((yb == 1) & (pbp == 1)).sum())
+    tn = int(((yb == 0) & (pbp == 0)).sum())
+    fp = int(((yb == 0) & (pbp == 1)).sum())
+    fn = int(((yb == 1) & (pbp == 0)).sum())
     baseline_metrics = {
         "accuracy": round(float((yb == pbp).mean()), 4),
         "precision": round(tp / (tp + fp), 4) if tp + fp else 0.0,

@@ -4,7 +4,7 @@
   "version": "1.4.1",
   "identifier": "net.siberia.kardon",
   "build": {
-    "frontendDist": "../../web/static"
+    "frontendDist": "../../static"
   },
   "app": {
     "windows": [],

@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from web.server import app
+from kardon.api.server import app
 
 client = TestClient(app)
 

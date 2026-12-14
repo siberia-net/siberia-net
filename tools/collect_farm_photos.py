@@ -91,8 +91,8 @@ def main() -> int:
 
     model = None
     if args.classify:
-        from app.agro.models import active_model_id, model_dir
-        from app.agro.vision import AgroVisionModel
+        from kardon.agro.models import active_model_id, model_dir
+        from kardon.agro.vision import AgroVisionModel
 
         model_id = active_model_id()
         model_path = model_dir(model_id) / 'model.onnx'

@@ -17,8 +17,8 @@ fi
 
 echo "== frontend =="
 (cd frontend && npm ci && npm run build)
-rm -rf web/static/assets
-cp -a frontend/dist/. web/static/
+rm -rf static/assets
+cp -a frontend/dist/. static/
 
 echo "== sidecar =="
 bash desktop/build_sidecar.sh

@@ -6,7 +6,7 @@ React 19 + TypeScript + Vite + Three/R3F + GSAP/ScrollTrigger + Lenis.
 
 ```powershell
 # из корня, backend
-.venv\Scripts\python.exe -m uvicorn web.server:app --host 127.0.0.1 --port 8000
+.venv\Scripts\python.exe -m kardon.api --host 127.0.0.1 --port 8000
 
 # в другом терминале
 cd frontend
@@ -20,11 +20,11 @@ Vite: `http://127.0.0.1:5173`, `/api` и `/media` проксируются на 
 
 ```powershell
 npm run build
-# dist -> web/static
+# dist -> static
 xcopy /e /i /q dist ..\web\static
 ```
 
-`web/static` коммитится, чтобы `START_WEB.bat` работал без Node.
+`static` коммитится, чтобы `START_WEB.bat` работал без Node.
 
 ## Структура
 

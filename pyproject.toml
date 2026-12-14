@@ -47,3 +47,25 @@ benchmark = [
 
 [tool.uv]
 package = false
+
+[tool.ruff]
+target-version = "py312"
+exclude = [
+  "static",
+  "frontend",
+  "desktop/src-tauri",
+  "desktop/dist",
+  "models",
+  "data",
+  "research/benchmarks",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# Скрипты и тесты добавляют корень проекта в sys.path перед импортами проекта.
+"tools/*" = ["E402"]
+"tests/*" = ["E402"]
+"ml/*" = ["E402"]
+"development_tools/*" = ["E402"]

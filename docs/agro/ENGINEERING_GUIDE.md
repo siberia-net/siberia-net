@@ -14,15 +14,15 @@
 
 | Слой | Файлы | Назначение |
 |---|---|---|
-| Контракты | `app/agro/contracts.py` | Sector, CVFinding, TreatmentRule, DronePassport, MissionPlan |
-| План | `app/agro/planner.py`, `pheromone.py` | ACO, разведка по энтропии, бак, ветер |
-| Риск | `app/agro/risk.py` | эвристика `heuristic-v1`, место под CatBoost |
-| CV | `app/agro/vision.py` | ONNX-инференс, топ-3, порог проверки 0,55 |
-| Реестр | `app/agro/models.py` | список ONNX-моделей, активная модель |
-| Память | `app/agro/store.py` | SQLite: поля, наблюдения, планы, обмен, оборудование |
-| Поиск/вопросы | `app/agro/store.py` (FTS5), `ask.py` | поиск и ответы со ссылками |
-| Отчёты | `app/agro/report.py` | PDF задания и паспорта поля |
-| 1С | `app/agro/exchange.py` | схема 1.0, проверка, sha256, журнал |
+| Контракты | `kardon/agro/contracts.py` | Sector, CVFinding, TreatmentRule, DronePassport, MissionPlan |
+| План | `kardon/agro/planner.py`, `pheromone.py` | ACO, разведка по энтропии, бак, ветер |
+| Риск | `kardon/agro/risk.py` | эвристика `heuristic-v1`, место под CatBoost |
+| CV | `kardon/agro/vision.py` | ONNX-инференс, топ-3, порог проверки 0,55 |
+| Реестр | `kardon/agro/models.py` | список ONNX-моделей, активная модель |
+| Память | `kardon/agro/store.py` | SQLite: поля, наблюдения, планы, обмен, оборудование |
+| Поиск/вопросы | `kardon/agro/store.py` (FTS5), `ask.py` | поиск и ответы со ссылками |
+| Отчёты | `kardon/agro/report.py` | PDF задания и паспорта поля |
+| 1С | `kardon/agro/exchange.py` | схема 1.0, проверка, sha256, журнал |
 | API | `web/agro_api.py` | `/api/agro/*` |
 | UI | `frontend/src/components/AgroPage.tsx` | `/agro` |
 | Обучение | `ml/training/` | PlantVillage, PlantDoc, ONNX |
@@ -59,7 +59,7 @@
 ## Ночная автоматизация
 
 - `tools/night_queue.ps1`: lock, окно 22:00–09:00, таймауты, retry, лог,
-  checkpoint, восстановление `web/static`.
+  checkpoint, восстановление `static`.
 - `KARDON-NightQueue`: ежедневно **01:00**, `IgnoreNew`, 9 ч.
 - `KARDON-WeeklyTrain`: воскресенье **02:00**, дообучение PlantDoc.
 - Шаги: RAG-индекс, PlantDoc-оценка, тесты, PDF-отчёт, perf, frontend build,

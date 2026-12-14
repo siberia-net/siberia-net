@@ -3,8 +3,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-import storage
-from schemas import ModelInfo
+from kardon.core import storage
+from kardon.core.schemas import ModelInfo
 from tests.test_schema import make
 
 
@@ -142,7 +142,7 @@ def test_dedupe_is_model_and_fingerprint_aware(tmp_path: Path) -> None:
 
 
 def test_detection_rows_saved(tmp_path: Path) -> None:
-    from schemas import Detection
+    from kardon.core.schemas import Detection
 
     db = tmp_path / "det.db"
     item = make(

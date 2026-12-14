@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import zipfile
 from pathlib import Path
 
 import pytest
@@ -9,12 +8,12 @@ from fastapi.testclient import TestClient
 from fpdf import FPDF
 from PIL import Image, ImageDraw
 
-import annotation_io
-import documents
-import hybrid_search
-import model_registry
-import report_templates
-from web.server import app
+from kardon.core import annotation_io
+from kardon.core import documents
+from kardon.core import hybrid_search
+from kardon.core import model_registry
+from kardon.core import report_templates
+from kardon.api.server import app
 
 
 def _pdf(path: Path, lines: list[str]) -> None:
@@ -309,7 +308,7 @@ def test_model_catalog_verifies_checksum_and_plans_provider(tmp_path):
 
 
 def test_api_documents_and_capabilities(tmp_path, monkeypatch):
-    import web.intelligence_api as intelligence_api
+    import kardon.api.intelligence_api as intelligence_api
 
     monkeypatch.setattr(intelligence_api, "DATA", tmp_path / "data")
     monkeypatch.setattr(intelligence_api, "MODELS", tmp_path / "models")

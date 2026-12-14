@@ -36,4 +36,4 @@ fi
 mkdir -p data/uploads data/annotated data/masks data/reports
 
 echo
-echo "Ready. Start: $VENV/bin/streamlit run app/ui/app.py"
+echo "Ready. Start: $VENV/bin/python -m kardon.api"

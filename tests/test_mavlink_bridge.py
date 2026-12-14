@@ -1,5 +1,5 @@
-from app.schemas import Command
-from swarm.mavlink_bridge import (
+from kardon.core.schemas import Command
+from research.swarm.mavlink_bridge import (
     MAV_CMD_NAV_LAND,
     MAV_CMD_NAV_RETURN_TO_LAUNCH,
     MAV_CMD_NAV_WAYPOINT,

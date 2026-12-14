@@ -1,6 +1,6 @@
-from app.schemas import DroneState
-from swarm.drone import Drone
-from swarm.engine import SwarmEngine
+from kardon.core.schemas import DroneState
+from research.swarm.drone import Drone
+from research.swarm.engine import SwarmEngine
 
 
 def test_engine_uses_universal_defaults():

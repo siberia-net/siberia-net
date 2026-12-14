@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
 
 from fastapi.testclient import TestClient
 
-from web.server import app
+from kardon.api.server import app
 
 
 def main() -> int:
@@ -23,7 +23,7 @@ def main() -> int:
     def check(name: str, condition: bool, detail: str = '') -> None:
         checks.append({'name': name, 'ok': bool(condition), 'detail': detail})
 
-    index = ROOT / 'web' / 'static' / 'index.html'
+    index = ROOT / 'static' / 'index.html'
     check('static_index', index.exists() and index.stat().st_size > 0, str(index))
 
     health = client.get('/api/health')

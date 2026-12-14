@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from lab.detector import MODELS, TARGET_CLASSES
+from kardon.lab.detector import MODELS, TARGET_CLASSES
 
 
 def test_lab_scope_and_models() -> None:
@@ -10,7 +10,7 @@ def test_lab_scope_and_models() -> None:
 
 
 def test_lab_has_no_persistence_contract() -> None:
-    import lab.detector as detector
+    import kardon.lab.detector as detector
 
     assert not hasattr(detector, "save")
     assert not hasattr(detector, "DefectReport")

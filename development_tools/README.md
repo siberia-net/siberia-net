@@ -17,7 +17,7 @@
 ## Запуск
 
 1. Установить окружение: `tools/setup.ps1 -Memory -Dev`.
-2. Запустить backend: `.venv\Scripts\python.exe -m uvicorn web.server:app --port 8765`.
+2. Запустить backend: `.venv\Scripts\python.exe -m python -m kardon.api --port 8765`.
 3. Frontend для разработки: `cd frontend; npm run dev`.
 
 ## Память и прогресс

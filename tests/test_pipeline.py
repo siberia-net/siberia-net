@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import storage
-from reports import build_report
-from schemas import ALLOWED_DEFECT_TYPES, EXCLUDED_MODEL_CLASSES, FrameAnalysis
-from vision.detector import ALLOWED_CLASSES, load_detector
-from vision.pipeline import analyze_image
+from kardon.core import storage
+from kardon.reports import build_report
+from kardon.core.schemas import ALLOWED_DEFECT_TYPES, EXCLUDED_MODEL_CLASSES, FrameAnalysis
+from kardon.vision.detector import ALLOWED_CLASSES, load_detector
+from kardon.vision.pipeline import analyze_image
 
 
 def test_scope_filter_constants() -> None:

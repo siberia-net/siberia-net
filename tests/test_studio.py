@@ -2,15 +2,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import imaging
-import evidence
-import workspace
+from kardon.core import imaging
+from kardon.core import evidence
+from kardon.core import workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_imaging_quality_and_hash():
-    sample = ROOT / "web" / "static" / "media" / "objects-street.webp"
+    sample = ROOT / "static" / "media" / "objects-street.webp"
     data = imaging.inspect(sample)
     assert len(data["sha256"]) == 64
     assert len(data["phash"]) == 16

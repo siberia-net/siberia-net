@@ -1,142 +1,99 @@
-# Архитектура Kardon
+# Архитектура KARDON
 
-## 1. Структура
-
-```text
-app/
-  app/ui/            Streamlit-интерфейс и карта
-  app/vision/        ML-пайплайн, ONNX-инференс, аннотация
-  app/reports/       PDF
-  schemas.py     контракт результата
-  storage.py     SQLite анализов
-  workspace.py   проекты, серии, проверки, разметка и версии
-  annotation_studio.py  валидация, отрисовка и экспорт пометок
-  organization.py       профиль организации и логотип
-  plugins.py            декларативные расширения и безопасный CSV-экспорт
-  diagnostics.py        снимок состояния, бэкап, support bundle
-  culling.py            дубли, резкость, экспозиция
-  search.py             локальный естественный поиск
-  product_api.py        продуктовые HTTP-маршруты
-  documents.py          приём сканов, OCR, реквизиты и страницы
-  hybrid_search.py      FTS5 + sqlite-vec + эмбеддинги, RRF
-  annotation_io.py      COCO, YOLO, CVAT, Label Studio
-  report_templates.py   шаблоны отчётов, Typst и встроенный PDF
-  model_registry.py     каталог моделей, SHA-256 и VRAM
-  intelligence_api.py   HTTP-маршруты новых возможностей
-
-frontend/         React + TypeScript + Vite, VirtualGrid, разметка, PWA
-desktop/          Tauri 2 + Rust: окно, sidecar, супервизор, SHA-256
-
-ml/              обучение, оценка, экспорт ONNX
-tools/           установка, загрузка весов, сборка ZIP
-models/          веса и registry.json (вне Git)
-data/            результаты, загрузки, маски (вне Git)
-docs/            пользовательская и техническая документация
-progress/        статус, задачи, changelog, решения, логи
-development_tools/
-  memory/        SQLite + FTS5 + sqlite-vec, MCP
-  instructions/  правила разработки
-  local/         БД памяти и личные данные (вне Git)
-tests/           pytest
-```
-
-## 2. Поток анализа
+## 1. Слои
 
 ```text
-Фото
-  → app/vision/pipeline.py
-      ├─ classifier.py       PyroVision wildfire
-      ├─ fire_smoke.py       ViT 4-class (+ temperature scaling)
-      ├─ fire_detector.py    RetinaNet bbox fire/smoke
-      ├─ segmentation.py     DPT-Large маска растительности (опционально)
-      ├─ vegetation.py       ExG / VARI / GLI
-      └─ quality.py          резкость, контраст, экспозиция
-  → aggregation.py           FrameAnalysis
-  → app/storage.py           data/results.db
-  → app/ui/                  карточка, PDF/JSON/CSV, архив
+kardon/
+  api/            HTTP: server.py + маршруты agro / product / intelligence / studio / swarm
+  agro/           агропрофиль: контракты, план, риск, зрение, модели, БД, 1С, отчёты
+  core/           общие сервисы: SQLite, проекты, поиск, OCR, отчёты, плагины, диагностика
+  vision/         CV-пайплайн: классификаторы, детектор, растительность, качество
+  lab/            детектор объектов (YOLOS-tiny)
+  reports/        PDF-сборка и комплекты отчётов
+frontend/         React 19 + TypeScript + Vite
+desktop/          Tauri 2 + Rust: окно, sidecar, супервизор, установщик
+static/           собранный интерфейс, который отдаёт backend
+ml/               обучение, оценка, экспорт ONNX
+research/         swarm, security, benchmarks, старый Streamlit UI
+tools/            установка, ночная очередь, сбор данных, обслуживание
 ```
 
-Классификатор оценивает кадр целиком. Рамки строит отдельный детектор; они не
-меняют категорию классификатора. Неуверенный результат помечается `uncertain`.
+Backend — один процесс FastAPI. Интерфейс — статическая сборка, которую он же и
+отдаёт; отдельного сервера для UI нет. Все данные лежат в SQLite и файлах рядом
+с приложением, сеть не требуется.
 
-Рабочее пространство:
+## 2. Поток запроса
 
 ```text
-Проект → Серия → кадры → очередь → FrameAnalysis
-  → проверка находок (finding_reviews, review_history)
-  → разметка (annotations, annotation_versions) → PNG/PDF/JSON
-  → отчёт (data/reports/RPT-*) → PDF/CSV/JSON/ZIP + Ed25519
-  → история отчётов и сравнение состава
+GET /                     → static/index.html
+GET /api/agro/fields      → kardon/api/agro_api.py
+                             └─ kardon/agro/store.py → data/agro/kardon.db
+
+POST /api/agro/diagnose   → kardon/agro/vision.py
+                             ├─ активная модель из data/agro/active_model.json
+                             ├─ ONNX Runtime (CPU)
+                             └─ результат → SQLite + изображение по SHA-256
+
+POST /api/agro/plan       → kardon/agro/planner.py
+                             ├─ kardon/agro/risk.py (риск по истории)
+                             └─ kardon/agro/pheromone.py (муравьиный планировщик)
 ```
 
-Разметка хранит нормализованные координаты (0..1) и не изменяет исходный кадр.
-Плагины — только декларативные манифесты с явными разрешениями; сервер
-выполняет лишь встроенные обработчики. PWA кэширует оболочку и сохранённые PDF,
-но не анализирует новые изображения без локального backend.
+`kardon/api/server.py` собирает приложение, подключает маршруты и раздаёт
+`static/`. Маршруты не содержат бизнес-логики: они валидируют вход, вызывают
+доменный модуль и превращают ошибки в HTTP-коды.
 
-## 3. Контракт результата
+## 3. Доменная модель
 
-`app/schemas.py`:
+```text
+Поле ─┬─ Наблюдения (фото + прогноз + проверка специалистом)
+      ├─ Измерения и аномалии
+      ├─ Планы обработки ── утверждение оператора ── выгрузка (PDF/CSV/JSON/XML/1С)
+      ├─ История севооборота и урожайности
+      └─ Паспорт поля
 
-- `FrameAnalysis` — единый результат: категория, уверенность, компоненты,
-  детекции, растительность, качество, ограничения;
-- `ModelInfo` — модель, версия, fingerprint, лицензия, runtime;
-- `Detection` — реальные координаты bbox;
-- `DefectReport` — совместимый контракт брифа, создаётся только при наличии
-  координат.
+Оборудование ─┬─ Паспорт (производитель, серийный номер, гарантия)
+              ├─ Журнал ТО / ремонтов / осмотров
+              └─ Измерения и статистические аномалии
+```
 
-`analysis_config_key` учитывает модели, SHA-256 весов, пороги, температуру и
-препроцессинг, поэтому смена конфигурации не переиспользует старый результат.
+Схема создаётся в `kardon/agro/store.py` при первом запуске. Таблицы:
+`agro_fields`, `agro_observations`, `agro_plans`, `agro_exchanges`,
+`agro_equipment`, `agro_measurements`, `agro_service`, `agro_settings`.
+Изображения хранятся файлами, в БД — SHA-256 и метаданные.
 
-## 4. Модели и runtime
+## 4. Модели
 
-| Компонент | Модель | Формат |
-|---|---|---|
-| wildfire | PyroVision RexNet1.0x | ONNX |
-| fire/smoke классы | ViT-B/16, T=1.7 | ONNX |
-| рамки fire/smoke | RetinaNet-R50-FPN | ONNX |
-| растительность | DPT-Large ADE20K | ONNX |
-| объекты | YOLOS-tiny | ONNX |
+| Задача | Модель | Формат | Где |
+|---|---|---|---|
+| болезни растений | MobileNetV3-Small (PlantVillage / PlantDoc v2) | ONNX | `models/agro/` |
+| огонь и дым | RexNet, ViT, RetinaNet | ONNX | `models/` |
+| растительность | RGB-индексы ExG / VARI / GLI | NumPy | `kardon/vision/vegetation.py` |
+| объекты | YOLOS-tiny | ONNX | `models/yolos_tiny.onnx` |
+| OCR документов | PP-OCRv5 Cyrillic | ONNX | `models/ocr/` |
 
-`app/vision/runtime.py` выбирает `CUDAExecutionProvider` при наличии
-`onnxruntime-gpu`, иначе CPU; на Windows вызывает `ort.preload_dlls()`.
-`KARDON_DEVICE=cpu (SIBERIA_DEVICE поддерживается)` принудительно включает CPU. Модели загружаются лениво.
+Инференс — `onnxruntime` на CPU: клиенту не нужна видеокарта. Реестр моделей
+хранит версию, лицензию, SHA-256 и метрики; активная модель выбирается явно,
+автоматической подмены нет.
 
-## 5. Хранение
+## 5. Отчёты и обмен
 
-- `data/results.db` — анализы, payload JSON, индексы, detections.
-- `data/uploads`, `data/annotated`, `data/masks`, `data/reports` — локальные
-  файлы.
-- SQLite-память разработки — `development_tools/local/siberia.db`; в Git не
-  попадает.
-- `progress/` — общий статус и решения; индексируется локальным RAG.
+- PDF — fpdf2, шрифты с кириллицей, рубли, гектары, тонны.
+- CSV / JSON / XML — выгрузка плана и паспорта поля.
+- 1С: файловый обмен (`kardon/agro/exchange.py`) и OData
+  (`kardon/agro/one_c.py`). OData по умолчанию dry-run; отправка требует
+  `confirm=true` и настроенного `base_url` в `data/agro/one_c.json`.
+- Подтверждённая разметка экспортируется в JSONL/CSV для дообучения.
 
-## 6. Интерфейс
+## 6. Ночная очередь
 
-Четыре раздела: Обзор, Анализ, Объекты, Архив. Отчёты встроены в результат и
-архив. Технические поля скрыты в «Технических сведениях».
+`tools/night_queue.ps1` запускается планировщиком Windows (`KARDON-NightQueue`,
+01:00) и выполняет детерминированные шаги: обучение/оценка, индексация,
+сборка интерфейса и установщика, проверки. Окно закрывается в 09:00, число
+повторов ограничено, логи — в `logs/night/`. LLM в очередь не входит.
 
 ## 7. Границы
 
-Только гражданский офлайн-анализ кадров. Нет управления БПЛА, роевой логики,
-телеметрии и трекинга людей/транспорта. Карта использует интернет-подложку.
-
-
-## KARDON 1.3 — оболочка, обновления и расширения
-
-- `app/version.py` — единый источник версии; `tools/sync_version.py` обновляет
-  frontend, Cargo, Tauri, lock-файлы и pyproject.
-- `frontend/src/styles-app.css` — дизайн-токены и оболочка приложения.
-- `frontend/src/lib/i18n.ts` — русская и английская локализация оболочки.
-- `frontend/src/lib/updater.ts` — Tauri Updater, backup, прогресс, перезапуск.
-- `desktop/src-tauri/capabilities/default.json` — IPC только для localhost.
-- `desktop/src-tauri/windows/hooks.nsh` — остановка desktop и sidecar до замены.
-- `app/pdf_diff.py` — PDFium + pypdf, без AGPL PyMuPDF.
-- `app/wasm_plugins.py` — Wasmtime, fuel, память, запрет импортов.
-- `app/delta.py` — content-addressed резервные копии.
-- `app/fts.py` — SQLite FTS5 по отчётам и разметке.
-- `desktop/build_portable.ps1` — переносимая сборка.
-- `.github/workflows/release.yml` — сборка, подпись, latest.json, draft release.
-
-Поток обновления: проверка latest.json → проверка версии → резервная копия →
-остановка backend → скачивание → проверка minisign → NSIS → перезапуск.
+Гражданский офлайн-анализ изображений и документов. Нет управления БПЛА,
+роевой логики, телеметрии и трекинга людей. `research/` содержит абстрактную
+симуляцию и не подключён к аналитическому контуру.

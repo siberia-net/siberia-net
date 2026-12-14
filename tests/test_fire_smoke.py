@@ -1,13 +1,10 @@
 from __future__ import annotations
 
-from pathlib import Path
 
 import pytest
 
-from schemas import ModelInfo
-from tests.test_schema import make
-from vision import model_registry
-from vision.fire_smoke import CLASSES, load_fire_smoke
+from kardon.vision import model_registry
+from kardon.vision.fire_smoke import CLASSES, load_fire_smoke
 
 
 def test_fire_smoke_model_registered() -> None:
@@ -36,7 +33,7 @@ def test_fire_smoke_inference() -> None:
 
 
 def test_analysis_key_is_configuration_sensitive() -> None:
-    from vision.pipeline import analysis_config_key
+    from kardon.vision.pipeline import analysis_config_key
 
     base = analysis_config_key(threshold=0.5, use_fire_smoke=True)
     assert len(base) == 64

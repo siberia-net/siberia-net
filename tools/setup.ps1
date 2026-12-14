@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$UserMode,
     [switch]$Gpu,
     [switch]$Objects,
@@ -93,8 +93,8 @@ $streamlit = Join-Path $venv "Scripts\streamlit.exe"
 Write-Host ""
 if ($Web) {
     Write-Host "Готово. Запуск: START.bat (Living Matter)" -ForegroundColor Green
-    Write-Host "Напрямую: uvicorn web.server:app --host 127.0.0.1 --port 8000" -ForegroundColor DarkGray
+    Write-Host "Напрямую: python -m kardon.api --host 127.0.0.1 --port 8000" -ForegroundColor DarkGray
 } else {
     Write-Host "Готово. Запуск: START_STATION.bat (Streamlit)" -ForegroundColor Green
-    Write-Host "Напрямую: $streamlit run app\ui\app.py" -ForegroundColor DarkGray
+    Write-Host "Напрямую: python -m kardon.api" -ForegroundColor DarkGray
 }

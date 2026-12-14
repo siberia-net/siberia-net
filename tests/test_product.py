@@ -4,14 +4,14 @@ import sqlite3
 import zipfile
 from pathlib import Path
 
-import culling
-import diagnostics
-import search
-import storage
-import workspace
+from kardon.core import culling
+from kardon.core import diagnostics
+from kardon.core import search
+from kardon.core import storage
+from kardon.core import workspace
 from fastapi.testclient import TestClient
 
-from web.server import app
+from kardon.api.server import app
 
 
 def test_parse_query_maps_russian_words_to_filters():
@@ -110,9 +110,7 @@ def test_search_api_returns_structured_data():
     assert isinstance(body["frames"], list)
 
 def test_annotation_versions_roundtrip(tmp_path):
-    import annotation_studio
-    import base64
-    import io
+    from kardon.core import annotation_studio
     from PIL import Image
 
     db_path = tmp_path / "results.db"
@@ -153,7 +151,7 @@ def test_annotation_versions_roundtrip(tmp_path):
 
 
 def test_annotation_validation_limits():
-    import annotation_studio
+    from kardon.core import annotation_studio
     import pytest
 
     with pytest.raises(ValueError):
@@ -165,7 +163,7 @@ def test_annotation_validation_limits():
 
 
 def test_findings_csv_plugin(tmp_path):
-    import plugins
+    from kardon.core import plugins
 
     plugins.ensure_examples()
     db_path = tmp_path / "results.db"
@@ -180,7 +178,7 @@ def test_findings_csv_plugin(tmp_path):
 def test_organization_profile_and_logo(tmp_path):
     import base64
     import io
-    import organization
+    from kardon.core import organization
     from PIL import Image
 
     db_path = tmp_path / "results.db"
@@ -246,7 +244,7 @@ def test_bulk_analysis_and_review_lookup(tmp_path):
 
 def test_annotation_response_includes_image_url(tmp_path, monkeypatch):
     from tests.test_schema import make
-    from web.product_api import _decorate_annotation
+    from kardon.api.product_api import _decorate_annotation
 
     db_path = tmp_path / "results.db"
     storage.save(make(analysis_id="DECOR-1", source_id="frame.jpg"), db_path=db_path)

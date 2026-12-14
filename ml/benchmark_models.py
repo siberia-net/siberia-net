@@ -16,10 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 
-from vision import model_registry  # noqa: E402
-from vision.evaluation import evaluate_model  # noqa: E402
+from kardon.vision import model_registry  # noqa: E402
+from kardon.vision.evaluation import evaluate_model  # noqa: E402
 
 DEFAULT_MANIFEST = ROOT / "benchmarks" / "manifest_openfire_val_smoke.json"
 

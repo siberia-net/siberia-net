@@ -1,6 +1,6 @@
 import math
-from app.schemas import DroneState
-from security.consensus import SwarmConsensus
+from kardon.core.schemas import DroneState
+from research.security.consensus import SwarmConsensus
 
 
 def _st(drone_id: str, x: float, y: float, tick: int = 1, status: str = 'active') -> DroneState:

@@ -24,7 +24,6 @@ from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 MANIFEST = ROOT / "benchmarks" / "manifest_dfire_4class.json"
 MODEL_ID = "IDEA-Research/grounding-dino-tiny"
 PER_CLASS = 5

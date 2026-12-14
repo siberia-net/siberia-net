@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from pathlib import Path
 
 import pytest
 
-from vision import model_registry
+from kardon.vision import model_registry
 
 
 def test_registry_loads_all_models() -> None:

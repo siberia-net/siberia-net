@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import folium
 
-from ui import mapview
+from research.streamlit_ui.ui import mapview
 
 
 def test_map_has_five_demo_markers_and_two_layers() -> None:

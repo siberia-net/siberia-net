@@ -31,7 +31,7 @@ by the user distribution.
 | Lenis | MIT |
 | Vite / TypeScript | MIT / Apache-2.0 |
 
-The built frontend is in `web/static`; npm sources and the lockfile are in
+The built frontend is in `static`; npm sources and the lockfile are in
 `frontend/`.
 
 ## Fonts
@@ -41,4 +41,4 @@ The built frontend is in `web/static`; npm sources and the lockfile are in
 | IBM Plex Sans / IBM Plex Mono | SIL Open Font License 1.1 |
 | Golos Text | SIL Open Font License 1.1 |
 
-Subset WOFF2 files and the OFL text are in `web/static/fonts/`.
+Subset WOFF2 files and the OFL text are in `static/fonts/`.

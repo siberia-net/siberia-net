@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from PIL import Image
 
-from vision.vegetation import analyze_vegetation
+from kardon.vision.vegetation import analyze_vegetation
 
 
 def test_green_field_is_vegetation() -> None:

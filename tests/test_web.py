@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import storage
+from kardon.core import storage
 from fastapi.testclient import TestClient
 
-import web.server as server
-from lab.objects import ObjectsModelUnavailable
-from web.server import app
+import kardon.api.server as server
+from kardon.lab.objects import ObjectsModelUnavailable
+from kardon.api.server import app
 
 
 def test_health_and_archive(tmp_path, monkeypatch):
@@ -169,7 +169,7 @@ def test_filters_undo_demo_copy_and_template_report(tmp_path, monkeypatch):
     assert "0" not in client.get(f"/api/analysis/{analysis_id}/reviews").json()["items"]
     assert client.delete(f"/api/analysis/{analysis_id}/reviews/0").status_code == 404
     # исходный общий пример не затронут
-    shared = client.get(f"/api/demo-project").json()
+    shared = client.get("/api/demo-project").json()
     shared_id = next(
         item["analysis_id"] for series in shared["series"] for item in series["items"]
     )

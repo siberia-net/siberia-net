@@ -31,7 +31,7 @@ LABELS = ["none", "fire", "smoke", "fire_and_smoke"]
 
 
 def class4(text: str) -> int:
-    cs = set(int(l.split()[0]) for l in (text or "").strip().splitlines() if l.strip())
+    cs = set(int(line.split()[0]) for line in (text or "").strip().splitlines() if line.strip())
     fire, smoke = 1 in cs, 0 in cs
     return (fire and smoke) * 3 + (not fire and smoke) * 2 + (fire and not smoke) * 1
 

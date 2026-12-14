@@ -14,21 +14,18 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import random
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-import numpy as np
 import torch
 from torch.utils.data import DataLoader
 from torchvision.models.detection import retinanet_resnet50_fpn_v2
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 sys.path.insert(0, str(ROOT / "ml"))
 
 from train_dfire_detector import (  # noqa: E402
@@ -142,7 +139,7 @@ def main() -> None:
         collate_fn=collate,
         pin_memory=device.type == "cuda",
     )
-    val_loader = DataLoader(
+    _val_loader = DataLoader(
         val_ds,
         batch_size=args.batch_size,
         shuffle=False,

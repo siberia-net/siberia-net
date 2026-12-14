@@ -22,9 +22,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 
-from vision.fire_smoke import CLASSES, load_fire_smoke  # noqa: E402
+from kardon.vision.fire_smoke import load_fire_smoke  # noqa: E402
 
 VAL_PARQUET = ROOT / "data" / "benchmark" / "dfire" / "test-00002.parquet"
 TEST_MANIFEST = ROOT / "benchmarks" / "manifest_dfire_multilabel_test.json"
@@ -33,7 +32,7 @@ SEED = 42
 
 
 def class4(text: str) -> int:
-    cs = set(int(l.split()[0]) for l in (text or "").strip().splitlines() if l.strip())
+    cs = set(int(line.split()[0]) for line in (text or "").strip().splitlines() if line.strip())
     fire, smoke = 1 in cs, 0 in cs
     return (fire and smoke) * 3 + (not fire and smoke) * 2 + (fire and not smoke) * 1
 

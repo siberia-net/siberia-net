@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.agro.risk import ModelUnavailable
-from app.agro.store import (
+from kardon.agro.risk import ModelUnavailable
+from kardon.agro.store import (
     ensure_demo_field,
     equipment_anomalies,
     get_equipment,
@@ -24,8 +24,8 @@ from app.agro.store import (
     save_service,
     search_observations,
 )
-from app.agro.vision import AgroVisionModel, preprocess, split_label
-from web.server import app
+from kardon.agro.vision import AgroVisionModel, preprocess, split_label
+from kardon.api.server import app
 
 client = TestClient(app)
 

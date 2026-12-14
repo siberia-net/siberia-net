@@ -1,0 +1,1 @@
+"""KARDON product package."""

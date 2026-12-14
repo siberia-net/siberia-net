@@ -7,19 +7,21 @@
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements/requirements.txt -r requirements/requirements-analyzer.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements\requirements.txt -r requirements\requirements-analyzer.txt
 cd frontend; npm ci; npm run build; cd ..
-Copy-Item frontend/dist/* web/static -Recurse -Force
+Copy-Item frontend\dist\* static -Recurse -Force
 .\desktop\build_sidecar.ps1
 ```
 
 Запуск backend без установщика:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn web.server:app --host 127.0.0.1 --port 8765
+.\.venv\Scripts\python.exe -m kardon.api --host 127.0.0.1 --port 8765
+# http://127.0.0.1:8765/agro
 ```
 
-ML-эксперименты используют отдельное окружение `.venv-ml`; см. `docs/ML_GUIDE.md`.
+ML-эксперименты используют отдельное окружение `.venv-ml`; см.
+`docs/ml/ML_GUIDE.md`.
 
 ## Ветки и PR
 
@@ -41,7 +43,7 @@ Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `perf:`.
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\streamlit.exe run app/ui/app.py
+.venv\Scripts\python.exe -m kardon.api   # затем открыть /agro
 ```
 
 CI (`.github/workflows/ci.yml`) запускает только тесты; обучение моделей в CI
@@ -51,16 +53,16 @@ CI (`.github/workflows/ci.yml`) запускает только тесты; об
 
 - Веса и датасеты не коммитятся (`.gitignore`).
 - Публичные модели восстанавливаются скриптами `tools/fetch_model.py`,
-  `export_fire_smoke.py`, `export_yolos_onnx.py`,
-  `fetch_segmentation_model.py`.
+  `ml/export_fire_smoke.py`, `ml/export_yolos_onnx.py`,
+  `ml/fetch_segmentation_model.py`.
 - Уникальные обученные веса (RetinaNet и checkpoints) — в приватных Release
   Assets и локальной резервной копии; SHA-256 фиксируется в
-  `docs/MODEL_INVENTORY.md`.
+  `docs/ml/MODEL_INVENTORY.md`.
 - Датасеты с неподтверждёнными правами не публикуются.
 - Секреты, `.env`, токены и приватные фотографии не коммитятся.
 
 ## Деплой
 
-Публичного хостинга нет: Streamlit требует постоянно работающий Python-backend,
-GitHub Pages его не предоставляет. Для интернет-демо нужен внешний сервер
-(VPS с Python 3.14 и 2–4 ГБ RAM); провайдер и расходы согласуются отдельно.
+Публичного хостинга нет: приложению нужен постоянно работающий Python-backend.
+Для интернет-демо нужен внешний сервер (VPS с Python 3.12+ и 2–4 ГБ RAM);
+провайдер и расходы согласуются отдельно.

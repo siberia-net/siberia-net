@@ -1,4 +1,4 @@
-﻿# --- secrets & private data ---
+# --- secrets & private data ---
 .env
 .env.*
 !.env.example
@@ -60,8 +60,7 @@ desktop.ini
 # --- tooling ---
 node_modules/
 .playwright-mcp/
-.streamlit/*
-!.streamlit/config.toml
+# --- legacy streamlit ui ---
 
 # --- machine-specific dev config ---
 opencode.json

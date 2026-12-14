@@ -11,11 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.agro.contracts import approve, request_review
-from app.agro.demo import make_demo_field
-from app.agro.export import to_csv, to_exchange_xml
-from app.agro.planner import plan_field
-from app.agro.report import build_plan_pdf
+from kardon.agro.contracts import approve, request_review
+from kardon.agro.demo import make_demo_field
+from kardon.agro.export import to_csv, to_exchange_xml
+from kardon.agro.planner import plan_field
+from kardon.agro.report import build_plan_pdf
 
 
 def main() -> int:

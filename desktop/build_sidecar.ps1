@@ -17,7 +17,7 @@ try {
     $agroData = @("--add-data", "$agroModel;models/agro/plantvillage-mobilenetv3")
   }
   & $python -m PyInstaller --noconfirm --clean --onedir --name kardon-server `
-    --paths $root --paths (Join-Path $root "app") `
+    --paths $root `
     --collect-all onnxruntime `
     --collect-all cryptography `
     --collect-all wasmtime `
@@ -37,9 +37,9 @@ try {
     --exclude-module streamlit `
     --exclude-module altair `
     --exclude-module plotly `
-    --add-data "$root\app;app" `
-    --add-data "$root\web;web" `
-    --add-data "$root\swarm;swarm" `
+    --add-data "$root\kardon;kardon" `
+    --add-data "$root\static;static" `
+    --add-data "$root\research;research" `
     --add-data "$root\plugins;plugins" `
     --add-data "$root\models\registry.json;models" `
     --add-data "$root\models\ocr;models/ocr" `
@@ -57,19 +57,19 @@ if (Test-Path (Join-Path $target "kardon-server")) { Remove-Item -Recurse -Force
 Copy-Item -Recurse -Force $source (Join-Path $target "kardon-server")
 
 # Проверяем, что в sidecar попали все собранные ассеты. Иначе UI откроется
-# пустым, если web/static менялся во время работы PyInstaller.
-$assetsSource = Get-ChildItem (Join-Path $root "web\static\assets") -File -ErrorAction SilentlyContinue
-$bundledDir = Join-Path $source "_internal\web\static\assets"
-if (-not (Test-Path $bundledDir)) { $bundledDir = Join-Path $source "web\static\assets" }
+# пустым, если static менялся во время работы PyInstaller.
+$assetsSource = Get-ChildItem (Join-Path $root "static\assets") -File -ErrorAction SilentlyContinue
+$bundledDir = Join-Path $source "_internal\static\assets"
+if (-not (Test-Path $bundledDir)) { $bundledDir = Join-Path $source "static\assets" }
 $bundled = Get-ChildItem $bundledDir -File -ErrorAction SilentlyContinue
 if ($assetsSource.Count -gt 0 -and $bundled.Count -lt $assetsSource.Count) {
-  throw "Sidecar assets incomplete: $($bundled.Count) of $($assetsSource.Count). Rebuild without modifying web/static."
+  throw "Sidecar assets incomplete: $($bundled.Count) of $($assetsSource.Count). Rebuild without modifying static."
 }
-$staticBundled = Join-Path $source "_internal\web\static"
-if (-not (Test-Path $staticBundled)) { $staticBundled = Join-Path $source "web\static" }
+$staticBundled = Join-Path $source "_internal\static"
+if (-not (Test-Path $staticBundled)) { $staticBundled = Join-Path $source "static" }
 foreach ($required in @("index.html", "manifest.webmanifest", "sw.js")) {
   if (-not (Test-Path (Join-Path $staticBundled $required))) {
-    throw "Sidecar is missing web/static/$required"
+    throw "Sidecar is missing static/$required"
   }
 }
 $pluginBundled = Join-Path $source "_internal\plugins"

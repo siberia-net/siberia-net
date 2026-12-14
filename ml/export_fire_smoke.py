@@ -14,9 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 
-from vision import model_registry  # noqa: E402
+from kardon.vision import model_registry  # noqa: E402
 
 
 def main() -> int:

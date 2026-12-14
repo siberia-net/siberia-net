@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from vision.uncertainty import assess_uncertainty, binary_entropy
+from kardon.vision.uncertainty import assess_uncertainty, binary_entropy
 
 
 def test_entropy_bounds() -> None:

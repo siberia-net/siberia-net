@@ -3,19 +3,15 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT / "app") not in sys.path:
-    sys.path.insert(0, str(ROOT / "app"))
-
-import delta
-import fts
-import pdf_diff
-import plugins
+from kardon.core import delta
+from kardon.core import fts
+from kardon.core import pdf_diff
+from kardon.core import plugins
 from fpdf import FPDF
-from version import __version__
+from kardon.version import __version__
 
 
 def _pdf(path: Path, lines: list[str]) -> None:

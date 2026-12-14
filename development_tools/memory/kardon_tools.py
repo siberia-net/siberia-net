@@ -13,9 +13,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-for candidate in (str(ROOT), str(ROOT / "app")):
-    if candidate not in sys.path:
-        sys.path.insert(0, candidate)
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def _json(data: object) -> str:
@@ -32,7 +31,7 @@ def register(server) -> None:
         description="Состояние backend KARDON: версия, база, модели, деградация.",
     )
     def kardon_health() -> str:
-        import storage
+        from kardon.core import storage
 
         models = Path(os.environ.get("KARDON_MODELS_DIR") or ROOT / "models")
         return _json(
@@ -50,8 +49,8 @@ def register(server) -> None:
         description="Диагностика: CPU, GPU, диск, база, модели, очередь, последние ошибки.",
     )
     def kardon_diagnostics() -> str:
-        import diagnostics
-        import storage
+        from kardon.core import diagnostics
+        from kardon.core import storage
 
         return _json(
             diagnostics.snapshot(
@@ -68,7 +67,7 @@ def register(server) -> None:
         description="Список локальных проектов осмотра с краткой статистикой.",
     )
     def kardon_projects_list() -> str:
-        import workspace
+        from kardon.core import workspace
 
         return _json({"items": workspace.list_projects()})
 
@@ -77,7 +76,7 @@ def register(server) -> None:
         description="Локальный поиск по архиву, проектам и шаблонам отчётов.",
     )
     def kardon_archive_search(query: str, limit: int = 20) -> str:
-        import search
+        from kardon.core import search
 
         return _json(search.search(query, limit=limit))
 
@@ -86,7 +85,7 @@ def register(server) -> None:
         description="Паспорт снимка: SHA-256, модель, качество, цепочка доказательств.",
     )
     def kardon_passport(analysis_id: str) -> str:
-        import evidence
+        from kardon.core import evidence
 
         data = evidence.passport(analysis_id.strip())
         return _json(data if data is not None else {"error": "not_found"})
@@ -96,7 +95,7 @@ def register(server) -> None:
         description="Проверить Ed25519-подпись и SHA-256 отчёта.",
     )
     def kardon_report_verify(report_id: str) -> str:
-        import evidence
+        from kardon.core import evidence
 
         return _json(evidence.verify_report(report_id.strip(), _data_dir() / "reports" / report_id.strip()))
 
@@ -118,7 +117,7 @@ def register(server) -> None:
         description="Проверить целостность журнала аудита KARDON.",
     )
     def kardon_audit_verify() -> str:
-        import workspace
+        from kardon.core import workspace
 
         return _json(workspace.audit_verify())
 
@@ -157,7 +156,7 @@ def register(server) -> None:
         description="Версии ручной разметки кадра: дата, число пометок и комментарии.",
     )
     def kardon_annotation_versions(analysis_id: str) -> str:
-        import workspace
+        from kardon.core import workspace
 
         return _json({"items": workspace.list_annotation_versions(analysis_id.strip())})
 
@@ -166,7 +165,7 @@ def register(server) -> None:
         description="Декларативные расширения KARDON и их разрешения.",
     )
     def kardon_plugins_list() -> str:
-        import plugins
+        from kardon.core import plugins
 
         return _json({"items": plugins.list_plugins()})
 
@@ -175,6 +174,6 @@ def register(server) -> None:
         description="Профиль организации для титульного листа отчётов.",
     )
     def kardon_organization() -> str:
-        import organization
+        from kardon.core import organization
 
         return _json(organization.load(_data_dir()))

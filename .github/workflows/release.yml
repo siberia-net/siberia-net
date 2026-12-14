@@ -43,8 +43,8 @@ jobs:
           npm ci
           npm run build
           cd ..
-          Remove-Item -Recurse -Force web/static/assets -ErrorAction SilentlyContinue
-          Copy-Item -Recurse -Force frontend/dist/* web/static/
+          Remove-Item -Recurse -Force static/assets -ErrorAction SilentlyContinue
+          Copy-Item -Recurse -Force frontend/dist/* static/
       - name: OCR models
         run: python tools/fetch_ocr_models.py
       - name: Sidecar
@@ -120,7 +120,7 @@ jobs:
       - name: Frontend
         run: |
           cd frontend && npm ci && npm run build
-          cd .. && rm -rf web/static/assets && cp -a frontend/dist/. web/static/
+          cd .. && rm -rf static/assets && cp -a frontend/dist/. static/
       - name: Sidecar
         run: bash desktop/build_sidecar.sh
       - name: Tauri bundles

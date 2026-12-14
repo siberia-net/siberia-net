@@ -23,7 +23,6 @@ ROOT = Path(__file__).resolve().parents[1]
 import sys
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "app"))
 
 RESULTS = ROOT / "benchmarks" / "results"
 IMAGE = ROOT / "data" / "benchmark" / "openfire" / "val_0001.jpg"
@@ -89,7 +88,7 @@ def main() -> None:
 
     if "baseline" in wanted:
         try:
-            from vision.classifier import load_classifier
+            from kardon.vision.classifier import load_classifier
 
             clf, err = load_classifier(None)
             if clf is not None:
@@ -105,7 +104,7 @@ def main() -> None:
 
     if "vit" in wanted:
         try:
-            from vision.fire_smoke import load_fire_smoke
+            from kardon.vision.fire_smoke import load_fire_smoke
 
             clf, err = load_fire_smoke()
             if clf is not None:
@@ -121,7 +120,7 @@ def main() -> None:
 
     if "detector" in wanted:
         try:
-            from vision.fire_detector import load_fire_detector
+            from kardon.vision.fire_detector import load_fire_detector
 
             det, err = load_fire_detector()
             if det is not None:
@@ -137,7 +136,7 @@ def main() -> None:
 
     if "seg" in wanted:
         try:
-            from vision.segmentation import load_segmenter
+            from kardon.vision.segmentation import load_segmenter
 
             seg, err = load_segmenter()
             if seg is not None:
@@ -153,7 +152,7 @@ def main() -> None:
 
     if "yolos" in wanted:
         try:
-            from lab.detector import load_detector
+            from kardon.lab.detector import load_detector
 
             lab = load_detector("yolos-tiny", 0.5)
             info = lab.info()

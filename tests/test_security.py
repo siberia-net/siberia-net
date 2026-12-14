@@ -1,10 +1,10 @@
 import numpy as np
-from app.schemas import Command, DroneState
-from security.anomaly import AnomalyDetector
-from security.audit import AuditLog
-from security.auth import CommandAuthenticator
-from swarm.drone import Drone
-from swarm.engine import SwarmEngine
+from kardon.core.schemas import Command, DroneState
+from research.security.anomaly import AnomalyDetector
+from research.security.audit import AuditLog
+from research.security.auth import CommandAuthenticator
+from research.swarm.drone import Drone
+from research.swarm.engine import SwarmEngine
 
 
 def test_per_drone_keys_block_replay_and_cross_drone_use():

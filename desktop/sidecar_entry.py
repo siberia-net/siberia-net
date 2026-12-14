@@ -3,7 +3,7 @@ import os
 
 import uvicorn
 
-from web.server import app
+from kardon.api.server import app
 
 
 def main() -> None:

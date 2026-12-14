@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from vision.evaluation import binary_metrics, expected_calibration_error
+from kardon.vision.evaluation import binary_metrics, expected_calibration_error
 
 
 def test_binary_metrics_known_values() -> None:

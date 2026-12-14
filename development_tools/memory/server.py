@@ -6,7 +6,6 @@ Run from the project root:  .venv\\Scripts\\python.exe -m memory.server
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
