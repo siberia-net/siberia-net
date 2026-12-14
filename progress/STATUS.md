@@ -39,12 +39,12 @@
 - **Ночная очередь**: `KARDON-NightQueue` 01:00, `KARDON-WeeklyTrain` вс 02:00,
   окно до 09:00, логи в `logs/night/`.
 - **Проверки**: 181 тест; API, браузерные сценарии, сборка установщика.
-- **Сборка 1.5.0**: 128,81 МиБ, SHA-256
-  `0257B97FC3A60EEAA7BD91B319BC202223CAD1A93D195FABF7103935AAD2A317`;
+- **Сборка 1.5.1**: 128,82 МиБ, SHA-256
+  `2454D3066B219E260E2356482DC73594EC05D83A167F38FD45A03A7FC20E3939`;
   запуск — `START.bat`, сборка — `BUILD.bat` (одна команда).
-- **Релиз 1.5.0**: https://github.com/siberia-net/siberia-net/releases/tag/v1.5.0-agro.20261214
-  (prerelease, digest на GitHub совпал) — новый фронт LIVING MATTER.
-  1.4.2 и 1.4.1 сохранены отдельными релизами.
+- **Релиз 1.5.1**: https://github.com/siberia-net/siberia-net/releases/tag/v1.5.1-agro.20261214
+  (prerelease, digest на GitHub совпал) — язык LIVING MATTER на рабочих
+  страницах. 1.5.0 и более ранние релизы сохранены.
 
 ## Структура
 

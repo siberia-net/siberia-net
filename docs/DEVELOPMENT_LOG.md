@@ -2,6 +2,14 @@
 
 Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
 
+## 2026-12-14 · релиз 1.5.1
+
+- Собран `KARDON_1.5.1_x64-setup.exe`: 135 074 478 байт, SHA-256
+  `2454D3066B219E260E2356482DC73594EC05D83A167F38FD45A03A7FC20E3939`.
+- Exe: `/api/health` → `version=1.5.1`; интерфейс совпадает с `static/`
+  (`assets/index-COaOiKyo.css`).
+- Опубликован prerelease `v1.5.1-agro.20261214`; digest совпал.
+
 ## 2026-12-14 · язык рабочих страниц (после 1.5.0)
 
 - `ContourBand` — контурная лента в шапках `/agro`, `/documents`, кабинета и
