@@ -1519,6 +1519,7 @@ export type AgroEquipment = {
   created_at: string;
   updated_at: string;
   anomalies?: number;
+  service_days_left?: number | null;
 };
 
 export function getAgroEquipment(): Promise<{ items: AgroEquipment[] }> {

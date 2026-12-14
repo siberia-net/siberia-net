@@ -551,6 +551,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
 
   const approved = plan?.state === "APPROVED";
   const activeField = fields.find((item) => item.field_id === activeFieldId);
+  const serviceOverdue = equipment.filter(
+    (item) => typeof item.service_days_left === "number" && item.service_days_left < 0,
+  ).length;
   const shownHistory = searchResults ?? history;
   const treatTasks = (plan?.tasks ?? []).filter((task) => task.kind === "treat");
   const expected = treatTasks.reduce((sum, task) => sum + task.risk, 0);
@@ -721,7 +724,13 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
         <section className="agro-panel" aria-labelledby="agro-equipment-title">
           <div className="agro-panel-head">
             <h2 id="agro-equipment-title">Оборудование</h2>
-            <span className="agro-meta">{equipment.length} в парке</span>
+            {serviceOverdue ? (
+              <span className="agro-meta agro-meta-warn">
+                просрочено ТО: {serviceOverdue}
+              </span>
+            ) : (
+              <span className="agro-meta">{equipment.length} в парке</span>
+            )}
           </div>
           <div className="agro-field-bar">
             <button
@@ -753,7 +762,24 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                         {item.status}
                       </span>
                     </td>
-                    <td>{item.next_service || "—"}</td>
+                    <td>
+                      {item.next_service || "—"}
+                      {typeof item.service_days_left === "number" ? (
+                        <span
+                          className={
+                            item.service_days_left < 0
+                              ? "agro-service-due is-overdue"
+                              : item.service_days_left <= 14
+                                ? "agro-service-due is-soon"
+                                : "agro-service-due"
+                          }
+                        >
+                          {item.service_days_left < 0
+                            ? `просрочено ${Math.abs(item.service_days_left)} дн.`
+                            : `через ${item.service_days_left} дн.`}
+                        </span>
+                      ) : null}
+                    </td>
                     <td>
                       {item.anomalies
                         ? <span className="agro-exchange-issue">есть ({item.anomalies})</span>

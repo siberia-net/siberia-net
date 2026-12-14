@@ -248,6 +248,18 @@
 
 .agro-service-text { font-size: 12px; }
 
+.agro-meta-warn { color: var(--agro-warn); }
+
+.agro-service-due {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--agro-faint);
+}
+
+.agro-service-due.is-overdue { color: var(--agro-bad); }
+.agro-service-due.is-soon { color: var(--agro-warn); }
+
 .agro-controls {
   display: flex;
   flex-wrap: wrap;

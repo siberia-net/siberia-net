@@ -10,6 +10,7 @@ import hashlib
 import json
 import threading
 from dataclasses import asdict, replace
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -815,6 +816,18 @@ def field_report(field_id: str) -> Response:
     )
 
 
+def _service_days_left(value: object) -> int | None:
+    """Сколько дней осталось до планового ТО; None, если дата не задана."""
+    text = str(value or '').strip()[:10]
+    if not text:
+        return None
+    try:
+        planned = date.fromisoformat(text)
+    except ValueError:
+        return None
+    return (planned - date.today()).days
+
+
 @router.get('/equipment')
 def equipment() -> dict[str, object]:
     items = ensure_demo_equipment()
@@ -823,12 +836,20 @@ def equipment() -> dict[str, object]:
     for finding in anomalies:
         key = str(finding['equipment_id'])
         counts[key] = counts.get(key, 0) + 1
+    cards = [
+        {
+            **item,
+            'anomalies': counts.get(str(item['equipment_id']), 0),
+            'service_days_left': _service_days_left(item.get('next_service')),
+        }
+        for item in items
+    ]
+    overdue = sum(1 for card in cards if (card['service_days_left'] or 0) < 0)
+    soon = sum(1 for card in cards if 0 <= (card['service_days_left'] or 10**6) <= 14)
     return {
-        'items': [
-            {**item, 'anomalies': counts.get(str(item['equipment_id']), 0)}
-            for item in items
-        ],
+        'items': cards,
         'anomalies': anomalies,
+        'service_due': {'overdue': overdue, 'soon': soon},
     }
 
 

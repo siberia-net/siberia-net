@@ -143,7 +143,10 @@ def test_equipment_api() -> None:
         f"/api/agro/equipment/{items[0]['equipment_id']}/measurements"
     ).json()['items']
     assert history
-    assert 'anomalies' in client.get('/api/agro/equipment').json()
+    payload = client.get('/api/agro/equipment').json()
+    assert 'anomalies' in payload
+    assert 'service_due' in payload
+    assert 'service_days_left' in payload['items'][0]
 
 
 def test_model_registry_api() -> None:
