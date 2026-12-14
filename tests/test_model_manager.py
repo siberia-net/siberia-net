@@ -166,3 +166,24 @@ def test_import_delete_catalog_and_kits(registry: Path, monkeypatch: pytest.Monk
     assert again.status_code == 400
     assert client.post("/api/models/download", json={"model_id": "demo/missing"}).status_code == 404
     assert client.get("/api/models/download/demo/tiny").json()["model_id"] == "demo/tiny"
+
+
+def test_first_run_setup_state(registry: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    data_dir = tmp_path / "data"
+    monkeypatch.setattr(intelligence_api, "MODELS", registry)
+    monkeypatch.setattr(intelligence_api, "DATA", data_dir)
+    client = TestClient(app)
+
+    state = client.get("/api/setup/state").json()
+    assert state["needs_setup"] is True
+    assert state["missing"] == 2
+    assert state["completed"] is False
+
+    done = client.post("/api/setup/complete", json={"skipped": True}).json()
+    assert done["skipped"] is True
+    assert (data_dir / "setup.json").exists()
+    state = client.get("/api/setup/state").json()
+    assert state["needs_setup"] is False
+
+    assert client.post("/api/setup/reset").json() == {"ok": True}
+    assert client.get("/api/setup/state").json()["needs_setup"] is True

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -39,6 +39,7 @@ import {
   getReports,
   getSavedFilters,
   getSeriesCulling,
+  getSetupState,
   retrySeriesItem,
   saveFilter,
   saveOrganization,
@@ -92,6 +93,8 @@ import { UpdatesPanel } from "./UpdatesPanel";
 import { VirtualGrid } from "./VirtualGrid";
 import { MapPanel } from "./MapWorkbench";
 import { ModelsPanel } from "./ModelsPanel";
+
+const FirstRunSetup = lazy(() => import("./FirstRunSetup").then((module) => ({ default: module.FirstRunSetup })));
 import { ImportPanel, StudioPanel } from "./WorkspaceStudio";
 
 type Tab =
@@ -238,7 +241,21 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   const { lang, setLang, t } = useI18n();
   const [tab, setTab] = useState<Tab>("home");
   const [settingsView, setSettingsView] = useState<SettingsView>("organization");
+  const forcedSetup = useMemo(() => new URLSearchParams(window.location.search).get("setup") === "1", []);
+  const [setupOpen, setSetupOpen] = useState(forcedSetup);
   const [reportView, setReportView] = useState<ReportView>("create");
+  useEffect(() => {
+    if (forcedSetup) return;
+    let cancelled = false;
+    getSetupState()
+      .then((state) => {
+        if (!cancelled && state.needs_setup) setSetupOpen(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [forcedSetup]);
   const [navOpen, setNavOpen] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(() => {
     try {
@@ -2427,7 +2444,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
                 <p>Локальные модели объектов и растительности. Прошлые результаты сохраняют паспорт модели, с которой получены.</p>
               </div>
             </div>
-            <ModelsPanel models={models} selected={modelSelected} onChoose={chooseModel} />
+            <ModelsPanel models={models} selected={modelSelected} onChoose={chooseModel} onOpenSetup={() => setSetupOpen(true)} />
               </>
             )}
           </section>
@@ -2435,6 +2452,12 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
       </div>
       </div>
       </div>
+
+      {setupOpen && (
+        <Suspense fallback={null}>
+          <FirstRunSetup force={forcedSetup} onClose={() => setSetupOpen(false)} />
+        </Suspense>
+      )}
 
       <HealthCenter open={healthOpen} onClose={() => setHealthOpen(false)} />
       <CommandPalette

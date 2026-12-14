@@ -1,7 +1,18 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type KeyboardEvent } from "react";
-import { getMapPacks, getProjectCoverage, getProjectGeoJson, setSeriesLocation, type Project } from "../lib/api";
+import {
+  getMapPacks,
+  getProjectCoverage,
+  getProjectGeoJson,
+  getProjectImagery,
+  setSeriesLocation,
+  type ImageryItem,
+  type Project,
+} from "../lib/api";
 import { ContourBand } from "./ContourBand";
-import { GeoMap, type GeoFeature, type MapProvider } from "./GeoMap";
+import { GeoMap, type GeoFeature, type ImageryOverlay, type MapProvider } from "./GeoMap";
+import { LocalImagery } from "./LocalImagery";
+
+const NO_OVERLAYS: ImageryOverlay[] = [];
 
 const TerrainPanel = lazy(() => import("./TerrainPanel").then((module) => ({ default: module.TerrainPanel })));
 
@@ -35,6 +46,22 @@ export function MapPanel({ project, onRefresh }: { project: Project; onRefresh?:
   const [lat, setLat] = useState("");
   const [lon, setLon] = useState("");
   const [place, setPlace] = useState(project.series[0]?.location || "");
+  const [imagery, setImagery] = useState<ImageryItem[]>([]);
+  const [visibleImagery, setVisibleImagery] = useState<Record<string, boolean>>({});
+
+  const loadImagery = () =>
+    getProjectImagery(project.id)
+      .then((result) => {
+        setImagery(result.items);
+        setVisibleImagery((previous) => {
+          const next = { ...previous };
+          for (const item of result.items) {
+            if (!(item.id in next)) next[item.id] = true;
+          }
+          return next;
+        });
+      })
+      .catch(() => undefined);
 
   const load = () => {
     Promise.all([getProjectGeoJson(project.id), getProjectCoverage(project.id), getMapPacks()])
@@ -49,6 +76,7 @@ export function MapPanel({ project, onRefresh }: { project: Project; onRefresh?:
 
   useEffect(() => {
     load();
+    void loadImagery();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id]);
 
@@ -104,6 +132,19 @@ export function MapPanel({ project, onRefresh }: { project: Project; onRefresh?:
     () => Object.fromEntries(project.series.map((series) => [series.id, series.name])),
     [project.series],
   );
+  const overlays = useMemo<ImageryOverlay[]>(
+    () =>
+      imagery
+        .filter((item) => Array.isArray(item.bounds) && item.bounds.length === 4)
+        .map((item) => ({
+          id: item.id,
+          url: item.url,
+          bounds: item.bounds as [number, number, number, number],
+          name: item.name,
+          visible: visibleImagery[item.id] !== false,
+        })),
+    [imagery, visibleImagery],
+  );
 
   return (
     <section className="workspace-section studio-panel map-workbench" aria-labelledby="map-title">
@@ -155,6 +196,7 @@ export function MapPanel({ project, onRefresh }: { project: Project; onRefresh?:
                 bbox={coverage?.bbox ?? null}
                 projectId={project.id}
                 seriesNames={seriesNames}
+                overlays={view === "satellite" ? overlays : NO_OVERLAYS}
               />
               <div className="studio-map-stats">
                 <span>{points.length} точек</span>
@@ -168,6 +210,15 @@ export function MapPanel({ project, onRefresh }: { project: Project; onRefresh?:
                 </p>
               ) : null}
             </div>
+            {view === "satellite" ? (
+              <LocalImagery
+                projectId={project.id}
+                items={imagery}
+                visible={visibleImagery}
+                onToggle={(id, value) => setVisibleImagery((previous) => ({ ...previous, [id]: value }))}
+                onChanged={loadImagery}
+              />
+            ) : null}
           </>
         )}
       </div>

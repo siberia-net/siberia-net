@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from kardon.core import assistant
 from kardon.core import evidence
 from kardon.core import geo
+from kardon.core import imagery
 from kardon.core import imaging
 from kardon.core import jobs
 from kardon.core import learning
@@ -198,6 +199,94 @@ def project_coverage(project_id: str) -> dict:
 @router.get("/map-packs")
 def map_packs() -> dict:
     return {"items": geo.map_packs(), "offline": True}
+
+
+class ImageryPatch(BaseModel):
+    name: str | None = None
+    bounds: list[float] | None = None
+
+
+def _parse_bounds(south: str, west: str, north: str, east: str) -> list[float] | None:
+    parts = [south.strip(), west.strip(), north.strip(), east.strip()]
+    if not any(parts):
+        return None
+    if not all(parts):
+        raise HTTPException(status_code=400, detail="Заполните все четыре координаты углов или оставьте поля пустыми.")
+    try:
+        values = [float(part.replace(",", ".")) for part in parts]
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Координаты углов должны быть числами.") from exc
+    try:
+        return imagery.validate_bounds(values)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/projects/{project_id}/imagery")
+def project_imagery(project_id: str) -> dict:
+    if workspace.get_project(project_id) is None:
+        raise HTTPException(status_code=404, detail="Проект не найден.")
+    return {"items": imagery.list_images(project_id)}
+
+
+@router.post("/imagery")
+async def imagery_upload(
+    file: UploadFile = File(...),
+    project_id: str = Form(...),
+    name: str = Form(""),
+    source: str = Form(""),
+    south: str = Form(""),
+    west: str = Form(""),
+    north: str = Form(""),
+    east: str = Form(""),
+) -> dict:
+    bounds = _parse_bounds(south, west, north, east)
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in imagery.FORMATS:
+        raise HTTPException(status_code=400, detail="Поддерживаются локальные снимки JPG, PNG и WebP.")
+    incoming = imagery.incoming_path(suffix)
+    total = 0
+    try:
+        with incoming.open("wb") as handle:
+            while chunk := await file.read(1024 * 1024):
+                total += len(chunk)
+                if total > imagery.MAX_BYTES:
+                    raise HTTPException(status_code=413, detail=f"Файл больше {imagery.MAX_MB} МБ.")
+                handle.write(chunk)
+        return imagery.import_file(incoming, file.filename or f"image{suffix}", project_id=project_id, name=name, source=source, bounds=bounds)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        incoming.unlink(missing_ok=True)
+
+
+@router.get("/imagery/{image_id}/file")
+def imagery_file(image_id: str) -> FileResponse:
+    try:
+        path, filename, media_type = imagery.image_file(image_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return FileResponse(path, filename=filename, media_type=media_type, content_disposition_type="inline", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.patch("/imagery/{image_id}")
+def imagery_update(image_id: str, body: ImageryPatch) -> dict:
+    try:
+        return imagery.update_image(
+            image_id,
+            name=body.name,
+            bounds=body.bounds,
+            change_bounds="bounds" in body.model_fields_set,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/imagery/{image_id}")
+def imagery_delete(image_id: str) -> dict:
+    if not imagery.delete_image(image_id):
+        raise HTTPException(status_code=404, detail="Снимок не найден.")
+    return {"ok": True}
 
 
 @router.get("/terrain/models")

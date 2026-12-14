@@ -14,6 +14,7 @@ import "./styles/kardon/workspace.css";
 import "./styles/kardon/documents.css";
 import "./styles/kardon/console.css";
 import "./styles/kardon/agro.css";
+import "./styles/kardon/onboarding.css";
 import "./styles/kardon/stage.css";
 
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

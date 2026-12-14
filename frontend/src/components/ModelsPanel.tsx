@@ -36,9 +36,10 @@ type Props = {
   models: ModelsState;
   selected: (model: ModelEntry) => boolean;
   onChoose: (key: string) => void | Promise<void>;
+  onOpenSetup?: () => void;
 };
 
-export function ModelsPanel({ models, selected, onChoose }: Props) {
+export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) {
   const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
   const [catalogError, setCatalogError] = useState("");
   const [notice, setNotice] = useState("");
@@ -363,6 +364,11 @@ export function ModelsPanel({ models, selected, onChoose }: Props) {
             </p>
           </div>
           <div className="models-registry-actions">
+            {onOpenSetup ? (
+              <button type="button" className="btn" onClick={onOpenSetup}>
+                Мастер первого запуска
+              </button>
+            ) : null}
             <button type="button" className="btn" onClick={() => void refresh(false)}>
               Обновить
             </button>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   circleMarker,
   control,
+  imageOverlay,
   layerGroup,
   map,
   polyline,
@@ -11,6 +12,7 @@ import {
   type LeafletMouseEvent,
 } from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { lanHeaders } from "../lib/api";
 
 export type GeoFeature = {
   type: string;
@@ -118,21 +120,35 @@ function buildPopup(feature: GeoFeature, seriesNames: Record<string, string>): H
   return root;
 }
 
+export type ImageryOverlay = {
+  id: string;
+  url: string;
+  bounds: [number, number, number, number];
+  name: string;
+  visible: boolean;
+};
+
 type Props = {
   provider: MapProvider;
   features: GeoFeature[];
   bbox: number[] | null;
   projectId: string;
   seriesNames: Record<string, string>;
+  overlays?: ImageryOverlay[];
 };
 
-export function GeoMap({ provider, features, bbox, projectId, seriesNames }: Props) {
+export function GeoMap({ provider, features, bbox, projectId, seriesNames, overlays }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<LeafletMap | null>(null);
   const overlayRef = useRef<LayerGroup | null>(null);
+  const imageryRef = useRef<LayerGroup | null>(null);
+  const overlaysRef = useRef<ImageryOverlay[]>(overlays ?? []);
+  overlaysRef.current = overlays ?? [];
+  const [blobUrls, setBlobUrls] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [coords, setCoords] = useState("");
   const config = PROVIDERS[provider];
+  const overlayKey = (overlays ?? []).map((item) => `${item.id}:${item.url}`).join("|");
 
   useEffect(() => {
     const element = container.current;
@@ -140,6 +156,12 @@ export function GeoMap({ provider, features, bbox, projectId, seriesNames }: Pro
     setStatus("loading");
     const viewer = map(element, { zoomControl: false, minZoom: 2, worldCopyJump: true });
     viewerRef.current = viewer;
+    viewer.createPane("localImagery");
+    const imageryPane = viewer.getPane("localImagery");
+    if (imageryPane) {
+      imageryPane.style.zIndex = "350";
+      imageryPane.style.pointerEvents = "none";
+    }
     viewer.attributionControl.setPrefix(false);
     control.zoom({ position: "bottomright", zoomInTitle: "Приблизить", zoomOutTitle: "Отдалить" }).addTo(viewer);
 
@@ -199,8 +221,64 @@ export function GeoMap({ provider, features, bbox, projectId, seriesNames }: Pro
       viewer.remove();
       viewerRef.current = null;
       overlayRef.current = null;
+      imageryRef.current = null;
     };
   }, [config, projectId, provider]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const created: string[] = [];
+    const current = overlaysRef.current;
+    if (!current.length) {
+      setBlobUrls({});
+      return;
+    }
+    void (async () => {
+      const next: Record<string, string> = {};
+      for (const item of current) {
+        try {
+          const response = await fetch(item.url, { headers: lanHeaders() });
+          if (!response.ok) continue;
+          const blob = await response.blob();
+          if (cancelled) break;
+          const objectUrl = URL.createObjectURL(blob);
+          created.push(objectUrl);
+          next[item.id] = objectUrl;
+        } catch {
+          // снимок недоступен — остальные накладываются
+        }
+      }
+      if (!cancelled) setBlobUrls(next);
+    })();
+    return () => {
+      cancelled = true;
+      for (const objectUrl of created) URL.revokeObjectURL(objectUrl);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overlayKey]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    imageryRef.current?.remove();
+    const layer = layerGroup();
+    for (const item of overlays ?? []) {
+      if (!item.visible) continue;
+      const objectUrl = blobUrls[item.id];
+      if (!objectUrl) continue;
+      const [south, west, north, east] = item.bounds;
+      imageOverlay(
+        objectUrl,
+        [
+          [south, west],
+          [north, east],
+        ],
+        { pane: "localImagery", opacity: 0.86, interactive: false, alt: item.name },
+      ).addTo(layer);
+    }
+    layer.addTo(viewer);
+    imageryRef.current = layer;
+  }, [blobUrls, overlays]);
 
   useEffect(() => {
     const viewer = viewerRef.current;

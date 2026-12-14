@@ -19,6 +19,7 @@ from kardon.core import fts
 from kardon.core import hybrid_search
 from kardon.core import model_manager
 from kardon.core import model_registry
+from kardon.core import onboarding
 from kardon.core import report_templates
 from kardon.core import storage
 from kardon.core import workspace
@@ -380,6 +381,31 @@ def models_delete(body: ModelIdIn) -> dict:
         raise HTTPException(status_code=404, detail="Модель не найдена в реестре.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
+
+
+class SetupCompleteIn(BaseModel):
+    skipped: bool = False
+
+
+@router.get("/setup/state")
+def setup_state() -> dict:
+    catalog = model_registry.catalog(MODELS, data_dir=DATA)
+    state = onboarding.read_state(DATA)
+    counts = catalog["counts"]
+    missing = max(0, int(counts["tracked"]) - int(counts["present"]))
+    return {**state, "counts": counts, "missing": missing, "needs_setup": missing > 0 and not state["completed"]}
+
+
+@router.post("/setup/complete")
+def setup_complete(body: SetupCompleteIn | None = None) -> dict:
+    state = onboarding.write_state(DATA, skipped=bool(body.skipped) if body else False)
+    return {**state, "needs_setup": False}
+
+
+@router.post("/setup/reset")
+def setup_reset() -> dict:
+    onboarding.reset_state(DATA)
     return {"ok": True}
 
 

@@ -1518,6 +1518,118 @@ export function deleteModelFile(modelId: string): Promise<{ ok: boolean }> {
   });
 }
 
+export type SetupState = {
+  completed: boolean;
+  skipped: boolean;
+  completed_at: string;
+  counts: { tracked: number; present: number; ok: number; mismatch: number };
+  missing: number;
+  needs_setup: boolean;
+};
+
+export type SetupResult = {
+  completed: boolean;
+  skipped: boolean;
+  completed_at: string;
+  needs_setup: boolean;
+};
+
+export function getSetupState(): Promise<SetupState> {
+  return request<SetupState>("/api/setup/state");
+}
+
+export function completeSetup(skipped = false): Promise<SetupResult> {
+  return request<SetupResult>("/api/setup/complete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ skipped }),
+  });
+}
+
+export function resetSetup(): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>("/api/setup/reset", { method: "POST" });
+}
+
+export type ImageryItem = {
+  id: string;
+  project_id: string;
+  name: string;
+  filename: string;
+  format: string;
+  media_type: string;
+  size: number;
+  sha256: string;
+  width: number;
+  height: number;
+  bounds: number[] | null;
+  source: string;
+  imported_at: string;
+  url: string;
+};
+
+export function getProjectImagery(projectId: string): Promise<{ items: ImageryItem[] }> {
+  return request<{ items: ImageryItem[] }>(`/api/projects/${encodeURIComponent(projectId)}/imagery`);
+}
+
+export function uploadImagery(
+  file: File,
+  meta: { projectId: string; name?: string; bounds?: number[] | null; source?: string },
+  onProgress?: (percent: number) => void,
+): Promise<ImageryItem> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/imagery");
+    for (const [key, value] of Object.entries(lanHeaders())) xhr.setRequestHeader(key, value);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      let body: { detail?: string } & Partial<ImageryItem> = {};
+      try {
+        body = JSON.parse(xhr.responseText) as typeof body;
+      } catch {
+        // ответ не JSON
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body as ImageryItem);
+      else reject(new Error(body.detail || `HTTP ${xhr.status}`));
+    };
+    xhr.onerror = () => reject(new Error("Сеть недоступна: не удалось загрузить снимок."));
+    const form = new FormData();
+    form.append("file", file);
+    form.append("project_id", meta.projectId);
+    if (meta.name) form.append("name", meta.name);
+    if (meta.source) form.append("source", meta.source);
+    if (meta.bounds && meta.bounds.length === 4) {
+      form.append("south", String(meta.bounds[0]));
+      form.append("west", String(meta.bounds[1]));
+      form.append("north", String(meta.bounds[2]));
+      form.append("east", String(meta.bounds[3]));
+    }
+    xhr.send(form);
+  });
+}
+
+export function updateImagery(
+  imageId: string,
+  patch: { name?: string; bounds?: number[] | null },
+): Promise<ImageryItem> {
+  return request<ImageryItem>(`/api/imagery/${encodeURIComponent(imageId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+}
+
+export function deleteImagery(imageId: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(`/api/imagery/${encodeURIComponent(imageId)}`, { method: "DELETE" });
+}
+
+export async function fetchImageryBlob(url: string): Promise<Blob> {
+  const response = await fetch(url, { headers: lanHeaders() });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.blob();
+}
+
 export function verifyModel(modelId: string): Promise<{
   id: string;
   status: string;

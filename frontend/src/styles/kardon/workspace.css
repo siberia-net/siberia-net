@@ -3066,3 +3066,291 @@
     align-items: flex-start;
   }
 }
+
+/* Локальные спутниковые снимки в вкладке «Спутник» */
+
+.imagery {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--ink-2);
+}
+
+.imagery-head h3 {
+  margin: 0;
+  color: var(--bone);
+  font-size: var(--fs-400);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.imagery-head p {
+  max-width: 46rem;
+  margin: var(--sp-1) 0 0;
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+  line-height: 1.5;
+}
+
+.imagery-form {
+  position: relative;
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--ink);
+}
+
+.imagery-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.imagery-file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.imagery-pick {
+  max-width: min(100%, 22rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.imagery-pick.has-file {
+  border-color: var(--pollen);
+  color: var(--pollen);
+}
+
+.imagery-form-row > input:not(.imagery-file) {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 2.4rem;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--ink-2);
+  color: var(--bone);
+  font-size: var(--fs-200);
+}
+
+.imagery-form-row > input:not(.imagery-file):focus-visible,
+.imagery-bounds-grid input:focus-visible {
+  border-color: var(--pollen);
+  outline: none;
+}
+
+.imagery-bounds {
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+}
+
+.imagery-bounds summary {
+  color: var(--bone-3);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.imagery-bounds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.imagery-bounds-grid label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.imagery-bounds-grid label span {
+  color: var(--bone-3);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.imagery-bounds-grid input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-1);
+  background: var(--ink-2);
+  color: var(--bone);
+  font-family: var(--mono);
+  font-size: var(--fs-200);
+}
+
+.imagery-progress {
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.imagery-progress span {
+  display: block;
+  height: 100%;
+  background: var(--pollen);
+  transform-origin: left;
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.imagery-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.imagery-form-actions .mono {
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.imagery-empty {
+  margin: 0;
+  color: var(--bone-3);
+  font-size: var(--fs-200);
+}
+
+.imagery-list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imagery-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-2) var(--sp-4);
+  align-items: start;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--ink);
+}
+
+.imagery-item-main {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.imagery-item-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.imagery-item-title b {
+  color: var(--bone);
+  font-size: var(--fs-300);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.imagery-badge {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-1);
+  color: var(--bone-3);
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.imagery-badge.is-bound {
+  border-color: color-mix(in srgb, var(--chlorophyll) 55%, transparent);
+  color: var(--chlorophyll);
+}
+
+.imagery-item-meta {
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+}
+
+.imagery-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: fit-content;
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+  cursor: pointer;
+}
+
+.imagery-toggle input {
+  width: 0.95rem;
+  height: 0.95rem;
+  accent-color: var(--pollen);
+}
+
+.imagery-bind {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--ink-2);
+}
+
+.imagery-bind-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.imagery-bind-actions .btn,
+.imagery-item-actions .btn {
+  min-height: 0;
+  padding: 0.35rem 0.65rem;
+  font-size: var(--fs-100);
+}
+
+.imagery-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  justify-content: flex-end;
+}
+
+@media (max-width: 720px) {
+  .imagery-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .imagery-item-actions {
+    justify-content: flex-start;
+  }
+
+  .imagery-form-actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
