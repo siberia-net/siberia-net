@@ -401,17 +401,6 @@ label > input[type="radio"] {
   background: var(--clay);
 }
 
-.status-link,
-.status-sep,
-.status-spacer {
-  font-size: var(--fs-200);
-  color: var(--bone-3);
-}
-
-.status-warn {
-  color: var(--pollen);
-}
-
 .progress-track,
 .update-progress {
   height: 2px;

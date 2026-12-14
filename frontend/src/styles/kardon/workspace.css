@@ -934,17 +934,6 @@
   font-size: var(--fs-200);
 }
 
-.workspace-statusbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-4);
-  border-top: 1px solid var(--line);
-  font-size: var(--fs-200);
-  color: var(--bone-3);
-}
-
 .workspace-alert,
 .workspace-note {
   font-size: var(--fs-200);
