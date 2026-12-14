@@ -1386,7 +1386,12 @@ if (STATIC / "index.html").exists():
         candidate = (STATIC / full_path).resolve()
         if candidate.is_file() and candidate.is_relative_to(STATIC.resolve()):
             return FileResponse(candidate)
-        return FileResponse(STATIC / "index.html")
+        # HTML оболочки не кэшируем: иначе после обновления браузер держит
+        # старые ссылки на хэшированные бандлы и приложение не открывается.
+        return FileResponse(
+            STATIC / "index.html",
+            headers={"Cache-Control": "no-cache"},
+        )
 else:
 
     @app.get("/", response_class=HTMLResponse)

@@ -14,7 +14,7 @@
   --agro-bad: #d98578;
   --agro-radius: 10px;
   min-height: 100vh;
-  padding: 92px 24px 72px;
+  padding: 28px 24px 72px;
   background: var(--agro-bg);
   color: var(--agro-text);
 }
@@ -33,7 +33,7 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 24px;
   align-items: end;
-  padding-bottom: 18px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--agro-line);
 }
 
@@ -47,7 +47,7 @@
 
 .agro-head h1 {
   margin: 0;
-  font-size: clamp(28px, 3.4vw, 42px);
+  font-size: clamp(26px, 2.8vw, 36px);
   font-weight: 400;
   letter-spacing: -0.02em;
 }
@@ -170,15 +170,18 @@
 .agro-field-card {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
   margin: 0;
-  background: var(--agro-line);
+  background: var(--agro-panel-2);
   border: 1px solid var(--agro-line);
   border-radius: 7px;
   overflow: hidden;
 }
 
-.agro-field-card div { padding: 9px 11px; background: var(--agro-panel-2); }
+.agro-field-card div {
+  padding: 9px 11px;
+  background: var(--agro-panel-2);
+  box-shadow: inset -1px -1px 0 var(--agro-line);
+}
 .agro-field-card dt { color: var(--agro-faint); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
 .agro-field-card dd { margin: 3px 0 0; font-size: 12.5px; }
 .agro-field-notes { grid-column: 1 / -1; }
@@ -852,7 +855,7 @@
 }
 
 @media (max-width: 900px) {
-  .agro-page { padding: 84px 16px 56px; }
+  .agro-page { padding: 20px 16px 56px; }
   .agro-head { grid-template-columns: minmax(0, 1fr); }
   .agro-grid { grid-template-columns: minmax(0, 1fr); }
   .agro-controls { gap: 16px; }
@@ -915,9 +918,56 @@
 .agro-tabpanel { display: grid; gap: 18px; }
 .agro-tabpanel > * { min-width: 0; }
 
-@media (max-width: 640px) {
-  .agro-tabs { top: 64px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .agro-tabs::-webkit-scrollbar { display: none; }
+.agro-plan-meta { display: flex; align-items: center; gap: 10px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .agro-tabpanel { animation: agro-panel-in 0.22s ease-out both; }
 }
 
-.agro-plan-meta { display: flex; align-items: center; gap: 10px; }
+@keyframes agro-panel-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .agro-tabs {
+    top: 60px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+  }
+
+  .agro-tabs::-webkit-scrollbar { display: none; }
+
+  .agro-panel-head { flex-wrap: wrap; row-gap: 8px; }
+  .agro-model-select { width: 100%; max-width: 100%; }
+
+  .agro-head { gap: 14px; padding-bottom: 12px; }
+  .agro-head h1 { font-size: 24px; }
+  .agro-lead { margin-top: 8px; font-size: 12.5px; }
+  .agro-stats div { padding: 10px 12px; }
+  .agro-stats dd { font-size: 18px; }
+}
+
+.agro-textlink {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--agro-accent);
+  font: inherit;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.agro-textlink:hover { text-decoration: underline; }
+.agro-textlink:focus-visible { outline: 2px solid var(--agro-accent); outline-offset: 3px; }
+
+.agro-field-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 12px;
+}

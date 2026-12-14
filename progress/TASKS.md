@@ -23,6 +23,8 @@
 | A-063 | Порядок в `ml/` и `research/deploy` | P2 | VERIFIED | `ml/fire_smoke/`, README |
 | A-064 | Последний план при открытии без создания нового | P1 | VERIFIED | `GET /plans/{id}`, база стабильна |
 | A-065 | CSS в `frontend/src/styles/` | P2 | VERIFIED | 14 файлов, порядок сохранён |
+| A-066 | Плотность, мобильная адаптация и a11y вкладок | P1 | VERIFIED | tablist/клавиатура, 341 px без overflow |
+| A-067 | `Cache-Control: no-cache` для HTML-оболочки | P0 | VERIFIED | тест в `test_web.py` |
 | A-048 | Реорганизация репозитория (`kardon/`, `research/`, `static/`) | P1 | VERIFIED | 172 теста, запуск API |
 | A-049 | Пересборка установщика после реорганизации | P0 | VERIFIED | 128,66 МиБ, `3CAB6337…1E04` |
 | A-050 | Пилот на реальных фото хозяйства | P1 | BLOCKED | нет снимков |

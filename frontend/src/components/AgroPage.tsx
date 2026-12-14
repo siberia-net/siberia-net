@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import {
   agroExchangeUrl,
   agroExportUrl,
@@ -75,8 +75,25 @@ const AGRO_TABS: { id: AgroTab; label: string; hint: string }[] = [
   { id: "reports", label: "Отчёты", hint: "PDF, последние планы, обмен с 1С" },
 ];
 
-function TabPanel({ active, children }: { active: boolean; children: ReactNode }) {
-  return active ? <div className="agro-tabpanel">{children}</div> : null;
+function TabPanel({
+  id,
+  active,
+  children,
+}: {
+  id: AgroTab;
+  active: boolean;
+  children: ReactNode;
+}) {
+  return active ? (
+    <div
+      className="agro-tabpanel"
+      role="tabpanel"
+      id={`agro-panel-${id}`}
+      aria-labelledby={`agro-tab-${id}`}
+    >
+      {children}
+    </div>
+  ) : null;
 }
 
 const MODEL_LABEL: Record<string, string> = {
@@ -192,6 +209,19 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   function selectTab(next: AgroTab) {
     setTab(next);
     window.history.replaceState(null, "", `#${next}`);
+  }
+
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const index = AGRO_TABS.findIndex((item) => item.id === tab);
+    let next = index;
+    if (event.key === "ArrowRight") next = (index + 1) % AGRO_TABS.length;
+    if (event.key === "ArrowLeft") next = (index - 1 + AGRO_TABS.length) % AGRO_TABS.length;
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = AGRO_TABS.length - 1;
+    selectTab(AGRO_TABS[next].id);
+    document.getElementById(`agro-tab-${AGRO_TABS[next].id}`)?.focus();
   }
 
   useEffect(() => {
@@ -638,11 +668,8 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               Данные синтетические — это демонстрация метода, а не поля клиента.
             </p>
             <div className="agro-head-actions">
-              <button className="btn small" type="button" onClick={() => onNavigate?.("/workspace")}>
-                Личный кабинет
-              </button>
-              <button className="btn small ghost" type="button" onClick={() => onNavigate?.("/app")}>
-                Анализатор
+              <button className="agro-textlink" type="button" onClick={() => onNavigate?.("/app")}>
+                Анализатор кадров →
               </button>
             </div>
           </div>
@@ -654,22 +681,31 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           </dl>
         </header>
 
-        <nav className="agro-tabs" aria-label="Разделы агропрофиля">
+        <nav
+          className="agro-tabs"
+          aria-label="Разделы агропрофиля"
+          role="tablist"
+        >
           {AGRO_TABS.map((item) => (
             <button
               key={item.id}
+              id={`agro-tab-${item.id}`}
               type="button"
+              role="tab"
               className={tab === item.id ? "agro-tab is-active" : "agro-tab"}
-              aria-pressed={tab === item.id}
+              aria-selected={tab === item.id}
+              aria-controls={`agro-panel-${item.id}`}
+              tabIndex={tab === item.id ? 0 : -1}
               title={item.hint}
               onClick={() => selectTab(item.id)}
+              onKeyDown={(event) => onTabKey(event)}
             >
               {item.label}
             </button>
           ))}
         </nav>
 
-        <TabPanel active={tab === "overview"}>
+        <TabPanel id="overview" active={tab === "overview"}>
           <section className="agro-controls" aria-label="Параметры плана">
             <label>
               <span>Остаток жидкости</span>
@@ -820,7 +856,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           </section>
         </TabPanel>
 
-        <TabPanel active={tab === "field"}>
+        <TabPanel id="field" active={tab === "field"}>
           <section className="agro-panel" aria-labelledby="agro-field-title">
             <div className="agro-panel-head">
               <h2 id="agro-field-title">Паспорт поля</h2>
@@ -858,17 +894,35 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               ) : null}
             </div>
             {activeField ? (
-              <dl className="agro-field-card">
-                <div><dt>Название</dt><dd>{activeField.name}</dd></div>
-                <div><dt>Культура</dt><dd>{activeField.crop || "—"}</dd></div>
-                <div><dt>Сезон</dt><dd>{activeField.season || "—"}</dd></div>
-                <div><dt>Площадь</dt><dd>{activeField.area_ha.toFixed(1)} га</dd></div>
-                <div><dt>Почва</dt><dd>{activeField.soil || "—"}</dd></div>
-                <div><dt>ID</dt><dd className="mono">{activeField.field_id}</dd></div>
-                <div className="agro-field-notes">
-                  <dt>Заметки</dt><dd>{activeField.notes || "—"}</dd>
+              <>
+                <dl className="agro-field-card">
+                  <div><dt>Название</dt><dd>{activeField.name}</dd></div>
+                  <div><dt>Культура</dt><dd>{activeField.crop || "—"}</dd></div>
+                  <div><dt>Сезон</dt><dd>{activeField.season || "—"}</dd></div>
+                  <div><dt>Площадь</dt><dd>{activeField.area_ha.toFixed(1)} га</dd></div>
+                  <div><dt>Почва</dt><dd>{activeField.soil || "—"}</dd></div>
+                  <div><dt>ID</dt><dd className="mono">{activeField.field_id}</dd></div>
+                  <div className="agro-field-notes">
+                    <dt>Заметки</dt><dd>{activeField.notes || "—"}</dd>
+                  </div>
+                </dl>
+                <div className="agro-field-links">
+                  <button
+                    className="agro-textlink"
+                    type="button"
+                    onClick={() => selectTab("diagnosis")}
+                  >
+                    История наблюдений · {history.length} последних →
+                  </button>
+                  <button
+                    className="agro-textlink"
+                    type="button"
+                    onClick={() => selectTab("reports")}
+                  >
+                    Отчёты по полю →
+                  </button>
                 </div>
-              </dl>
+              </>
             ) : (
               <p className="agro-note">Поле ещё не создано.</p>
             )}
@@ -916,7 +970,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           </section>
         </TabPanel>
 
-        <TabPanel active={tab === "diagnosis"}>
+        <TabPanel id="diagnosis" active={tab === "diagnosis"}>
           <section className="agro-panel agro-leaf" aria-labelledby="agro-leaf-title">
             <div className="agro-panel-head">
               <h2 id="agro-leaf-title">Диагностика листа</h2>
@@ -1159,7 +1213,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           </section>
         </TabPanel>
 
-        <TabPanel active={tab === "fleet"}>
+        <TabPanel id="fleet" active={tab === "fleet"}>
           <section className="agro-panel" aria-labelledby="agro-equipment-title">
             <div className="agro-panel-head">
               <h2 id="agro-equipment-title">Оборудование</h2>
@@ -1412,7 +1466,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           </section>
         </TabPanel>
 
-        <TabPanel active={tab === "economics"}>
+        <TabPanel id="economics" active={tab === "economics"}>
           <section className="agro-panel" aria-labelledby="agro-compare-title">
             <div className="agro-panel-head">
               <h2 id="agro-compare-title">Сравнение стратегий</h2>
@@ -1508,7 +1562,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           </section>
         </TabPanel>
 
-        <TabPanel active={tab === "reports"}>
+        <TabPanel id="reports" active={tab === "reports"}>
           <section className="agro-panel" aria-labelledby="agro-reports-title">
             <div className="agro-panel-head">
               <h2 id="agro-reports-title">Отчётность</h2>

@@ -275,3 +275,9 @@ def test_upload_rejects_unknown_format(tmp_path, monkeypatch):
         files={"file": ("notes.txt", b"not an image", "text/plain")},
     )
     assert response.status_code == 400
+
+def test_spa_shell_is_not_cached() -> None:
+    client = TestClient(app)
+    response = client.get("/agro")
+    assert response.status_code == 200
+    assert response.headers.get("cache-control") == "no-cache"
