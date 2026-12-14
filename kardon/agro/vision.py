@@ -99,6 +99,11 @@ class AgroVisionModel:
     def model_name(self) -> str:
         return self.model_path.parent.name or self.model_path.stem
 
+    @property
+    def classes(self) -> list[str]:
+        _session, classes = self._load()
+        return classes
+
     def _load(self) -> tuple[Any, list[str]]:
         if self._session is not None and self._classes is not None:
             return self._session, self._classes

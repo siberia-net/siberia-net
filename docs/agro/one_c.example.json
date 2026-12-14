@@ -1,0 +1,13 @@
+{
+  "base_url": "http://1c.example.local/base",
+  "organization": "ООО «Поле»",
+  "warehouse": "Склад №1",
+  "responsible": "Иванов И.И.",
+  "username": "kardon",
+  "password": "change-me",
+  "timeout": 10,
+  "mapping": {
+    "treat": "Опрыскивание",
+    "scout": "Осмотр"
+  }
+}

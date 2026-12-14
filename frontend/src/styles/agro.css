@@ -971,3 +971,5 @@
   gap: 8px 18px;
   margin-top: 12px;
 }
+
+.agro-exchange-issues { display: grid; gap: 4px; flex-basis: 100%; }

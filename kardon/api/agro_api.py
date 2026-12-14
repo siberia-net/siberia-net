@@ -38,7 +38,7 @@ from kardon.agro.models import (
     model_dir,
     select_model,
 )
-from kardon.agro.one_c import build_payload, load_config
+from kardon.agro.one_c import build_payload, load_config, validate_payload
 from kardon.agro.one_c import send as send_to_1c
 from kardon.agro.planner import compare_strategies, plan_field
 from kardon.agro.report import (
@@ -495,7 +495,7 @@ def one_c_preview(plan_id: str) -> dict[str, object]:
         if not packet.valid:
             raise HTTPException(status_code=409, detail='; '.join(packet.issues))
         payload = build_payload(plan, packet, load_config())
-    return {'payload': payload}
+    return {'payload': payload, 'issues': validate_payload(payload)}
 
 
 @router.post('/plans/{plan_id}/1c/send')

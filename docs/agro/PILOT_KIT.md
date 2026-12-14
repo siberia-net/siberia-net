@@ -56,6 +56,25 @@ pilot/
 
 Дубликаты удаляются по SHA-256, битые файлы пропускаются с ошибкой в отчёте.
 
+## Оценка модели на фото хозяйства
+
+Когда фото разложены по папкам-меткам (или есть CSV `file;label`), метрики
+считаются тем же препроцессингом, что в приложении:
+
+```powershell
+.venv\Scripts\python.exe ml\training\eval_farm_folder.py "D:\Фото\pilot" `
+  --mapping "D:\Фото\labels.json" `
+  --out-dir "D:\KARDON-pilot\metrics"
+```
+
+`labels.json` сопоставляет папку с классом модели, например
+`{"problem": "Apple Scab Leaf", "healthy": "Apple leaf"}`. Без сопоставления
+метки сравниваются как есть.
+
+Результат: `farm-*.json` (accuracy, macro-F1, precision/recall по классам,
+калибровка, топ-ошибки) и `farm-*.md` для отчёта. Меньше 30 фото — оценка
+предварительная.
+
 ## Что передать разработчику
 
 1. Манифест CSV/JSON.

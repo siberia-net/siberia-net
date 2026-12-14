@@ -1710,7 +1710,7 @@ export function getOneCStatus(): Promise<OneCStatus> {
   return request("/api/agro/1c/status");
 }
 
-export function previewOneC(planId: string): Promise<{ payload: Record<string, unknown> }> {
+export function previewOneC(planId: string): Promise<{ payload: Record<string, unknown>; issues?: string[] }> {
   return request(`/api/agro/plans/${encodeURIComponent(planId)}/1c/preview`);
 }
 

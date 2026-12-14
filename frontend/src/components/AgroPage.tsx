@@ -151,7 +151,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [exchanges, setExchanges] = useState<AgroExchangeRecord[]>([]);
   const [exchangeError, setExchangeError] = useState("");
   const [oneC, setOneC] = useState<OneCStatus | null>(null);
-  const [oneCPreview, setOneCPreview] = useState<{ rows: number; liters: number } | null>(null);
+  const [oneCPreview, setOneCPreview] = useState<{ rows: number; liters: number; issues: string[] } | null>(null);
   const [equipment, setEquipment] = useState<AgroEquipment[]>([]);
   const [showEquipmentForm, setShowEquipmentForm] = useState(false);
   const [eqName, setEqName] = useState("");
@@ -487,7 +487,11 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     try {
       const data = await previewOneC(plan.plan_id);
       const totals = (data.payload as { totals?: { rows?: number; liters?: number } }).totals;
-      setOneCPreview({ rows: totals?.rows ?? 0, liters: totals?.liters ?? 0 });
+      setOneCPreview({
+        rows: totals?.rows ?? 0,
+        liters: totals?.liters ?? 0,
+        issues: data.issues ?? [],
+      });
     } catch (reason) {
       setExchangeError(reason instanceof Error ? reason.message : "OData недоступен");
     }
@@ -1653,6 +1657,13 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                   </button>
                   {oneCPreview ? (
                     <span>{oneCPreview.rows} строк · {oneCPreview.liters.toFixed(1)} л</span>
+                  ) : null}
+                  {oneCPreview?.issues.length ? (
+                    <span className="agro-exchange-issues">
+                      {oneCPreview.issues.map((issue) => (
+                        <em key={issue} className="agro-exchange-issue">{issue}</em>
+                      ))}
+                    </span>
                   ) : null}
                 </div>
                 {exchange ? (
