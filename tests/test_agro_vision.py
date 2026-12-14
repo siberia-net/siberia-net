@@ -15,11 +15,13 @@ from app.agro.store import (
     get_plan,
     list_fields,
     list_observations,
+    list_service,
     save_equipment,
     save_field,
     save_measurement,
     save_observation,
     save_plan,
+    save_service,
     search_observations,
 )
 from app.agro.vision import AgroVisionModel, preprocess, split_label
@@ -155,6 +157,23 @@ def test_equipment_anomaly(tmp_path: Path) -> None:
         )
     findings = equipment_anomalies(db_path=db)
     assert any(item['equipment_id'] == 'eq-x' and item['is_anomaly'] for item in findings)
+
+
+def test_service_roundtrip(tmp_path: Path) -> None:
+    db = tmp_path / 'kardon.db'
+    save_equipment(equipment_id='eq-s', name='S', kind='насос', db_path=db)
+    service_id = save_service(
+        equipment_id='eq-s',
+        kind='maintenance',
+        description='Замена фильтра',
+        hours=2,
+        cost=1500,
+        performed_at='2026-12-14',
+        db_path=db,
+    )
+    items = list_service('eq-s', db_path=db)
+    assert items[0]['id'] == service_id
+    assert items[0]['description'] == 'Замена фильтра'
 
 
 def test_plan_store_roundtrip(tmp_path: Path) -> None:

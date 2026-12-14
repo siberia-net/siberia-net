@@ -158,6 +158,21 @@ def test_model_registry_api() -> None:
     assert client.post('/api/agro/models/select', json={'model': 'missing'}).status_code == 404
 
 
+def test_service_api() -> None:
+    equipment = client.get('/api/agro/equipment').json()['items']
+    equipment_id = equipment[0]['equipment_id']
+    created = client.post(
+        f'/api/agro/equipment/{equipment_id}/service',
+        json={'kind': 'maintenance', 'description': 'ТО', 'hours': 1, 'cost': 100},
+    )
+    assert created.status_code == 200
+    assert created.json()['service_id']
+    history = client.get(f'/api/agro/equipment/{equipment_id}/service').json()['items']
+    assert history
+    assert history[0]['description'] == 'ТО'
+    assert client.get('/api/agro/equipment/missing/service').status_code == 404
+
+
 def test_role_gate() -> None:
     assert client.get('/api/agro/role').json()['role'] in {'viewer', 'operator', 'expert'}
     client.post('/api/agro/role', json={'role': 'viewer'})

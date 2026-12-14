@@ -105,6 +105,18 @@ CREATE TABLE IF NOT EXISTS agro_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS agro_service (
+  id TEXT PRIMARY KEY,
+  equipment_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  description TEXT NOT NULL,
+  hours REAL NOT NULL DEFAULT 0,
+  cost REAL NOT NULL DEFAULT 0,
+  performed_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agro_service_equipment
+  ON agro_service(equipment_id, performed_at DESC);
 """
 
 _READY: set[str] = set()
@@ -370,6 +382,63 @@ def review_observation(
     finally:
         db.close()
     return get_observation(observation_id, db_path)
+
+
+def save_service(
+    *,
+    equipment_id: str,
+    kind: str,
+    description: str,
+    hours: float = 0,
+    cost: float = 0,
+    performed_at: str = '',
+    db_path: str | Path | None = None,
+) -> str:
+    if kind not in ('maintenance', 'repair', 'inspection'):
+        raise ValueError('Invalid service kind')
+    if not description.strip():
+        raise ValueError('Empty service description')
+    if get_equipment(equipment_id, db_path) is None:
+        raise ValueError('Equipment not found')
+    identifier = f'srv-{uuid.uuid4().hex[:10]}'
+    db = _db(db_path)
+    try:
+        db.execute(
+            'INSERT INTO agro_service (id, equipment_id, kind, description, hours, '
+            'cost, performed_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            (
+                identifier,
+                equipment_id,
+                kind,
+                description.strip(),
+                hours,
+                cost,
+                performed_at or datetime.now(UTC).date().isoformat(),
+                datetime.now(UTC).isoformat(timespec='seconds'),
+            ),
+        )
+        db.commit()
+    finally:
+        db.close()
+    return identifier
+
+
+def list_service(
+    equipment_id: str, limit: int = 100, db_path: str | Path | None = None
+) -> list[dict[str, object]]:
+    if limit < 1:
+        raise ValueError('limit must be positive')
+    db = _db(db_path)
+    try:
+        rows = db.execute(
+            'SELECT id, equipment_id, kind, description, hours, cost, performed_at, '
+            'created_at FROM agro_service WHERE equipment_id = ? '
+            'ORDER BY performed_at DESC, created_at DESC LIMIT ?',
+            (equipment_id, limit),
+        ).fetchall()
+    finally:
+        db.close()
+    return [dict(row) for row in rows]
 
 
 def list_confirmed_observations(

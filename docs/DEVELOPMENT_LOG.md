@@ -1417,3 +1417,9 @@ MCP проверяется через `opencode mcp list` (должно быть
   дедупликация, опциональная классификация, манифест CSV/JSON.
 - `docs/agro/PILOT_KIT.md`: требования к съёмке и передаче данных.
 - `tests/test_farm_collector.py`; HANDOFF обновлён.
+
+## 2026-12-14 — журнал обслуживания оборудования
+
+- `agro_service` + `save_service`/`list_service`; API POST/GET.
+- 24 agro-теста, ruff чист.
+- UI журнала пока нет: API готов, следующий шаг — таблица в карточке.

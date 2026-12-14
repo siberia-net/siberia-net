@@ -57,6 +57,7 @@ from app.agro.store import (
     list_measurements,
     list_observations,
     list_plans,
+    list_service,
     review_observation,
     save_equipment,
     save_exchange,
@@ -64,6 +65,7 @@ from app.agro.store import (
     save_measurement,
     save_observation,
     save_plan,
+    save_service,
     search_observations,
     set_setting,
 )
@@ -130,6 +132,14 @@ class ReviewRequest(BaseModel):
 class OneCSendRequest(BaseModel):
     dry_run: bool = True
     confirm: bool = False
+
+
+class ServiceCreate(BaseModel):
+    kind: Literal['maintenance', 'repair', 'inspection']
+    description: str = Field(min_length=1, max_length=500)
+    hours: float = Field(default=0, ge=0, le=1_000_000)
+    cost: float = Field(default=0, ge=0, le=1_000_000_000)
+    performed_at: str = Field(default='', max_length=40)
 
 
 def _fleet_for_budget(
@@ -856,6 +866,32 @@ def add_measurement(
         'measurement_id': measurement_id,
         'anomalies': equipment_anomalies(),
     }
+
+
+@router.post('/equipment/{equipment_id}/service')
+def add_service(equipment_id: str, body: ServiceCreate) -> dict[str, object]:
+    try:
+        service_id = save_service(
+            equipment_id=equipment_id,
+            kind=body.kind,
+            description=body.description,
+            hours=body.hours,
+            cost=body.cost,
+            performed_at=body.performed_at,
+        )
+    except ValueError as error:
+        status = 404 if 'not found' in str(error) else 422
+        raise HTTPException(status_code=status, detail=str(error)) from error
+    return {'service_id': service_id, 'items': list_service(equipment_id)}
+
+
+@router.get('/equipment/{equipment_id}/service')
+def service_log(equipment_id: str, limit: int = 50) -> dict[str, object]:
+    if not 1 <= limit <= 500:
+        raise HTTPException(status_code=422, detail='limit вне диапазона 1..500')
+    if get_equipment(equipment_id) is None:
+        raise HTTPException(status_code=404, detail='оборудование не найдено')
+    return {'items': list_service(equipment_id, limit)}
 
 
 @router.get('/equipment/{equipment_id}/measurements')
