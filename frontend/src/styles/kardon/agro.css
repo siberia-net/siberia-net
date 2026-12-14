@@ -396,11 +396,36 @@
 
 .agro-field-card {
   display: grid;
-  gap: var(--sp-3);
-  padding: var(--sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--sp-4) var(--sp-5);
+  padding: var(--sp-5);
   border: 1px solid var(--line);
   border-radius: var(--r-2);
   background: var(--ink-2);
+}
+
+.agro-field-card > div {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.agro-field-card dt {
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.agro-field-card dd {
+  font-size: var(--fs-400);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.agro-field-card .agro-field-notes {
+  grid-column: 1 / -1;
 }
 
 .agro-field-form {

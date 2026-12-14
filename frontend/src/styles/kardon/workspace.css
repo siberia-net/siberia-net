@@ -615,6 +615,17 @@
   gap: var(--sp-2);
 }
 
+.org-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.org-grid label {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
 .report-order-row,
 .model-row,
 .photos-card,

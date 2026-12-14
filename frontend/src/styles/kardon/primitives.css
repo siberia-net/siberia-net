@@ -131,6 +131,43 @@ label {
   font-size: var(--fs-200);
 }
 
+/* Поля без класса внутри подписи: единый вид на всех поверхностях. */
+label > input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+label > select,
+label > textarea,
+.org-grid input:not([type="file"]),
+.workspace-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.agro-field-form input:not([type="checkbox"]):not([type="file"]),
+.agro-approve input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--ink-2);
+  color: var(--bone);
+  font-size: var(--fs-300);
+  transition: border-color var(--dur-1) var(--ease);
+}
+
+label > input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
+label > select:focus-visible,
+label > textarea:focus-visible {
+  border-color: var(--pollen);
+  outline: none;
+}
+
+label > input[type="file"] {
+  width: 100%;
+  color: var(--bone-3);
+  font-size: var(--fs-200);
+}
+
+label > input[type="checkbox"],
+label > input[type="radio"] {
+  accent-color: var(--pollen);
+}
+
 /* Панели и секции. */
 .panel,
 .settings-panel,
