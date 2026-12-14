@@ -161,6 +161,19 @@ def test_model_registry_api() -> None:
     assert client.post('/api/agro/models/select', json={'model': 'missing'}).status_code == 404
 
 
+def test_agro_economics() -> None:
+    equipment_id = client.get('/api/agro/equipment').json()['items'][0]['equipment_id']
+    client.post(
+        f'/api/agro/equipment/{equipment_id}/service',
+        json={'kind': 'inspection', 'description': 'Осмотр', 'hours': 1, 'cost': 500},
+    )
+    payload = client.get('/api/agro/economics').json()
+    assert payload['equipment_count'] >= 1
+    assert payload['service_records'] >= 1
+    assert payload['service_cost_total'] > 0
+    assert payload['service_cost_per_ha'] is not None
+
+
 def test_agro_summary_pdf() -> None:
     response = client.get('/api/agro/summary.pdf')
     assert response.status_code == 200
@@ -179,7 +192,7 @@ def test_service_api() -> None:
     assert created.json()['service_id']
     history = client.get(f'/api/agro/equipment/{equipment_id}/service').json()['items']
     assert history
-    assert history[0]['description'] == 'ТО'
+    assert any(item['description'] == 'ТО' for item in history)
     report = client.get(f'/api/agro/equipment/{equipment_id}/service.pdf')
     assert report.status_code == 200
     assert report.content.startswith(b'%PDF')

@@ -59,6 +59,7 @@ from kardon.agro.store import (
     get_plan,
     get_setting,
     list_confirmed_observations,
+    list_equipment,
     list_exchanges,
     list_fields,
     list_measurements,
@@ -867,6 +868,32 @@ def farm_summary() -> Response:
         media_type='application/pdf',
         headers={'Content-Disposition': 'attachment; filename="farm-summary.pdf"'},
     )
+
+
+@router.get('/economics')
+def economics() -> dict[str, object]:
+    """Фактические затраты по журналу ТО и площадь хозяйства."""
+    equipment = list_equipment()
+    service = [
+        row for item in equipment for row in list_service(str(item['equipment_id']), 500)
+    ]
+    fields = list_fields()
+    area = sum(float(field.get('area_ha') or 0) for field in fields)
+    cost = sum(float(row.get('cost') or 0) for row in service)
+    hours = sum(float(row.get('hours') or 0) for row in service)
+    by_kind: dict[str, float] = {}
+    for row in service:
+        key = str(row.get('kind') or 'other')
+        by_kind[key] = by_kind.get(key, 0.0) + float(row.get('cost') or 0)
+    return {
+        'service_cost_total': round(cost, 2),
+        'service_hours_total': round(hours, 2),
+        'service_records': len(service),
+        'service_by_kind': by_kind,
+        'equipment_count': len(equipment),
+        'area_ha': round(area, 2),
+        'service_cost_per_ha': round(cost / area, 2) if area else None,
+    }
 
 
 @router.get('/equipment')

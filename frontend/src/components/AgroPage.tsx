@@ -15,6 +15,7 @@ import {
   diagnoseBatch,
   diagnoseLeaf,
   getAgroEquipment,
+  getAgroEconomics,
   getAgroExchanges,
   getAgroFields,
   getAgroHistory,
@@ -34,6 +35,7 @@ import {
   type AgroAnswer,
   type AgroBatchItem,
   type AgroEquipment,
+  type AgroEconomics,
   type AgroExchangePreview,
   type AgroExchangeRecord,
   type AgroField,
@@ -145,6 +147,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [fieldError, setFieldError] = useState("");
   const [pricePerLiter, setPricePerLiter] = useState(1200);
   const [lossPerSector, setLossPerSector] = useState(15000);
+  const [economics, setEconomics] = useState<AgroEconomics | null>(null);
 
   useEffect(() => {
     getAgroModel()
@@ -165,6 +168,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     getAgroEquipment()
       .then((data) => setEquipment(data.items))
       .catch(() => setEquipment([]));
+    getAgroEconomics()
+      .then(setEconomics)
+      .catch(() => setEconomics(null));
     getAgroRole()
       .then((data) => setRole(data.role))
       .catch(() => setRole("operator"));
@@ -1346,6 +1352,30 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               <div><dt>Чистый эффект</dt><dd>{money(net)}</dd></div>
               <div><dt>ROI</dt><dd>{(roi * 100).toFixed(0)}%</dd></div>
             </dl>
+            {economics && economics.service_records ? (
+              <dl className="agro-econ-metrics">
+                <div>
+                  <dt>Затраты на ТО, факт</dt>
+                  <dd>{money(economics.service_cost_total)}</dd>
+                </div>
+                <div>
+                  <dt>Записей в журнале</dt>
+                  <dd>{economics.service_records}</dd>
+                </div>
+                <div>
+                  <dt>ТО на гектар</dt>
+                  <dd>
+                    {economics.service_cost_per_ha === null
+                      ? "—"
+                      : money(economics.service_cost_per_ha)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Моточасы работ</dt>
+                  <dd>{economics.service_hours_total} ч</dd>
+                </div>
+              </dl>
+            ) : null}
           </div>
           <p className="agro-note">
             Сценарная оценка: ожидаемая польза = Σ риска обработанных задач × потери

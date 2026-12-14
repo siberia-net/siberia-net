@@ -1510,6 +1510,20 @@ export function getAgroExchanges(limit = 8): Promise<{ items: AgroExchangeRecord
   return request(`/api/agro/exchanges?limit=${limit}`);
 }
 
+export type AgroEconomics = {
+  service_cost_total: number;
+  service_hours_total: number;
+  service_records: number;
+  service_by_kind: Record<string, number>;
+  equipment_count: number;
+  area_ha: number;
+  service_cost_per_ha: number | null;
+};
+
+export function getAgroEconomics(): Promise<AgroEconomics> {
+  return request("/api/agro/economics");
+}
+
 export type AgroEquipment = {
   equipment_id: string;
   name: string;
