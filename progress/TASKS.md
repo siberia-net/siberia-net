@@ -54,6 +54,8 @@
 | A-041 | Подтверждение/исправление наблюдений | P1 | VERIFIED | confirm → confirmed, correct/reject |
 | A-042 | Экспорт подтверждённой разметки JSONL/CSV | P1 | VERIFIED | `/api/agro/training/export` |
 | A-043 | OData-адаптер 1С: preview, dry-run, confirm | P1 | VERIFIED | 17 строк; 409/422 проверены |
+| A-044 | Пилотный набор фото и манифест | P1 | VERIFIED | тест манифеста, дедупликация sha256 |
+| A-045 | HANDOFF и очистка корня | P2 | VERIFIED | нет лишних файлов, ruff чист |
 
 
 ## Итерация 26 — KARDON 1.3.0

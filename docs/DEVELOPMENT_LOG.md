@@ -1410,3 +1410,10 @@ MCP проверяется через `opencode mcp list` (должно быть
 - API status/preview/send; UI статус и предпросмотр.
 - Проверено: 17 строк, dry-run; без конфигурации 409, без confirm 422.
 - RC с OData: 128,62 МиБ, SHA-256 `2A7130BA…115B2`; exe model/OData отвечают.
+
+## 2026-12-14 — пилотный набор для хозяйства
+
+- `tools/collect_farm_photos.py`: изображения, SHA-256, EXIF-дата/GPS,
+  дедупликация, опциональная классификация, манифест CSV/JSON.
+- `docs/agro/PILOT_KIT.md`: требования к съёмке и передаче данных.
+- `tests/test_farm_collector.py`; HANDOFF обновлён.
