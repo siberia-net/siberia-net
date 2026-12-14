@@ -4,6 +4,7 @@ import {
   agroExportUrl,
   agroReportUrl,
   agroServiceReportUrl,
+  agroSummaryUrl,
   agroTrainingExportUrl,
   approveAgroPlan,
   addAgroService,
@@ -1086,7 +1087,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                       })}
                     </time>
                     <span className="agro-history-label">
-                      {item.crop} · {item.disease}
+                      {item.crop ? `${item.crop} · ${item.disease}` : item.disease}
                     </span>
                     <span>{Math.round(item.confidence * 100)}%</span>
                     <span className="agro-history-meta">{item.sector_id}</span>
@@ -1349,6 +1350,40 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           <p className="agro-note">
             Сценарная оценка: ожидаемая польза = Σ риска обработанных задач × потери
             с сектора. Это не измерение урожая и не обещание экономии.
+          </p>
+        </section>
+
+        <section className="agro-panel" aria-labelledby="agro-reports-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-reports-title">Отчётность</h2>
+            <span className="agro-meta">PDF из сохранённых записей</span>
+          </div>
+          <div className="agro-exports">
+            <a className="btn small ghost" href={agroSummaryUrl()} download>
+              Сводка хозяйства
+            </a>
+            {activeField ? (
+              <a
+                className="btn small ghost"
+                href={`/api/agro/fields/${activeField.field_id}/report.pdf`}
+                download
+              >
+                Паспорт поля
+              </a>
+            ) : null}
+            {approved && plan ? (
+              <a
+                className="btn small ghost"
+                href={agroReportUrl(plan.plan_id)}
+                download
+              >
+                Задание на обработку
+              </a>
+            ) : null}
+          </div>
+          <p className="agro-note">
+            Отчёты собираются локально и не требуют интернета. Задание на обработку
+            доступно только после утверждения плана.
           </p>
         </section>
 

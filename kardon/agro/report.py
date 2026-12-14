@@ -148,6 +148,145 @@ def build_field_pdf(
     return bytes(pdf.output())
 
 
+def build_farm_pdf(
+    fields: list[dict[str, object]],
+    observations: list[dict[str, object]],
+    plans: list[dict[str, object]],
+    equipment: list[dict[str, object]],
+    service: list[dict[str, object]],
+) -> bytes:
+    """Сводка хозяйства: поля, наблюдения, планы, техника и работы."""
+    try:
+        from fpdf import FPDF
+    except ImportError as error:
+        raise ReportUnavailable('fpdf2 не установлен') from error
+
+    sans, bold = _font()
+    pdf = FPDF(unit='mm', format='A4')
+    pdf.set_auto_page_break(True, margin=18)
+    pdf.set_margins(18, 16, 18)
+    pdf.add_font('Sans', '', sans)
+    pdf.add_font('Sans', 'B', bold)
+    pdf.add_page()
+
+    pdf.set_font('Sans', '', 8)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 5, 'KARDON · офлайн-аналитика', new_x='LMARGIN', new_y='NEXT')
+    pdf.set_font('Sans', 'B', 18)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 9, 'Сводка хозяйства', new_x='LMARGIN', new_y='NEXT')
+    pdf.set_font('Sans', '', 9)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(
+        0, 5,
+        'Собрано из записей приложения на дату формирования',
+        new_x='LMARGIN', new_y='NEXT',
+    )
+    pdf.set_draw_color(*ACCENT)
+    pdf.set_line_width(0.7)
+    y = pdf.get_y() + 2
+    pdf.line(pdf.l_margin, y, pdf.w - pdf.r_margin, y)
+    pdf.set_y(y + 6)
+
+    area = sum(float(field.get('area_ha') or 0) for field in fields)
+    review = sum(1 for item in observations if item.get('needs_review'))
+    confirmed = sum(
+        1 for item in observations if item.get('review_status') == 'confirmed'
+    )
+    last_plan = plans[0] if plans else None
+    total_cost = sum(float(item.get('cost') or 0) for item in service)
+
+    _section(pdf, 'Сводка')
+    pdf.set_font('Sans', '', 9)
+    rows = [
+        ('Полей', f'{len(fields)} · {area:.1f} га'),
+        ('Наблюдений', f'{len(observations)} · требуют проверки: {review} · подтверждено: {confirmed}'),
+        ('Планов', str(len(plans))),
+        ('Техники', str(len(equipment))),
+        ('Стоимость работ', f'{total_cost:,.0f}'.replace(',', ' ') + ' ₽'),
+    ]
+    if last_plan:
+        rows.append((
+            'Последний план',
+            f'{last_plan.get("plan_id", "")} · {last_plan.get("state", "")}',
+        ))
+    for label, value in rows:
+        pdf.set_text_color(*MUTED)
+        pdf.cell(46, 6, label)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(0, 6, str(value), new_x='LMARGIN', new_y='NEXT')
+
+    _section(pdf, 'Поля')
+    if not fields:
+        pdf.set_font('Sans', '', 9)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(0, 6, 'Полей нет.', new_x='LMARGIN', new_y='NEXT')
+    else:
+        pdf.set_font('Sans', 'B', 8)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(70, 6, 'Поле', border='B')
+        pdf.cell(46, 6, 'Культура', border='B')
+        pdf.cell(20, 6, 'Сезон', border='B')
+        pdf.cell(0, 6, 'Площадь, га', border='B', align='R', new_x='LMARGIN', new_y='NEXT')
+        pdf.set_font('Sans', '', 8)
+        pdf.set_text_color(*INK)
+        for field in fields:
+            if pdf.get_y() > pdf.h - 30:
+                pdf.add_page()
+            pdf.cell(70, 6, str(field.get('name', ''))[:44])
+            pdf.cell(46, 6, str(field.get('crop', ''))[:28])
+            pdf.cell(20, 6, str(field.get('season', '')))
+            pdf.cell(
+                0, 6, f'{float(field.get("area_ha") or 0):g}',
+                align='R', new_x='LMARGIN', new_y='NEXT',
+            )
+
+    _section(pdf, 'Техника')
+    if not equipment:
+        pdf.set_font('Sans', '', 9)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(0, 6, 'Техники нет.', new_x='LMARGIN', new_y='NEXT')
+    else:
+        pdf.set_font('Sans', 'B', 8)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(70, 6, 'Название', border='B')
+        pdf.cell(34, 6, 'Тип', border='B')
+        pdf.cell(24, 6, 'Моточасы', border='B', align='R')
+        pdf.cell(0, 6, 'Следующее ТО', border='B', new_x='LMARGIN', new_y='NEXT')
+        pdf.set_font('Sans', '', 8)
+        pdf.set_text_color(*INK)
+        for item in equipment:
+            if pdf.get_y() > pdf.h - 30:
+                pdf.add_page()
+            pdf.cell(70, 6, str(item.get('name', ''))[:44])
+            pdf.cell(34, 6, str(item.get('kind', ''))[:20])
+            pdf.cell(24, 6, f'{float(item.get("hours") or 0):g}', align='R')
+            pdf.cell(
+                0, 6,
+                f'{item.get("next_service") or "—"} · {item.get("status") or ""}',
+                new_x='LMARGIN', new_y='NEXT',
+            )
+
+    _section(pdf, 'Ограничения')
+    pdf.set_font('Sans', '', 8)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(
+        0, 5,
+        'Сводка описывает только сохранённые в KARDON записи. Она не заменяет '
+        'бухгалтерскую отчётность, акты выполненных работ и заключения '
+        'специалистов. Диагнозы модели требуют подтверждения агронома.',
+        new_x='LMARGIN', new_y='NEXT',
+    )
+
+    pdf.ln(10)
+    pdf.set_draw_color(*LINE)
+    pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + 70, pdf.get_y())
+    pdf.ln(2)
+    pdf.set_font('Sans', '', 8)
+    pdf.cell(0, 5, 'Подпись руководителя', new_x='LMARGIN', new_y='NEXT')
+    return bytes(pdf.output())
+
+
 def build_service_pdf(
     equipment: Mapping[str, object],
     items: list[dict[str, object]],

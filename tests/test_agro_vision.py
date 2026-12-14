@@ -33,6 +33,9 @@ client = TestClient(app)
 def test_split_label() -> None:
     assert split_label('Apple___Apple_scab') == ('Apple', 'Apple scab')
     assert split_label('Tomato___healthy') == ('Tomato', 'healthy')
+    assert split_label('Corn rust leaf') == ('Corn', 'rust leaf')
+    assert split_label('Bell pepper leaf') == ('Bell pepper', 'leaf')
+    assert split_label('Unknown thing') == ('', 'Unknown thing')
     assert split_label('Corn___Northern_Leaf_Blight') == (
         'Corn',
         'Northern Leaf Blight',

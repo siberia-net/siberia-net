@@ -161,6 +161,13 @@ def test_model_registry_api() -> None:
     assert client.post('/api/agro/models/select', json={'model': 'missing'}).status_code == 404
 
 
+def test_agro_summary_pdf() -> None:
+    response = client.get('/api/agro/summary.pdf')
+    assert response.status_code == 200
+    assert response.content.startswith(b'%PDF')
+    assert len(response.content) > 2000
+
+
 def test_service_api() -> None:
     equipment = client.get('/api/agro/equipment').json()['items']
     equipment_id = equipment[0]['equipment_id']

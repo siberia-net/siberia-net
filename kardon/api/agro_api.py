@@ -43,6 +43,7 @@ from kardon.agro.one_c import send as send_to_1c
 from kardon.agro.planner import compare_strategies, plan_field
 from kardon.agro.report import (
     ReportUnavailable,
+    build_farm_pdf,
     build_field_pdf,
     build_plan_pdf,
     build_service_pdf,
@@ -658,13 +659,25 @@ async def diagnose_batch(
     return {'items': items, 'total': len(files), 'errors': errors}
 
 
+def _public_observation(row: dict[str, object]) -> dict[str, object]:
+    """Не отдавать клиенту абсолютный путь к файлу на диске."""
+    item = dict(row)
+    name = Path(str(item.get('image_path') or '')).name
+    item['image_path'] = name
+    return item
+
+
 @router.get('/history')
 def history(
     limit: int = 50, field_id: str | None = None
 ) -> dict[str, object]:
     if not 1 <= limit <= 200:
         raise HTTPException(status_code=422, detail='limit вне диапазона 1..200')
-    return {'items': list_observations(limit, field_id)}
+    return {
+        'items': [
+            _public_observation(row) for row in list_observations(limit, field_id)
+        ]
+    }
 
 
 @router.post('/observations/{observation_id}/review')
@@ -681,7 +694,7 @@ def review(observation_id: str, body: ReviewRequest) -> dict[str, object]:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if item is None:
         raise HTTPException(status_code=404, detail='наблюдение не найдено')
-    return {'observation': item}
+    return {'observation': _public_observation(item)}
 
 
 @router.get('/training/export')
@@ -794,7 +807,12 @@ def field_card(field_id: str) -> dict[str, object]:
     field = get_field(field_id)
     if field is None:
         raise HTTPException(status_code=404, detail='поле не найдено')
-    return {'field': field, 'observations': list_observations(20, field_id)}
+    return {
+        'field': field,
+        'observations': [
+            _public_observation(row) for row in list_observations(20, field_id)
+        ],
+    }
 
 
 @router.get('/fields/{field_id}/report.pdf')
@@ -826,6 +844,29 @@ def _service_days_left(value: object) -> int | None:
     except ValueError:
         return None
     return (planned - date.today()).days
+
+
+@router.get('/summary.pdf')
+def farm_summary() -> Response:
+    """Сводка хозяйства: поля, наблюдения, планы, техника и работы."""
+    fields = list_fields()
+    observations = list_observations(500)
+    plans = list_plans(20)
+    equipment = ensure_demo_equipment()
+    service = [
+        row
+        for item in equipment
+        for row in list_service(str(item['equipment_id']), 200)
+    ]
+    try:
+        data = build_farm_pdf(fields, observations, plans, equipment, service)
+    except ReportUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    return Response(
+        content=data,
+        media_type='application/pdf',
+        headers={'Content-Disposition': 'attachment; filename="farm-summary.pdf"'},
+    )
 
 
 @router.get('/equipment')

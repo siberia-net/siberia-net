@@ -44,13 +44,32 @@ class AgroDiagnosis:
         }
 
 
-def split_label(label: str) -> tuple[str, str]:
-    """Turn ``Apple___Apple_scab`` into crop and readable disease."""
+CROP_PREFIXES = (
+    'bell pepper', 'squash', 'strawberry', 'raspberry', 'blueberry', 'sugarcane',
+    'apple', 'banana', 'cherry', 'corn', 'cucumber', 'grape', 'mango', 'melon',
+    'orange', 'peach', 'pepper', 'potato', 'rice', 'soybean', 'tomato', 'wheat',
+)
 
-    crop, _, disease = label.partition('___')
-    crop = crop.replace('_', ' ').strip() or label
-    disease = disease.replace('_', ' ').strip() or 'не указано'
-    return crop, disease
+
+def split_label(label: str) -> tuple[str, str]:
+    """Turn ``Apple___Apple_scab`` into crop and readable disease.
+
+    PlantDoc labels have no ``___`` separator ("Corn rust leaf"), so the crop is
+    taken from a known prefix and the rest becomes the disease.
+    """
+
+    crop, sep, disease = label.partition('___')
+    if sep:
+        crop = crop.replace('_', ' ').strip() or label
+        disease = disease.replace('_', ' ').strip() or 'не указано'
+        return crop, disease
+
+    text = label.replace('_', ' ').strip()
+    lowered = text.lower()
+    for prefix in sorted(CROP_PREFIXES, key=len, reverse=True):
+        if lowered.startswith(f'{prefix} '):
+            return text[: len(prefix)], text[len(prefix) + 1:].strip() or 'не указано'
+    return '', text
 
 
 def preprocess(image: Image.Image, size: int = 224) -> np.ndarray:
@@ -114,7 +133,9 @@ class AgroVisionModel:
         alternatives: list[tuple[str, float]] = []
         for label, value in ranked[1:]:
             alt_crop, alt_disease = split_label(label)
-            alternatives.append((f'{alt_crop} · {alt_disease}', value))
+            alternatives.append(
+                (f'{alt_crop} · {alt_disease}' if alt_crop else alt_disease, value)
+            )
         return AgroDiagnosis(
             crop=crop,
             disease=disease,

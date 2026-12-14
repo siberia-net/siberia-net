@@ -1502,6 +1502,10 @@ export function agroServiceReportUrl(equipmentId: string): string {
   return `/api/agro/equipment/${encodeURIComponent(equipmentId)}/service.pdf`;
 }
 
+export function agroSummaryUrl(): string {
+  return "/api/agro/summary.pdf";
+}
+
 export function getAgroExchanges(limit = 8): Promise<{ items: AgroExchangeRecord[] }> {
   return request(`/api/agro/exchanges?limit=${limit}`);
 }
