@@ -13,48 +13,6 @@ function formatUptime(seconds: number): string {
   return `${Math.round(seconds / 86400)} д`;
 }
 
-export function StatusStrip({
-  diagnostics,
-  queueCount,
-  modelName,
-  onOpenHealth,
-  onOpenPalette,
-}: {
-  diagnostics: Diagnostics | null;
-  queueCount: number;
-  modelName: string;
-  onOpenHealth: () => void;
-  onOpenPalette: () => void;
-}) {
-  const degraded = Boolean(
-    diagnostics && (diagnostics.models.degraded || diagnostics.disk.low || diagnostics.recovery.interrupted),
-  );
-  return (
-    <div className="workspace-statusbar" role="status" aria-label="Состояние приложения">
-      <span className={`status-dot${degraded ? " is-warn" : ""}`} aria-hidden="true" />
-      <span>{diagnostics?.app.version ? `KARDON ${diagnostics.app.version}` : "KARDON"}</span>
-      <span className="status-sep" aria-hidden="true" />
-      <span>{modelName || "модель не выбрана"}</span>
-      <span className="status-sep" aria-hidden="true" />
-      <span>{queueCount > 0 ? `в очереди ${queueCount}` : "очередь пуста"}</span>
-      {diagnostics?.disk.free_gb !== undefined && (
-        <>
-          <span className="status-sep" aria-hidden="true" />
-          <span className={diagnostics.disk.low ? "is-warn" : ""}>диск {diagnostics.disk.free_gb} ГБ</span>
-        </>
-      )}
-      {degraded && <span className="status-warn">ограниченный режим</span>}
-      <span className="status-spacer" />
-      <button type="button" className="status-link" onClick={onOpenHealth}>
-        Диагностика
-      </button>
-      <button type="button" className="status-link" onClick={onOpenPalette} title="Ctrl+K">
-        Поиск
-      </button>
-    </div>
-  );
-}
-
 export function HealthCenter({ open, onClose }: Props) {
   const [data, setData] = useState<Diagnostics | null>(null);
   const [error, setError] = useState("");

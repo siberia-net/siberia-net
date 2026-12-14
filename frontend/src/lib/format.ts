@@ -49,13 +49,3 @@ export function shortDate(value: string, lang = "ru"): string {
     minute: "2-digit",
   }).format(date);
 }
-
-export function confidenceTone(category: string): string {
-  if (category === "fire" || category === "fire_and_smoke" || category === "wildfire") {
-    return "var(--clay)";
-  }
-  if (category === "smoke" || category === "uncertain") return "var(--ochre)";
-  if (category === "clear") return "var(--moss)";
-  if (category === "objects") return "var(--steel)";
-  return "var(--muted)";
-}

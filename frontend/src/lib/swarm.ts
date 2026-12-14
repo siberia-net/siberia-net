@@ -70,34 +70,6 @@ export function stepSwarm(steps = 1) {
   });
 }
 
-export function presetSwarm(preset: "patrol" | "failure" | "attack") {
-  return request<SwarmState>("/preset", {
-    method: "POST",
-    body: JSON.stringify({ preset }),
-  });
-}
-
-export function resetSwarm() {
-  return request<SwarmState>("/reset", {
-    method: "POST",
-    body: JSON.stringify({ n_drones: 5 }),
-  });
-}
-
-export function triggerIncident(
-  kind: "failure" | "spoof" | "geofence" | "tamper",
-  droneId?: string,
-) {
-  return request<SwarmState>(`/incidents/${kind}`, {
-    method: "POST",
-    body: JSON.stringify(droneId ? { drone_id: droneId } : {}),
-  });
-}
-
-export function reportUrl() {
-  return `${BASE}/report`;
-}
-
 export function statusMeta(status: DroneStatus): StatusMeta {
   switch (status) {
     case "active":
@@ -109,16 +81,6 @@ export function statusMeta(status: DroneStatus): StatusMeta {
     default:
       return { label: "Сигнал потерян", tone: "red" };
   }
-}
-
-export function findingTone(label: string): "amber" | "red" | "bone" {
-  if (/задымл|огон|пожар/i.test(label)) return "red";
-  if (/сухостой|вырубк|ветровал/i.test(label)) return "amber";
-  return "bone";
-}
-
-export function isCivilFinding(label: string) {
-  return !/техник|человек|транспорт/i.test(label);
 }
 
 export function batteryTone(value: number): "green" | "amber" | "red" {

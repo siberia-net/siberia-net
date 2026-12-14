@@ -1,8 +1,4 @@
-import demo from "../data/demo.json";
-
 export type LayerMode = "original" | "frames" | "vegetation";
-
-export const DEMO = demo;
 
 export const DEMO_IMAGES = {
   original: "/media/sample-smoke.webp",
