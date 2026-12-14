@@ -27,8 +27,8 @@ if [ "$GPU" = "1" ]; then
 fi
 if [ "$OBJECTS" = "1" ]; then
   uv pip install --python "$PY" -r requirements/requirements-objects.txt
-  "$PY" ml/export_fire_smoke.py || true
-  "$PY" ml/export_yolos_onnx.py || true
+  "$PY" ml/fire_smoke/export_fire_smoke.py || true
+  "$PY" ml/fire_smoke/export_yolos_onnx.py || true
 fi
 
 "$PY" tools/fetch_model.py --all

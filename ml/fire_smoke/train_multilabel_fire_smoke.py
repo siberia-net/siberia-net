@@ -31,7 +31,7 @@ from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PARQUETS = [
     ROOT / "data" / "benchmark" / "dfire" / "test-00000.parquet",
     ROOT / "data" / "benchmark" / "dfire" / "test-00002.parquet",

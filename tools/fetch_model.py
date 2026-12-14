@@ -33,7 +33,7 @@ def _download(entry: dict, force: bool = False) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     if str(entry.get("weights_url", "")).endswith(".safetensors"):
         print(
-            f"skip {entry['model_id']}: ONNX is produced by scripts/export_fire_smoke.py",
+            f"skip {entry['model_id']}: ONNX is produced by ml/fire_smoke/export_fire_smoke.py",
             file=sys.stderr,
         )
         return path

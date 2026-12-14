@@ -53,8 +53,8 @@ CI (`.github/workflows/ci.yml`) запускает только тесты; об
 
 - Веса и датасеты не коммитятся (`.gitignore`).
 - Публичные модели восстанавливаются скриптами `tools/fetch_model.py`,
-  `ml/export_fire_smoke.py`, `ml/export_yolos_onnx.py`,
-  `ml/fetch_segmentation_model.py`.
+  `ml/fire_smoke/export_fire_smoke.py`, `ml/fire_smoke/export_yolos_onnx.py`,
+  `ml/fire_smoke/fetch_segmentation_model.py`.
 - Уникальные обученные веса (RetinaNet и checkpoints) — в приватных Release
   Assets и локальной резервной копии; SHA-256 фиксируется в
   `docs/ml/MODEL_INVENTORY.md`.

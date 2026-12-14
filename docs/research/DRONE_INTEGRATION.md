@@ -145,7 +145,7 @@ README.
 sudo useradd --system --home /var/lib/kardon kardon
 sudo mkdir -p /opt/kardon /var/lib/kardon
 sudo cp -a desktop/dist/kardon-server/. /opt/kardon/
-sudo cp deploy/kardon-capture.service /etc/systemd/system/
+sudo cp research/deploy/kardon-capture.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now kardon-capture
 curl http://127.0.0.1:8765/api/health
@@ -156,12 +156,12 @@ curl http://127.0.0.1:8765/api/health
 
 ### 5.4 Борт: контейнер
 
-`deploy/Dockerfile` — шаблон для ARM64/AMD64. На Jetson требуется NVIDIA
+`research/deploy/Dockerfile` — шаблон для ARM64/AMD64. На Jetson требуется NVIDIA
 Container Toolkit. Контейнер монтирует только каталог данных и каталог
 моделей, работает без сети.
 
 ```bash
-docker build -f deploy/Dockerfile -t kardon-core .
+docker build -f research/deploy/Dockerfile -t kardon-core .
 docker run --rm -p 127.0.0.1:8765:8765 \
   -v /data/kardon:/var/lib/kardon \
   -v /opt/models:/opt/kardon/models:ro kardon-core

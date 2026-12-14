@@ -632,7 +632,7 @@ Windows требуют DLL.
 `SIBERIA_DEVICE=cpu` отключает GPU.
 
 **Последствия.** GPU-режим воспроизводим; CPU остаётся fallback. Сравнение
-latency — `ml/benchmark_runtime.py`.
+latency — `ml/fire_smoke/benchmark_runtime.py`.
 
 **Статус:** VERIFIED (CUDA-провайдер создаётся, инференс выполняется).
 

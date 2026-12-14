@@ -15,7 +15,7 @@ import hashlib
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "models" / "dpt_large_ade20k.onnx"
 META = ROOT / "models" / "dpt_large_ade20k.json"
 LOCAL_DIR = ROOT / "models" / "dpt_src"

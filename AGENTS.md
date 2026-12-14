@@ -11,9 +11,11 @@
 
 ## Структура
 
-`app/` — приложение и ML-pipeline, `ml/` — обучение и экспорт, `tools/` —
-установка и сборка, `development_tools/` — память/MCP/инструкции, `progress/` —
-общий статус, `docs/` — документация.
+`kardon/` — backend (`api/`, `agro/`, `core/`, `vision/`, `lab/`, `reports/`),
+`frontend/` — интерфейс, `static/` — его собранная версия, `desktop/` — Tauri и
+установщик, `ml/` — обучение и экспорт, `research/` — изолированные
+исследования, `tools/` — установка и сборка, `development_tools/` —
+память/MCP/инструкции, `progress/` — общий статус, `docs/` — документация.
 
 ## Начало сессии
 

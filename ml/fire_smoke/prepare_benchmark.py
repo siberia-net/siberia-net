@@ -23,7 +23,7 @@ from pathlib import Path
 import requests
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "data" / "benchmark" / "openfire"
 MANIFEST = ROOT / "benchmarks" / "manifest_openfire_val_smoke.json"
 API = (

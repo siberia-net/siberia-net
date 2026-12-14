@@ -14,7 +14,7 @@ frontend/         React 19 + TypeScript + Vite
 desktop/          Tauri 2 + Rust: окно, sidecar, супервизор, установщик
 static/           собранный интерфейс, который отдаёт backend
 ml/               обучение, оценка, экспорт ONNX
-research/         swarm, security, benchmarks, старый Streamlit UI
+research/         swarm, security, benchmarks, deploy, старый Streamlit UI
 tools/            установка, ночная очередь, сбор данных, обслуживание
 ```
 

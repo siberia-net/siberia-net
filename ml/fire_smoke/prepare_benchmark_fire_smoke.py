@@ -23,7 +23,7 @@ from pathlib import Path
 import pandas as pd
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PARQUET = ROOT / "data" / "benchmark" / "dfire" / "test-00002.parquet"
 URL = "https://huggingface.co/datasets/badsaarow/d-fire/resolve/main/data/test-00002-of-00003.parquet"
 OUT_DIR = ROOT / "data" / "benchmark" / "dfire_4class"

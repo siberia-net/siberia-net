@@ -29,7 +29,7 @@ from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 from torchvision.ops import box_iou
 from torchvision.transforms import v2
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "dfire_det"
 IMAGES = DATA / "images"
 LABELS = DATA / "labels"

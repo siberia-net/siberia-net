@@ -70,7 +70,7 @@ frontend/        React + TypeScript + Vite (интерфейс)
 desktop/         Tauri-оболочка, сборка sidecar и установщика
 static/          собранный интерфейс, который отдаёт backend
 ml/              обучение, оценка, экспорт ONNX
-research/        изолированные исследования: swarm, security, benchmarks, legacy UI
+research/        изолированные исследования: swarm, security, benchmarks, deploy, legacy UI
 tools/           установка, ночная очередь, сбор данных, обслуживание
 tests/           pytest
 docs/            документация (индекс — docs/README.md)

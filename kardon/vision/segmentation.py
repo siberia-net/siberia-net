@@ -70,7 +70,7 @@ class VegetationSegmenter:
         if not self.model_path.exists():
             raise SegmentationUnavailable(
                 f"segmentation model not found: {self.model_path}. "
-                "Run: python scripts/fetch_segmentation_model.py"
+                "Run: python ml/fire_smoke/fetch_segmentation_model.py"
             )
         try:
             import onnxruntime as ort

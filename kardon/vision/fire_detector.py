@@ -57,7 +57,7 @@ class FireSmokeDetector:
         if not self.model_path.exists():
             raise DetectorUnavailable(
                 f"detector not found: {self.model_path}. "
-                "Train: python scripts/train_dfire_retinanet.py"
+                "Train: python ml/fire_smoke/train_dfire_retinanet.py"
             )
         try:
             import onnxruntime as ort

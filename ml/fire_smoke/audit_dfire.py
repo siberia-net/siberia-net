@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SHARDS = {
     "test-00000": ROOT / "data" / "benchmark" / "dfire" / "test-00000.parquet",
     "test-00001": ROOT / "data" / "benchmark" / "dfire" / "test-00001.parquet",

@@ -23,7 +23,7 @@ from pathlib import Path
 import requests
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "data" / "benchmark" / "aerial"
 MANIFEST = ROOT / "benchmarks" / "manifest_vanrakshak_aerial_smoke.json"
 DATASET = "sanjeevafk%2Fvanrakshak-forest-aerial-thermal"

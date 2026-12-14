@@ -31,7 +31,7 @@ import numpy as np
 import pyarrow.parquet as pq
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "data" / "benchmark" / "dfire"
 TRAIN_DIR = ROOT / "data" / "dfire_train" / "train"
 OUT = ROOT / "data" / "dfire_det"

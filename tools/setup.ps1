@@ -52,12 +52,12 @@ if (-not $SkipModels) {
         & $python tools\fetch_model.py --all
     }
     if ($Objects) {
-        & $python ml\export_fire_smoke.py
-        & $python ml\export_yolos_onnx.py
+        & $python ml\fire_smoke\export_fire_smoke.py
+        & $python ml\fire_smoke\export_yolos_onnx.py
     }
     if ($Segmentation) {
         Write-Host "== Сегментация растительности (~1.3 ГБ) ==" -ForegroundColor Cyan
-        & $python ml\fetch_segmentation_model.py
+        & $python ml\fire_smoke\fetch_segmentation_model.py
     }
     $required = if ($Web) {
         @(
