@@ -2096,7 +2096,7 @@ dependencies = [
 
 [[package]]
 name = "kardon-desktop"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "rayon",
  "rfd",

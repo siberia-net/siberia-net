@@ -26,12 +26,13 @@
 
 ## Релиз
 
-- `v1.5.1-agro.20261214` (prerelease) — язык LIVING MATTER на рабочих страницах:
-  https://github.com/siberia-net/siberia-net/releases/tag/v1.5.1-agro.20261214
-- 135 074 472 байт (128,82 МиБ), SHA-256
-  `2454D3066B219E260E2356482DC73594EC05D83A167F38FD45A03A7FC20E3939`
+- `v1.5.2-agro.20261214` (prerelease) — LIVING MATTER на рабочих страницах,
+  исправления проверки, сетки снимков и карты:
+  https://github.com/siberia-net/siberia-net/releases/tag/v1.5.2-agro.20261214
+- 135 070 707 байт (128,81 МиБ), SHA-256
+  `6C4F2A57B8667D050BB708DDE6473D754D677C42BC0C11968B26BD8F7917894A`
   (совпадает с digest на GitHub).
-- `v1.5.0-agro.20261214` (135 071 478 байт) и предыдущие релизы сохранены.
+- `v1.5.1-agro.20261214`, `v1.5.0-agro.20261214` и более ранние сохранены.
 - Запуск: `START.bat`; сборка: `BUILD.bat` (одна команда, печатает SHA-256).
 
 ## Известные ограничения
