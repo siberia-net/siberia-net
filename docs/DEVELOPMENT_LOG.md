@@ -1384,3 +1384,12 @@ MCP проверяется через `opencode mcp list` (должно быть
 - Установщик 128,6 МиБ (134 842 082 байта); запущенный exe: `/api/agro/model`
   `available=true`.
 - Проверено: viewer/operator в браузере, NSIS собран и запущен.
+
+## 2026-12-14 — пилот PlantDoc и release candidate
+
+- `ml/training/pilot_report.py`: v2 на 236 полевых фото, accuracy 0,5890,
+  macro-F1 0,5747; отчёт `docs/agro/PILOT_PLANTDOC.md`, JSON в results.
+- `app/agro/vision.py`: предобработка приведена к обучению (resize 256 +
+  center crop 224); пилот вырос с 0,5508 до 0,5890.
+- RC: установщик 128,59 МиБ, SHA-256 `AAF45949…12F2FF`, exe запущен,
+  модель доступна. Публикация не выполнялась.

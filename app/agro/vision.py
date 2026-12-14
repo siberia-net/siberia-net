@@ -54,8 +54,13 @@ def split_label(label: str) -> tuple[str, str]:
 
 
 def preprocess(image: Image.Image, size: int = 224) -> np.ndarray:
-    resized = image.convert('RGB').resize((size, size), Image.Resampling.BILINEAR)
-    array = np.asarray(resized, dtype=np.float32) / 255.0
+    # Match training: Resize(size + 32) followed by CenterCrop(size).
+    padded = image.convert('RGB').resize(
+        (size + 32, size + 32), Image.Resampling.BILINEAR
+    )
+    offset = 16
+    cropped = padded.crop((offset, offset, offset + size, offset + size))
+    array = np.asarray(cropped, dtype=np.float32) / 255.0
     array = (array - MEAN) / STD
     return array.transpose(2, 0, 1)[None]
 

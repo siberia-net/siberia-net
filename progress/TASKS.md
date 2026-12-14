@@ -48,6 +48,8 @@
 | A-035 | Мобильная полировка `/agro` | P2 | VERIFIED | 390: overflow 0, scrollWidth 351 |
 | A-036 | Роли viewer/operator/expert и запрет утверждения | P1 | VERIFIED | API 403, кнопка disabled в UI |
 | A-037 | Модель внутри установщика | P0 | VERIFIED | 128,6 МиБ, exe: available=true |
+| A-038 | Пилот PlantDoc v2 на полевых фото | P1 | VERIFIED | 236 фото: 0,5890 / 0,5747, отчёт |
+| A-039 | Release candidate и SHA-256 | P1 | VERIFIED | 128,59 МиБ, `AAF45949…12F2FF`, не опубликован |
 
 
 ## Итерация 26 — KARDON 1.3.0
