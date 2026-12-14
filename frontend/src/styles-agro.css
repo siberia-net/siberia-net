@@ -383,7 +383,7 @@
   line-height: 1.5;
 }
 
-.agro-table-wrap { overflow-x: auto; }
+.agro-table-wrap { overflow-x: auto; max-width: 100%; }
 
 .agro-table {
   width: 100%;
@@ -739,4 +739,7 @@
   .agro-field-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .agro-econ { grid-template-columns: minmax(0, 1fr); }
   .agro-econ-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agro-ask { flex-wrap: wrap; }
+  .agro-ask input { flex: 1 1 100%; min-width: 0; }
+  .agro-ask button { flex: 0 0 auto; }
 }
