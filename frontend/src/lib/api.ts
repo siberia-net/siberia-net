@@ -1697,3 +1697,17 @@ export type AgroPlanSummary = {
 export function getAgroPlans(limit = 6): Promise<{ items: AgroPlanSummary[] }> {
   return request(`/api/agro/plans?limit=${limit}`);
 }
+
+export type AgroRole = "viewer" | "operator" | "expert";
+
+export function getAgroRole(): Promise<{ role: AgroRole }> {
+  return request("/api/agro/role");
+}
+
+export function setAgroRole(role: AgroRole): Promise<{ role: AgroRole }> {
+  return request("/api/agro/role", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role }),
+  });
+}

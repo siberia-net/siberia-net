@@ -1375,3 +1375,12 @@ MCP проверяется через `opencode mcp list` (должно быть
 - API: POST/GET измерений, `anomalies` в списке оборудования.
 - UI: колонка «Аномалии»; проверено «есть (1)» у насосной станции.
 - Ограничение: статистическая аномалия — сигнал инженеру, не диагноз.
+
+## 2026-12-14 — роли и модель в установщике
+
+- `agro_settings` + `GET/POST /api/agro/role`; роль viewer блокирует
+  утверждение (403 и disabled в UI).
+- `desktop/build_sidecar.ps1` добавляет PlantVillage ONNX в sidecar.
+- Установщик 128,6 МиБ (134 842 082 байта); запущенный exe: `/api/agro/model`
+  `available=true`.
+- Проверено: viewer/operator в браузере, NSIS собран и запущен.

@@ -11,6 +11,11 @@ try {
   if (-not (Test-Path $ocrModel)) {
     & $python (Join-Path $root "tools\fetch_ocr_models.py")
   }
+  $agroModel = Join-Path $root "models\agro\plantvillage-mobilenetv3"
+  $agroData = @()
+  if (Test-Path (Join-Path $agroModel "model.onnx")) {
+    $agroData = @("--add-data", "$agroModel;models/agro/plantvillage-mobilenetv3")
+  }
   & $python -m PyInstaller --noconfirm --clean --onedir --name kardon-server `
     --paths $root --paths (Join-Path $root "app") `
     --collect-all onnxruntime `
@@ -38,6 +43,7 @@ try {
     --add-data "$root\plugins;plugins" `
     --add-data "$root\models\registry.json;models" `
     --add-data "$root\models\ocr;models/ocr" `
+    @agroData `
     --add-data "$root\native\bin;native/bin" `
     --distpath "$root\desktop\dist" --workpath "$root\desktop\build" --specpath "$root\desktop" `
     "$root\desktop\sidecar_entry.py"

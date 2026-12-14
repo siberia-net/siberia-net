@@ -46,6 +46,8 @@
 | A-033 | PDF-паспорт поля с наблюдениями | P1 | VERIFIED | 47 098 байт, 200, ссылка в карточке |
 | A-034 | Аномалии оборудования по измерениям | P1 | VERIFIED | score 15,51, UI «есть (1)» |
 | A-035 | Мобильная полировка `/agro` | P2 | VERIFIED | 390: overflow 0, scrollWidth 351 |
+| A-036 | Роли viewer/operator/expert и запрет утверждения | P1 | VERIFIED | API 403, кнопка disabled в UI |
+| A-037 | Модель внутри установщика | P0 | VERIFIED | 128,6 МиБ, exe: available=true |
 
 
 ## Итерация 26 — KARDON 1.3.0

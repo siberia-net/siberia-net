@@ -690,6 +690,16 @@
   font: inherit;
 }
 
+.agro-approve select {
+  min-width: 130px;
+  padding: 8px 10px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-text);
+  font: inherit;
+}
+
 .agro-exports {
   display: flex;
   align-items: center;

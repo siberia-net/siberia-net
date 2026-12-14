@@ -15,9 +15,11 @@ import {
   getAgroHistory,
   getAgroModel,
   getAgroPlans,
+  getAgroRole,
   previewAgroExchange,
   searchAgroHistory,
   selectAgroModel,
+  setAgroRole,
   type AgroComparison,
   type AgroDiagnosis,
   type AgroAnswer,
@@ -30,6 +32,7 @@ import {
   type AgroObservation,
   type AgroPlan,
   type AgroPlanSummary,
+  type AgroRole,
 } from "../lib/api";
 
 const STRATEGY: Record<string, string> = {
@@ -67,6 +70,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [operator, setOperator] = useState("агроном");
+  const [role, setRole] = useState<AgroRole>("operator");
   const [modelInfo, setModelInfo] = useState<AgroModelInfo | null>(null);
   const [leafFile, setLeafFile] = useState<File | null>(null);
   const [leafUrl, setLeafUrl] = useState("");
@@ -125,6 +129,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     getAgroEquipment()
       .then((data) => setEquipment(data.items))
       .catch(() => setEquipment([]));
+    getAgroRole()
+      .then((data) => setRole(data.role))
+      .catch(() => setRole("operator"));
   }, []);
 
   useEffect(() => {
@@ -200,6 +207,15 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setError(reason instanceof Error ? reason.message : "Не удалось построить план");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function changeRole(next: AgroRole) {
+    try {
+      const data = await setAgroRole(next);
+      setRole(data.role);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось сменить роль");
     }
   }
 
@@ -1007,6 +1023,17 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
             <p>Без утверждения экспорт закрыт: план остаётся черновиком.</p>
           </div>
           <label>
+            <span>Роль</span>
+            <select
+              value={role}
+              onChange={(event) => void changeRole(event.target.value as AgroRole)}
+            >
+              <option value="viewer">viewer</option>
+              <option value="operator">operator</option>
+              <option value="expert">expert</option>
+            </select>
+          </label>
+          <label>
             <span>Оператор</span>
             <input
               type="text"
@@ -1015,11 +1042,14 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               onChange={(event) => setOperator(event.target.value)}
             />
           </label>
+          {role === "viewer" ? (
+            <p className="agro-note">Роль viewer не может утверждать план.</p>
+          ) : null}
           <button
             className="btn"
             type="button"
             onClick={() => void confirm()}
-            disabled={!plan || approved || busy}
+            disabled={!plan || approved || busy || role === "viewer"}
           >
             {approved ? "План утверждён" : "Утвердить план"}
           </button>

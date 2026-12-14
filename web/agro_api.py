@@ -48,6 +48,7 @@ from app.agro.store import (
     get_equipment,
     get_field,
     get_plan,
+    get_setting,
     list_exchanges,
     list_fields,
     list_measurements,
@@ -60,6 +61,7 @@ from app.agro.store import (
     save_observation,
     save_plan,
     search_observations,
+    set_setting,
 )
 from app.agro.vision import AgroVisionModel
 
@@ -108,6 +110,10 @@ class MeasurementCreate(BaseModel):
     metric: Literal['temperature', 'vibration', 'pressure', 'current']
     value: float = Field(ge=-1_000_000, le=1_000_000)
     recorded_at: str = Field(default='', max_length=40)
+
+
+class RoleRequest(BaseModel):
+    role: Literal['viewer', 'operator', 'expert']
 
 
 def _fleet_for_budget(
@@ -287,6 +293,10 @@ def approve_plan(plan_id: str, body: ApproveRequest) -> dict[str, object]:
         plan = _load_plan(plan_id)
         if plan is None:
             raise HTTPException(status_code=404, detail='план не найден')
+        if get_setting('agro_role', 'operator') == 'viewer':
+            raise HTTPException(
+                status_code=403, detail='роль viewer не может утверждать план'
+            )
         if plan.state == 'APPROVED':
             return {'plan': _plan_payload(plan)}
         if plan.state == 'DRAFT':
@@ -546,6 +556,17 @@ def ask(q: str, limit: int = 5) -> dict[str, object]:
         return ask_farm(q, limit)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.get('/role')
+def role() -> dict[str, object]:
+    return {'role': get_setting('agro_role', 'operator')}
+
+
+@router.post('/role')
+def set_role(body: RoleRequest) -> dict[str, object]:
+    set_setting('agro_role', body.role)
+    return {'role': body.role}
 
 
 @router.get('/fields')

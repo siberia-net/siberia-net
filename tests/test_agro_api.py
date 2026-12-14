@@ -136,6 +136,21 @@ def test_model_registry_api() -> None:
     assert client.post('/api/agro/models/select', json={'model': 'missing'}).status_code == 404
 
 
+def test_role_gate() -> None:
+    assert client.get('/api/agro/role').json()['role'] in {'viewer', 'operator', 'expert'}
+    client.post('/api/agro/role', json={'role': 'viewer'})
+    plan = client.post('/api/agro/plan', json={}).json()['plan']
+    blocked = client.post(
+        f"/api/agro/plans/{plan['plan_id']}/approve", json={'operator': 'агроном'}
+    )
+    assert blocked.status_code == 403
+    client.post('/api/agro/role', json={'role': 'operator'})
+    allowed = client.post(
+        f"/api/agro/plans/{plan['plan_id']}/approve", json={'operator': 'агроном'}
+    )
+    assert allowed.status_code == 200
+
+
 def test_ask_api() -> None:
     response = client.get('/api/agro/ask?q=Apple&limit=5')
     assert response.status_code == 200

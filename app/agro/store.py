@@ -95,6 +95,10 @@ CREATE TABLE IF NOT EXISTS agro_measurements (
 );
 CREATE INDEX IF NOT EXISTS idx_agro_measurements_equipment
   ON agro_measurements(equipment_id, metric, recorded_at);
+CREATE TABLE IF NOT EXISTS agro_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 """
 
 _READY: set[str] = set()
@@ -697,6 +701,34 @@ def list_measurements(
     finally:
         db.close()
     return [dict(row) for row in rows]
+
+
+def get_setting(
+    key: str, default: str = '', db_path: str | Path | None = None
+) -> str:
+    db = _db(db_path)
+    try:
+        row = db.execute(
+            'SELECT value FROM agro_settings WHERE key = ?', (key,)
+        ).fetchone()
+    finally:
+        db.close()
+    return str(row['value']) if row else default
+
+
+def set_setting(
+    key: str, value: str, db_path: str | Path | None = None
+) -> None:
+    db = _db(db_path)
+    try:
+        db.execute(
+            'INSERT INTO agro_settings (key, value) VALUES (?, ?) '
+            'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+            (key, value),
+        )
+        db.commit()
+    finally:
+        db.close()
 
 
 def equipment_anomalies(
