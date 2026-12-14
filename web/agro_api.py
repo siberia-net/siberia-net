@@ -49,11 +49,13 @@ from app.agro.store import (
     get_field,
     get_plan,
     get_setting,
+    list_confirmed_observations,
     list_exchanges,
     list_fields,
     list_measurements,
     list_observations,
     list_plans,
+    review_observation,
     save_equipment,
     save_exchange,
     save_field,
@@ -114,6 +116,13 @@ class MeasurementCreate(BaseModel):
 
 class RoleRequest(BaseModel):
     role: Literal['viewer', 'operator', 'expert']
+
+
+class ReviewRequest(BaseModel):
+    decision: Literal['confirm', 'correct', 'reject']
+    crop: str = Field(default='', max_length=80)
+    disease: str = Field(default='', max_length=120)
+    reviewer: str = Field(default='', max_length=120)
 
 
 def _fleet_for_budget(
@@ -490,16 +499,22 @@ def model_info() -> dict[str, object]:
     }
 
 
-@router.post('/diagnose')
-async def diagnose(
-    file: Annotated[UploadFile, File()],
-    field_id: Annotated[str, Form()] = '',
-    sector_id: Annotated[str, Form()] = 'manual',
-    source: Annotated[str, Form()] = 'upload',
+def _save_image(payload: bytes, sha: str) -> str:
+    directory = ROOT / 'data' / 'agro' / 'images'
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f'{sha}.jpg'
+    if not path.exists():
+        path.write_bytes(payload)
+    return str(path)
+
+
+def _run_diagnosis(
+    payload: bytes,
+    filename: str | None,
+    field_id: str,
+    sector_id: str,
+    source: str,
 ) -> dict[str, object]:
-    if not (file.content_type or '').startswith('image/'):
-        raise HTTPException(status_code=415, detail='нужен файл изображения')
-    payload = await file.read()
     if len(payload) > 10 * 1024 * 1024:
         raise HTTPException(status_code=413, detail='файл больше 10 МБ')
     try:
@@ -511,6 +526,7 @@ async def diagnose(
     except ModelUnavailable as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     diagnosis = result.as_dict()
+    sha = hashlib.sha256(payload).hexdigest()
     observation_id = save_observation(
         sector_id=sector_id,
         field_id=field_id,
@@ -520,15 +536,58 @@ async def diagnose(
         needs_review=result.needs_review,
         model=result.model,
         source=source,
-        image_sha256=hashlib.sha256(payload).hexdigest(),
+        image_sha256=sha,
+        image_path=_save_image(payload, sha),
         payload=diagnosis,
     )
     return {
-        'file': file.filename,
+        'file': filename,
         'observation_id': observation_id,
         'diagnosis': diagnosis,
         'note': 'результат модели требует подтверждения специалистом',
     }
+
+
+@router.post('/diagnose')
+async def diagnose(
+    file: Annotated[UploadFile, File()],
+    field_id: Annotated[str, Form()] = '',
+    sector_id: Annotated[str, Form()] = 'manual',
+    source: Annotated[str, Form()] = 'upload',
+) -> dict[str, object]:
+    if not (file.content_type or '').startswith('image/'):
+        raise HTTPException(status_code=415, detail='нужен файл изображения')
+    payload = await file.read()
+    return _run_diagnosis(payload, file.filename, field_id, sector_id, source)
+
+
+@router.post('/diagnose/batch')
+async def diagnose_batch(
+    files: Annotated[list[UploadFile], File()],
+    field_id: Annotated[str, Form()] = '',
+    sector_id: Annotated[str, Form()] = 'batch',
+    source: Annotated[str, Form()] = 'batch',
+) -> dict[str, object]:
+    if not files:
+        raise HTTPException(status_code=422, detail='нет файлов')
+    if len(files) > 20:
+        raise HTTPException(status_code=413, detail='не больше 20 файлов за раз')
+    items: list[dict[str, object]] = []
+    errors = 0
+    for file in files:
+        if not (file.content_type or '').startswith('image/'):
+            items.append({'file': file.filename, 'error': 'нужен файл изображения'})
+            errors += 1
+            continue
+        try:
+            payload = await file.read()
+            items.append(
+                _run_diagnosis(payload, file.filename, field_id, sector_id, source)
+            )
+        except HTTPException as error:
+            items.append({'file': file.filename, 'error': error.detail})
+            errors += 1
+    return {'items': items, 'total': len(files), 'errors': errors}
 
 
 @router.get('/history')
@@ -538,6 +597,76 @@ def history(
     if not 1 <= limit <= 200:
         raise HTTPException(status_code=422, detail='limit вне диапазона 1..200')
     return {'items': list_observations(limit, field_id)}
+
+
+@router.post('/observations/{observation_id}/review')
+def review(observation_id: str, body: ReviewRequest) -> dict[str, object]:
+    try:
+        item = review_observation(
+            observation_id,
+            body.decision,
+            crop=body.crop,
+            disease=body.disease,
+            reviewer=body.reviewer,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if item is None:
+        raise HTTPException(status_code=404, detail='наблюдение не найдено')
+    return {'observation': item}
+
+
+@router.get('/training/export')
+def training_export(
+    format: Literal['jsonl', 'csv'] = 'jsonl',
+) -> Response:
+    rows = list_confirmed_observations(500)
+    if format == 'csv':
+        lines = ['image;crop;disease;confidence;model;status;reviewer']
+        for row in rows:
+            crop = row['corrected_crop'] or row['crop']
+            disease = row['corrected_disease'] or row['disease']
+            lines.append(
+                ';'.join(
+                    [
+                        str(row['image_path']),
+                        str(crop),
+                        str(disease).replace(';', ','),
+                        f"{float(row['confidence']):.4f}",
+                        str(row['model']),
+                        str(row['review_status']),
+                        str(row['reviewer']),
+                    ]
+                )
+            )
+        content = '\n'.join(lines) + '\n'
+        media = 'text/csv; charset=utf-8'
+        name = 'confirmed-labels.csv'
+    else:
+        lines = []
+        for row in rows:
+            lines.append(
+                json.dumps(
+                    {
+                        'image': row['image_path'],
+                        'crop': row['corrected_crop'] or row['crop'],
+                        'disease': row['corrected_disease'] or row['disease'],
+                        'confidence': row['confidence'],
+                        'model': row['model'],
+                        'status': row['review_status'],
+                        'reviewer': row['reviewer'],
+                    },
+                    ensure_ascii=False,
+                )
+            )
+        content = '\n'.join(lines) + ('\n' if lines else '')
+        media = 'application/jsonl; charset=utf-8'
+        name = 'confirmed-labels.jsonl'
+    return Response(
+        content=content,
+        media_type=media,
+        headers={'Content-Disposition': f'attachment; filename="{name}"'},
+    )
 
 
 @router.get('/search')

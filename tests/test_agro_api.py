@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from io import BytesIO
+
+import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from web.server import app
 
@@ -149,6 +153,43 @@ def test_role_gate() -> None:
         f"/api/agro/plans/{plan['plan_id']}/approve", json={'operator': 'агроном'}
     )
     assert allowed.status_code == 200
+
+
+def _jpeg(color: tuple[int, int, int] = (80, 120, 60)) -> bytes:
+    buffer = BytesIO()
+    Image.new('RGB', (224, 224), color).save(buffer, 'JPEG')
+    return buffer.getvalue()
+
+
+def test_batch_and_review_flow() -> None:
+    if not client.get('/api/agro/model').json()['available']:
+        pytest.skip('model artifact is not installed')
+    files = [
+        ('files', ('a.jpg', _jpeg(), 'image/jpeg')),
+        ('files', ('b.jpg', _jpeg((120, 60, 40)), 'image/jpeg')),
+    ]
+    response = client.post(
+        '/api/agro/diagnose/batch', files=files, data={'source': 'test'}
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload['total'] == 2
+    assert payload['errors'] == 0
+    observation_id = payload['items'][0]['observation_id']
+
+    reviewed = client.post(
+        f'/api/agro/observations/{observation_id}/review',
+        json={'decision': 'confirm', 'reviewer': 'tester'},
+    )
+    assert reviewed.status_code == 200
+    assert reviewed.json()['observation']['review_status'] == 'confirmed'
+
+    exported = client.get('/api/agro/training/export?format=jsonl')
+    assert exported.status_code == 200
+    assert 'confirmed' in exported.text
+    assert client.post(
+        '/api/agro/observations/missing/review', json={'decision': 'confirm'}
+    ).status_code == 404
 
 
 def test_ask_api() -> None:

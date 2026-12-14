@@ -1605,6 +1605,40 @@ export function diagnoseLeaf(
   return request("/api/agro/diagnose", { method: "POST", body: form });
 }
 
+export type AgroBatchItem = {
+  file: string;
+  observation_id?: string;
+  diagnosis?: AgroDiagnosis;
+  note?: string;
+  error?: string;
+};
+
+export function diagnoseBatch(
+  files: File[],
+  fieldId?: string,
+): Promise<{ items: AgroBatchItem[]; total: number; errors: number }> {
+  const form = new FormData();
+  files.forEach((file) => form.append("files", file));
+  if (fieldId) form.append("field_id", fieldId);
+  return request("/api/agro/diagnose/batch", { method: "POST", body: form });
+}
+
+export function reviewObservation(
+  id: string,
+  decision: "confirm" | "correct" | "reject",
+  options?: { crop?: string; disease?: string; reviewer?: string },
+): Promise<{ observation: AgroObservation }> {
+  return request(`/api/agro/observations/${encodeURIComponent(id)}/review`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ decision, ...options }),
+  });
+}
+
+export function agroTrainingExportUrl(format: "jsonl" | "csv"): string {
+  return `/api/agro/training/export?format=${format}`;
+}
+
 export type AgroObservation = {
   id: string;
   created_at: string;
@@ -1616,6 +1650,12 @@ export type AgroObservation = {
   model: string;
   source: string;
   image_sha256: string;
+  image_path?: string;
+  review_status?: string;
+  corrected_crop?: string;
+  corrected_disease?: string;
+  reviewer?: string;
+  reviewed_at?: string;
 };
 
 export function getAgroHistory(

@@ -495,6 +495,69 @@
   font-size: 11px;
 }
 
+.agro-batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+  color: var(--agro-muted);
+  font-size: 11.5px;
+}
+
+.agro-batch-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agro-batch-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(201, 164, 106, 0.07);
+  font-size: 11.5px;
+}
+
+.agro-batch-list li:last-child { border-bottom: 0; }
+
+.agro-review-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.agro-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--agro-line);
+}
+
+.agro-edit input {
+  padding: 6px 9px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-text);
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.agro-badge.is-confirmed { color: var(--agro-ok); border-color: rgba(143, 191, 154, 0.4); }
+.agro-badge.is-corrected { color: var(--agro-accent); border-color: rgba(201, 164, 106, 0.4); }
+.agro-badge.is-rejected { color: var(--agro-bad); border-color: rgba(217, 133, 120, 0.4); }
+
 .agro-history {
   margin-top: 16px;
   padding-top: 14px;

@@ -3,11 +3,13 @@ import {
   agroExchangeUrl,
   agroExportUrl,
   agroReportUrl,
+  agroTrainingExportUrl,
   approveAgroPlan,
   askAgro,
   buildAgroPlan,
   createAgroEquipment,
   createAgroField,
+  diagnoseBatch,
   diagnoseLeaf,
   getAgroEquipment,
   getAgroExchanges,
@@ -17,12 +19,14 @@ import {
   getAgroPlans,
   getAgroRole,
   previewAgroExchange,
+  reviewObservation,
   searchAgroHistory,
   selectAgroModel,
   setAgroRole,
   type AgroComparison,
   type AgroDiagnosis,
   type AgroAnswer,
+  type AgroBatchItem,
   type AgroEquipment,
   type AgroExchangePreview,
   type AgroExchangeRecord,
@@ -98,6 +102,13 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [answer, setAnswer] = useState<AgroAnswer | null>(null);
   const [askBusy, setAskBusy] = useState(false);
   const [askError, setAskError] = useState("");
+  const [batchFiles, setBatchFiles] = useState<File[]>([]);
+  const [batchItems, setBatchItems] = useState<AgroBatchItem[]>([]);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [batchError, setBatchError] = useState("");
+  const [editingId, setEditingId] = useState("");
+  const [editCrop, setEditCrop] = useState("");
+  const [editDisease, setEditDisease] = useState("");
   const [plans, setPlans] = useState<AgroPlanSummary[]>([]);
   const [fields, setFields] = useState<AgroFieldRecord[]>([]);
   const [activeFieldId, setActiveFieldId] = useState("");
@@ -334,6 +345,63 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setAnswer(null);
     } finally {
       setAskBusy(false);
+    }
+  }
+
+  function pickBatch(event: ChangeEvent<HTMLInputElement>) {
+    setBatchFiles(Array.from(event.target.files ?? []));
+    setBatchItems([]);
+    setBatchError("");
+  }
+
+  async function runBatch() {
+    if (!batchFiles.length) return;
+    setBatchBusy(true);
+    setBatchError("");
+    try {
+      const data = await diagnoseBatch(batchFiles, activeFieldId || undefined);
+      setBatchItems(data.items);
+      getAgroHistory(6, activeFieldId || undefined)
+        .then((items) => setHistory(items.items))
+        .catch(() => undefined);
+    } catch (reason) {
+      setBatchError(reason instanceof Error ? reason.message : "Пакет не обработан");
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
+  async function review(id: string, decision: "confirm" | "reject") {
+    try {
+      await reviewObservation(id, decision, { reviewer: operator });
+      getAgroHistory(6, activeFieldId || undefined)
+        .then((items) => setHistory(items.items))
+        .catch(() => undefined);
+    } catch (reason) {
+      setSearchError(reason instanceof Error ? reason.message : "Не удалось сохранить проверку");
+    }
+  }
+
+  function startEdit(item: AgroObservation) {
+    setEditingId(item.id);
+    setEditCrop(item.corrected_crop || item.crop);
+    setEditDisease(item.corrected_disease || item.disease);
+  }
+
+  async function saveEdit() {
+    if (!editingId) return;
+    try {
+      await reviewObservation(editingId, "correct", {
+        crop: editCrop,
+        disease: editDisease,
+        reviewer: operator,
+      });
+      setEditingId("");
+      getAgroHistory(6, activeFieldId || undefined)
+        .then((items) => setHistory(items.items))
+        .catch(() => undefined);
+    } catch (reason) {
+      setSearchError(reason instanceof Error ? reason.message : "Не удалось исправить");
     }
   }
 
@@ -780,6 +848,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                   </button>
                 ) : null}
               </form>
+              <a className="link" href={agroTrainingExportUrl("jsonl")} download>
+                Экспорт разметки
+              </a>
             </div>
             {searchError ? (
               <p className="agro-alert" role="alert">{searchError}</p>
@@ -800,6 +871,20 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                     <span>{Math.round(item.confidence * 100)}%</span>
                     <span className="agro-history-meta">{item.sector_id}</span>
                     <span className="agro-history-meta">{item.model}</span>
+                    <div className="agro-review-row">
+                      <span className={`agro-badge is-${item.review_status || "pending"}`}>
+                        {item.review_status || "pending"}
+                      </span>
+                      <button className="link" type="button" onClick={() => void review(item.id, "confirm")}>
+                        Подтвердить
+                      </button>
+                      <button className="link" type="button" onClick={() => startEdit(item)}>
+                        Исправить
+                      </button>
+                      <button className="link" type="button" onClick={() => void review(item.id, "reject")}>
+                        Отклонить
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -810,7 +895,66 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                   : "Пока нет сохранённых наблюдений."}
               </p>
             )}
+            {editingId ? (
+              <div className="agro-edit">
+                <input
+                  value={editCrop}
+                  maxLength={80}
+                  placeholder="Культура"
+                  onChange={(event) => setEditCrop(event.target.value)}
+                />
+                <input
+                  value={editDisease}
+                  maxLength={120}
+                  placeholder="Болезнь"
+                  onChange={(event) => setEditDisease(event.target.value)}
+                />
+                <button className="btn small" type="button" onClick={() => void saveEdit()}>
+                  Сохранить
+                </button>
+                <button className="link" type="button" onClick={() => setEditingId("")}>
+                  Отмена
+                </button>
+              </div>
+            ) : null}
           </div>
+        </section>
+
+        <section className="agro-panel" aria-labelledby="agro-batch-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-batch-title">Пакетная проверка</h2>
+            <span className="agro-meta">до 20 фото за раз</span>
+          </div>
+          <div className="agro-batch-bar">
+            <input type="file" accept="image/*" multiple onChange={pickBatch} />
+            <span>{batchFiles.length} файлов</span>
+            <button
+              className="btn"
+              type="button"
+              onClick={() => void runBatch()}
+              disabled={!batchFiles.length || batchBusy}
+            >
+              {batchBusy ? "Обрабатываем…" : "Проверить пачку"}
+            </button>
+          </div>
+          {batchError ? <p className="agro-alert" role="alert">{batchError}</p> : null}
+          {batchItems.length ? (
+            <ul className="agro-batch-list">
+              {batchItems.map((item, index) => (
+                <li key={`${item.file}-${index}`}>
+                  <span className="agro-history-meta">{item.file}</span>
+                  {item.error ? (
+                    <em className="agro-exchange-issue">{item.error}</em>
+                  ) : (
+                    <>
+                      <b>{item.diagnosis?.crop} · {item.diagnosis?.disease}</b>
+                      <span>{Math.round((item.diagnosis?.confidence ?? 0) * 100)}%</span>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
 
         <div className="agro-grid">

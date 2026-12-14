@@ -39,6 +39,12 @@ CREATE TABLE IF NOT EXISTS agro_observations (
   model TEXT NOT NULL,
   source TEXT NOT NULL,
   image_sha256 TEXT NOT NULL,
+  image_path TEXT NOT NULL DEFAULT '',
+  review_status TEXT NOT NULL DEFAULT 'pending',
+  corrected_crop TEXT NOT NULL DEFAULT '',
+  corrected_disease TEXT NOT NULL DEFAULT '',
+  reviewer TEXT NOT NULL DEFAULT '',
+  reviewed_at TEXT NOT NULL DEFAULT '',
   payload_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_agro_observations_created
@@ -113,6 +119,16 @@ def _migrate(db: sqlite3.Connection) -> None:
         db.execute(
             "ALTER TABLE agro_observations ADD COLUMN field_id TEXT NOT NULL DEFAULT ''"
         )
+    for name, ddl in (
+        ('image_path', "TEXT NOT NULL DEFAULT ''"),
+        ('review_status', "TEXT NOT NULL DEFAULT 'pending'"),
+        ('corrected_crop', "TEXT NOT NULL DEFAULT ''"),
+        ('corrected_disease', "TEXT NOT NULL DEFAULT ''"),
+        ('reviewer', "TEXT NOT NULL DEFAULT ''"),
+        ('reviewed_at', "TEXT NOT NULL DEFAULT ''"),
+    ):
+        if name not in columns:
+            db.execute(f'ALTER TABLE agro_observations ADD COLUMN {name} {ddl}')
     db.execute(
         'CREATE INDEX IF NOT EXISTS idx_agro_observations_field '
         'ON agro_observations(field_id)'
@@ -149,6 +165,7 @@ def save_observation(
     image_sha256: str,
     payload: dict[str, object],
     field_id: str = '',
+    image_path: str = '',
     db_path: str | Path | None = None,
 ) -> str:
     observation_id = f'obs-{uuid.uuid4().hex[:12]}'
@@ -156,8 +173,9 @@ def save_observation(
     try:
         db.execute(
             'INSERT INTO agro_observations (id, created_at, sector_id, field_id, crop, '
-            'disease, confidence, needs_review, model, source, image_sha256, payload_json) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'disease, confidence, needs_review, model, source, image_sha256, image_path, '
+            'payload_json) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             (
                 observation_id,
                 datetime.now(UTC).isoformat(timespec='seconds'),
@@ -170,6 +188,7 @@ def save_observation(
                 model,
                 source,
                 image_sha256,
+                image_path,
                 json.dumps(payload, ensure_ascii=False),
             ),
         )
@@ -195,7 +214,9 @@ def list_observations(
     try:
         base = (
             'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
-            'needs_review, model, source, image_sha256 FROM agro_observations '
+            'needs_review, model, source, image_sha256, image_path, review_status, '
+            'corrected_crop, corrected_disease, reviewer, reviewed_at '
+            'FROM agro_observations '
         )
         if field_id:
             rows = db.execute(
@@ -221,6 +242,12 @@ def list_observations(
             'model': row['model'],
             'source': row['source'],
             'image_sha256': row['image_sha256'],
+            'image_path': row['image_path'],
+            'review_status': row['review_status'],
+            'corrected_crop': row['corrected_crop'],
+            'corrected_disease': row['corrected_disease'],
+            'reviewer': row['reviewer'],
+            'reviewed_at': row['reviewed_at'],
         }
         for row in rows
     ]
@@ -243,7 +270,9 @@ def search_observations(
             rows = db.execute(
                 'SELECT o.id, o.created_at, o.sector_id, o.field_id, o.crop, '
                 'o.disease, o.confidence, o.needs_review, o.model, o.source, '
-                'o.image_sha256 FROM agro_observations_fts f '
+                'o.image_sha256, o.image_path, o.review_status, o.corrected_crop, '
+                'o.corrected_disease, o.reviewer, o.reviewed_at '
+                'FROM agro_observations_fts f '
                 'JOIN agro_observations o ON o.id = f.observation_id '
                 'WHERE agro_observations_fts MATCH ? '
                 'ORDER BY bm25(agro_observations_fts) LIMIT ?',
@@ -273,9 +302,94 @@ def search_observations(
             'model': row['model'],
             'source': row['source'],
             'image_sha256': row['image_sha256'],
+            'image_path': row['image_path'],
+            'review_status': row['review_status'],
+            'corrected_crop': row['corrected_crop'],
+            'corrected_disease': row['corrected_disease'],
+            'reviewer': row['reviewer'],
+            'reviewed_at': row['reviewed_at'],
         }
         for row in rows
     ]
+
+
+def get_observation(
+    observation_id: str, db_path: str | Path | None = None
+) -> dict[str, object] | None:
+    db = _db(db_path)
+    try:
+        row = db.execute(
+            'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
+            'needs_review, model, source, image_sha256, image_path, review_status, '
+            'corrected_crop, corrected_disease, reviewer, reviewed_at '
+            'FROM agro_observations WHERE id = ?',
+            (observation_id,),
+        ).fetchone()
+    finally:
+        db.close()
+    if row is None:
+        return None
+    return dict(row)
+
+
+def review_observation(
+    observation_id: str,
+    decision: str,
+    *,
+    crop: str = '',
+    disease: str = '',
+    reviewer: str = '',
+    db_path: str | Path | None = None,
+) -> dict[str, object] | None:
+    if decision not in ('confirm', 'correct', 'reject'):
+        raise ValueError('Invalid decision')
+    if decision == 'correct' and not (crop.strip() or disease.strip()):
+        raise ValueError('Correction needs crop or disease')
+    if get_observation(observation_id, db_path) is None:
+        return None
+    status = {
+        'confirm': 'confirmed',
+        'correct': 'corrected',
+        'reject': 'rejected',
+    }[decision]
+    db = _db(db_path)
+    try:
+        db.execute(
+            'UPDATE agro_observations SET review_status = ?, corrected_crop = ?, '
+            'corrected_disease = ?, reviewer = ?, reviewed_at = ? WHERE id = ?',
+            (
+                status,
+                crop.strip() if decision == 'correct' else '',
+                disease.strip() if decision == 'correct' else '',
+                reviewer.strip(),
+                datetime.now(UTC).isoformat(timespec='seconds'),
+                observation_id,
+            ),
+        )
+        db.commit()
+    finally:
+        db.close()
+    return get_observation(observation_id, db_path)
+
+
+def list_confirmed_observations(
+    limit: int = 200, db_path: str | Path | None = None
+) -> list[dict[str, object]]:
+    if limit < 1:
+        raise ValueError('limit must be positive')
+    db = _db(db_path)
+    try:
+        rows = db.execute(
+            'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
+            'needs_review, model, source, image_sha256, image_path, review_status, '
+            'corrected_crop, corrected_disease, reviewer, reviewed_at '
+            'FROM agro_observations WHERE review_status IN (?, ?) '
+            'ORDER BY reviewed_at DESC LIMIT ?',
+            ('confirmed', 'corrected', limit),
+        ).fetchall()
+    finally:
+        db.close()
+    return [dict(row) for row in rows]
 
 
 def save_field(
