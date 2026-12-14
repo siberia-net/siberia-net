@@ -1,5 +1,8 @@
 # KARDON Agro 1.5.0 — 2026-12-14
 
+Опубликован: https://github.com/siberia-net/siberia-net/releases/tag/v1.5.0-agro.20261214
+(prerelease; SHA-256 на GitHub совпадает с локальным, asset state=uploaded).
+
 Визуальная реконструкция **LIVING MATTER**: новая дизайн-система, 3D-герой,
 адаптивная сетка от смартфона до 5K и исправленные первопричины 2560×1440.
 Функциональность backend, API, ML-моделей и пользовательских сценариев
