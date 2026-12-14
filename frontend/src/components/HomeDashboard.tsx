@@ -58,9 +58,29 @@ export function HomeDashboard({
           <h1>{t("home.title")}</h1>
           <p className="home-sub">{t("home.subtitle")}</p>
         </div>
-        <div className="home-status">
-          <span className="status-dot is-ok" aria-hidden="true" />
-          <span>{t("home.status")}</span>
+        <div className="home-hero-side">
+          <div className="home-status">
+            <span className="status-dot is-ok" aria-hidden="true" />
+            <span>{t("home.status")}</span>
+          </div>
+          <dl className="home-hero-stats" aria-label="Сводка по пространству">
+            <div>
+              <dt>Проектов</dt>
+              <dd>{projects.length}</dd>
+            </div>
+            <div>
+              <dt>Отчётов</dt>
+              <dd>{reports.length}</dd>
+            </div>
+            <div>
+              <dt>Кадров</dt>
+              <dd>{projects.reduce((sum, item) => sum + (item.stats.photos || 0), 0)}</dd>
+            </div>
+            <div>
+              <dt>Ждут проверки</dt>
+              <dd>{projects.reduce((sum, item) => sum + (item.stats.pending_review || 0), 0)}</dd>
+            </div>
+          </dl>
         </div>
       </header>
 

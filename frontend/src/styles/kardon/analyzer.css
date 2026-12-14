@@ -689,7 +689,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .side {
+  .app-shell > .main-panel {
+    order: 1;
+  }
+
+  .app-shell > .side {
+    order: 2;
     position: static;
   }
 

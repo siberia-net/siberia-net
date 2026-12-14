@@ -284,7 +284,9 @@
   .home-block,
   .review-panel,
   .studio-card,
-  .agro-table-wrap {
+  .agro-table-wrap,
+  .models-kit,
+  .imagery-item {
     animation: view-rise linear both;
     animation-timeline: view();
     animation-range: entry 8% cover 30%;
@@ -341,7 +343,9 @@
   .home-block,
   .review-panel,
   .studio-card,
-  .agro-table-wrap {
+  .agro-table-wrap,
+  .models-kit,
+  .imagery-item {
     animation: none;
   }
 }
