@@ -29,7 +29,7 @@
 
 Установщик в `desktop/src-tauri/target/release/bundle/nsis/` пересобран после
 реорганизации: 128,66 МиБ, SHA-256
-`15C8567F809375754546ED4ECBCE893503836B70A237D4588DE6BE2EB187E2EB`.
+`295F773CF0D7636D724F831940F80FEB837340AB1C8C6BCC03A9B394519AD5E0`.
 
 ## Следующее действие
 
