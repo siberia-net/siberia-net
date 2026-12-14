@@ -1514,6 +1514,7 @@ export type AgroEquipment = {
   notes: string;
   created_at: string;
   updated_at: string;
+  anomalies?: number;
 };
 
 export function getAgroEquipment(): Promise<{ items: AgroEquipment[] }> {

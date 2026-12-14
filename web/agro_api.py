@@ -43,17 +43,20 @@ from app.agro.risk import ModelUnavailable
 from app.agro.store import (
     ensure_demo_equipment,
     ensure_demo_field,
+    equipment_anomalies,
     find_exchange,
     get_equipment,
     get_field,
     get_plan,
     list_exchanges,
     list_fields,
+    list_measurements,
     list_observations,
     list_plans,
     save_equipment,
     save_exchange,
     save_field,
+    save_measurement,
     save_observation,
     save_plan,
     search_observations,
@@ -99,6 +102,12 @@ class EquipmentCreate(BaseModel):
     status: Literal['OK', 'WARN', 'CRITICAL'] = 'OK'
     next_service: str = Field(default='', max_length=40)
     notes: str = Field(default='', max_length=2000)
+
+
+class MeasurementCreate(BaseModel):
+    metric: Literal['temperature', 'vibration', 'pressure', 'current']
+    value: float = Field(ge=-1_000_000, le=1_000_000)
+    recorded_at: str = Field(default='', max_length=40)
 
 
 def _fleet_for_budget(
@@ -591,7 +600,19 @@ def field_report(field_id: str) -> Response:
 
 @router.get('/equipment')
 def equipment() -> dict[str, object]:
-    return {'items': ensure_demo_equipment()}
+    items = ensure_demo_equipment()
+    anomalies = equipment_anomalies()
+    counts: dict[str, int] = {}
+    for finding in anomalies:
+        key = str(finding['equipment_id'])
+        counts[key] = counts.get(key, 0) + 1
+    return {
+        'items': [
+            {**item, 'anomalies': counts.get(str(item['equipment_id']), 0)}
+            for item in items
+        ],
+        'anomalies': anomalies,
+    }
 
 
 @router.post('/equipment')
@@ -615,3 +636,32 @@ def equipment_card(equipment_id: str) -> dict[str, object]:
     if item is None:
         raise HTTPException(status_code=404, detail='оборудование не найдено')
     return {'equipment': item}
+
+
+@router.post('/equipment/{equipment_id}/measurements')
+def add_measurement(
+    equipment_id: str, body: MeasurementCreate
+) -> dict[str, object]:
+    if get_equipment(equipment_id) is None:
+        raise HTTPException(status_code=404, detail='оборудование не найдено')
+    measurement_id = save_measurement(
+        equipment_id=equipment_id,
+        metric=body.metric,
+        value=body.value,
+        recorded_at=body.recorded_at,
+    )
+    return {
+        'measurement_id': measurement_id,
+        'anomalies': equipment_anomalies(),
+    }
+
+
+@router.get('/equipment/{equipment_id}/measurements')
+def measurements(
+    equipment_id: str, metric: str | None = None, limit: int = 50
+) -> dict[str, object]:
+    if not 1 <= limit <= 500:
+        raise HTTPException(status_code=422, detail='limit вне диапазона 1..500')
+    if get_equipment(equipment_id) is None:
+        raise HTTPException(status_code=404, detail='оборудование не найдено')
+    return {'items': list_measurements(equipment_id, metric, limit)}

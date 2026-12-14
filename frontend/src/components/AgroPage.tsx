@@ -568,7 +568,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               <thead>
                 <tr>
                   <th>Название</th><th>Тип</th><th>Серийный</th>
-                  <th>Моточасы</th><th>Статус</th><th>ТО</th>
+                  <th>Моточасы</th><th>Статус</th><th>ТО</th><th>Аномалии</th>
                 </tr>
               </thead>
               <tbody>
@@ -584,6 +584,11 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                       </span>
                     </td>
                     <td>{item.next_service || "—"}</td>
+                    <td>
+                      {item.anomalies
+                        ? <span className="agro-exchange-issue">есть ({item.anomalies})</span>
+                        : "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>

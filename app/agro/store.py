@@ -10,7 +10,7 @@ import json
 import sqlite3
 import threading
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from app.storage import connect
@@ -86,6 +86,15 @@ CREATE TABLE IF NOT EXISTS agro_equipment (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS agro_measurements (
+  id TEXT PRIMARY KEY,
+  equipment_id TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  value REAL NOT NULL,
+  recorded_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agro_measurements_equipment
+  ON agro_measurements(equipment_id, metric, recorded_at);
 """
 
 _READY: set[str] = set()
@@ -567,11 +576,25 @@ def get_equipment(
     return dict(row) if row else None
 
 
+def _seed_demo_measurements(db_path: str | Path | None = None) -> None:
+    if list_measurements('eq-demo-pump', db_path=db_path):
+        return
+    for days, value in ((6, 68.0), (5, 69.0), (4, 70.0), (3, 69.0), (2, 71.0), (1, 92.0)):
+        save_measurement(
+            equipment_id='eq-demo-pump',
+            metric='temperature',
+            value=value,
+            recorded_at=(datetime.now(UTC) - timedelta(days=days)).isoformat(timespec='seconds'),
+            db_path=db_path,
+        )
+
+
 def ensure_demo_equipment(
     db_path: str | Path | None = None,
 ) -> list[dict[str, object]]:
     items = list_equipment(db_path)
     if items:
+        _seed_demo_measurements(db_path)
         return items
     save_equipment(
         equipment_id='eq-demo-tractor',
@@ -609,4 +632,122 @@ def ensure_demo_equipment(
         notes='Демонстрационная карточка.',
         db_path=db_path,
     )
+    if not list_measurements('eq-demo-pump', db_path=db_path):
+        _seed_demo_measurements(db_path)
     return list_equipment(db_path)
+
+
+MEASUREMENT_METRICS = {'temperature', 'vibration', 'pressure', 'current'}
+
+
+def save_measurement(
+    *,
+    equipment_id: str,
+    metric: str,
+    value: float,
+    recorded_at: str = '',
+    db_path: str | Path | None = None,
+) -> str:
+    if metric not in MEASUREMENT_METRICS:
+        raise ValueError(f'Unknown metric: {metric}')
+    if not equipment_id.strip():
+        raise ValueError('Empty equipment id')
+    identifier = f'meas-{uuid.uuid4().hex[:10]}'
+    db = _db(db_path)
+    try:
+        db.execute(
+            'INSERT INTO agro_measurements (id, equipment_id, metric, value, recorded_at) '
+            'VALUES (?, ?, ?, ?, ?)',
+            (
+                identifier,
+                equipment_id,
+                metric,
+                value,
+                recorded_at or datetime.now(UTC).isoformat(timespec='seconds'),
+            ),
+        )
+        db.commit()
+    finally:
+        db.close()
+    return identifier
+
+
+def list_measurements(
+    equipment_id: str,
+    metric: str | None = None,
+    limit: int = 100,
+    db_path: str | Path | None = None,
+) -> list[dict[str, object]]:
+    if limit < 1:
+        raise ValueError('limit must be positive')
+    db = _db(db_path)
+    try:
+        if metric:
+            rows = db.execute(
+                'SELECT id, equipment_id, metric, value, recorded_at FROM agro_measurements '
+                'WHERE equipment_id = ? AND metric = ? ORDER BY recorded_at DESC LIMIT ?',
+                (equipment_id, metric, limit),
+            ).fetchall()
+        else:
+            rows = db.execute(
+                'SELECT id, equipment_id, metric, value, recorded_at FROM agro_measurements '
+                'WHERE equipment_id = ? ORDER BY recorded_at DESC LIMIT ?',
+                (equipment_id, limit),
+            ).fetchall()
+    finally:
+        db.close()
+    return [dict(row) for row in rows]
+
+
+def equipment_anomalies(
+    db_path: str | Path | None = None,
+) -> list[dict[str, object]]:
+    """Robust modified z-score over the latest measurement per metric.
+
+    Needs at least five points; MAD must be positive. This is a retrospective
+    statistical signal, not a diagnosis of a fault.
+    """
+
+    db = _db(db_path)
+    try:
+        rows = db.execute(
+            'SELECT equipment_id, metric, value, recorded_at FROM agro_measurements '
+            'ORDER BY recorded_at'
+        ).fetchall()
+    finally:
+        db.close()
+    groups: dict[tuple[str, str], list[float]] = {}
+    for row in rows:
+        groups.setdefault((row['equipment_id'], row['metric']), []).append(float(row['value']))
+    findings: list[dict[str, object]] = []
+    for (equipment_id, metric), values in groups.items():
+        if len(values) < 5:
+            continue
+        baseline = sorted(values[:-1])
+        middle = len(baseline) // 2
+        median = (
+            baseline[middle]
+            if len(baseline) % 2
+            else (baseline[middle - 1] + baseline[middle]) / 2
+        )
+        deviations = sorted(abs(value - median) for value in baseline)
+        mad = (
+            deviations[middle]
+            if len(deviations) % 2
+            else (deviations[middle - 1] + deviations[middle]) / 2
+        )
+        if mad <= 0:
+            continue
+        score = 0.6745 * (values[-1] - median) / mad
+        if abs(score) >= 3.5:
+            findings.append(
+                {
+                    'equipment_id': equipment_id,
+                    'metric': metric,
+                    'value': values[-1],
+                    'median': round(median, 3),
+                    'score': round(score, 2),
+                    'is_anomaly': True,
+                }
+            )
+    return findings

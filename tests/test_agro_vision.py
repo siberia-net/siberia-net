@@ -9,6 +9,7 @@ from PIL import Image
 from app.agro.risk import ModelUnavailable
 from app.agro.store import (
     ensure_demo_field,
+    equipment_anomalies,
     get_equipment,
     get_field,
     get_plan,
@@ -16,6 +17,7 @@ from app.agro.store import (
     list_observations,
     save_equipment,
     save_field,
+    save_measurement,
     save_observation,
     save_plan,
     search_observations,
@@ -137,6 +139,22 @@ def test_equipment_roundtrip(tmp_path: Path) -> None:
     assert item is not None
     assert item['name'] == 'Насос'
     assert item['hours'] == 120
+
+
+def test_equipment_anomaly(tmp_path: Path) -> None:
+    db = tmp_path / 'kardon.db'
+    save_equipment(equipment_id='eq-x', name='X', kind='насос', db_path=db)
+    series = [10.0, 10.5, 9.5, 10.2, 9.8, 30.0]
+    for index, value in enumerate(series):
+        save_measurement(
+            equipment_id='eq-x',
+            metric='temperature',
+            value=value,
+            recorded_at=f'2026-01-{index + 1:02d}',
+            db_path=db,
+        )
+    findings = equipment_anomalies(db_path=db)
+    assert any(item['equipment_id'] == 'eq-x' and item['is_anomaly'] for item in findings)
 
 
 def test_plan_store_roundtrip(tmp_path: Path) -> None:

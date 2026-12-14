@@ -112,6 +112,17 @@ def test_equipment_api() -> None:
     assert created.status_code == 200
     assert created.json()['equipment']['name'] == 'Тестовый насос'
 
+    measured = client.post(
+        f"/api/agro/equipment/{items[0]['equipment_id']}/measurements",
+        json={'metric': 'temperature', 'value': 70},
+    )
+    assert measured.status_code == 200
+    history = client.get(
+        f"/api/agro/equipment/{items[0]['equipment_id']}/measurements"
+    ).json()['items']
+    assert history
+    assert 'anomalies' in client.get('/api/agro/equipment').json()
+
 
 def test_model_registry_api() -> None:
     data = client.get('/api/agro/models').json()
