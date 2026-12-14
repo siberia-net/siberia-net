@@ -19,6 +19,7 @@ from fastapi.responses import Response
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
+from app.agro.ask import ask as ask_farm
 from app.agro.contracts import (
     DronePassport,
     MissionPlan,
@@ -37,7 +38,7 @@ from app.agro.models import (
     select_model,
 )
 from app.agro.planner import compare_strategies, plan_field
-from app.agro.report import ReportUnavailable, build_plan_pdf
+from app.agro.report import ReportUnavailable, build_field_pdf, build_plan_pdf
 from app.agro.risk import ModelUnavailable
 from app.agro.store import (
     ensure_demo_equipment,
@@ -530,6 +531,14 @@ def search(q: str, limit: int = 20) -> dict[str, object]:
     return {'query': text, 'items': search_observations(text, limit)}
 
 
+@router.get('/ask')
+def ask(q: str, limit: int = 5) -> dict[str, object]:
+    try:
+        return ask_farm(q, limit)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
 @router.get('/fields')
 def fields() -> dict[str, object]:
     items = list_fields()
@@ -559,6 +568,25 @@ def field_card(field_id: str) -> dict[str, object]:
     if field is None:
         raise HTTPException(status_code=404, detail='поле не найдено')
     return {'field': field, 'observations': list_observations(20, field_id)}
+
+
+@router.get('/fields/{field_id}/report.pdf')
+def field_report(field_id: str) -> Response:
+    field = get_field(field_id)
+    if field is None:
+        raise HTTPException(status_code=404, detail='поле не найдено')
+    observations = list_observations(100, field_id)
+    try:
+        data = build_field_pdf(field, observations)
+    except ReportUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    return Response(
+        content=data,
+        media_type='application/pdf',
+        headers={
+            'Content-Disposition': f'attachment; filename="{field_id}-passport.pdf"'
+        },
+    )
 
 
 @router.get('/equipment')

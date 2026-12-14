@@ -125,6 +125,17 @@ def test_model_registry_api() -> None:
     assert client.post('/api/agro/models/select', json={'model': 'missing'}).status_code == 404
 
 
+def test_ask_api() -> None:
+    response = client.get('/api/agro/ask?q=Apple&limit=5')
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload['answer']
+    assert isinstance(payload['references'], list)
+    empty = client.get('/api/agro/ask?q=zzzzz&limit=5').json()
+    assert 'нет подходящих' in empty['answer']
+    assert client.get('/api/agro/ask?q=A').status_code == 422
+
+
 def test_search_api() -> None:
     response = client.get('/api/agro/search?q=Apple&limit=5')
     assert response.status_code == 200
@@ -145,6 +156,12 @@ def test_field_api_creates_and_lists() -> None:
     assert card.status_code == 200
     assert card.json()['field']['name'] == 'Тест поле'
     assert client.get('/api/agro/fields/missing').status_code == 404
+
+    report = client.get(f'/api/agro/fields/{field_id}/report.pdf')
+    assert report.status_code in (200, 503)
+    if report.status_code == 200:
+        assert report.content.startswith(b'%PDF')
+        assert len(report.content) > 1000
 
 
 def test_unknown_plan_and_bad_operator() -> None:

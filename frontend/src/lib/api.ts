@@ -1634,6 +1634,25 @@ export function searchAgroHistory(
   return request(`/api/agro/search?${query.toString()}`);
 }
 
+export type AgroAnswerReference = {
+  type: string;
+  id: string;
+  label: string;
+  detail: string;
+};
+
+export type AgroAnswer = {
+  query: string;
+  answer: string;
+  references: AgroAnswerReference[];
+  counts: { observations: number; fields: number; equipment: number };
+};
+
+export function askAgro(question: string, limit = 5): Promise<AgroAnswer> {
+  const query = new URLSearchParams({ q: question, limit: String(limit) });
+  return request(`/api/agro/ask?${query.toString()}`);
+}
+
 export type AgroFieldRecord = {
   field_id: string;
   name: string;

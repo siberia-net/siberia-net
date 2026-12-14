@@ -4,6 +4,7 @@ import {
   agroExportUrl,
   agroReportUrl,
   approveAgroPlan,
+  askAgro,
   buildAgroPlan,
   createAgroEquipment,
   createAgroField,
@@ -19,6 +20,7 @@ import {
   selectAgroModel,
   type AgroComparison,
   type AgroDiagnosis,
+  type AgroAnswer,
   type AgroEquipment,
   type AgroExchangePreview,
   type AgroExchangeRecord,
@@ -88,6 +90,10 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [eqHours, setEqHours] = useState("0");
   const [eqNext, setEqNext] = useState("");
   const [equipmentError, setEquipmentError] = useState("");
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState<AgroAnswer | null>(null);
+  const [askBusy, setAskBusy] = useState(false);
+  const [askError, setAskError] = useState("");
   const [plans, setPlans] = useState<AgroPlanSummary[]>([]);
   const [fields, setFields] = useState<AgroFieldRecord[]>([]);
   const [activeFieldId, setActiveFieldId] = useState("");
@@ -296,6 +302,25 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     }
   }
 
+  async function askFarm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = question.trim();
+    if (text.length < 2) {
+      setAskError("Введите вопрос подлиннее.");
+      return;
+    }
+    setAskBusy(true);
+    setAskError("");
+    try {
+      setAnswer(await askAgro(text, 5));
+    } catch (reason) {
+      setAskError(reason instanceof Error ? reason.message : "Не удалось ответить");
+      setAnswer(null);
+    } finally {
+      setAskBusy(false);
+    }
+  }
+
   async function runSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = searchQuery.trim();
@@ -395,6 +420,41 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
           </dl>
         </header>
 
+        <section className="agro-panel" aria-labelledby="agro-ask-title">
+          <div className="agro-panel-head">
+            <h2 id="agro-ask-title">Вопрос по хозяйству</h2>
+            <span className="agro-meta">ответ только по сохранённым записям</span>
+          </div>
+          <form className="agro-ask" onSubmit={(event) => void askFarm(event)}>
+            <input
+              value={question}
+              maxLength={120}
+              placeholder="Например: какие болезни были у Apple?"
+              onChange={(event) => setQuestion(event.target.value)}
+            />
+            <button className="btn" type="submit" disabled={askBusy}>
+              {askBusy ? "Ищем…" : "Спросить"}
+            </button>
+          </form>
+          {askError ? <p className="agro-alert" role="alert">{askError}</p> : null}
+          {answer ? (
+            <div className="agro-answer">
+              <p>{answer.answer}</p>
+              {answer.references.length ? (
+                <ul>
+                  {answer.references.map((ref) => (
+                    <li key={`${ref.type}-${ref.id}`}>
+                      <span className="agro-badge">{ref.type}</span>
+                      <b>{ref.label}</b>
+                      <span>{ref.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+
         <section className="agro-panel" aria-labelledby="agro-field-title">
           <div className="agro-panel-head">
             <h2 id="agro-field-title">Паспорт поля</h2>
@@ -421,6 +481,15 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
             >
               {showFieldForm ? "Отмена" : "Новое поле"}
             </button>
+            {activeField ? (
+              <a
+                className="btn small ghost"
+                href={`/api/agro/fields/${activeField.field_id}/report.pdf`}
+                download
+              >
+                PDF паспорта
+              </a>
+            ) : null}
           </div>
           {activeField ? (
             <dl className="agro-field-card">

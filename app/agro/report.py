@@ -50,6 +50,104 @@ def _table_header(pdf) -> None:
     pdf.set_text_color(*INK)
 
 
+def build_field_pdf(
+    field: dict[str, object],
+    observations: list[dict[str, object]],
+) -> bytes:
+    try:
+        from fpdf import FPDF
+    except ImportError as error:
+        raise ReportUnavailable('fpdf2 не установлен') from error
+
+    sans, bold = _font()
+    pdf = FPDF(unit='mm', format='A4')
+    pdf.set_auto_page_break(True, margin=18)
+    pdf.set_margins(18, 16, 18)
+    pdf.add_font('Sans', '', sans)
+    pdf.add_font('Sans', 'B', bold)
+    pdf.add_page()
+
+    pdf.set_font('Sans', '', 8)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 5, 'KARDON · офлайн-аналитика', new_x='LMARGIN', new_y='NEXT')
+    pdf.set_font('Sans', 'B', 18)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 9, 'Паспорт поля', new_x='LMARGIN', new_y='NEXT')
+    pdf.set_font('Sans', '', 9)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(
+        0, 5, f'{field.get("name", "")} · {field.get("field_id", "")}',
+        new_x='LMARGIN', new_y='NEXT',
+    )
+    pdf.set_draw_color(*ACCENT)
+    pdf.set_line_width(0.7)
+    y = pdf.get_y() + 2
+    pdf.line(pdf.l_margin, y, pdf.w - pdf.r_margin, y)
+    pdf.set_y(y + 6)
+
+    _section(pdf, 'Сведения')
+    pdf.set_font('Sans', '', 9)
+    rows = [
+        ('Культура', field.get('crop') or '—'),
+        ('Сезон', field.get('season') or '—'),
+        ('Площадь', f'{field.get("area_ha", 0)} га'),
+        ('Почва', field.get('soil') or '—'),
+        ('Заметки', field.get('notes') or '—'),
+    ]
+    for label, value in rows:
+        pdf.set_text_color(*MUTED)
+        pdf.cell(40, 6, label)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(0, 6, str(value), new_x='LMARGIN', new_y='NEXT')
+
+    _section(pdf, 'Наблюдения')
+    if not observations:
+        pdf.set_font('Sans', '', 9)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(0, 6, 'Пока нет сохранённых наблюдений.', new_x='LMARGIN', new_y='NEXT')
+    else:
+        pdf.set_font('Sans', 'B', 8)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(24, 6, 'Дата', border='B')
+        pdf.cell(64, 6, 'Культура / болезнь', border='B')
+        pdf.cell(24, 6, 'Уверен.', border='B', align='R')
+        pdf.cell(30, 6, 'Сектор', border='B')
+        pdf.cell(0, 6, 'Модель', border='B', new_x='LMARGIN', new_y='NEXT')
+        pdf.set_text_color(*INK)
+        pdf.set_font('Sans', '', 8)
+        for item in observations:
+            if pdf.get_y() > pdf.h - 30:
+                pdf.add_page()
+            pdf.cell(24, 6, str(item.get('created_at', ''))[:10])
+            pdf.cell(64, 6, f'{item.get("crop", "")} · {item.get("disease", "")}'[:40])
+            pdf.cell(
+                24, 6,
+                f'{round(float(item.get("confidence", 0)) * 100)}%',
+                align='R',
+            )
+            pdf.cell(30, 6, str(item.get('sector_id', '')))
+            pdf.cell(0, 6, str(item.get('model', '')), new_x='LMARGIN', new_y='NEXT')
+
+    _section(pdf, 'Ограничения')
+    pdf.set_font('Sans', '', 8)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(
+        0, 5,
+        'Документ собран из сохранённых записей KARDON. Модель может ошибаться; '
+        'агрономические решения принимает специалист. Данные демо-поля являются '
+        'синтетическими.',
+        new_x='LMARGIN', new_y='NEXT',
+    )
+
+    pdf.ln(10)
+    pdf.set_draw_color(*LINE)
+    pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + 70, pdf.get_y())
+    pdf.ln(2)
+    pdf.set_font('Sans', '', 8)
+    pdf.cell(0, 5, 'Подпись специалиста', new_x='LMARGIN', new_y='NEXT')
+    return bytes(pdf.output())
+
+
 def build_plan_pdf(
     plan: MissionPlan,
     sectors: Mapping[str, Sector],

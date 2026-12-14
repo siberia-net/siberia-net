@@ -95,6 +95,53 @@
   font-variant-numeric: tabular-nums;
 }
 
+.agro-ask {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.agro-ask input {
+  flex: 1;
+  min-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid var(--agro-line);
+  border-radius: 6px;
+  background: #0e120f;
+  color: var(--agro-text);
+  font: inherit;
+}
+
+.agro-answer p {
+  margin: 0 0 8px;
+  color: var(--agro-text);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.agro-answer ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agro-answer li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(201, 164, 106, 0.07);
+  font-size: 11.5px;
+  color: var(--agro-muted);
+}
+
+.agro-answer li:last-child { border-bottom: 0; }
+.agro-answer b { color: var(--agro-text); font-weight: 500; }
+
 .agro-field-bar {
   display: flex;
   flex-wrap: wrap;
