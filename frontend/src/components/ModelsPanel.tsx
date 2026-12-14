@@ -13,23 +13,14 @@ import {
   type ModelJob,
   type ModelKit,
 } from "../lib/api";
+import { errorMessage, formatMb } from "../lib/format";
 
 type ModelsState = { selected: string; selected_vegetation?: string; items: ModelEntry[] } | null;
 
 const ACTIVE_STATES = new Set(["queued", "downloading", "verifying"]);
 
-function formatMb(mb: number | undefined): string {
-  if (!mb || !Number.isFinite(mb) || mb <= 0) return "0 МБ";
-  if (mb >= 1024) return `${(mb / 1024).toFixed(2)} ГБ`;
-  return `${mb.toFixed(1)} МБ`;
-}
-
 function jobPercent(job: ModelJob): number {
   return Math.max(0, Math.min(100, Math.round(job.percent || 0)));
-}
-
-function errorText(exc: unknown): string {
-  return exc instanceof Error ? exc.message : String(exc);
 }
 
 type Props = {
@@ -61,7 +52,7 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
       setCatalog(data);
       setCatalogError("");
     } catch (exc) {
-      setCatalogError(errorText(exc));
+      setCatalogError(errorMessage(exc));
     }
   }, []);
 
@@ -124,7 +115,7 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
       if (ACTIVE_STATES.has(job.state)) ensurePolling();
       else void refresh(false);
     } catch (exc) {
-      setNotice(errorText(exc));
+      setNotice(errorMessage(exc));
     }
   };
 
@@ -132,7 +123,7 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
     try {
       storeJob(await cancelModelDownload(modelId));
     } catch (exc) {
-      setNotice(errorText(exc));
+      setNotice(errorMessage(exc));
     }
   };
 
@@ -147,7 +138,7 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
       );
       await refresh(false);
     } catch (exc) {
-      setNotice(errorText(exc));
+      setNotice(errorMessage(exc));
     } finally {
       setVerifyBusy("");
     }
@@ -168,7 +159,7 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
       const plan = await planModel(modelId);
       setPlans((current) => ({ ...current, [modelId]: { provider: plan.provider, ok: plan.ok, reason: plan.reason } }));
     } catch (exc) {
-      setNotice(errorText(exc));
+      setNotice(errorMessage(exc));
     }
   };
 
@@ -179,7 +170,7 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
       setNotice(`${modelId}: файл удалён с диска.`);
       await refresh(false);
     } catch (exc) {
-      setNotice(errorText(exc));
+      setNotice(errorMessage(exc));
     }
   };
 
@@ -197,7 +188,7 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
       setNotice(`${modelId}: файл импортирован и проверен (${formatMb(result.size_mb)}).`);
       await refresh(false);
     } catch (exc) {
-      setNotice(errorText(exc));
+      setNotice(errorMessage(exc));
     } finally {
       setImporting(null);
       if (importInputRef.current) importInputRef.current.value = "";
@@ -226,7 +217,7 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
             return;
           }
         } catch (exc) {
-          setNotice(errorText(exc));
+          setNotice(errorMessage(exc));
           await refresh(false);
           return;
         }

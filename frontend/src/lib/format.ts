@@ -49,3 +49,24 @@ export function shortDate(value: string, lang = "ru"): string {
     minute: "2-digit",
   }).format(date);
 }
+
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 Б";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+}
+
+export function formatMb(mb: number | undefined): string {
+  if (!mb || !Number.isFinite(mb) || mb <= 0) return "0 МБ";
+  if (mb >= 1024) return `${(mb / 1024).toFixed(2)} ГБ`;
+  return `${mb.toFixed(1)} МБ`;
+}
+
+export function formatCount(value: number | null | undefined): string {
+  return value == null ? "—" : value.toLocaleString("ru-RU");
+}
+
+export function errorMessage(exc: unknown): string {
+  return exc instanceof Error ? exc.message : String(exc);
+}

@@ -7,6 +7,7 @@ import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { fetchTerrainBinary, type TerrainModel } from "../lib/api";
+import { formatBytes, formatCount } from "../lib/format";
 
 type ColorMode = "height" | "intensity" | "native";
 
@@ -337,17 +338,6 @@ function kindLabel(kind: string): string {
   if (kind === "lidar") return "LiDAR · облако точек";
   if (kind === "pointcloud") return "PLY · точки или поверхность";
   return "3D-модель";
-}
-
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 Б";
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
-}
-
-function formatCount(value: number | null | undefined): string {
-  if (value === null || value === undefined) return "—";
-  return value.toLocaleString("ru-RU");
 }
 
 function formatMeters(values: number[] | undefined): string | null {

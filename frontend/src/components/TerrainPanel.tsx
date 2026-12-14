@@ -1,18 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { deleteTerrainModel, getTerrainModels, uploadTerrainModel, type TerrainModel } from "../lib/api";
+import { formatBytes, formatCount } from "../lib/format";
 import { TerrainViewer } from "./TerrainViewer";
 
 const FALLBACK_FORMATS = ["las", "laz", "ply", "obj", "glb", "gltf"];
-
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 Б";
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
-}
-
-function formatCount(value: number | null | undefined): string {
-  return value == null ? "—" : value.toLocaleString("ru-RU");
-}
 
 function formatDate(value: string): string {
   const date = new Date(value);

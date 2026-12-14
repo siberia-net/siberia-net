@@ -9,21 +9,12 @@ import {
   type ModelCatalog,
   type ModelJob,
 } from "../lib/api";
+import { errorMessage, formatMb } from "../lib/format";
 import { ContourBand } from "./ContourBand";
 
 type Phase = "loading" | "choose" | "installing" | "verifying" | "done" | "error";
 
 const ACTIVE_STATES = new Set(["queued", "downloading", "verifying"]);
-
-function formatMb(mb: number | undefined): string {
-  if (!mb || !Number.isFinite(mb) || mb <= 0) return "0 МБ";
-  if (mb >= 1024) return `${(mb / 1024).toFixed(2)} ГБ`;
-  return `${mb.toFixed(1)} МБ`;
-}
-
-function errorText(exc: unknown): string {
-  return exc instanceof Error ? exc.message : String(exc);
-}
 
 type Props = { force?: boolean; onClose: () => void };
 
@@ -69,7 +60,7 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
       })
       .catch((exc: unknown) => {
         if (cancelled) return;
-        setError(errorText(exc));
+        setError(errorMessage(exc));
         setPhase("error");
       });
     return () => {
@@ -98,7 +89,7 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
       if (mountedRef.current) setPhase("done");
     } catch (exc) {
       if (!mountedRef.current) return;
-      setError(errorText(exc));
+      setError(errorMessage(exc));
       setPhase("error");
     }
   };
@@ -123,7 +114,7 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
       await finish(false);
     } catch (exc) {
       if (!mountedRef.current) return;
-      setError(errorText(exc));
+      setError(errorMessage(exc));
       setMessage("");
       setPhase("choose");
     }
@@ -172,7 +163,7 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
         }
       } catch (exc) {
         if (!mountedRef.current) return;
-        setError(errorText(exc));
+        setError(errorMessage(exc));
         setCurrentId("");
         setMessage("");
         setPhase("choose");

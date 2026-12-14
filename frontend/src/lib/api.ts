@@ -1,4 +1,4 @@
-export type Detection = {
+type Detection = {
   class_name: string;
   confidence: number;
   x1: number;
@@ -158,7 +158,7 @@ export type SearchResponse = {
   note: string;
 };
 
-export type CullingItem = {
+type CullingItem = {
   id: string;
   analysis_id: string;
   source_name: string;
@@ -201,7 +201,7 @@ export type CompareResponse = {
   note: string;
 };
 
-export type ProjectStats = {
+type ProjectStats = {
   photos: number;
   ready: number;
   waiting: number;
@@ -499,10 +499,6 @@ export function undoReview(
   );
 }
 
-export function getDemoProject(): Promise<Project> {
-  return request<Project>("/api/demo-project");
-}
-
 export function createSeries(
   projectId: string,
   name: string,
@@ -603,7 +599,7 @@ export type ImportJobResult = {
   total: number;
 };
 
-export type QualityItem = {
+type QualityItem = {
   score: number;
   status: string;
   advice: string;
@@ -796,10 +792,6 @@ export function getImportJobs(seriesId?: string): Promise<{ items: ImportJob[] }
   return request<{ items: ImportJob[] }>(`/api/import/jobs${query}`);
 }
 
-export function getImportJob(jobId: string): Promise<ImportJobResult> {
-  return request<ImportJobResult>(`/api/import/jobs/${encodeURIComponent(jobId)}`);
-}
-
 export function controlImportJob(
   jobId: string,
   action: "pause" | "resume" | "cancel",
@@ -943,10 +935,6 @@ export function getAudit(entity?: string): Promise<{
 }> {
   const query = entity ? `?entity=${encodeURIComponent(entity)}` : "";
   return request(`/api/audit${query}`);
-}
-
-export function signReport(reportId: string): Promise<Record<string, unknown>> {
-  return request(`/api/reports/${encodeURIComponent(reportId)}/sign`, { method: "POST" });
 }
 
 export function verifyReport(reportId: string): Promise<{
@@ -1108,7 +1096,7 @@ export function compareReports(a: string, b: string): Promise<{
   return request(`/api/reports/compare?${params.toString()}`);
 }
 
-export type VisualDiffPage = {
+type VisualDiffPage = {
   page: number;
   changed_ratio: number;
   changed: boolean;
@@ -1196,10 +1184,6 @@ export function saveReportTemplate(payload: {
   });
 }
 
-export function deleteReportTemplate(templateId: string): Promise<{ removed: boolean }> {
-  return request(`/api/report-templates/${encodeURIComponent(templateId)}`, { method: "DELETE" });
-}
-
 export function getBenchmarkInfo(): Promise<Record<string, unknown>> {
   return request("/api/models/benchmark");
 }
@@ -1221,7 +1205,7 @@ export function runBenchmark(analysisIds: string[] = [], limit = 5): Promise<{
 
 // --- documents, hybrid search, interop, reports, models ----------------------
 
-export type DocumentPage = {
+type DocumentPage = {
   page: number;
   text: string;
   engine: string;
@@ -1293,13 +1277,6 @@ export type ReportRender = {
   typst: string;
 };
 
-export type AnnotationExport = {
-  format: string;
-  image: string;
-  files: Record<string, string>;
-  summary: { shapes: number; rects: number; lines: number; texts: number };
-};
-
 export function getCapabilities(): Promise<Capabilities> {
   return request("/api/capabilities");
 }
@@ -1353,35 +1330,6 @@ export function searchHybrid(query: string, limit = 20): Promise<HybridSearchRes
   return request(`/api/search/hybrid?q=${encodeURIComponent(query)}&limit=${limit}`);
 }
 
-export function reindexSemantic(limit = 200): Promise<Record<string, unknown>> {
-  return request("/api/search/semantic/reindex", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ limit }),
-  });
-}
-
-export function getInteropFormats(): Promise<{ formats: Array<{ id: string; name: string }> }> {
-  return request("/api/interop/formats");
-}
-
-export function exportAnnotation(analysisId: string, format: string): Promise<AnnotationExport> {
-  return request(`/api/interop/export/${encodeURIComponent(analysisId)}?fmt=${encodeURIComponent(format)}`);
-}
-
-export function importAnnotation(
-  format: string,
-  data: string,
-  width = 0,
-  height = 0,
-): Promise<{ payload: AnnotationPayload; format: string; notes: string[]; rects: number; texts: number }> {
-  return request("/api/interop/import", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ format, data, width, height }),
-  });
-}
-
 export function getEngineTemplates(): Promise<{
   templates: Array<{ id: string; name: string; description: string; blocks: string[]; source?: string }>;
   typst: boolean;
@@ -1389,15 +1337,7 @@ export function getEngineTemplates(): Promise<{
   return request("/api/report-engine/templates");
 }
 
-export function renderReport(templateId: string, context: Record<string, unknown>): Promise<ReportRender> {
-  return request("/api/report-engine/render", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ template_id: templateId, context }),
-  });
-}
-
-export type ModelCatalogItem = {
+type ModelCatalogItem = {
   id: string;
   architecture: string;
   task: string;
@@ -1546,10 +1486,6 @@ export function completeSetup(skipped = false): Promise<SetupResult> {
   });
 }
 
-export function resetSetup(): Promise<{ ok: boolean }> {
-  return request<{ ok: boolean }>("/api/setup/reset", { method: "POST" });
-}
-
 export type ImageryItem = {
   id: string;
   project_id: string;
@@ -1624,12 +1560,6 @@ export function deleteImagery(imageId: string): Promise<{ ok: boolean }> {
   return request<{ ok: boolean }>(`/api/imagery/${encodeURIComponent(imageId)}`, { method: "DELETE" });
 }
 
-export async function fetchImageryBlob(url: string): Promise<Blob> {
-  const response = await fetch(url, { headers: lanHeaders() });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.blob();
-}
-
 export function verifyModel(modelId: string): Promise<{
   id: string;
   status: string;
@@ -1667,7 +1597,7 @@ export type AgroSector = {
   history: number;
 };
 
-export type AgroDrone = {
+type AgroDrone = {
   drone_id: string;
   status: string;
   role: string;
@@ -1682,7 +1612,7 @@ export type AgroDrone = {
   can_treat: boolean;
 };
 
-export type AgroTask = {
+type AgroTask = {
   task_id: string;
   sector_id: string;
   drone_id: string;
@@ -2048,7 +1978,7 @@ export function searchAgroHistory(
   return request(`/api/agro/search?${query.toString()}`);
 }
 
-export type AgroAnswerReference = {
+type AgroAnswerReference = {
   type: string;
   id: string;
   label: string;

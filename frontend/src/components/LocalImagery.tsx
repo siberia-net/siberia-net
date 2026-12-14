@@ -1,11 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { deleteImagery, updateImagery, uploadImagery, type ImageryItem } from "../lib/api";
-
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 Б";
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
-}
+import { formatBytes } from "../lib/format";
 
 type Corners = { south: string; west: string; north: string; east: string };
 
