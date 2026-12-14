@@ -24,13 +24,15 @@ def _pdf(path: Path, lines: list[str]) -> None:
 
 
 def test_version_is_consistent_across_packages():
-    assert __version__ == "1.4.1"
     package = json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
     desktop = json.loads((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))
     conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
     cargo = (ROOT / "desktop" / "src-tauri" / "Cargo.toml").read_text(encoding="utf-8")
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert package["version"] == desktop["version"] == conf["version"] == __version__
     assert re.search(r'^version = "' + re.escape(__version__) + r'"', cargo, re.MULTILINE)
+    assert re.search(r'^version = "' + re.escape(__version__) + r'"', pyproject, re.MULTILINE)
+    assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)
 
 
 def test_wasm_plugin_normalizes_text_inside_sandbox():

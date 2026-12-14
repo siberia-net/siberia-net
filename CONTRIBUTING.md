@@ -6,17 +6,17 @@
 ## Установка для разработки
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements\requirements.txt -r requirements\requirements-analyzer.txt
-cd frontend; npm ci; npm run build; cd ..
-Copy-Item frontend\dist\* static -Recurse -Force
-.\desktop\build_sidecar.ps1
+powershell -ExecutionPolicy Bypass -File tools\setup.ps1   # .venv + зависимости
 ```
 
-Запуск backend без установщика:
+Запуск: `START.bat` (или `pwsh -File start.ps1`). Сборка: `BUILD.bat` (или
+`pwsh -File build.ps1`); скрипт сам соберёт интерфейс, sidecar и установщик и
+напечатает SHA-256.
+
+Backend отдельно:
 
 ```powershell
-.\.venv\Scripts\python.exe -m kardon.api --host 127.0.0.1 --port 8765
+.\.venv\Scripts\python.exe -m kardon.api --port 8765
 # http://127.0.0.1:8765/agro
 ```
 

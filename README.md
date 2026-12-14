@@ -40,16 +40,34 @@ PlantVillage — лабораторные снимки: высокая метр�
 окончательное решение принимает агроном. Активную модель можно переключить в
 реестре моделей; откат поддерживается.
 
-## Быстрый старт
+## Запуск
+
+**Двойной клик `START.bat`** — скрипт сам выберет способ:
+
+1. установленный KARDON → откроет приложение;
+2. собранный `kardon-desktop.exe` → запустит его;
+3. иначе поднимет локальный backend и откроет `http://127.0.0.1:8000/agro`.
+
+Из терминала: `pwsh -File start.ps1` (`-Server` — всегда backend в браузере,
+`-Port 8080` — другой порт).
+
+Первичная установка окружения (Python 3.12+, Node.js 20+, Rust):
 
 ```powershell
-# зависимости
 powershell -ExecutionPolicy Bypass -File tools\setup.ps1
-
-# backend + собранный интерфейс
-.venv\Scripts\python.exe -m kardon.api
-# открыть http://127.0.0.1:8000/agro
 ```
+
+## Сборка exe и установщика
+
+Одна команда — **`BUILD.bat`** или `pwsh -File build.ps1`:
+
+- собирает интерфейс и копирует его в `static/`;
+- пакует Python-backend в sidecar (PyInstaller);
+- собирает установщик Tauri/NSIS;
+- печатает путь, размер и SHA-256 готового файла.
+
+Результат: `desktop\src-tauri\target\release\bundle\nsis\KARDON_*_x64-setup.exe`.
+Портативный запуск без установки: `desktop\src-tauri\target\release\kardon-desktop.exe`.
 
 Разработка интерфейса:
 
@@ -57,13 +75,6 @@ powershell -ExecutionPolicy Bypass -File tools\setup.ps1
 cd frontend
 npm install
 npm run dev      # http://127.0.0.1:5173, прокси на 127.0.0.1:8000
-```
-
-Установщик Windows собирается из `desktop/` (Tauri + sidecar PyInstaller):
-
-```powershell
-pwsh -File tools\night_queue.ps1 -Steps frontend_build,desktop_build
-# результат: desktop\src-tauri\target\release\bundle\nsis\KARDON_*_x64-setup.exe
 ```
 
 ## Структура репозитория

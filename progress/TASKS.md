@@ -27,6 +27,8 @@
 | A-067 | `Cache-Control: no-cache` для HTML-оболочки | P0 | VERIFIED | тест в `test_web.py` |
 | A-068 | Оценка модели на фото хозяйства | P1 | VERIFIED | `eval_farm_folder.py`, smoke 4 фото |
 | A-069 | 1С: сопоставление номенклатуры и проверка полей | P1 | VERIFIED | `mapping`, `validate_payload`, 2 теста |
+| A-070 | Запуск и сборка одной командой (1.4.2) | P1 | VERIFIED | `START.bat`, `BUILD.bat`, build.ps1 |
+| A-071 | Релиз 1.4.2 | P1 | VERIFIED | 134 908 097 байт, `E8F08963…8DC7` |
 | A-048 | Реорганизация репозитория (`kardon/`, `research/`, `static/`) | P1 | VERIFIED | 172 теста, запуск API |
 | A-049 | Пересборка установщика после реорганизации | P0 | VERIFIED | 128,66 МиБ, `3CAB6337…1E04` |
 | A-050 | Пилот на реальных фото хозяйства | P1 | BLOCKED | нет снимков |
