@@ -200,6 +200,16 @@ $StepMap = [ordered]@{
   ui_check = {
     Invoke-External 'ui_check' $Python @('tools\night_ui_check.py') 600 $Root @(0) $Retries
   }
+  train = {
+    Invoke-External 'train' $Python @(
+      'ml\training\finetune_plantdoc.py', '--epochs', '12',
+      '--out', 'models\agro\plantdoc-mobilenetv3-v2'
+    ) 7200 $Root @(0) 0
+    $source = Join-Path $Root 'models\agro\plantdoc-mobilenetv3-v2\metrics.json'
+    if (Test-Path $source) {
+      Copy-Item $source (Join-Path $Root 'ml\training\results\plantdoc-finetuned-v2.json') -Force
+    }
+  }
 }
 
 Write-Log "QUEUE START force=$Force skip_build=$SkipBuild window_end=$($windowEnd.ToString('s'))"

@@ -46,14 +46,15 @@ PlantDoc — 236 тестовых фото, 27 классов, лицензия 
 | Модель | Accuracy | Macro-F1 | Top-3 |
 |---|---:|---:|---:|
 | PlantVillage, zero-shot | 0,2076 | 0,1416 | 0,3814 |
-| Fine-tune на PlantDoc train | **0,5593** | **0,5384** | — |
+| Fine-tune v1, 6 эпох | 0,5593 | 0,5384 | — |
+| Fine-tune v2, 12 эпох | **0,6059** | **0,5965** | — |
 
-- Fine-tune: 1 997 train / 337 val, 6 эпох, старт с весов PlantVillage,
-  RTX 3050, ONNX 6,2 МБ.
-- Артефакты: `models/agro/plantdoc-mobilenetv3/` (локально).
+- v2: 12 эпох, 1 997 train / 337 val, старт с PlantVillage, RTX 3050,
+  314,4 МБ VRAM, ONNX 6,2 МБ.
+- Артефакты: `models/agro/plantdoc-mobilenetv3-v2/` (локально); модель
+  появляется в реестре и выбирается в UI.
 - Вывод: лабораторные 0,97 не переносятся на поле. Адаптация поднимает
-  accuracy до 0,56 и macro-F1 до 0,54, но модель остаётся Experimental и
-  требует проверки специалистом.
+  accuracy до 0,61 и macro-F1 до 0,60, но модель остаётся Experimental.
 - Метрики: `ml/training/results/plantdoc-mobilenetv3.json` (zero-shot) и
   `plantdoc-finetuned.json`.
 
