@@ -193,7 +193,8 @@
 
 .agro-field-form label { display: grid; gap: 4px; color: var(--agro-muted); font-size: 11px; }
 
-.agro-field-form input {
+.agro-field-form input,
+.agro-field-form select {
   padding: 7px 9px;
   border: 1px solid var(--agro-line);
   border-radius: 6px;
@@ -203,7 +204,43 @@
 }
 
 .agro-field-form button { justify-self: start; }
-.agro-field-form .agro-alert { grid-column: 1 / -1; }
+.agro-field-form .agro-alert,
+.agro-field-form .agro-notice { grid-column: 1 / -1; }
+
+.agro-service {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--agro-line);
+  border-radius: var(--agro-radius);
+  background: var(--agro-panel-2);
+}
+
+.agro-service h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.agro-service-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.agro-service-list li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 10px;
+  border: 1px solid var(--agro-line);
+  border-radius: 8px;
+}
+
+.agro-service-text { font-size: 12px; }
 
 .agro-controls {
   display: flex;

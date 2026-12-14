@@ -1538,6 +1538,38 @@ export function createAgroEquipment(body: {
   });
 }
 
+export type AgroServiceEntry = {
+  id: string;
+  equipment_id: string;
+  kind: "maintenance" | "repair" | "inspection";
+  description: string;
+  hours: number;
+  cost: number;
+  performed_at: string;
+  created_at: string;
+};
+
+export function getAgroService(equipmentId: string): Promise<{ items: AgroServiceEntry[] }> {
+  return request(`/api/agro/equipment/${encodeURIComponent(equipmentId)}/service`);
+}
+
+export function addAgroService(
+  equipmentId: string,
+  body: {
+    kind: AgroServiceEntry["kind"];
+    description: string;
+    hours?: number;
+    cost?: number;
+    performed_at?: string;
+  },
+): Promise<{ service_id: string; items: AgroServiceEntry[] }> {
+  return request(`/api/agro/equipment/${encodeURIComponent(equipmentId)}/service`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 export type AgroModelItem = {
   id: string;
   path: string;

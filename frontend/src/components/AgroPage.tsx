@@ -5,6 +5,7 @@ import {
   agroReportUrl,
   agroTrainingExportUrl,
   approveAgroPlan,
+  addAgroService,
   askAgro,
   buildAgroPlan,
   createAgroEquipment,
@@ -18,6 +19,7 @@ import {
   getAgroModel,
   getAgroPlans,
   getAgroRole,
+  getAgroService,
   getOneCStatus,
   previewAgroExchange,
   previewOneC,
@@ -39,6 +41,7 @@ import {
   type AgroPlan,
   type AgroPlanSummary,
   type AgroRole,
+  type AgroServiceEntry,
   type OneCStatus,
 } from "../lib/api";
 
@@ -47,6 +50,12 @@ const STRATEGY: Record<string, string> = {
   cv: "По уверенности CV",
   ml: "По риску (эвристика)",
   aco: "Феромонный план",
+};
+
+const SERVICE_KIND: Record<string, string> = {
+  maintenance: "ТО",
+  repair: "Ремонт",
+  inspection: "Осмотр",
 };
 
 const SKIP: Record<string, string> = {
@@ -103,6 +112,15 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [eqHours, setEqHours] = useState("0");
   const [eqNext, setEqNext] = useState("");
   const [equipmentError, setEquipmentError] = useState("");
+  const [serviceFor, setServiceFor] = useState("");
+  const [serviceItems, setServiceItems] = useState<AgroServiceEntry[]>([]);
+  const [serviceError, setServiceError] = useState("");
+  const [serviceNotice, setServiceNotice] = useState("");
+  const [serviceKind, setServiceKind] = useState<AgroServiceEntry["kind"]>("maintenance");
+  const [serviceText, setServiceText] = useState("");
+  const [serviceHours, setServiceHours] = useState("0");
+  const [serviceCost, setServiceCost] = useState("0");
+  const [serviceDate, setServiceDate] = useState("");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AgroAnswer | null>(null);
   const [askBusy, setAskBusy] = useState(false);
@@ -321,6 +339,52 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setEqHours("0");
     } catch (reason) {
       setEquipmentError(reason instanceof Error ? reason.message : "Не удалось добавить");
+    }
+  }
+
+  async function openService(equipmentId: string) {
+    if (serviceFor === equipmentId) {
+      setServiceFor("");
+      return;
+    }
+    setServiceFor(equipmentId);
+    setServiceError("");
+    setServiceNotice("");
+    try {
+      const data = await getAgroService(equipmentId);
+      setServiceItems(data.items);
+    } catch (reason) {
+      setServiceItems([]);
+      setServiceError(reason instanceof Error ? reason.message : "Журнал недоступен");
+    }
+  }
+
+  async function submitService(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!serviceFor) return;
+    setServiceError("");
+    setServiceNotice("");
+    if (!serviceText.trim()) {
+      setServiceError("Опишите выполненные работы.");
+      return;
+    }
+    const hours = Number(serviceHours.replace(",", "."));
+    const cost = Number(serviceCost.replace(",", "."));
+    try {
+      const data = await addAgroService(serviceFor, {
+        kind: serviceKind,
+        description: serviceText.trim(),
+        hours: Number.isFinite(hours) && hours > 0 ? hours : 0,
+        cost: Number.isFinite(cost) && cost > 0 ? cost : 0,
+        performed_at: serviceDate,
+      });
+      setServiceItems(data.items);
+      setServiceText("");
+      setServiceHours("0");
+      setServiceCost("0");
+      setServiceNotice("Запись добавлена в журнал");
+    } catch (reason) {
+      setServiceError(reason instanceof Error ? reason.message : "Не удалось сохранить");
     }
   }
 
@@ -673,6 +737,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                 <tr>
                   <th>Название</th><th>Тип</th><th>Серийный</th>
                   <th>Моточасы</th><th>Статус</th><th>ТО</th><th>Аномалии</th>
+                  <th>Журнал</th>
                 </tr>
               </thead>
               <tbody>
@@ -693,11 +758,110 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                         ? <span className="agro-exchange-issue">есть ({item.anomalies})</span>
                         : "—"}
                     </td>
+                    <td>
+                      <button
+                        className="btn small ghost"
+                        type="button"
+                        aria-expanded={serviceFor === item.equipment_id}
+                        onClick={() => void openService(item.equipment_id)}
+                      >
+                        {serviceFor === item.equipment_id ? "Скрыть" : "Открыть"}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {serviceFor ? (
+            <div className="agro-service" aria-live="polite">
+              <div className="agro-panel-head">
+                <h3>
+                  Журнал ТО · {equipment.find((item) => item.equipment_id === serviceFor)?.name ?? serviceFor}
+                </h3>
+                <span className="agro-meta">{serviceItems.length} записей</span>
+              </div>
+              {serviceItems.length ? (
+                <ul className="agro-service-list">
+                  {serviceItems.map((entry) => (
+                    <li key={entry.id}>
+                      <span className={`agro-status is-${entry.kind === "repair" ? "warn" : "ok"}`}>
+                        {SERVICE_KIND[entry.kind] ?? entry.kind}
+                      </span>
+                      <span className="agro-service-text">{entry.description}</span>
+                      <span className="agro-meta">
+                        {entry.performed_at}
+                        {entry.hours ? ` · ${entry.hours} ч` : ""}
+                        {entry.cost ? ` · ${entry.cost.toLocaleString("ru-RU")} ₽` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="agro-meta">Записей пока нет — добавьте первое ТО.</p>
+              )}
+              <form className="agro-field-form" onSubmit={(event) => void submitService(event)}>
+                <label>
+                  <span>Вид работ</span>
+                  <select
+                    value={serviceKind}
+                    onChange={(event) =>
+                      setServiceKind(event.target.value as AgroServiceEntry["kind"])
+                    }
+                  >
+                    <option value="maintenance">ТО</option>
+                    <option value="repair">Ремонт</option>
+                    <option value="inspection">Осмотр</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Описание</span>
+                  <input
+                    value={serviceText}
+                    maxLength={500}
+                    required
+                    placeholder="Замена фильтра, долив масла…"
+                    onChange={(event) => setServiceText(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Моточасы</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.5}
+                    value={serviceHours}
+                    onChange={(event) => setServiceHours(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Стоимость, ₽</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={100}
+                    value={serviceCost}
+                    onChange={(event) => setServiceCost(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Дата</span>
+                  <input
+                    type="date"
+                    value={serviceDate}
+                    onChange={(event) => setServiceDate(event.target.value)}
+                  />
+                </label>
+                <button className="btn" type="submit">Добавить запись</button>
+                {serviceError ? (
+                  <p className="agro-alert" role="alert">{serviceError}</p>
+                ) : null}
+                {serviceNotice ? (
+                  <p className="agro-notice" role="status">{serviceNotice}</p>
+                ) : null}
+              </form>
+            </div>
+          ) : null}
           {showEquipmentForm ? (
             <form className="agro-field-form" onSubmit={(event) => void addEquipment(event)}>
               <label>
