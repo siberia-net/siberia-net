@@ -6,8 +6,6 @@ import {
   useRef,
   useState,
 } from "react";
-import "../styles/console.css";
-import "../styles/console-k3.css";
 import type { ConsolePart, ConsoleView } from "./ConsoleScene";
 import type { LocalModel } from "../lib/local-model";
 import type { TerrainCommand } from "./TerrainScene";

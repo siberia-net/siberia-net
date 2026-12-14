@@ -1,0 +1,437 @@
+/* KARDON — примитивы: кнопки, поля, панели, таблицы, состояния.
+   Правило: один смысл — один цвет; радиус 2–6 px; теней нет. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 2.5rem;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--ink-3);
+  color: var(--bone);
+  font-size: var(--fs-200);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition:
+    background var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.btn:hover {
+  background: var(--ink-4);
+  border-color: var(--line-3);
+}
+
+.btn:active {
+  background: var(--ink-5);
+}
+
+.btn[disabled],
+.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--pollen);
+  border-color: var(--pollen);
+  color: var(--pollen-ink);
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: #eec273;
+  border-color: #eec273;
+}
+
+.btn-primary:active {
+  background: #d6a44c;
+}
+
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 2.5rem;
+  padding: 0 var(--sp-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+  transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+
+.ghost:hover {
+  color: var(--bone);
+  border-color: var(--line-2);
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  color: var(--bone-2);
+  transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+
+.icon-button:hover {
+  color: var(--bone);
+  border-color: var(--line-3);
+}
+
+.input,
+.select,
+textarea.input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--ink-2);
+  color: var(--bone);
+  font-size: var(--fs-300);
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+
+.input::placeholder {
+  color: var(--bone-3);
+}
+
+.input:hover,
+.select:hover {
+  border-color: var(--line-3);
+}
+
+.input:focus-visible,
+.select:focus-visible {
+  border-color: var(--pollen);
+  outline: none;
+}
+
+.select {
+  appearance: none;
+  padding-inline-end: var(--sp-6);
+  background-image: linear-gradient(45deg, transparent 50%, var(--bone-3) 50%),
+    linear-gradient(135deg, var(--bone-3) 50%, transparent 50%);
+  background-position: calc(100% - 1.05rem) 55%, calc(100% - 0.7rem) 55%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+
+label {
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+}
+
+/* Панели и секции. */
+.panel,
+.settings-panel,
+.workspace-section {
+  container-type: inline-size;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  padding: var(--sp-5);
+}
+
+.section-heading {
+  font-size: var(--fs-400);
+  font-weight: 600;
+  letter-spacing: var(--track-tight);
+  margin-bottom: var(--sp-3);
+}
+
+.workspace-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.workspace-section-head h2,
+.workspace-section-head h3 {
+  font-size: var(--fs-400);
+  font-weight: 600;
+  letter-spacing: var(--track-tight);
+}
+
+.workspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.workspace-note,
+.settings-note {
+  color: var(--bone-3);
+  font-size: var(--fs-200);
+  line-height: var(--lh-body);
+}
+
+.workspace-alert,
+.settings-error,
+.error-box {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--clay);
+  border-radius: var(--r-2);
+  background: var(--clay-soft);
+  color: var(--bone);
+  font-size: var(--fs-200);
+}
+
+.settings-ok {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--chlorophyll);
+  border-radius: var(--r-2);
+  background: var(--chlorophyll-soft);
+  color: var(--bone);
+  font-size: var(--fs-200);
+}
+
+.workspace-empty,
+.empty-small,
+.result-empty {
+  padding: var(--sp-6);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-2);
+  color: var(--bone-3);
+  font-size: var(--fs-300);
+  text-align: center;
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-block: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-section + .settings-section {
+  margin-top: var(--sp-6);
+}
+
+.settings-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--sp-3) var(--sp-5);
+}
+
+.settings-facts div {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.settings-facts dt {
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.settings-facts dd {
+  font-size: var(--fs-300);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Чипы и метки. */
+.chip,
+.version-pill,
+.model-badge,
+.side-badge,
+.template-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0.15rem var(--sp-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-1);
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  letter-spacing: 0.04em;
+  color: var(--bone-2);
+  white-space: nowrap;
+}
+
+.chip-remove {
+  color: var(--bone-3);
+  line-height: 1;
+}
+
+.chip-remove:hover {
+  color: var(--clay);
+}
+
+.status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--bone-3);
+  flex: none;
+}
+
+.status-dot.is-ok {
+  background: var(--chlorophyll);
+}
+
+.status-dot.is-warn {
+  background: var(--pollen);
+}
+
+.status-dot.is-bad {
+  background: var(--clay);
+}
+
+.status-link,
+.status-sep,
+.status-spacer {
+  font-size: var(--fs-200);
+  color: var(--bone-3);
+}
+
+.status-warn {
+  color: var(--pollen);
+}
+
+.progress-track,
+.update-progress {
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.progress-track > *,
+.update-progress > * {
+  display: block;
+  height: 100%;
+  background: var(--pollen);
+  transform-origin: left;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.segmented > * {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-200);
+  color: var(--bone-2);
+  border-inline-end: 1px solid var(--line);
+}
+
+.segmented > *:last-child {
+  border-inline-end: 0;
+}
+
+.segmented > *[aria-pressed="true"],
+.segmented > *.is-active {
+  background: var(--ink-4);
+  color: var(--bone);
+}
+
+/* Числа и факты. */
+.num,
+.fact dd,
+.count {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.fact {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.fact dt {
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.fact dd {
+  font-size: var(--fs-500);
+  font-weight: 600;
+  letter-spacing: var(--track-tight);
+}
+
+/* Таблицы: волосяные линии, числа моноширинные. */
+.data-table,
+.agro-table,
+.deliverable-table {
+  width: 100%;
+  font-size: var(--fs-200);
+}
+
+.data-table th,
+.agro-table th,
+.deliverable-table th {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--line-2);
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  font-weight: 500;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  text-align: start;
+  color: var(--bone-3);
+  white-space: nowrap;
+}
+
+.data-table td,
+.agro-table td,
+.deliverable-table td {
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table tbody tr:hover,
+.agro-table tbody tr:hover,
+.deliverable-table tbody tr:hover {
+  background: var(--ink-3);
+}
+
+/* Ошибка приложения. */
+.error-screen {
+  display: grid;
+  place-content: center;
+  gap: var(--sp-4);
+  min-height: 100dvh;
+  padding: var(--sp-6);
+  text-align: center;
+}

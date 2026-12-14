@@ -13,7 +13,11 @@ export function FlatMap({ children, label, reduced }: { children: ReactNode; lab
     controls.current = map;
     const wheel = (event: WheelEvent) => map.zoomWithWheel(event);
     surface.addEventListener("wheel", wheel, { passive: false });
+    // Размер сцены меняется вместе с окном — пересчитываем вписывание карты.
+    const observer = new ResizeObserver(() => map.reset({ animate: false }));
+    observer.observe(surface);
     return () => {
+      observer.disconnect();
       surface.removeEventListener("wheel", wheel);
       map.destroy();
       map.resetStyle();

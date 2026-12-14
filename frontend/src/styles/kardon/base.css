@@ -1,0 +1,233 @@
+/* KARDON — база: шрифты, сброс, элементы, типографические утилиты. */
+
+@font-face {
+  font-family: "Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-Medium.woff2") format("woff2");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: clamp(15px, 0.22vw + 12.2px, 20px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--sans);
+  font-size: var(--fs-300);
+  line-height: var(--lh-body);
+  font-feature-settings: "kern" 1, "liga" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+::selection {
+  background: var(--pollen);
+  color: var(--pollen-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--pollen);
+  outline-offset: 2px;
+}
+
+/* Типографические роли. */
+.display {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: var(--fs-600);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--track-tight);
+  text-wrap: balance;
+}
+
+.display em,
+.hero-title em {
+  font-style: normal;
+  color: var(--pollen);
+}
+
+.display-lg {
+  font-size: var(--fs-display-lg);
+  line-height: 1;
+  letter-spacing: var(--track-display);
+}
+
+.display-xl {
+  font-size: var(--fs-display);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--track-display);
+}
+
+.body-copy {
+  max-width: var(--measure);
+  color: var(--bone-2);
+  font-size: var(--fs-400);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: var(--fs-200);
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.small {
+  font-size: var(--fs-200);
+  color: var(--bone-2);
+}
+
+.muted {
+  color: var(--bone-3);
+}
+
+.eyebrow,
+.kicker {
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.link,
+.text-link {
+  color: var(--bone);
+  border-bottom: 1px solid var(--line-3);
+  padding-bottom: 1px;
+  transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+
+.link:hover,
+.text-link:hover {
+  color: var(--pollen);
+  border-color: var(--pollen);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  inset-inline-start: var(--sp-4);
+  inset-block-start: var(--sp-4);
+  z-index: var(--z-dialog);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--pollen);
+  color: var(--pollen-ink);
+  transform: translateY(-200%);
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* Контейнер страницы. */
+.shell {
+  width: min(100% - 2 * var(--gutter), var(--shell-max));
+  margin-inline: auto;
+}
+
+.route-opening,
+.console-opening {
+  padding: var(--sp-8) var(--gutter);
+  color: var(--bone-3);
+  font-family: var(--mono);
+  font-size: var(--fs-200);
+}
+
+/* Скроллбары. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-5) transparent;
+}

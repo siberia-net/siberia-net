@@ -112,6 +112,14 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Unbounded
+## Шрифты
 
-[Unbounded](https://github.com/googlefonts/unbounded) используется локально в весе 650. WOFF2-поднаборы для кириллицы и латиницы поставляются вместе с [OFL](../static/fonts/Unbounded-OFL.txt).
+- **Golos Text** (variable, кириллица и латиница) — интерфейс и заголовки.
+  Поставляется npm-пакетом `@fontsource-variable/golos-text`, SIL Open Font
+  License 1.1, Paratype. https://github.com/paratype/font-golos
+- **IBM Plex Mono** — числа, координаты, идентификаторы. SIL Open Font
+  License 1.1, IBM. https://github.com/IBM/plex — текст лицензии в
+  `frontend/public/fonts/OFL.txt`.
+
+Шрифты Unbounded, Prata и IBM Plex Sans больше не используются и удалены из
+сборки.

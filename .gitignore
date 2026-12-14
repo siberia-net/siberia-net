@@ -92,3 +92,5 @@ models/ocr/cyrillic_keys.txt
 models/ocr/cyrillic_rec.yml
 
 logs/
+
+audit/

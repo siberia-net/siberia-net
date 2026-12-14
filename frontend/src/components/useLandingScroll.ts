@@ -53,7 +53,7 @@ export function useLandingScroll(root: RefObject<HTMLElement | null>) {
       if (proof) {
         scene(proof)
           .fromTo(proof.querySelector(".deliverable-pdf"),
-            { y: wide ? 68 : 24, rotationY: wide ? -12 : 0, transformPerspective: 1100, transformOrigin: "left center" },
+            { y: wide ? 68 : 24, rotationY: wide ? -7 : 0, transformPerspective: 1400, transformOrigin: "center center" },
             { y: 0, rotationY: 0 }, 0)
           .fromTo(proof.querySelector(".deliverable-table"), { y: wide ? 26 : 12 }, { y: 0 }, 0);
       }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, lazy, Suspense } from "react";
 import { gsap } from "gsap";
 import { CompareSlider } from "./CompareSlider";
 import { Gallery } from "./Gallery";
@@ -9,6 +9,10 @@ import { useLandingScroll } from "./useLandingScroll";
 import { useMagnetic } from "./ExperienceLayer";
 import { Deliverables, IndustrySpreads, ObjectsDemo, ReviewDemo, TaskSwitch, TwoVisits } from "./LandingSections";
 import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
+
+const LivingField = lazy(() =>
+  import("./LivingField").then((module) => ({ default: module.LivingField })),
+);
 
 type Props = {
   onOpenAnalyzer: () => void;
@@ -93,6 +97,9 @@ export function LandingPage({ onOpenAnalyzer: open, onOpenAgro, activeLayer, onL
     <main id="experience" ref={page}>
       <div className="landing-scroll-progress" aria-hidden="true" />
       <section className="hero-new" id="top" onPointerMove={moveHero} onPointerLeave={resetHero}>
+        <Suspense fallback={null}>
+          <LivingField />
+        </Suspense>
         <h1 className="hero-title">Снимки <em>с БПЛА</em></h1>
         <div className="hero-new-copy">
           <p>Разберите снимки, проверьте находки и соберите отчёт по осмотру на своём компьютере.</p>

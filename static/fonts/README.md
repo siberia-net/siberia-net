@@ -1,11 +1,10 @@
 # KARDON web fonts
 
-Subsetted WOFF2 files for the public interface.
+- **Golos Text Variable** — интерфейс и заголовки. Подключается из npm-пакета
+  `@fontsource-variable/golos-text` (SIL OFL 1.1, Paratype) и попадает в сборку
+  Vite вместе с кириллическим и латинским поднаборами.
+- **IBM Plex Mono** — числа, координаты и идентификаторы. Файлы
+  `IBMPlexMono-Regular.woff2` и `IBMPlexMono-Medium.woff2` лежат здесь;
+  лицензия — `OFL.txt`.
 
-- IBM Plex Sans / IBM Plex Mono — SIL Open Font License 1.1, IBM.
-  https://github.com/IBM/plex
-- Prata — SIL Open Font License 1.1, Cyreal.
-  https://fonts.google.com/specimen/Prata
-
-The full license text is in `OFL.txt`. Subsets include Latin, Cyrillic,
-punctuation and the arrow/diamond glyphs used by the interface.
+Шрифты Unbounded, Prata и IBM Plex Sans не используются.

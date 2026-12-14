@@ -29,6 +29,10 @@
 | A-069 | 1С: сопоставление номенклатуры и проверка полей | P1 | VERIFIED | `mapping`, `validate_payload`, 2 теста |
 | A-070 | Запуск и сборка одной командой (1.4.2) | P1 | VERIFIED | `START.bat`, `BUILD.bat`, build.ps1 |
 | A-071 | Релиз 1.4.2 | P1 | VERIFIED | 134 908 097 байт, `E8F08963…8DC7` |
+| A-072 | Дизайн-система LIVING MATTER вместо слоёв CSS | P0 | VERIFIED | `styles/kardon/`, старые файлы удалены |
+| A-073 | 3D-герой LivingField с уровнями качества | P1 | VERIFIED | 90 к/с на RTX 3050, 1920/2560/3840 |
+| A-074 | Адаптивность 320…5120 на всех маршрутах | P0 | VERIFIED | `tools/audit.py`, переполнения нет |
+| A-075 | Инструменты визуального аудита | P1 | VERIFIED | `audit.py`, `contact_sheet.py`, `class_inventory.py` |
 | A-048 | Реорганизация репозитория (`kardon/`, `research/`, `static/`) | P1 | VERIFIED | 172 теста, запуск API |
 | A-049 | Пересборка установщика после реорганизации | P0 | VERIFIED | 128,66 МиБ, `3CAB6337…1E04` |
 | A-050 | Пилот на реальных фото хозяйства | P1 | BLOCKED | нет снимков |

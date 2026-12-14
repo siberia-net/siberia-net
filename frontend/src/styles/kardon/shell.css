@@ -1,0 +1,198 @@
+/* KARDON — оболочка: шапка и навигация.
+   Тонкая полоса, волосяная линия, навигация без «таблеток». */
+
+.header {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: var(--z-header);
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid transparent;
+  transition:
+    background var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
+}
+
+.header.is-solid,
+.app-header {
+  background: color-mix(in srgb, var(--ink) 86%, transparent);
+  backdrop-filter: blur(14px) saturate(120%);
+  border-bottom-color: var(--line);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  width: min(100% - 2 * var(--gutter), var(--shell-max));
+  margin-inline: auto;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--bone);
+}
+
+.brand-word {
+  font-family: var(--sans);
+  font-size: var(--fs-200);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.nav,
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+
+.nav-section,
+.app-nav button {
+  position: relative;
+  padding-block: var(--sp-2);
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+  transition: color var(--dur-1) var(--ease);
+}
+
+.nav-section::after,
+.app-nav button::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 1px;
+  background: var(--pollen);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.nav-section:hover,
+.app-nav button:hover {
+  color: var(--bone);
+}
+
+.nav-section:hover::after,
+.app-nav button:hover::after {
+  transform: scaleX(1);
+}
+
+.nav-cta {
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  color: var(--bone);
+  font-size: var(--fs-200);
+  font-weight: 500;
+  transition: border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+
+.nav-cta:hover {
+  border-color: var(--pollen);
+  color: var(--pollen);
+}
+
+.tools-menu {
+  position: relative;
+}
+
+.tools-menu summary {
+  list-style: none;
+  cursor: pointer;
+  padding-block: var(--sp-2);
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+}
+
+.tools-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.tools-menu summary:hover {
+  color: var(--bone);
+}
+
+.nav-tools-compact {
+  display: none;
+}
+
+.tools-menu-panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--sp-2));
+  inset-inline-end: 0;
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 13rem;
+  padding: var(--sp-2);
+  background: var(--ink-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  z-index: var(--z-overlay);
+}
+
+.tools-menu-panel button {
+  padding: var(--sp-2) var(--sp-3);
+  text-align: start;
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+  border-radius: var(--r-1);
+}
+
+.tools-menu-panel button:hover {
+  background: var(--ink-4);
+  color: var(--bone);
+}
+
+.tools-section {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .nav-section,
+  .nav-cta,
+  .nav-tools-wide {
+    display: none;
+  }
+
+  .nav-tools-compact,
+  .tools-section {
+    display: block;
+  }
+
+  .nav {
+    gap: var(--sp-3);
+  }
+
+  .app-nav {
+    gap: var(--sp-4);
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-nav button {
+    flex: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand-word {
+    letter-spacing: 0.14em;
+  }
+
+  .app-nav {
+    gap: var(--sp-3);
+  }
+}

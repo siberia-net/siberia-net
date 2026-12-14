@@ -82,6 +82,7 @@ npm run dev      # http://127.0.0.1:5173, прокси на 127.0.0.1:8000
 ```text
 kardon/          backend: api/, agro/, core/, vision/, lab/, reports/
 frontend/        React + TypeScript + Vite (интерфейс)
+                 дизайн-система — frontend/src/styles/kardon/ (см. DESIGN.md)
 desktop/         Tauri-оболочка, сборка sidecar и установщика
 static/          собранный интерфейс, который отдаёт backend
 ml/              обучение, оценка, экспорт ONNX

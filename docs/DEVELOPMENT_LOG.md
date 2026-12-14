@@ -2,6 +2,23 @@
 
 Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
 
+## 2026-12-14 · визуальная реконструкция LIVING MATTER
+
+- Новая дизайн-система `frontend/src/styles/kardon/`: токены, база, примитивы,
+  оболочка и по файлу на поверхность. Удалены `base.css`, `overrides.css`,
+  `objects.css`, `workspace.css`, `app.css`, `project.css`, `landing.css`,
+  `glass.css`, `documents.css`, `experience.css`, `agro.css`, `console.css`,
+  `console-k3.css`, `studio.css` (≈280 КБ наслоений).
+- Типографика: Golos Text Variable + IBM Plex Mono; удалены Unbounded, Prata,
+  IBM Plex Sans. Палитра: графит, кость, пыльца (данные), хлорофилл, глина, сталь.
+- Герой: `LivingField` — процедурное поле на three.js с уровнями качества,
+  адаптивным DPR и паузой вне экрана; сцена помечена демонстрационной.
+- Исправлены первопричины 2560×1440: фиксированные `max-width` 820/1100 px и
+  px-типографика заменены fluid-токенами и container queries.
+- Проверка: 320×568 … 5120×1440 на `/`, `/agro`, `/app`, `/workspace`,
+  `/documents`, `/console` — переполнения нет; 181 тест, ruff чистый;
+  WebGL на RTX 3050 (ANGLE D3D11), 90 к/с на 1920/2560/3840 (уровень High).
+
 ## 2026-12-14 · релиз 1.4.2
 
 - Опубликован prerelease `v1.4.2-agro.20261214`: 134 908 097 байт,
