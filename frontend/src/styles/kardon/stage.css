@@ -1,0 +1,301 @@
+/* KARDON — язык рабочих страниц: контурная лента, карта риска, HUD сцены.
+   Повторяет материалы героя главной: научная графика на волосяных линиях. */
+
+/* ───────────── Контурная лента ───────────── */
+
+.contour-band {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.contour-band.tone-pollen {
+  color: var(--pollen);
+}
+
+.contour-band.tone-chlorophyll {
+  color: var(--chlorophyll);
+}
+
+.contour-band.tone-steel {
+  color: var(--steel);
+}
+
+.contour-band.tone-clay {
+  color: var(--clay);
+}
+
+.contour-band path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.26;
+}
+
+.contour-band path:nth-child(3n) {
+  opacity: 0.42;
+}
+
+.contour-band path:nth-child(6n + 1) {
+  opacity: 0.58;
+  stroke-width: 1.25;
+}
+
+.contour-band-scan {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contour-band-scan {
+    animation: contour-scan 11s linear infinite;
+  }
+
+  .instrument-rise {
+    animation: instrument-rise var(--dur-4) var(--ease) both;
+  }
+}
+
+@keyframes contour-scan {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.7;
+  }
+  92% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(1200px);
+    opacity: 0;
+  }
+}
+
+@keyframes instrument-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ───────────── Карта риска (контуры d3) ───────────── */
+
+.field-map {
+  position: relative;
+  width: 100%;
+  max-width: min(100%, 38rem);
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.field-map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.field-map-ground {
+  fill: var(--ink);
+}
+
+.field-map-grid line {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.field-map-zone {
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.field-map-zone.zone-0 {
+  fill: color-mix(in srgb, var(--steel) 14%, transparent);
+  stroke: color-mix(in srgb, var(--steel) 46%, transparent);
+}
+
+.field-map-zone.zone-1 {
+  fill: color-mix(in srgb, var(--pollen) 14%, transparent);
+  stroke: color-mix(in srgb, var(--pollen) 44%, transparent);
+}
+
+.field-map-zone.zone-2 {
+  fill: color-mix(in srgb, var(--pollen) 28%, transparent);
+  stroke: color-mix(in srgb, var(--pollen) 62%, transparent);
+}
+
+.field-map-zone.zone-3 {
+  fill: color-mix(in srgb, var(--clay) 42%, transparent);
+  stroke: color-mix(in srgb, var(--clay) 80%, transparent);
+}
+
+.field-map-dot {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.field-map-dot.is-treat {
+  fill: var(--pollen);
+}
+
+.field-map-dot.is-scout {
+  fill: var(--steel);
+}
+
+.field-map-scan {
+  stroke: var(--bone);
+  stroke-width: 1;
+  opacity: 0;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .field-map-scan {
+    animation: field-scan 8s var(--ease-io) infinite;
+  }
+}
+
+@keyframes field-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.55;
+  }
+  90% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(100px);
+    opacity: 0;
+  }
+}
+
+/* Интерактивный слой ячеек: прозрачен, подсвечивается при наведении. */
+.field-map-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.field-map-cells .agro-cell {
+  aspect-ratio: auto;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+
+.field-map-cells .agro-cell:hover {
+  border-color: var(--bone);
+  background: color-mix(in srgb, var(--bone) 8%, transparent);
+}
+
+.field-map-cells .agro-cell:focus-visible {
+  outline: 2px solid var(--pollen);
+  outline-offset: -2px;
+}
+
+@media (min-width: 2000px) {
+  .field-map {
+    max-width: min(100%, 46rem);
+  }
+}
+
+/* ───────────── HUD сцены пульта ───────────── */
+
+.k3-scene {
+  isolation: isolate;
+}
+
+.k3-scene::before {
+  content: "";
+  position: absolute;
+  inset: var(--sp-3);
+  z-index: 4;
+  pointer-events: none;
+  --tick: var(--line-3);
+  background:
+    linear-gradient(var(--tick), var(--tick)) left top / 14px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left top / 1px 14px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right top / 14px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right top / 1px 14px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left bottom / 14px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left bottom / 1px 14px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right bottom / 14px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right bottom / 1px 14px no-repeat;
+}
+
+.k3-scene::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--sp-3);
+  inset-block-start: var(--sp-3);
+  height: 1px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--pollen), transparent);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .k3-scene::after {
+    animation: stage-scan 7s linear infinite;
+  }
+}
+
+@keyframes stage-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.8;
+  }
+  94% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(calc(100vh - 6rem));
+    opacity: 0;
+  }
+}
+
+/* Параметры «пультовой» шапки и сцены. */
+.k3-top {
+  position: relative;
+}
+
+.k3-top::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--gutter);
+  inset-block-end: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-3), transparent 70%);
+}

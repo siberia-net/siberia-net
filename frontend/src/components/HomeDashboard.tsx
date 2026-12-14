@@ -1,4 +1,5 @@
 import type { Diagnostics, Project, ReportHistoryItem } from "../lib/api";
+import { ContourBand } from "./ContourBand";
 import { shortDate } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 
@@ -36,7 +37,8 @@ export function HomeDashboard({
 
   return (
     <div className="home">
-      <header className="home-hero">
+      <header className="home-hero instrument-rise">
+        <ContourBand tone="pollen" className="home-hero-band" seed={19} />
         <div>
           <p className="eyebrow">KARDON · {t("app.offline")}</p>
           <h1>{t("home.title")}</h1>

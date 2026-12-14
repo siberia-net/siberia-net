@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { ContourBand } from "./ContourBand";
+import { FieldMap } from "./FieldMap";
 import {
   agroExchangeUrl,
   agroExportUrl,
@@ -663,10 +665,11 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   return (
     <main className="agro-page" id="agro-main">
       <div className="agro-shell">
-        <header className="agro-head">
+        <header className="agro-head instrument-rise">
+          <ContourBand tone="pollen" className="agro-head-band" seed={11} />
           <div className="agro-head-copy">
             <p className="agro-kicker">KARDON Agro · офлайн-планировщик</p>
-            <h1>Очередь работ по полю</h1>
+            <h1>Очередь работ <em>по полю</em></h1>
             <p className="agro-lead">
               Модель оценивает риск, «феромон» ведёт план, оператор утверждает.
               Данные синтетические — это демонстрация метода, а не поля клиента.
@@ -747,25 +750,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                 <h2 id="agro-map-title">Карта секторов</h2>
                 <span className="agro-meta">риск · разведка · пропуск</span>
               </div>
-              <div className="agro-map" role="list" aria-label="Сектора поля">
-                {field.sectors.map((sector) => {
-                  const task = taskBySector.get(sector.sector_id);
-                  const state = task?.kind === "treat" ? "treat" : task?.kind === "scout" ? "scout" : "idle";
-                  const title = task
-                    ? `${sector.sector_id} · ${sector.crop} · ${task.kind === "treat" ? "обработка" : "разведка"} · риск ${pct(task.risk)} · ${task.drone}`
-                    : `${sector.sector_id} · ${sector.crop} · вне плана`;
-                  return (
-                    <span
-                      key={sector.sector_id}
-                      role="listitem"
-                      className={`agro-cell is-${state}`}
-                      style={task ? { ["--risk" as string]: String(task.risk) } : undefined}
-                      title={title}
-                      aria-label={title}
-                    />
-                  );
-                })}
-              </div>
+              <FieldMap sectors={field.sectors} tasks={taskBySector} />
               <ul className="agro-legend">
                 <li><i className="is-treat" /> обработка</li>
                 <li><i className="is-scout" /> разведка</li>

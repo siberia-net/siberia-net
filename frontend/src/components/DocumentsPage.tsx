@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ContourBand } from "./ContourBand";
 import {
   deleteDocument,
   getCapabilities,
@@ -216,7 +217,8 @@ export function DocumentsPage() {
   return (
     <main className="docs" id="documents-main">
       <div className="docs-shell">
-        <header className="docs-head">
+        <header className="docs-head instrument-rise">
+          <ContourBand tone="steel" className="docs-head-band" seed={5} flip />
           <div>
             <p className="docs-kicker">Офлайн · без облака</p>
             <h1>Документы</h1>

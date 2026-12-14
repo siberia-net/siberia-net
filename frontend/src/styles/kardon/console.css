@@ -194,9 +194,10 @@
 }
 
 .k3-stage-head h1 {
-  font-size: var(--fs-500);
-  font-weight: 600;
-  letter-spacing: var(--track-tight);
+  font-size: clamp(1.5rem, 2.6vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 
 .k3-map-source,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ContourBand } from "./ContourBand";
 import {
   analyzeDemo,
   analyzeFile,
@@ -412,7 +413,8 @@ export function AnalyzerPage({ initialExample = null }: Props) {
         )}
 
         {!working && !analysis && status !== "selected" && (
-          <div className="result-empty analyzer-empty analyzer-idle">
+          <div className="result-empty analyzer-empty analyzer-idle instrument-rise">
+            <ContourBand tone="pollen" className="analyzer-idle-band" seed={17} />
             <div className="analyzer-empty-copy analyzer-entry">
               <div className="analyzer-entry-copy">
                 <h1 tabIndex={-1} className="display display-lg">
