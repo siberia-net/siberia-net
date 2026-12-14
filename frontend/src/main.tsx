@@ -30,6 +30,21 @@ document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("is-page-hidden", document.hidden);
 });
 
+// Точечный свет следует за курсором на «инструментальных» панелях.
+const SPOT_TARGETS = ".agro-head, .docs-head, .home-hero, .analyzer-idle, .studio-map";
+document.addEventListener(
+  "pointermove",
+  (event) => {
+    const target = (event.target as Element | null)?.closest?.(SPOT_TARGETS);
+    if (!(target instanceof HTMLElement)) return;
+    const rect = target.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    target.style.setProperty("--spot-x", `${((event.clientX - rect.left) / rect.width) * 100}%`);
+    target.style.setProperty("--spot-y", `${((event.clientY - rect.top) / rect.height) * 100}%`);
+  },
+  { passive: true },
+);
+
 const isDesktopShell =
   window.location.hostname === "tauri.localhost" || "__TAURI_INTERNALS__" in window;
 if (!isDesktopShell && "serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {

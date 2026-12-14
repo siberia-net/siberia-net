@@ -221,8 +221,34 @@
   outline-offset: -2px;
 }
 
-/* Живое поле в шапке агро: переиспользует герой-сцену в компактном виде. */
-.agro-head .living-field-wrap {
+/* Живое поле в шапках агро и кабинета: переиспользует герой-сцену компактно. */
+.agro-head,
+.home-hero {
+  --spot-x: 72%;
+  --spot-y: 28%;
+}
+
+.agro-head::after,
+.home-hero::after,
+.docs-head::after,
+.analyzer-idle::after,
+.studio-map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    24rem circle at var(--spot-x, 70%) var(--spot-y, 30%),
+    color-mix(in srgb, var(--pollen) 11%, transparent),
+    transparent 62%
+  );
+  opacity: 0.85;
+  transition: opacity var(--dur-3) var(--ease);
+}
+
+.agro-head .living-field-wrap,
+.home-hero .living-field-wrap {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -232,18 +258,92 @@
   mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.55) 42%, transparent 78%);
 }
 
-.agro-head .living-field {
+.agro-head .living-field,
+.home-hero .living-field {
   position: absolute;
   inset: 0;
 }
 
-.agro-head .living-field-canvas {
+.agro-head .living-field-canvas,
+.home-hero .living-field-canvas {
   width: 100%;
   height: 100%;
 }
 
-.agro-head .living-field-tier {
+.agro-head .living-field-tier,
+.home-hero .living-field-tier {
   display: none;
+}
+
+/* Статус «жив»: мягкое кольцо вокруг зелёной точки. */
+@media (prefers-reduced-motion: no-preference) {
+  .status-dot.is-ok {
+    animation: dot-ping 2.8s var(--ease-io) infinite;
+  }
+
+  .home-block,
+  .review-panel,
+  .studio-card,
+  .agro-table-wrap {
+    animation: view-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 8% cover 30%;
+  }
+
+  .btn-primary::after,
+  .hero-new-cta::after,
+  .docs-pick::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, 0.32) 48%, transparent 64%);
+    transform: translateX(-130%);
+    transition: transform var(--dur-4) var(--ease);
+  }
+
+  .btn-primary:hover::after,
+  .hero-new-cta:hover::after,
+  .docs-pick:hover::after {
+    transform: translateX(130%);
+  }
+}
+
+@keyframes dot-ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--chlorophyll) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.55rem transparent;
+  }
+}
+
+@keyframes view-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.btn-primary,
+.hero-new-cta,
+.docs-pick {
+  position: relative;
+  overflow: hidden;
+}
+
+@supports not (animation-timeline: view()) {
+  .home-block,
+  .review-panel,
+  .studio-card,
+  .agro-table-wrap {
+    animation: none;
+  }
 }
 
 @media (min-width: 2000px) {

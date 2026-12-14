@@ -304,6 +304,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--sp-5) clamp(2rem, 5vw, 6rem);
   align-items: end;
+  min-height: clamp(11rem, 24vh, 17rem);
   padding: clamp(1.5rem, 4vh, 3rem) clamp(1rem, 2.4vw, 2.5rem);
   border: 1px solid var(--line);
   border-radius: var(--r-2);
@@ -1978,4 +1979,115 @@
   .studio-map-halo {
     animation: none;
   }
+}
+
+/* ───────────── Главная кабинета: списки и метрики ───────────── */
+
+.home-primary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  color: var(--bone-3);
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.home-block-head h2 {
+  font-size: var(--fs-500);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.home-projects li > button {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-3);
+  align-items: center;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--ink-3);
+  text-align: start;
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+
+.home-projects li > button:hover {
+  border-color: var(--line-3);
+  background: var(--ink-4);
+}
+
+.home-projects .project-copy b {
+  font-size: var(--fs-300);
+  font-weight: 600;
+}
+
+.home-projects .project-copy span {
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+}
+
+.home-projects .project-progress {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.home-reports li > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--ink-3);
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+
+.home-reports li > a:hover {
+  border-color: var(--line-3);
+  background: var(--ink-4);
+}
+
+.home-reports li > a > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-reports b {
+  font-size: var(--fs-200);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-reports li > a span span {
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+}
+
+.report-arrow {
+  color: var(--pollen);
+}
+
+.home-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+  color: var(--bone-3);
+  font-family: var(--mono);
+  font-size: var(--fs-100);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.project-progress > span {
+  width: 100%;
+  transform-origin: left;
 }

@@ -1,5 +1,10 @@
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { Diagnostics, Project, ReportHistoryItem } from "../lib/api";
 import { ContourBand } from "./ContourBand";
+
+const LivingField = lazy(() =>
+  import("./LivingField").then((module) => ({ default: module.LivingField })),
+);
 import { shortDate } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 
@@ -27,6 +32,10 @@ export function HomeDashboard({
   onReports,
 }: Props) {
   const { t, lang } = useI18n();
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    setLive(window.matchMedia("(min-width: 960px) and (prefers-reduced-motion: no-preference)").matches);
+  }, []);
   const ordered = [...projects].sort((left, right) => {
     const a = recent.indexOf(left.id);
     const b = recent.indexOf(right.id);
@@ -39,6 +48,11 @@ export function HomeDashboard({
     <div className="home">
       <header className="home-hero instrument-rise">
         <ContourBand tone="pollen" className="home-hero-band" seed={19} />
+        {live && (
+          <Suspense fallback={null}>
+            <LivingField compact forcedTier="low" />
+          </Suspense>
+        )}
         <div>
           <p className="eyebrow">KARDON · {t("app.offline")}</p>
           <h1>{t("home.title")}</h1>
