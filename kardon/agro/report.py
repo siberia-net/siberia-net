@@ -148,6 +148,122 @@ def build_field_pdf(
     return bytes(pdf.output())
 
 
+def build_service_pdf(
+    equipment: Mapping[str, object],
+    items: list[dict[str, object]],
+) -> bytes:
+    """Сервисный отчёт по одной единице техники."""
+    try:
+        from fpdf import FPDF
+    except ImportError as error:
+        raise ReportUnavailable('fpdf2 не установлен') from error
+
+    kinds = {'maintenance': 'ТО', 'repair': 'Ремонт', 'inspection': 'Осмотр'}
+    sans, bold = _font()
+    pdf = FPDF(unit='mm', format='A4')
+    pdf.set_auto_page_break(True, margin=18)
+    pdf.set_margins(18, 16, 18)
+    pdf.add_font('Sans', '', sans)
+    pdf.add_font('Sans', 'B', bold)
+    pdf.add_page()
+
+    pdf.set_font('Sans', '', 8)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 5, 'KARDON · офлайн-аналитика', new_x='LMARGIN', new_y='NEXT')
+    pdf.set_font('Sans', 'B', 18)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 9, 'Сервисный отчёт', new_x='LMARGIN', new_y='NEXT')
+    pdf.set_font('Sans', '', 9)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(
+        0, 5,
+        f'{equipment.get("name", "")} · {equipment.get("equipment_id", "")}',
+        new_x='LMARGIN', new_y='NEXT',
+    )
+    pdf.set_draw_color(*ACCENT)
+    pdf.set_line_width(0.7)
+    y = pdf.get_y() + 2
+    pdf.line(pdf.l_margin, y, pdf.w - pdf.r_margin, y)
+    pdf.set_y(y + 6)
+
+    _section(pdf, 'Сведения')
+    pdf.set_font('Sans', '', 9)
+    rows = [
+        ('Тип', equipment.get('kind') or '—'),
+        ('Серийный номер', equipment.get('serial') or '—'),
+        ('Год выпуска', equipment.get('year') or '—'),
+        ('Моточасы', f'{equipment.get("hours", 0)} ч'),
+        ('Статус', equipment.get('status') or '—'),
+        ('Следующее ТО', equipment.get('next_service') or '—'),
+    ]
+    for label, value in rows:
+        pdf.set_text_color(*MUTED)
+        pdf.cell(46, 6, label)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(0, 6, str(value), new_x='LMARGIN', new_y='NEXT')
+
+    _section(pdf, 'Журнал работ')
+    if not items:
+        pdf.set_font('Sans', '', 9)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(0, 6, 'Записей о работах нет.', new_x='LMARGIN', new_y='NEXT')
+    else:
+        pdf.set_font('Sans', 'B', 8)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(22, 6, 'Дата', border='B')
+        pdf.cell(24, 6, 'Вид', border='B')
+        pdf.cell(86, 6, 'Работы', border='B')
+        pdf.cell(18, 6, 'Часы', border='B', align='R')
+        pdf.cell(0, 6, 'Стоимость, ₽', border='B', align='R', new_x='LMARGIN', new_y='NEXT')
+        pdf.set_text_color(*INK)
+        pdf.set_font('Sans', '', 8)
+        for item in items:
+            if pdf.get_y() > pdf.h - 30:
+                pdf.add_page()
+            pdf.cell(22, 6, str(item.get('performed_at', ''))[:10])
+            pdf.cell(24, 6, kinds.get(str(item.get('kind')), str(item.get('kind'))))
+            pdf.cell(86, 6, str(item.get('description', ''))[:52])
+            pdf.cell(18, 6, f'{item.get("hours", 0):g}', align='R')
+            pdf.cell(
+                0, 6, f'{item.get("cost", 0):,.0f}'.replace(',', ' '),
+                align='R', new_x='LMARGIN', new_y='NEXT',
+            )
+
+    _section(pdf, 'Итоги')
+    pdf.set_font('Sans', '', 9)
+    total_hours = sum(float(item.get('hours') or 0) for item in items)
+    total_cost = sum(float(item.get('cost') or 0) for item in items)
+    totals = [
+        ('Записей', str(len(items))),
+        ('Моточасы по работам', f'{total_hours:g} ч'),
+        ('Стоимость работ', f'{total_cost:,.0f}'.replace(',', ' ') + ' ₽'),
+    ]
+    for label, value in totals:
+        pdf.set_text_color(*MUTED)
+        pdf.cell(52, 6, label)
+        pdf.set_text_color(*INK)
+        pdf.cell(0, 6, value, new_x='LMARGIN', new_y='NEXT')
+
+    _section(pdf, 'Ограничения')
+    pdf.set_font('Sans', '', 8)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(
+        0, 5,
+        'Отчёт собран из записей KARDON. Работы и суммы вносит ответственный '
+        'сотрудник; документ не заменяет акт выполненных работ и не является '
+        'заключением о техническом состоянии.',
+        new_x='LMARGIN', new_y='NEXT',
+    )
+
+    pdf.ln(10)
+    pdf.set_draw_color(*LINE)
+    pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + 70, pdf.get_y())
+    pdf.ln(2)
+    pdf.set_font('Sans', '', 8)
+    pdf.cell(0, 5, 'Подпись ответственного', new_x='LMARGIN', new_y='NEXT')
+    return bytes(pdf.output())
+
+
 def build_plan_pdf(
     plan: MissionPlan,
     sectors: Mapping[str, Sector],

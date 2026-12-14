@@ -1498,6 +1498,10 @@ export function agroExchangeUrl(planId: string, format: "xml" | "csv"): string {
   return `/api/agro/plans/${encodeURIComponent(planId)}/exchange?format=${format}`;
 }
 
+export function agroServiceReportUrl(equipmentId: string): string {
+  return `/api/agro/equipment/${encodeURIComponent(equipmentId)}/service.pdf`;
+}
+
 export function getAgroExchanges(limit = 8): Promise<{ items: AgroExchangeRecord[] }> {
   return request(`/api/agro/exchanges?limit=${limit}`);
 }

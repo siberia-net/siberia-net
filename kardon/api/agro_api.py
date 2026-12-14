@@ -40,7 +40,12 @@ from kardon.agro.models import (
 from kardon.agro.one_c import build_payload, load_config
 from kardon.agro.one_c import send as send_to_1c
 from kardon.agro.planner import compare_strategies, plan_field
-from kardon.agro.report import ReportUnavailable, build_field_pdf, build_plan_pdf
+from kardon.agro.report import (
+    ReportUnavailable,
+    build_field_pdf,
+    build_plan_pdf,
+    build_service_pdf,
+)
 from kardon.agro.risk import ModelUnavailable
 from kardon.agro.store import (
     ensure_demo_equipment,
@@ -892,6 +897,24 @@ def service_log(equipment_id: str, limit: int = 50) -> dict[str, object]:
     if get_equipment(equipment_id) is None:
         raise HTTPException(status_code=404, detail='оборудование не найдено')
     return {'items': list_service(equipment_id, limit)}
+
+
+@router.get('/equipment/{equipment_id}/service.pdf')
+def service_report(equipment_id: str) -> Response:
+    equipment = get_equipment(equipment_id)
+    if equipment is None:
+        raise HTTPException(status_code=404, detail='оборудование не найдено')
+    try:
+        data = build_service_pdf(equipment, list_service(equipment_id, 500))
+    except ReportUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    return Response(
+        content=data,
+        media_type='application/pdf',
+        headers={
+            'Content-Disposition': f'attachment; filename="{equipment_id}-service.pdf"'
+        },
+    )
 
 
 @router.get('/equipment/{equipment_id}/measurements')

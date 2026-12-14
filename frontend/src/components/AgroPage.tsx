@@ -3,6 +3,7 @@ import {
   agroExchangeUrl,
   agroExportUrl,
   agroReportUrl,
+  agroServiceReportUrl,
   agroTrainingExportUrl,
   approveAgroPlan,
   addAgroService,
@@ -779,7 +780,16 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                 <h3>
                   Журнал ТО · {equipment.find((item) => item.equipment_id === serviceFor)?.name ?? serviceFor}
                 </h3>
-                <span className="agro-meta">{serviceItems.length} записей</span>
+                <div className="agro-service-meta">
+                  <span className="agro-meta">{serviceItems.length} записей</span>
+                  <a
+                    className="btn small ghost"
+                    href={agroServiceReportUrl(serviceFor)}
+                    download
+                  >
+                    PDF отчёта
+                  </a>
+                </div>
               </div>
               {serviceItems.length ? (
                 <ul className="agro-service-list">

@@ -170,7 +170,11 @@ def test_service_api() -> None:
     history = client.get(f'/api/agro/equipment/{equipment_id}/service').json()['items']
     assert history
     assert history[0]['description'] == 'ТО'
+    report = client.get(f'/api/agro/equipment/{equipment_id}/service.pdf')
+    assert report.status_code == 200
+    assert report.content.startswith(b'%PDF')
     assert client.get('/api/agro/equipment/missing/service').status_code == 404
+    assert client.get('/api/agro/equipment/missing/service.pdf').status_code == 404
 
 
 def test_role_gate() -> None:

@@ -21,9 +21,9 @@
 | Реестр | `kardon/agro/models.py` | список ONNX-моделей, активная модель |
 | Память | `kardon/agro/store.py` | SQLite: поля, наблюдения, планы, обмен, оборудование |
 | Поиск/вопросы | `kardon/agro/store.py` (FTS5), `ask.py` | поиск и ответы со ссылками |
-| Отчёты | `kardon/agro/report.py` | PDF задания и паспорта поля |
-| 1С | `kardon/agro/exchange.py` | схема 1.0, проверка, sha256, журнал |
-| API | `web/agro_api.py` | `/api/agro/*` |
+| Отчёты | `kardon/agro/report.py` | PDF задания, паспорта поля, сервисного отчёта |
+| 1С | `kardon/agro/exchange.py`, `one_c.py` | схема 1.0, проверка, sha256, журнал; OData dry-run |
+| API | `kardon/api/agro_api.py` | `/api/agro/*` |
 | UI | `frontend/src/components/AgroPage.tsx` | `/agro` |
 | Обучение | `ml/training/` | PlantVillage, PlantDoc, ONNX |
 
@@ -40,6 +40,7 @@
 | `agro_exchanges` | журнал выгрузок, sha256 |
 | `agro_equipment` | паспорта оборудования |
 | `agro_measurements` | измерения оборудования |
+| `agro_service` | журнал ТО, ремонтов и осмотров |
 
 Миграции идемпотентные: `CREATE TABLE IF NOT EXISTS` + `ALTER TABLE` по колонкам.
 
