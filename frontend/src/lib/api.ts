@@ -319,16 +319,21 @@ export type ReportResult = {
   verify_url?: string;
 };
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
+export function lanHeaders(): Record<string, string> {
   try {
     const fromUrl = new URLSearchParams(window.location.search).get("lan_token");
     if (fromUrl) window.localStorage.setItem("kardon:lan-token", fromUrl);
     const token = fromUrl || window.localStorage.getItem("kardon:lan-token");
-    if (token) headers.set("X-Kardon-Token", token);
+    return token ? { "X-Kardon-Token": token } : {};
   } catch {
     // storage can be blocked in private mode
+    return {};
   }
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  for (const [key, value] of Object.entries(lanHeaders())) headers.set(key, value);
   const response = await fetch(url, { ...init, headers });
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
@@ -824,6 +829,87 @@ export function getProjectCoverage(projectId: string): Promise<{
 
 export function getMapPacks(): Promise<{ items: Array<Record<string, unknown>>; offline: boolean }> {
   return request("/api/map-packs");
+}
+
+export type TerrainModel = {
+  id: string;
+  name: string;
+  filename: string;
+  format: string;
+  kind: "lidar" | "pointcloud" | "model" | string;
+  size: number;
+  sha256: string;
+  imported_at: string;
+  source: string;
+  is_demo: boolean;
+  points?: number | null;
+  bbox?: { min: number[]; max: number[] } | null;
+  has_preview?: boolean;
+  las_version?: string;
+  point_format?: number;
+  has_faces?: boolean;
+};
+
+export type TerrainLibrary = {
+  items: TerrainModel[];
+  formats: string[];
+  max_mb: number;
+  max_points: number;
+};
+
+export function getTerrainModels(): Promise<TerrainLibrary> {
+  return request<TerrainLibrary>("/api/terrain/models");
+}
+
+export function uploadTerrainModel(
+  file: File,
+  meta: { name?: string; source?: string },
+  onProgress?: (percent: number) => void,
+): Promise<TerrainModel> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/terrain/models");
+    for (const [key, value] of Object.entries(lanHeaders())) xhr.setRequestHeader(key, value);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      let body: { detail?: string } & Partial<TerrainModel> = {};
+      try {
+        body = JSON.parse(xhr.responseText) as typeof body;
+      } catch {
+        // ответ не JSON — оставим статус
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body as TerrainModel);
+      else reject(new Error(body.detail || `HTTP ${xhr.status}`));
+    };
+    xhr.onerror = () => reject(new Error("Сеть недоступна: не удалось загрузить файл."));
+    xhr.onabort = () => reject(new Error("Загрузка отменена."));
+    const form = new FormData();
+    form.append("file", file);
+    if (meta.name) form.append("name", meta.name);
+    if (meta.source) form.append("source", meta.source);
+    xhr.send(form);
+  });
+}
+
+export async function deleteTerrainModel(id: string): Promise<void> {
+  await request(`/api/terrain/models/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function fetchTerrainBinary(path: string): Promise<ArrayBuffer> {
+  const response = await fetch(path, { headers: lanHeaders() });
+  if (!response.ok) {
+    let message = `HTTP ${response.status}`;
+    try {
+      const body = (await response.json()) as { detail?: string };
+      if (body.detail) message = body.detail;
+    } catch {
+      // оставим статус
+    }
+    throw new Error(message);
+  }
+  return response.arrayBuffer();
 }
 
 export function setSeriesLocation(

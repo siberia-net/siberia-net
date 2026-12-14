@@ -90,7 +90,8 @@ import { ResultView } from "./ResultView";
 import { ReviewDesk } from "./ReviewDesk";
 import { UpdatesPanel } from "./UpdatesPanel";
 import { VirtualGrid } from "./VirtualGrid";
-import { ImportPanel, MapPanel, StudioPanel } from "./WorkspaceStudio";
+import { MapPanel } from "./MapWorkbench";
+import { ImportPanel, StudioPanel } from "./WorkspaceStudio";
 
 type Tab =
   | "home"

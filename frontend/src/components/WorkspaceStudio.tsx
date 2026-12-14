@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ContourBand } from "./ContourBand";
+import { useEffect, useRef, useState } from "react";
 import { isDesktop, pickFolder } from "../lib/desktop";
 import {
   askAssistant,
@@ -13,17 +12,13 @@ import {
   getDatasets,
   getImportJobs,
   getLanInfo,
-  getMapPacks,
   getPassport,
   getPlugins,
-  getProjectCoverage,
-  getProjectGeoJson,
   getSeriesQuality,
   getSimilar,
   runBenchmark,
   runPlugin,
   scanImport,
-  setSeriesLocation,
   uploadSeriesBatch,
   verifyReport,
   type Analysis,
@@ -324,149 +319,6 @@ export function ImportPanel({ project, onRefresh }: Common) {
             </ul>
           ) : null}
         </div>
-      ) : null}
-    </section>
-  );
-}
-
-type MapFeature = {
-  type: string;
-  geometry: { type: string; coordinates: number[] | number[][] };
-  properties: Record<string, unknown>;
-};
-
-export function MapPanel({ project }: Common) {
-  const [data, setData] = useState<{ features: MapFeature[] } | null>(null);
-  const [coverage, setCoverage] = useState<{ points: number; bbox: number[] | null; center?: number[] } | null>(null);
-  const [packs, setPacks] = useState<Array<Record<string, unknown>>>([]);
-  const [error, setError] = useState("");
-  const [pointSeries, setPointSeries] = useState(project.series[0]?.id || "");
-  const [lat, setLat] = useState("");
-  const [lon, setLon] = useState("");
-  const [place, setPlace] = useState(project.series[0]?.location || "");
-
-  const load = () => {
-    Promise.all([getProjectGeoJson(project.id), getProjectCoverage(project.id), getMapPacks()])
-      .then(([geoData, cover, packData]) => {
-        setData(geoData as { features: MapFeature[] });
-        setCoverage(cover);
-        setPacks(packData.items);
-      })
-      .catch((exc) => setError(String(exc)));
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project.id]);
-
-  const savePoint = async () => {
-    if (!pointSeries) return;
-    const latValue = Number(lat.replace(",", "."));
-    const lonValue = Number(lon.replace(",", "."));
-    if (!Number.isFinite(latValue) || !Number.isFinite(lonValue)) {
-      setError("Укажите широту и долготу числами.");
-      return;
-    }
-    try {
-      await setSeriesLocation(pointSeries, latValue, lonValue, place);
-      setError("");
-      load();
-    } catch (exc) {
-      setError(String(exc));
-    }
-  };
-
-  const points = useMemo(
-    () => (data?.features || []).filter((feature) => feature.geometry.type === "Point"),
-    [data],
-  );
-  const routes = useMemo(
-    () => (data?.features || []).filter((feature) => feature.geometry.type === "LineString"),
-    [data],
-  );
-  const bbox = coverage?.bbox;
-  const projectPoint = (coords: number[]) => {
-    if (!bbox) return [0, 0];
-    const [minLon, minLat, maxLon, maxLat] = bbox;
-    const padX = Math.max((maxLon - minLon) * 0.25, 0.0005);
-    const padY = Math.max((maxLat - minLat) * 0.25, 0.0005);
-    const x = 30 + ((coords[0] - minLon + padX) / Math.max(1e-9, maxLon - minLon + padX * 2)) * 580;
-    const y = 330 - ((coords[1] - minLat + padY) / Math.max(1e-9, maxLat - minLat + padY * 2)) * 300;
-    return [x, y];
-  };
-
-  return (
-    <section className="workspace-section studio-panel" aria-labelledby="map-title">
-      <div className="workspace-section-head">
-        <div>
-          <h2 id="map-title">Карта и покрытие</h2>
-          <p>Координаты берутся из EXIF. Карта рисуется локально, без внешних тайлов; GeoJSON открывается в QGIS.</p>
-        </div>
-        <a className="btn" href={`/api/projects/${project.id}/geojson`} download={`${project.name}-coverage.geojson`}>
-          Скачать GeoJSON
-        </a>
-      </div>
-      {error ? <p className="workspace-alert">{error}</p> : null}
-      <div className="studio-map">
-        <ContourBand tone="steel" className="studio-map-band" seed={37} />
-        {points.length === 0 ? (
-          <div className="studio-empty">
-            <p>В кадрах нет GPS-координат. Добавьте снимки с EXIF GPS или задайте точку серии.</p>
-            <p className="studio-hint">Офлайн-пакеты карт: {packs.length ? `${packs.length} установлено` : "не установлены; карта остаётся векторной."}</p>
-          </div>
-        ) : (
-          <svg className="studio-map-svg" viewBox="0 0 640 360" role="img" aria-label={`Карта покрытия: ${points.length} точек`}>
-            <defs>
-              <pattern id="studio-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path className="studio-map-gridline" d="M40 0H0V40" fill="none" />
-              </pattern>
-            </defs>
-            <rect className="studio-map-ground" width="640" height="360" />
-            <rect width="640" height="360" fill="url(#studio-grid)" />
-            {routes.map((route, index) => (
-              <polyline
-                key={index}
-                className="studio-map-route"
-                points={(route.geometry.coordinates as number[][]).map((coords) => projectPoint(coords).join(",")).join(" ")}
-                fill="none"
-              />
-            ))}
-            {points.map((feature, index) => {
-              const [x, y] = projectPoint(feature.geometry.coordinates as number[]);
-              return (
-                <g key={index} transform={`translate(${x} ${y})`}>
-                  <circle className="studio-map-halo" r="10" />
-                  <circle className="studio-map-dot" r="4" />
-                  <line className="studio-map-cross" x1="-16" y1="0" x2="16" y2="0" />
-                  <line className="studio-map-cross" x1="0" y1="-16" x2="0" y2="16" />
-                </g>
-              );
-            })}
-          </svg>
-        )}
-        <div className="studio-map-stats">
-          <span>{points.length} точек</span>
-          <span>{project.series.length} серий</span>
-          <span>{packs.length ? "офлайн-пакеты" : "векторный режим"}</span>
-          {points.length === 1 ? <span>одна точка — задайте вторую серию или добавьте снимки с GPS</span> : null}
-        </div>
-      </div>
-      <div className="studio-location">
-        <select value={pointSeries} onChange={(event) => setPointSeries(event.target.value)} aria-label="Серия для координат">
-          {project.series.map((series) => <option key={series.id} value={series.id}>{series.name}</option>)}
-        </select>
-        <input value={lat} onChange={(event) => setLat(event.target.value)} placeholder="Широта, 10.95" />
-        <input value={lon} onChange={(event) => setLon(event.target.value)} placeholder="Долгота, -63.85" />
-        <input value={place} onChange={(event) => setPlace(event.target.value)} placeholder="Место / объект" />
-        <button className="btn" type="button" onClick={() => void savePoint()}>Задать точку серии</button>
-      </div>
-      {packs.length ? (
-        <ul className="studio-packs">
-          {packs.map((pack, index) => (
-            <li key={index}>{String(pack.name || pack.id || "пакет")}</li>
-          ))}
-        </ul>
       ) : null}
     </section>
   );

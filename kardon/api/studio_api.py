@@ -8,7 +8,7 @@ import socket
 import time
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,7 @@ from kardon.core import jobs
 from kardon.core import learning
 from kardon.core import plugins
 from kardon.core import storage
+from kardon.core import terrain
 from kardon.core import workspace
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -197,6 +198,72 @@ def project_coverage(project_id: str) -> dict:
 @router.get("/map-packs")
 def map_packs() -> dict:
     return {"items": geo.map_packs(), "offline": True}
+
+
+@router.get("/terrain/models")
+def terrain_models() -> dict:
+    return {
+        "items": terrain.list_models(),
+        "formats": list(terrain.FORMATS.values()),
+        "max_mb": terrain.MAX_MB,
+        "max_points": terrain.PREVIEW_POINTS,
+    }
+
+
+@router.post("/terrain/models")
+async def terrain_upload(
+    file: UploadFile = File(...),
+    name: str = Form(""),
+    source: str = Form(""),
+) -> dict:
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in terrain.FORMATS:
+        raise HTTPException(status_code=400, detail="Поддерживаются форматы LAS, LAZ, PLY, OBJ, GLB и GLTF.")
+    incoming = terrain.incoming_path(suffix)
+    total = 0
+    try:
+        with incoming.open("wb") as handle:
+            while chunk := await file.read(1024 * 1024):
+                total += len(chunk)
+                if total > terrain.MAX_BYTES:
+                    raise HTTPException(status_code=413, detail=f"Файл больше {terrain.MAX_MB} МБ.")
+                handle.write(chunk)
+        return terrain.import_file(incoming, file.filename or f"model{suffix}", name=name, source=source)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        incoming.unlink(missing_ok=True)
+
+
+@router.get("/terrain/models/{model_id}/file")
+def terrain_file(model_id: str) -> FileResponse:
+    try:
+        path, filename = terrain.model_file(model_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return FileResponse(path, filename=filename, media_type="application/octet-stream")
+
+
+@router.get("/terrain/models/{model_id}/preview")
+def terrain_preview(model_id: str) -> FileResponse:
+    try:
+        path, count = terrain.preview_file(model_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Не удалось подготовить облако точек: {exc}") from exc
+    return FileResponse(
+        path,
+        media_type="application/octet-stream",
+        headers={"X-Point-Count": str(count), "Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.delete("/terrain/models/{model_id}")
+def terrain_delete(model_id: str) -> dict:
+    if not terrain.delete_model(model_id):
+        raise HTTPException(status_code=404, detail="Модель не найдена.")
+    return {"ok": True}
 
 
 @router.get("/analysis/{analysis_id}/passport")

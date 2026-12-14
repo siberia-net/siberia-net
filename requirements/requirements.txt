@@ -16,3 +16,5 @@ wasmtime>=40
 httpx>=0.28
 cryptography>=43
 psutil>=6
+laspy>=2.5
+lazrs>=0.7

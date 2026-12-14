@@ -23,6 +23,8 @@ try {
     --collect-all wasmtime `
     --collect-all rapidocr_onnxruntime `
     --collect-all sqlite_vec `
+    --collect-all laspy `
+    --collect-all lazrs `
     --exclude-module torch `
     --exclude-module torchvision `
     --exclude-module matplotlib `
