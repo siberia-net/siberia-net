@@ -1409,3 +1409,4 @@ MCP проверяется через `opencode mcp list` (должно быть
 - `one_c.py`: конфиг, payload, dry-run, отправка только с confirm и base_url.
 - API status/preview/send; UI статус и предпросмотр.
 - Проверено: 17 строк, dry-run; без конфигурации 409, без confirm 422.
+- RC с OData: 128,62 МиБ, SHA-256 `2A7130BA…115B2`; exe model/OData отвечают.

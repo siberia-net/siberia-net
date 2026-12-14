@@ -5,8 +5,8 @@
 ## Артефакт
 
 - `desktop/src-tauri/target/release/bundle/nsis/KARDON_1.4.1_x64-setup.exe`
-- Размер: **134 864 949 байт (128,62 МиБ)**
-- SHA-256: `CD61F735429CB3BAE15DE1D1FC71758892EE0240F3AEC81E54C32AC62FE6649E`
+- Размер: **134 867 368 байт (128,62 МиБ)**
+- SHA-256: `2A7130BA73122EE7E769073ECA8484CBFE93FBA9DC8E5F3DC5B9E3F40E9115B2`
 - Версия: 1.4.1
 - Подпись updater: **не создана** (локально нет приватного ключа).
 
