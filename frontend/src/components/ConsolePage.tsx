@@ -88,19 +88,19 @@ function TerrainFallback({ drones, selectedId, onSelect }: { drones: SwarmDrone[
   return (
     <div className="k3-terrain-fallback">
       <svg viewBox="0 0 1000 700" role="group" aria-label="Схема условной местности">
-        <rect width="1000" height="700" fill="#dbd6c5" />
-        <path d="M-30 118C126 164 203 94 319 91C441 85 541 167 652 158C534 103 413 25 319 39C180 60 88 34 -30 59Z" fill="#c6c6b0" />
-        <path d="M0 470C180 350 300 430 430 330C620 190 780 300 1000 170V700H0Z" fill="#bbbda5" />
-        <path d="M0 520C220 420 360 510 520 400C700 280 840 360 1000 270V700H0Z" fill="#acae96" />
-        <path d="M0 600C180 520 320 590 470 500C650 390 820 470 1000 390V700H0Z" fill="#c5c6ad" />
-        <g fill="none" stroke="#726b55" strokeOpacity=".35" strokeWidth="1.15">
+        <rect width="1000" height="700" fill="#0f1210" />
+        <path d="M-30 118C126 164 203 94 319 91C441 85 541 167 652 158C534 103 413 25 319 39C180 60 88 34 -30 59Z" fill="#1b231c" />
+        <path d="M0 470C180 350 300 430 430 330C620 190 780 300 1000 170V700H0Z" fill="#171e18" />
+        <path d="M0 520C220 420 360 510 520 400C700 280 840 360 1000 270V700H0Z" fill="#1e271f" />
+        <path d="M0 600C180 520 320 590 470 500C650 390 820 470 1000 390V700H0Z" fill="#1a211b" />
+        <g fill="none" stroke="#e9e2d2" strokeOpacity=".14" strokeWidth="1.15">
           {Array.from({ length: 10 }, (_, index) => (
             <path key={index} transform={`translate(0 ${index * 22 - 60})`}
               d="M-50 386C108 278 189 343 298 309S470 195 601 199S833 228 1050 105" />
           ))}
         </g>
-        <path d="M-40 690C180 520 250 590 390 470C540 340 650 430 810 300C900 220 960 220 1040 180" fill="none" stroke="#e1dfce" strokeWidth="48" strokeLinecap="round" />
-        <path d="M-40 690C180 520 250 590 390 470C540 340 650 430 810 300C900 220 960 220 1040 180" fill="none" stroke="#577983" strokeWidth="30" strokeLinecap="round" />
+        <path d="M-40 690C180 520 250 590 390 470C540 340 650 430 810 300C900 220 960 220 1040 180" fill="none" stroke="#0b0e0c" strokeWidth="48" strokeLinecap="round" />
+        <path d="M-40 690C180 520 250 590 390 470C540 340 650 430 810 300C900 220 960 220 1040 180" fill="none" stroke="#5f8593" strokeWidth="30" strokeLinecap="round" />
         {drones.map((drone, index) => {
           const positions: [number, number][] = [
             [238, 436],

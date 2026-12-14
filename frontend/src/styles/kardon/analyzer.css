@@ -620,6 +620,57 @@
   padding-inline-start: var(--sp-3);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .result-image-stage {
+    animation: result-reveal 700ms var(--ease) both;
+  }
+
+  .result-score b {
+    animation: score-in 900ms var(--ease) both;
+  }
+
+  .prob .bar > *,
+  .det-list .bar > * {
+    transform-origin: left;
+    animation: bar-grow 900ms var(--ease) both;
+  }
+}
+
+@keyframes result-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(8% 8% 8% 8% round 4px);
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 2px);
+    transform: none;
+  }
+}
+
+@keyframes score-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (max-width: 1200px) {
   .analyzer-empty,
   .analyzer-entry {

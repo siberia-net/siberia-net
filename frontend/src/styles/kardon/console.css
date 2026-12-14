@@ -165,6 +165,39 @@
   background: var(--bone-3);
 }
 
+.k3-scheme-dot {
+  fill: var(--pollen);
+  stroke: var(--ink);
+  stroke-width: 2;
+  cursor: pointer;
+  transition: fill var(--dur-1) var(--ease);
+}
+
+.k3-scheme-marker:hover .k3-scheme-dot {
+  fill: var(--bone);
+}
+
+.k3-scheme-marker[aria-pressed="true"] .k3-scheme-dot {
+  fill: var(--bone);
+  stroke: var(--pollen);
+  stroke-width: 3;
+}
+
+.k3-scheme-marker text {
+  fill: var(--bone);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  paint-order: stroke;
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.k3-scheme-hit {
+  cursor: pointer;
+}
+
 .k3-dot.is-on,
 .k3-scheme-dot.is-on {
   background: var(--chlorophyll);
