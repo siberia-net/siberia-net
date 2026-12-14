@@ -26,12 +26,13 @@
 
 ## Релиз
 
-- `v1.4.1-agro.20261214`, prerelease:
-  https://github.com/siberia-net/siberia-net/releases/tag/v1.4.1-agro.20261214
-- 134 901 430 байт (128,64 МиБ), SHA-256
-  `67B29A873485425980A1193AE0A61F1B013A843A163BA8A269654881013B6A39`
+- `v1.4.2-agro.20261214` (prerelease):
+  https://github.com/siberia-net/siberia-net/releases/tag/v1.4.2-agro.20261214
+- 134 908 097 байт (128,66 МиБ), SHA-256
+  `E8F08963F7D516A200E704B76F7CE768E7BAC3FE1B7E5D2E0190FD5F84968DC7`
   (совпадает с digest на GitHub).
-- Тег указывает на `090671e`; установщик и `static/` собраны из этого кода.
+- Предыдущий `v1.4.1-agro.20261214` сохранён.
+- Запуск: `START.bat`; сборка: `BUILD.bat` (одна команда, печатает SHA-256).
 
 ## Известные ограничения
 
