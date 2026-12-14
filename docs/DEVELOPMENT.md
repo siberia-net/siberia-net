@@ -1,0 +1,158 @@
+# Разработка KARDON 2.0
+
+## 1. Быстрый старт
+
+Требования для разработки: Windows 10/11 x64, Python 3.12–3.14, Node.js 20+, Rust/Tauri CLI и NSIS (для установщика). Для работы установленного приложения Python/Node не нужны.
+
+```powershell
+# окружение Python (один раз)
+powershell -ExecutionPolicy Bypass -File tools\setup.ps1
+
+# backend (FastAPI + статический frontend)
+.venv\Scripts\python.exe -m kardon.api --port 8000
+
+# frontend dev-сервер (Vite, прокси /api на 8000)
+cd frontend
+npm install
+npm run dev            # http://127.0.0.1:5173/workspace
+```
+
+Открыть приложение целиком: `START.bat` или `pwsh -File start.ps1`. Сборка frontend в `static/`:
+
+```powershell
+cd frontend; npm run build
+# скопировать frontend/dist/* в static/ (это делает build.ps1)
+```
+
+## 2. Где находится основная логика
+
+### Frontend
+
+```text
+frontend/src/App.tsx                 маршруты /, /workspace, /agro, /app, /documents, /console; View Transitions
+frontend/src/components/WorkspacePage.tsx  оболочка рабочего пространства 2.0 (навигация, URL-состояние, мастер, палитра)
+frontend/src/features/
+  Overview.tsx        «что происходит / что требует внимания / что делать сейчас»
+  Fields.tsx          список полей и карточка поля (обзор, наблюдения, съёмки, экономика, отчёты)
+  Surveys.tsx         библиотека съёмок, карта/3D (MapPanel), детали проекта
+  SurveyImport.tsx    пошаговый импорт: поле → файлы → анализ → результат
+  Analysis.tsx        диагностика листа и разбор кадра, доказательный статус
+  Tasks.tsx           очередь проверки и поручения
+  QueueDetail.tsx     карточка наблюдения: доказательства, приоритет, действия, история
+  BioLab.tsx          исследования, группы, загрузка снимков, график, сравнение, экспорт
+  Reports.tsx         полевые/период/экономика/съёмка/BioLab, история и подпись
+  Settings.tsx        организация, модели, данные/обучение, интерфейс, обновления, расширенные
+  EconomicsPanel.tsx  измеренные данные, допущения, сценарии, план/факт
+  Frames.tsx          сетка кадров серии
+  shared.tsx          примитивы: Icon, Modal, Tabs, EvidenceBadge, PriorityBadge, Notice, EmptyState, Disclosure
+  workApi.ts          типы и вызовы /api/intelligence, /api/tasks, /api/biolab
+frontend/src/lib/api.ts              общий API-клиент (проекты, модели, карта, отчёты и т.д.)
+frontend/src/lib/format.ts           форматирование, friendlyError
+frontend/src/styles/kardon/          tokens.css + work.css (рабочие экраны 2.0) + стили совместимых компонентов
+```
+
+Дизайн-правила: новые рабочие экраны используют только классы `.k2-*` и токены `--k2-*`/общие токены; не добавлять глобальные переопределения вне `.k2-shell`. Прогрессивное раскрытие: основное действие и понятный вывод — на первом плане, технические детали — в `Disclosure`. Новые строки интерфейса — на русском, без декоративных английских подписей и выдуманных метрик.
+
+### Backend
+
+```text
+kardon/api/server.py          сборка FastAPI, проекты/серии/загрузка/анализ/отчёты, раздача static/
+kardon/api/core_api.py        /api/intelligence/* и /api/tasks/*
+kardon/api/biolab_api.py      /api/biolab/*
+kardon/api/agro_api.py        /api/agro/* (поля, диагностика, наблюдения, планы, техника, 1С)
+kardon/api/intelligence_api.py модели, онбординг, документы, шаблоны
+kardon/api/product_api.py     бэкапы, организация, плагины, диагностика
+kardon/api/studio_api.py      импорт папок, карта/GeoJSON, terrain, датасеты, подписи
+kardon/core/intelligence.py   доказательные статусы, очередь, карточки полей, learning
+kardon/core/economics.py      экономика и допущения
+kardon/core/biolab.py         метрики растений, статистика, CSV
+kardon/core/tasks.py          поручения
+kardon/core/workspace.py      проекты, серии, кадры, проверки, задания импорта, аудит
+kardon/core/storage.py        SQLite анализов; connect() — единая точка подключения
+kardon/vision/                пайплайн анализа, растительность, качество
+kardon/agro/                  диагностика листьев, паспорта, планировщик, БД, 1С, PDF
+kardon/reports/               PDF-отчёты (intelligence.py — новые отчёты 2.0)
+native/kardon_metrics.cpp     C++/WIC префлайт
+```
+
+Правила backend: маршрут валидирует вход и вызывает доменный модуль; хранение — через `storage.connect()`/доменные функции; ошибки пользователю — понятные русские сообщения без traceback; существующие таблицы расширять миграциями (`ALTER TABLE ... ADD COLUMN`), не удаляя данные. Новые сущности 2.0 уже имеют таблицы: `agro_review_history`, `field_tasks`, `review_notes`, `biolab_studies`, `biolab_groups`, `biolab_observations`; в `agro_fields` добавлен `project_id`, в `agro_observations` — `review_note`.
+
+## 3. Как добавить новую функцию
+
+1. **Определить домен:** поле/наблюдение → `agro/store.py`/`intelligence.py`; съёмки → `workspace.py`/`jobs.py`; модель → `vision/`, `model_manager.py`; BioLab → `biolab.py`; экономика → `economics.py`; отчёт → `reports/intelligence.py`.
+2. **Добавить хранение и миграцию** в соответствующем модуле. Проверить, что путь БД берётся из `storage.connect()` (уважает `KARDON_RESULTS_DB`), а файлы — из `KARDON_DATA_DIR` (см. `_data_dir()` в `biolab.py`/`intelligence.py`).
+3. **Добавить функцию и API-маршрут** в `core_api.py`/`biolab_api.py`/профильном роутере. Использовать Pydantic-модели и `HTTPException` с понятным `detail`.
+4. **Добавить вызов в `frontend/src/features/workApi.ts`** и использовать его в компоненте функциональной области. Не класть бизнес-логику в общий `shared.tsx`.
+5. **Добавить тест** в `tests/` (API через `TestClient`, логика — напрямую). Примеры — `tests/test_kardon2.py`.
+6. **Проверить UI в браузере** (Playwright) на десктопе и мобильном; проверить отсутствие горизонтального переполнения и ошибок консоли.
+7. **Обновить документацию:** `README.md`, `ARCHITECTURE.md`/`ALGORITHMS.md` при изменении логики, `docs/DEVELOPMENT_LOG.md`, при выпуске — release notes.
+
+Примеры типовых задач:
+
+- **Новый фактор очереди:** добавить правило в `_priority`/`review_queue` в `intelligence.py`, вес и понятную подпись; проверить, что UI показывает факторы автоматически (`QueueDetail`).
+- **Новый отчёт:** собрать данные в `core_api.py`, рендер PDF/CSV в `reports/intelligence.py` (fpdf2, кириллица), кнопки — в `Reports.tsx`.
+- **Новый признак BioLab:** добавить вычисление в `analyze_image_bytes` (`biolab.py`), ключ в `TRAITS`/`COMPARE_TRAITS`, подпись в `TRAIT_LABELS`; UI-таблица и график подхватят его.
+- **Новая модель:** описать в `models/registry.json`, добавить загрузчик/инференс, отметить лицензию и ограничения; не включать веса в Git.
+
+## 4. Проверки
+
+```powershell
+# Python-тесты
+.venv\Scripts\python.exe -m pytest -q
+
+# линтеры
+C:\Users\Sultan\.local\bin\ruff.exe check kardon tests tools
+C:\Users\Sultan\.local\bin\uvx.exe vulture kardon tests --min-confidence 80 --exclude "static,frontend,desktop,models,data,research/benchmarks"
+
+# frontend
+cd frontend
+npm run build            # tsc --noEmit + vite build
+npx --yes knip --no-progress
+npx --yes jscpd --min-tokens 70 --reporters console ...   # см. docs/TOOLING.md
+
+# нативный модуль (MSVC)
+powershell -File native\build.ps1
+```
+
+Тесты используют отдельные `KARDON_DATA_DIR`/`KARDON_RESULTS_DB` из `tests/conftest.py`; не запускайте разрушающие эксперименты на реальном `data/results.db`.
+
+## 5. Сборка установщика
+
+Одна команда:
+
+```powershell
+pwsh -File build.ps1
+# или BUILD.bat
+```
+
+Шаги: сборка frontend → копирование в `static/` → сборка sidecar PyInstaller (`desktop/build_sidecar.ps1`) → Tauri/NSIS → печать пути, размера и SHA-256. Результат: `desktop\src-tauri\target\release\bundle\nsis\KARDON_<версия>_x64-setup.exe`. Портативный запуск: `desktop\src-tauri\target\release\kardon-desktop.exe`.
+
+Версия хранится в `kardon/version.py`; после изменения запустить:
+
+```powershell
+.venv\Scripts\python.exe tools\sync_version.py
+```
+
+Скрипт обновляет `frontend/package.json`, `package-lock.json`, `desktop/package.json`, `tauri.conf.json`, `Cargo.toml`/`Cargo.lock`, `pyproject.toml`. Не публиковать GitHub Release без разрешения владельца.
+
+## 6. Проверка пользовательских сценариев
+
+Playwright-скрипты лежат в `tools/` (`probe_*.py`) и временно создаются для конкретных проверок; результаты — в gitignored `audit/` или временном каталоге. Проверять:
+
+1. новый пользователь понимает назначение (обзор/первый запуск);
+2. создание поля;
+3. импорт съёмки и диагностика листа → результат;
+4. подтверждение/исправление наблюдения в очереди;
+5. отчёт по полю/съёмке и проверка подписи;
+6. BioLab: исследование → группы → снимки → сравнение → экспорт;
+7. Model Manager / мастер первого запуска.
+
+Автоматические проверки не заменяют тестирование с реальным агроном и чистую установку на отдельном профиле Windows.
+
+## 7. Совместимость и границы
+
+- Не удалять старые маршруты `/agro`, `/app`, `/documents`, `/console` без переноса их функций в расширенный режим.
+- Не менять формат существующих таблиц разрушающе; новые поля — с значениями по умолчанию.
+- Не ослаблять LAN-токен и проверки путей файлов.
+- Гражданский офлайн-анализ; никакого управления БПЛА, телеметрии и трекинга людей/транспорта.
+- Секреты, веса, датасеты, БД и пользовательские файлы не коммитить.

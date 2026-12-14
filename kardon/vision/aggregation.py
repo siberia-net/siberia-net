@@ -40,6 +40,7 @@ def aggregate(
     detector: dict | None = None,
     lat: float | None = None,
     lon: float | None = None,
+    vegetation_only: bool = False,
 ) -> FrameAnalysis:
     quality = dict(vegetation.get("quality") or {})
     probability = prediction.get("probability") if prediction else None
@@ -55,7 +56,12 @@ def aggregate(
     confidence: float | None = None
     uncertainty: dict = {}
 
-    if fire_smoke is not None:
+    if vegetation_only:
+        category = "vegetation"
+        status = "complete"
+        confidence = None
+        uncertainty = {}
+    elif fire_smoke is not None:
         fs_class = str(fire_smoke.get("class") or "none")
         confidence = float(fire_smoke.get("confidence") or 0.0)
         margin = float(fire_smoke.get("margin") or 0.0)
@@ -80,7 +86,9 @@ def aggregate(
     else:
         status = "partial"
 
-    if category == "unavailable":
+    if vegetation_only:
+        status = "complete"
+    elif category == "unavailable":
         status = "partial"
     elif fire_smoke is not None or probability is not None:
         status = "complete"
@@ -120,7 +128,9 @@ def aggregate(
             "uncertain": uncertain,
             "disagreement": disagreement,
             "rule": (
-                "4-class fire/smoke + wildfire baseline; uncertain if confidence<0.50, "
+                "RGB vegetation indices only (ExG/VARI/GLI); no fire or object model, not an agronomic diagnosis"
+                if vegetation_only
+                else "4-class fire/smoke + wildfire baseline; uncertain if confidence<0.50, "
                 "margin<0.10, or models disagree"
             ),
         },

@@ -41,7 +41,7 @@ def test_runner_presets_custom_inspector_and_export():
     runner = MissionRunner(
         n_drones=4,
         seed=3,
-        inspector=lambda drone_id, pt: ('Очаг пожара', 0.95),
+        inspector=lambda drone_id, _pt: ('Очаг пожара', 0.95),
     )
     runner.step(4)
     assert len(runner.findings) > 0

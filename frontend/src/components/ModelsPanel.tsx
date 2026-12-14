@@ -501,8 +501,8 @@ export function ModelsPanel({ models, selected, onChoose, onOpenSetup }: Props) 
           <details className="models-extra">
             <summary>Файлы вне реестра: {catalog.extra.length}</summary>
             <ul>
-              {catalog.extra.map((item) => (
-                <li key={item.id}>
+              {catalog.extra.map((item, index) => (
+                <li key={`${item.file}-${index}`}>
                   <span className="mono">{item.file}</span> · {formatMb(item.size_mb)}
                 </li>
               ))}

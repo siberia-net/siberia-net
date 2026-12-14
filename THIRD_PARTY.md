@@ -61,3 +61,13 @@
 - **MapLibre GL JS** — векторные стили требуют внешнего style-хоста; для двух растровых подложек и офлайн-фолбэка достаточно Leaflet.
 - **Potree / OpenLiDARViewer** — избыточны для импорта до 300 МБ; собственный рендер не писался, используются загрузчики three.js.
 - **motiondivision/motion**, **@react-three/drei**, **postprocessing** — не подключались: текущие анимации решены CSS/View Transitions API и существующими R3F-сценами, дополнительные зависимости не дали бы измеримого выигрыша.
+
+
+## KARDON 2.0 — новые принципы без новых зависимостей
+
+- **KARDON Intelligence, экономика, BioLab, задачи, отчёты 2.0** — собственный код проекта (`kardon/core/intelligence.py`, `economics.py`, `biolab.py`, `tasks.py`, `kardon/reports/intelligence.py`), без добавления сторонних библиотек.
+- **Диалоги и вкладки** — нативный `<dialog>` и семантические вкладки/таблицы; Radix UI, React Spectrum, TanStack Table/Virtual и axe-core изучались, но не добавлялись: существующих примитивов и нативного диалога достаточно для текущих сценариев.
+- **BioLab** — Pillow/NumPy и чистый Python (t-тест Уэлча через регуляризованную неполную бета-функцию); PlantCV, Field-Book, statsmodels, BreedBase изучались как принципы, зависимости не добавлены.
+- **Learning-аудит** — принципы cleanlab / FiftyOne / CVAT (отдельные исправления, дубли по SHA-256, низкая уверенность, контролируемый экспорт); библиотеки не добавлены.
+- **@dnd-kit/core, modifiers, sortable, utilities** — удалены из `frontend/package.json` и lock-файла в 2.0 (не использовались после переработки рабочего пространства).
+- **fpdf2, Leaflet, three.js, laspy/lazrs, Tauri, SQLite, FastAPI, ONNX Runtime, Pillow, NumPy** — используются без замены; новых тяжёлых движков карт, 3D, таблиц или анимаций не добавлено.

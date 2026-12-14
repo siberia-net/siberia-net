@@ -51,6 +51,7 @@ CATEGORY_LABEL = {
     "clear": "СИГНАЛ НЕ ОБНАРУЖЕН",
     "unavailable": "МОДЕЛЬ НЕДОСТУПНА",
     "objects": "ОБЪЕКТЫ · ЛЮДИ И ТРАНСПОРТ",
+    "vegetation": "РАСТИТЕЛЬНОСТЬ · RGB-ИНДЕКСЫ",
 }
 CATEGORY_COLOR = {
     "wildfire": RED,
@@ -61,6 +62,7 @@ CATEGORY_COLOR = {
     "clear": GREEN,
     "unavailable": GRAY,
     "objects": ACCENT,
+    "vegetation": GREEN,
 }
 STATUS_LABEL = {
     "complete": "завершён",

@@ -23,7 +23,6 @@ export type InstallProgress = {
 
 const CHECK_KEY = "kardon:update-check";
 const REMIND_KEY = "kardon:update-remind";
-const DAY = 24 * 60 * 60 * 1000;
 
 let pending: Update | null = null;
 
@@ -59,15 +58,6 @@ export async function checkForUpdates(): Promise<UpdateInfo> {
     notes: update.body || "",
     date: update.date || "",
   };
-}
-
-export function remindedRecently(): boolean {
-  try {
-    const value = Number(window.localStorage.getItem(REMIND_KEY) || 0);
-    return Number.isFinite(value) && Date.now() - value < DAY;
-  } catch {
-    return false;
-  }
 }
 
 export function remindLater(): void {
@@ -125,13 +115,3 @@ export async function restartApplication(): Promise<void> {
   await relaunch();
 }
 
-export function autoCheckDue(): boolean {
-  try {
-    const stamp = window.localStorage.getItem(CHECK_KEY);
-    if (!stamp) return true;
-    const checked = Date.parse(stamp);
-    return !Number.isFinite(checked) || Date.now() - checked > DAY;
-  } catch {
-    return true;
-  }
-}

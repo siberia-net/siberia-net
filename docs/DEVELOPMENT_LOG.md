@@ -2,6 +2,30 @@
 
 Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
 
+## 2026-12-15 · KARDON 2.0.0-rc.1: рабочее пространство, Intelligence, BioLab, экономика, отчёты
+
+- Собрана локальная сборка-кандидат 2.0.0-rc.1: `KARDON_2.0.0-rc.1_x64-setup.exe`,
+  136 212 972 байт, SHA-256 `FCDD1CA0A6B94CDD590418145A07D9BCCD2700F1047185BD0AC98F158ED4023D`;
+  `kardon-desktop.exe` FileVersion/ProductVersion `2.0.0-rc.1`. Sidecar smoke: `/api/health`
+  version=2.0.0-rc.1, `/api/intelligence/overview`, `/api/biolab/studies`, `/api/models/catalog`,
+  `/api/agro/model` — 200; static/index.html и ассеты совпадают со сборкой. GitHub Release не публиковался.
+- Рабочее пространство 2.0: навигация Обзор/Поля/Съёмки/Анализ/Задачи/BioLab/Отчёты/Настройки;
+  `WorkspacePage.tsx` сокращён до оболочки, функциональные области в `frontend/src/features/`;
+  удалены 9 мёртвых файлов и `@dnd-kit/*`, `api.ts` очищен от неиспользуемых экспортов.
+- KARDON Intelligence (`core/intelligence.py`): доказательные статусы, единая очередь с прозрачными
+  факторами, действия confirm/correct/reject/defer/needs_survey/comment, история исправлений,
+  задачи (`core/tasks.py`), learning-аудит, исключение демо из рабочей очереди.
+- Экономика (`core/economics.py`), BioLab (`core/biolab.py` + `biolab_api.py`), отчёты
+  (`reports/intelligence.py`: поле/период/экономика/BioLab PDF и CSV), UI-панели и график.
+- Исправлен режим съёмки «Растительность»: `SeriesIn` теперь сохраняет mode/location/source;
+  добавлен `vegetation_only` в пайплайн (категория `vegetation`, RGB-индексы ExG/VARI/GLI, без
+  моделей огня/объектов). Исправлены навигация после создания поля, загрузка кадров проекта в
+  карточке поля, принудительное открытие мастера первого запуска, дубли ключей в Model Manager.
+- Дизайн-система рабочих экранов `work.css`; документация README, ARCHITECTURE, ALGORITHMS,
+  DEVELOPMENT, COMMERCIAL_HYPOTHESES, UX_RESEARCH, THIRD_PARTY/OSS_DECISIONS.
+- Проверки: 201 pytest, ruff/vulture/knip чисто, jscpd 0,65% (унаследованный код), Playwright
+  сценарии 1–7 на чистых данных, адаптивность 10 размеров 320–5120 px, сборка Vite.
+
 ## 2026-12-14 · релиз 1.5.2
 
 - Собран `KARDON_1.5.2_x64-setup.exe`: 135 070 707 байт, SHA-256

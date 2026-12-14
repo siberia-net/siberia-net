@@ -32,7 +32,7 @@ def test_version_is_consistent_across_packages():
     assert package["version"] == desktop["version"] == conf["version"] == __version__
     assert re.search(r'^version = "' + re.escape(__version__) + r'"', cargo, re.MULTILINE)
     assert re.search(r'^version = "' + re.escape(__version__) + r'"', pyproject, re.MULTILINE)
-    assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", __version__)
 
 
 def test_wasm_plugin_normalizes_text_inside_sandbox():

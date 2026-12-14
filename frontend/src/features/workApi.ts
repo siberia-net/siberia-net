@@ -1,0 +1,637 @@
+import { request, type Analysis, type Project } from "../lib/api";
+
+type EvidenceState =
+  | "confirmed"
+  | "model_assumption"
+  | "insufficient_data"
+  | "stale"
+  | "open"
+  | "rejected"
+  | "observation";
+
+export type Evidence = {
+  state: EvidenceState;
+  label: string;
+  reasons: string[];
+  age_days: number;
+  source_quality: {
+    level: "good" | "fair" | "poor" | "unknown";
+    note: string;
+    score?: number | null;
+    status?: string | null;
+  };
+  model: {
+    id: string;
+    version?: string;
+    confidence: number | null;
+    alternatives?: Array<{ label: string; confidence: number }>;
+    note: string;
+  };
+  source: {
+    sha256: string;
+    created_at: string;
+    source?: string;
+    sector_id?: string;
+  };
+  review: Record<string, unknown>;
+};
+
+export type Priority = {
+  tier: "high" | "medium" | "low";
+  score: number;
+  factors: Array<{ label: string; weight: number }>;
+  explanation: string;
+};
+
+type ReviewComment = {
+  id: string;
+  source_kind: string;
+  source_id: string;
+  note: string;
+  author: string;
+  created_at: string;
+};
+
+export type QueueItem = {
+  id: string;
+  kind: "plant_observation" | "frame_finding";
+  title: string;
+  subtitle: string;
+  field_id: string;
+  field_name: string;
+  project_id: string;
+  series_id?: string;
+  analysis_id?: string;
+  finding_index?: number;
+  observation_id?: string;
+  created_at: string;
+  age_days: number;
+  image_url: string | null;
+  image_full_url?: string;
+  confidence: number | null;
+  model: string;
+  status: string;
+  evidence: Evidence;
+  priority: Priority;
+  comments: ReviewComment[];
+  review_note: string;
+  corrected?: { crop: string; disease: string };
+  detection?: { class_name: string; confidence: number; x1: number; y1: number; x2: number; y2: number };
+  history?: Array<{
+    id: number;
+    decision: string;
+    crop: string;
+    disease: string;
+    note: string;
+    reviewer: string;
+    created_at: string;
+  }>;
+  is_demo?: boolean;
+};
+
+export type QueueResponse = {
+  items: QueueItem[];
+  total: number;
+  counts: { high: number; medium: number; low: number };
+};
+
+export type FieldCard = {
+  kind: "field" | "project";
+  id: string;
+  field_id: string;
+  project_id: string;
+  name: string;
+  crop: string;
+  season: string;
+  area_ha: number | null;
+  soil: string;
+  notes: string;
+  is_demo: boolean;
+  observations_total: number;
+  confirmed_problems: number;
+  pending_review: number;
+  latest_observation: {
+    id: string;
+    created_at: string;
+    crop: string;
+    disease: string;
+    review_status: string;
+    evidence: Evidence;
+    image_url: string | null;
+  } | null;
+  photos: number;
+  series_count: number;
+  project_is_demo: boolean;
+  project_stats: {
+    photos: number;
+    ready: number;
+    waiting: number;
+    errors: number;
+    findings: number;
+    reviewed: number;
+    pending_review: number;
+  } | null;
+  updated_at: string;
+};
+
+export type OverviewData = {
+  organization: { name: string; unit: string; footer: string; logo: string };
+  counts: {
+    fields: number;
+    real_fields: number;
+    projects: number;
+    demo_projects: number;
+    area_ha: number;
+    observations: number;
+    confirmed: number;
+    pending_review: number;
+    queue_high: number;
+    reports: number;
+    tasks_open: number;
+  };
+  fields: FieldCard[];
+  demo: FieldCard[];
+  attention: QueueItem[];
+  queue_counts: { high: number; medium: number; low: number };
+  recent_observations: Array<{
+    id: string;
+    created_at: string;
+    crop: string;
+    disease: string;
+    field_id: string;
+    field_name: string;
+    review_status: string;
+    confidence: number;
+    evidence: Evidence;
+    image_url: string | null;
+  }>;
+  recent_reports: Array<{
+    report_id: string;
+    title: string;
+    generated_at: string;
+    frames: number;
+    findings: number;
+    pdf_url: string;
+    signed: boolean;
+  }>;
+  tasks: FieldTask[];
+};
+
+export type ObservationDetail = {
+  id: string;
+  created_at: string;
+  sector_id: string;
+  field_id: string;
+  crop: string;
+  disease: string;
+  confidence: number;
+  needs_review: boolean;
+  model: string;
+  source: string;
+  image_sha256: string;
+  image_path: string;
+  review_status: string;
+  corrected_crop: string;
+  corrected_disease: string;
+  reviewer: string;
+  reviewed_at: string;
+  review_note: string;
+  payload: { alternatives?: Array<{ label: string; confidence: number }>; [key: string]: unknown };
+  history: Array<{
+    id: number;
+    decision: string;
+    crop: string;
+    disease: string;
+    note: string;
+    reviewer: string;
+    created_at: string;
+  }>;
+  evidence: Evidence;
+  image_url: string | null;
+};
+
+type EconomicsScenario = {
+  id: string;
+  label: string;
+  note: string;
+  loss_pct: number;
+  potential_loss_rub: number;
+  prevented_loss_rub: number;
+  response_effectiveness_pct: number;
+};
+
+export type EconomicsData = {
+  field: {
+    field_id: string;
+    name: string;
+    crop: string;
+    season: string;
+    area_ha: number;
+    project_id: string;
+  };
+  measured: {
+    area_ha: number;
+    surveys: number;
+    observations_total: number;
+    observations_confirmed: number;
+    observations_pending: number;
+    observations_corrected: number;
+    observations_rejected: number;
+    service_cost_total: number;
+    service_hours_total: number;
+    service_records: number;
+    equipment_count: number;
+  };
+  assumptions: Record<string, number>;
+  assumption_labels: Record<string, string>;
+  survey_cost: {
+    labor_rub: number;
+    travel_rub: number;
+    processing_rub: number;
+    kardon_rub: number;
+    total_rub: number;
+    per_ha_rub: number | null;
+    per_survey_rub: number | null;
+  };
+  baseline: {
+    manual_processing_hours_per_survey: number;
+    manual_processing_cost_rub: number;
+    total_rub: number;
+    per_ha_rub: number | null;
+  };
+  efficiency: {
+    manual_hours_total: number;
+    kardon_hours_total: number;
+    saved_hours: number;
+    saved_hours_per_survey: number;
+    saved_rub: number;
+    saved_per_ha_rub: number | null;
+    known_savings: boolean;
+  };
+  plan_vs_actual: {
+    planned_cost_rub: number;
+    actual_cost_rub: number;
+    delta_rub: number | null;
+    available: boolean;
+  };
+  loss_scenarios: EconomicsScenario[];
+  limitations: string[];
+};
+
+export type FieldDetail = {
+  field: {
+    field_id: string;
+    name: string;
+    crop: string;
+    season: string;
+    area_ha: number;
+    soil: string;
+    notes: string;
+    project_id: string;
+    created_at: string;
+    updated_at: string;
+  };
+  is_demo: boolean;
+  observations: ObservationDetail[];
+  stats: {
+    observations_total: number;
+    confirmed: number;
+    pending: number;
+    corrected: number;
+    rejected: number;
+    series: number;
+    photos: number;
+  };
+  latest_confirmed: {
+    id: string;
+    crop: string;
+    disease: string;
+    reviewed_at: string;
+    reviewer: string;
+  } | null;
+  project_id: string;
+  project: Project | null;
+  tasks: FieldTask[];
+  economics: EconomicsData;
+  queue: QueueResponse;
+  reports: Record<string, string>;
+};
+
+export type FieldTask = {
+  id: string;
+  field_id: string;
+  project_id: string;
+  title: string;
+  description: string;
+  kind: "review" | "survey" | "treatment" | "other";
+  status: "open" | "done";
+  priority: number;
+  source_kind: string;
+  source_id: string;
+  created_at: string;
+  updated_at: string;
+  completed_at: string;
+};
+
+export type LearningSummary = {
+  counts: {
+    total: number;
+    confirmed: number;
+    corrected: number;
+    rejected: number;
+    pending: number;
+    deferred: number;
+    exportable: number;
+    low_confidence_pending: number;
+    duplicate_groups: number;
+  };
+  by_status: Record<string, number>;
+  recent_corrected: Array<Record<string, unknown>>;
+  duplicates: Array<{ sha256: string; observations: string[] }>;
+  exports: { jsonl: string; csv: string };
+  split_policy: string;
+  reference: string;
+};
+
+type BiolabTraitStat = {
+  n: number;
+  mean: number;
+  sd: number;
+  median: number;
+  min: number;
+  max: number;
+  cv_pct: number | null;
+};
+
+export type BiolabObservation = {
+  id: string;
+  study_id: string;
+  group_id: string;
+  plant_label: string;
+  captured_at: string;
+  day_index: number;
+  filename: string;
+  image_sha256: string;
+  width: number;
+  height: number;
+  calibration_px_per_cm: number | null;
+  created_at: string;
+  image_url: string;
+  metrics: Record<string, number | null | number[]>;
+  quality: { usable?: boolean; flags?: string[] };
+};
+
+type BiolabGroup = {
+  id: string;
+  study_id: string;
+  name: string;
+  treatment: string;
+  n: number;
+  traits: Record<string, BiolabTraitStat>;
+};
+
+type BiolabComparison = {
+  group_a: string;
+  group_a_name: string;
+  group_b: string;
+  group_b_name: string;
+  trait: string;
+  label: string;
+  n_a: number;
+  n_b: number;
+  available: boolean;
+  reason?: string;
+  mean_a?: number;
+  mean_b?: number;
+  diff?: number;
+  t?: number;
+  df?: number;
+  p_value?: number;
+  cohens_d?: number;
+};
+
+export type BiolabStudy = {
+  study: {
+    id: string;
+    name: string;
+    crop: string;
+    hypothesis: string;
+    notes: string;
+    created_at: string;
+    updated_at: string;
+  };
+  groups: BiolabGroup[];
+  observations: BiolabObservation[];
+  comparisons: BiolabComparison[];
+  dynamics: Array<{
+    group_id: string;
+    group_name: string;
+    points: Array<{
+      day_index: number;
+      captured_at: string;
+      n: number;
+      means: Record<string, number>;
+    }>;
+  }>;
+  calibrated: boolean;
+  limitations: string[];
+  trait_labels: Record<string, string>;
+};
+
+export type BiolabStudySummary = {
+  id: string;
+  name: string;
+  crop: string;
+  hypothesis: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+  groups_count: number;
+  observations_count: number;
+};
+
+export function getOverview(): Promise<OverviewData> {
+  return request<OverviewData>("/api/intelligence/overview?limit=10");
+}
+
+export function getQueue(limit = 150, fieldId?: string): Promise<QueueResponse> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (fieldId) query.set("field_id", fieldId);
+  return request<QueueResponse>(`/api/intelligence/queue?${query.toString()}`);
+}
+
+export function queueAction(
+  itemId: string,
+  body: {
+    action: "confirm" | "correct" | "reject" | "defer" | "needs_survey" | "comment";
+    crop?: string;
+    disease?: string;
+    note?: string;
+    reviewer?: string;
+  },
+): Promise<{ ok: boolean }> {
+  return request(`/api/intelligence/queue/${itemId.split("/").map(encodeURIComponent).join("/")}/action`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function getFieldCards(): Promise<{ items: FieldCard[] }> {
+  return request<{ items: FieldCard[] }>("/api/intelligence/fields");
+}
+
+export function getFieldDetail(fieldId: string): Promise<FieldDetail> {
+  return request<FieldDetail>(`/api/intelligence/fields/${encodeURIComponent(fieldId)}`);
+}
+
+export function getObservationDetail(observationId: string): Promise<ObservationDetail> {
+  return request<ObservationDetail>(`/api/agro/observations/${encodeURIComponent(observationId)}`);
+}
+
+export function getAnalysisEvidence(analysisId: string): Promise<{ analysis_id: string; evidence: Evidence; reviews: Record<string, { decision: string; note: string }> }> {
+  return request(`/api/intelligence/analysis/${encodeURIComponent(analysisId)}`);
+}
+
+export function getEconomics(fieldId: string): Promise<EconomicsData> {
+  return request<EconomicsData>(`/api/intelligence/economics/${encodeURIComponent(fieldId)}`);
+}
+
+export function saveEconomicsAssumptions(fieldId: string, values: Record<string, number>): Promise<EconomicsData> {
+  return request<EconomicsData>(`/api/intelligence/economics/${encodeURIComponent(fieldId)}/assumptions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ values }),
+  });
+}
+
+export function getLearningSummary(): Promise<LearningSummary> {
+  return request<LearningSummary>("/api/intelligence/learning");
+}
+
+export function listTasks(params?: { status?: string; fieldId?: string; projectId?: string }): Promise<{ items: FieldTask[] }> {
+  const query = new URLSearchParams();
+  if (params?.status) query.set("status", params.status);
+  if (params?.fieldId) query.set("field_id", params.fieldId);
+  if (params?.projectId) query.set("project_id", params.projectId);
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return request<{ items: FieldTask[] }>(`/api/tasks${suffix}`);
+}
+
+export function createTask(body: {
+  title: string;
+  description?: string;
+  kind?: FieldTask["kind"];
+  field_id?: string;
+  project_id?: string;
+  priority?: number;
+}): Promise<{ task: FieldTask }> {
+  return request<{ task: FieldTask }>("/api/tasks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function updateTask(taskId: string, body: Partial<Pick<FieldTask, "status" | "title" | "description" | "priority">>): Promise<{ task: FieldTask }> {
+  return request<{ task: FieldTask }>(`/api/tasks/${encodeURIComponent(taskId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteTask(taskId: string): Promise<{ deleted: string }> {
+  return request<{ deleted: string }>(`/api/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE" });
+}
+
+export function getBiolabStudies(): Promise<{ items: BiolabStudySummary[] }> {
+  return request<{ items: BiolabStudySummary[] }>("/api/biolab/studies");
+}
+
+export function createBiolabStudy(body: { name: string; crop?: string; hypothesis?: string; notes?: string }): Promise<{ study: BiolabStudySummary }> {
+  return request<{ study: BiolabStudySummary }>("/api/biolab/studies", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function getBiolabStudy(studyId: string): Promise<BiolabStudy> {
+  return request<BiolabStudy>(`/api/biolab/studies/${encodeURIComponent(studyId)}`);
+}
+
+export function createBiolabGroup(studyId: string, body: { name: string; treatment?: string }): Promise<{ group: { id: string } }> {
+  return request(`/api/biolab/studies/${encodeURIComponent(studyId)}/groups`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function uploadBiolabObservation(
+  studyId: string,
+  body: {
+    file: File;
+    groupId: string;
+    plantLabel?: string;
+    capturedAt?: string;
+    dayIndex?: number;
+    calibrationPxPerCm?: string;
+  },
+): Promise<{ observation: BiolabObservation }> {
+  const form = new FormData();
+  form.append("file", body.file);
+  form.append("group_id", body.groupId);
+  form.append("plant_label", body.plantLabel || "");
+  form.append("captured_at", body.capturedAt || "");
+  form.append("day_index", String(body.dayIndex ?? 0));
+  form.append("calibration_px_per_cm", body.calibrationPxPerCm || "");
+  return request(`/api/biolab/studies/${encodeURIComponent(studyId)}/observations`, {
+    method: "POST",
+    body: form,
+  });
+}
+
+export function deleteBiolabObservation(observationId: string): Promise<{ deleted: string }> {
+  return request<{ deleted: string }>(`/api/biolab/observations/${encodeURIComponent(observationId)}`, { method: "DELETE" });
+}
+
+export function getAnalysisById(id: string): Promise<Analysis> {
+  return request<Analysis>(`/api/analysis/${encodeURIComponent(id)}`);
+}
+
+export function observationQueueItem(
+  observation: ObservationDetail,
+  fieldName: string,
+  isDemo = false,
+): QueueItem {
+  return {
+    id: `agro:${observation.id}`,
+    kind: "plant_observation",
+    title: observation.disease,
+    subtitle: `${observation.crop || "Культура не указана"} · ${fieldName}`,
+    field_id: observation.field_id,
+    field_name: fieldName,
+    project_id: "",
+    observation_id: observation.id,
+    created_at: observation.created_at,
+    age_days: observation.evidence.age_days,
+    image_url: observation.image_url,
+    confidence: observation.confidence,
+    model: observation.model,
+    status: observation.review_status,
+    evidence: observation.evidence,
+    priority: {
+      tier: "low",
+      score: 0,
+      factors: [],
+      explanation: "Решение специалиста сохраняется в истории наблюдения.",
+    },
+    comments: [],
+    review_note: observation.review_note || "",
+    corrected: { crop: observation.corrected_crop || "", disease: observation.corrected_disease || "" },
+    history: observation.history,
+    is_demo: isDemo,
+  };
+}

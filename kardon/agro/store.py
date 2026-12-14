@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS agro_fields (
   area_ha REAL NOT NULL,
   soil TEXT NOT NULL DEFAULT '',
   notes TEXT NOT NULL DEFAULT '',
+  project_id TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -45,8 +46,21 @@ CREATE TABLE IF NOT EXISTS agro_observations (
   corrected_disease TEXT NOT NULL DEFAULT '',
   reviewer TEXT NOT NULL DEFAULT '',
   reviewed_at TEXT NOT NULL DEFAULT '',
+  review_note TEXT NOT NULL DEFAULT '',
   payload_json TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS agro_review_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  observation_id TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  crop TEXT NOT NULL DEFAULT '',
+  disease TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  reviewer TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agro_review_history_obs
+  ON agro_review_history(observation_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_agro_observations_created
   ON agro_observations(created_at DESC);
 CREATE VIRTUAL TABLE IF NOT EXISTS agro_observations_fts USING fts5(
@@ -138,12 +152,31 @@ def _migrate(db: sqlite3.Connection) -> None:
         ('corrected_disease', "TEXT NOT NULL DEFAULT ''"),
         ('reviewer', "TEXT NOT NULL DEFAULT ''"),
         ('reviewed_at', "TEXT NOT NULL DEFAULT ''"),
+        ('review_note', "TEXT NOT NULL DEFAULT ''"),
     ):
         if name not in columns:
             db.execute(f'ALTER TABLE agro_observations ADD COLUMN {name} {ddl}')
+    field_columns = {
+        row['name'] for row in db.execute('PRAGMA table_info(agro_fields)')
+    }
+    if field_columns and 'project_id' not in field_columns:
+        db.execute(
+            "ALTER TABLE agro_fields ADD COLUMN project_id TEXT NOT NULL DEFAULT ''"
+        )
     db.execute(
         'CREATE INDEX IF NOT EXISTS idx_agro_observations_field '
         'ON agro_observations(field_id)'
+    )
+    db.execute(
+        'CREATE TABLE IF NOT EXISTS agro_review_history ('
+        'id INTEGER PRIMARY KEY AUTOINCREMENT, observation_id TEXT NOT NULL, '
+        "decision TEXT NOT NULL, crop TEXT NOT NULL DEFAULT '', "
+        "disease TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', "
+        "reviewer TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)"
+    )
+    db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_agro_review_history_obs '
+        'ON agro_review_history(observation_id, id DESC)'
     )
     db.execute(
         'INSERT INTO agro_observations_fts (observation_id, crop, disease, sector_id, model) '
@@ -227,7 +260,7 @@ def list_observations(
         base = (
             'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
             'needs_review, model, source, image_sha256, image_path, review_status, '
-            'corrected_crop, corrected_disease, reviewer, reviewed_at '
+            'corrected_crop, corrected_disease, reviewer, reviewed_at, review_note '
             'FROM agro_observations '
         )
         if field_id:
@@ -260,6 +293,7 @@ def list_observations(
             'corrected_disease': row['corrected_disease'],
             'reviewer': row['reviewer'],
             'reviewed_at': row['reviewed_at'],
+            'review_note': row['review_note'],
         }
         for row in rows
     ]
@@ -283,7 +317,7 @@ def search_observations(
                 'SELECT o.id, o.created_at, o.sector_id, o.field_id, o.crop, '
                 'o.disease, o.confidence, o.needs_review, o.model, o.source, '
                 'o.image_sha256, o.image_path, o.review_status, o.corrected_crop, '
-                'o.corrected_disease, o.reviewer, o.reviewed_at '
+                'o.corrected_disease, o.reviewer, o.reviewed_at, o.review_note '
                 'FROM agro_observations_fts f '
                 'JOIN agro_observations o ON o.id = f.observation_id '
                 'WHERE agro_observations_fts MATCH ? '
@@ -320,6 +354,7 @@ def search_observations(
             'corrected_disease': row['corrected_disease'],
             'reviewer': row['reviewer'],
             'reviewed_at': row['reviewed_at'],
+            'review_note': row['review_note'],
         }
         for row in rows
     ]
@@ -333,7 +368,7 @@ def get_observation(
         row = db.execute(
             'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
             'needs_review, model, source, image_sha256, image_path, review_status, '
-            'corrected_crop, corrected_disease, reviewer, reviewed_at '
+            'corrected_crop, corrected_disease, reviewer, reviewed_at, review_note '
             'FROM agro_observations WHERE id = ?',
             (observation_id,),
         ).fetchone()
@@ -344,6 +379,48 @@ def get_observation(
     return dict(row)
 
 
+def observation_detail(
+    observation_id: str, db_path: str | Path | None = None
+) -> dict[str, object] | None:
+    db = _db(db_path)
+    try:
+        row = db.execute(
+            'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
+            'needs_review, model, source, image_sha256, image_path, review_status, '
+            'corrected_crop, corrected_disease, reviewer, reviewed_at, review_note, '
+            'payload_json FROM agro_observations WHERE id = ?',
+            (observation_id,),
+        ).fetchone()
+    finally:
+        db.close()
+    if row is None:
+        return None
+    item = dict(row)
+    try:
+        item['payload'] = json.loads(item.pop('payload_json') or '{}')
+    except json.JSONDecodeError:
+        item['payload'] = {}
+    item['needs_review'] = bool(item['needs_review'])
+    item['history'] = observation_history(observation_id, db_path)
+    return item
+
+
+def observation_history(
+    observation_id: str, db_path: str | Path | None = None
+) -> list[dict[str, object]]:
+    db = _db(db_path)
+    try:
+        rows = db.execute(
+            'SELECT id, observation_id, decision, crop, disease, note, reviewer, '
+            'created_at FROM agro_review_history WHERE observation_id = ? '
+            'ORDER BY id DESC LIMIT 50',
+            (observation_id,),
+        ).fetchall()
+    finally:
+        db.close()
+    return [dict(row) for row in rows]
+
+
 def review_observation(
     observation_id: str,
     decision: str,
@@ -351,9 +428,10 @@ def review_observation(
     crop: str = '',
     disease: str = '',
     reviewer: str = '',
+    note: str = '',
     db_path: str | Path | None = None,
 ) -> dict[str, object] | None:
-    if decision not in ('confirm', 'correct', 'reject'):
+    if decision not in ('confirm', 'correct', 'reject', 'defer', 'needs_survey'):
         raise ValueError('Invalid decision')
     if decision == 'correct' and not (crop.strip() or disease.strip()):
         raise ValueError('Correction needs crop or disease')
@@ -363,19 +441,46 @@ def review_observation(
         'confirm': 'confirmed',
         'correct': 'corrected',
         'reject': 'rejected',
+        'defer': 'deferred',
+        'needs_survey': 'needs_survey',
     }[decision]
+    now = datetime.now(UTC).isoformat(timespec='seconds')
     db = _db(db_path)
     try:
+        if decision in ('defer', 'needs_survey'):
+            # Keep any earlier correction, only update the workflow state/comment.
+            db.execute(
+                'UPDATE agro_observations SET review_status = ?, reviewer = ?, '
+                'reviewed_at = ?, review_note = ? WHERE id = ?',
+                (status, reviewer.strip(), now, note.strip(), observation_id),
+            )
+        else:
+            db.execute(
+                'UPDATE agro_observations SET review_status = ?, corrected_crop = ?, '
+                'corrected_disease = ?, reviewer = ?, reviewed_at = ?, review_note = ? '
+                'WHERE id = ?',
+                (
+                    status,
+                    crop.strip() if decision == 'correct' else '',
+                    disease.strip() if decision == 'correct' else '',
+                    reviewer.strip(),
+                    now,
+                    note.strip(),
+                    observation_id,
+                ),
+            )
         db.execute(
-            'UPDATE agro_observations SET review_status = ?, corrected_crop = ?, '
-            'corrected_disease = ?, reviewer = ?, reviewed_at = ? WHERE id = ?',
+            'INSERT INTO agro_review_history '
+            '(observation_id, decision, crop, disease, note, reviewer, created_at) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?)',
             (
-                status,
-                crop.strip() if decision == 'correct' else '',
-                disease.strip() if decision == 'correct' else '',
-                reviewer.strip(),
-                datetime.now(UTC).isoformat(timespec='seconds'),
                 observation_id,
+                decision,
+                crop.strip(),
+                disease.strip(),
+                note.strip(),
+                reviewer.strip(),
+                now,
             ),
         )
         db.commit()
@@ -451,7 +556,7 @@ def list_confirmed_observations(
         rows = db.execute(
             'SELECT id, created_at, sector_id, field_id, crop, disease, confidence, '
             'needs_review, model, source, image_sha256, image_path, review_status, '
-            'corrected_crop, corrected_disease, reviewer, reviewed_at '
+            'corrected_crop, corrected_disease, reviewer, reviewed_at, review_note '
             'FROM agro_observations WHERE review_status IN (?, ?) '
             'ORDER BY reviewed_at DESC LIMIT ?',
             ('confirmed', 'corrected', limit),
@@ -470,6 +575,7 @@ def save_field(
     soil: str = '',
     notes: str = '',
     field_id: str | None = None,
+    project_id: str = '',
     db_path: str | Path | None = None,
 ) -> str:
     if not name.strip():
@@ -482,12 +588,14 @@ def save_field(
     try:
         db.execute(
             'INSERT INTO agro_fields (field_id, name, crop, season, area_ha, soil, '
-            'notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) '
+            'notes, project_id, created_at, updated_at) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
             'ON CONFLICT(field_id) DO UPDATE SET name = excluded.name, '
             'crop = excluded.crop, season = excluded.season, area_ha = excluded.area_ha, '
-            'soil = excluded.soil, notes = excluded.notes, updated_at = excluded.updated_at',
+            'soil = excluded.soil, notes = excluded.notes, project_id = excluded.project_id, '
+            'updated_at = excluded.updated_at',
             (identifier, name.strip(), crop.strip(), season.strip(), area_ha,
-             soil.strip(), notes.strip(), now, now),
+             soil.strip(), notes.strip(), project_id.strip(), now, now),
         )
         db.commit()
     finally:
@@ -499,7 +607,7 @@ def list_fields(db_path: str | Path | None = None) -> list[dict[str, object]]:
     db = _db(db_path)
     try:
         rows = db.execute(
-            'SELECT field_id, name, crop, season, area_ha, soil, notes, '
+            'SELECT field_id, name, crop, season, area_ha, soil, notes, project_id, '
             'created_at, updated_at FROM agro_fields ORDER BY created_at DESC'
         ).fetchall()
     finally:
@@ -513,7 +621,7 @@ def get_field(
     db = _db(db_path)
     try:
         row = db.execute(
-            'SELECT field_id, name, crop, season, area_ha, soil, notes, '
+            'SELECT field_id, name, crop, season, area_ha, soil, notes, project_id, '
             'created_at, updated_at FROM agro_fields WHERE field_id = ?',
             (field_id,),
         ).fetchone()

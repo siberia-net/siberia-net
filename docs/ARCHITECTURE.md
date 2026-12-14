@@ -1,99 +1,138 @@
-# Архитектура KARDON
+# Архитектура KARDON 2.0
 
-## 1. Слои
+## 1. Назначение и границы
 
-```text
-kardon/
-  api/            HTTP: server.py + маршруты agro / product / intelligence / studio / swarm
-  agro/           агропрофиль: контракты, план, риск, зрение, модели, БД, 1С, отчёты
-  core/           общие сервисы: SQLite, проекты, поиск, OCR, отчёты, плагины, диагностика
-  vision/         CV-пайплайн: классификаторы, детектор, растительность, качество
-  lab/            детектор объектов (YOLOS-tiny)
-  reports/        PDF-сборка и комплекты отчётов
-frontend/         React 19 + TypeScript + Vite
-desktop/          Tauri 2 + Rust: окно, sidecar, супервизор, установщик
-static/           собранный интерфейс, который отдаёт backend
-ml/               обучение, оценка, экспорт ONNX
-research/         swarm, security, benchmarks, deploy, старый Streamlit UI
-tools/            установка, ночная очередь, сбор данных, обслуживание
-```
+KARDON — локальная станция для гражданского агрономического анализа: диагностика растений по фото, разбор съёмок, паспорта полей, BioLab, экономика и отчёты. Всё работает на одном компьютере; обязательных облачных сервисов нет.
 
-Backend — один процесс FastAPI. Интерфейс — статическая сборка, которую он же и
-отдаёт; отдельного сервера для UI нет. Все данные лежат в SQLite и файлах рядом
-с приложением, сеть не требуется.
+Вне границ: управление БПЛА и техникой, полётные задания, телеметрия, трекинг людей/транспорта, роевая логика. `research/` содержит изолированные исследования и не подключён к рабочему API.
 
-## 2. Поток запроса
+## 2. Компоненты
 
 ```text
-GET /                     → static/index.html
-GET /api/agro/fields      → kardon/api/agro_api.py
-                             └─ kardon/agro/store.py → data/agro/kardon.db
+frontend/ (React 19 + TypeScript + Vite)
+  src/App.tsx                  маршрутизация и View Transitions; лендинг и рабочие разделы
+  src/features/                функциональные области рабочего пространства 2.0
+    Overview, Fields, Surveys, Analysis, Tasks, BioLab, Reports, Settings
+    SurveyImport, QueueDetail, EconomicsPanel, Frames
+    shared.tsx                 примитивы: модальные окна, вкладки, статусы, уведомления
+    workApi.ts                 типы и вызовы API Intelligence/BioLab/Tasks
+  src/components/              общие и совместимые компоненты (карта, модели, документы,
+                               старые страницы /agro, /app, /documents, /console)
+  src/lib/                     api.ts, format.ts, i18n.ts, updater.ts, desktop.ts
+  src/styles/kardon/           tokens/base/primitives + work.css для рабочих экранов 2.0
+  src/features/workApi.ts → /api/intelligence/*, /api/tasks/*, /api/biolab/*
 
-POST /api/agro/diagnose   → kardon/agro/vision.py
-                             ├─ активная модель из data/agro/active_model.json
-                             ├─ ONNX Runtime (CPU)
-                             └─ результат → SQLite + изображение по SHA-256
+kardon/ (Python 3.12+, FastAPI)
+  api/server.py                сборка приложения, проекты/серии/анализ, отчёты, раздача static/
+  api/core_api.py              /api/intelligence (обзор, очередь, поля, экономика, отчёты, learning), /api/tasks
+  api/biolab_api.py            /api/biolab (исследования, группы, снимки, экспорт)
+  api/agro_api.py              /api/agro (паспорта полей, диагностика, наблюдения, планы, техника, 1С)
+  api/intelligence_api.py      модели, онбординг, документы, шаблоны отчётов
+  api/product_api.py           диагностика, бэкапы, организация, плагины, сравнение моделей
+  api/studio_api.py            импорт папок, качество серии, карта/GeoJSON, terrain, подписи, датасеты
+  api/swarm_api.py             изолированный API симуляции из research/ (не основной контур)
 
-POST /api/agro/plan       → kardon/agro/planner.py
-                             ├─ kardon/agro/risk.py (риск по истории)
-                             └─ kardon/agro/pheromone.py (муравьиный планировщик)
+  core/
+    intelligence.py            KARDON Intelligence: доказательные статусы, очередь, карточки полей, learning-аудит
+    economics.py               экономика: измеренные данные, допущения, сценарии
+    biolab.py                  цифровое фенотипирование, статистика, CSV
+    tasks.py                   поручения по полям (SQLite)
+    workspace.py               проекты, серии, кадры, проверки находок, задания импорта, аудит
+    storage.py                 единая SQLite-база результатов анализов
+    imaging.py                 префлайт изображений: WIC C++ + Pillow/NumPy fallback
+    evidence.py                паспорт кадра, аудит, подпись отчётов Ed25519
+    model_manager.py / model_registry.py  реестр, SHA-256, комплекты, загрузка
+    onboarding.py / imagery.py / terrain.py / jobs.py / learning.py
+  agro/                        планировщик, риски, диагностика листьев, БД полей/техники, 1С, PDF
+  vision/                      классификаторы, детектор, растительность (ExG/VARI/GLI), качество, агрегация
+  lab/                         детектор объектов YOLOS-tiny (совместимый режим)
+  reports/                     PDF-отчёты: кадры, поля, экономика, период, BioLab; комплекты ZIP
+
+native/                        C++/WIC DLL: dHash и метрики качества за один проход
+desktop/                       Tauri 2 + Rust: окно, sidecar Python, установщик NSIS
+static/                        собранный frontend, который отдаёт backend
 ```
 
-`kardon/api/server.py` собирает приложение, подключает маршруты и раздаёт
-`static/`. Маршруты не содержат бизнес-логики: они валидируют вход, вызывают
-доменный модуль и превращают ошибки в HTTP-коды.
+Backend — один процесс FastAPI; интерфейс — статическая сборка, которую он же отдаёт. Отдельного сервера для UI и обязательной СУБД нет: данные лежат в SQLite и файлах в `data/` (каталог переопределяется `KARDON_DATA_DIR`, путь БД — `KARDON_RESULTS_DB`).
 
-## 3. Доменная модель
+## 3. Маршруты интерфейса
+
+| Маршрут | Назначение |
+|---|---|
+| `/` | презентационный лендинг |
+| `/workspace` | рабочее пространство 2.0; раздел, поле, проект, анализ и задачи передаются в query: `section`, `field`, `project`, `analysis`, `item`, `study`, `tab`, `import`, `new` |
+| `/agro`, `/app`, `/documents`, `/console` | совместимые прежние страницы; ссылки на них вынесены в «Настройки → Расширенные» |
+
+Внутренняя навигация рабочего пространства использует `history.pushState` и `popstate`, поэтому прямые ссылки на поле/съёмку/анализ восстановимы.
+
+## 4. Путь данных: импорт → анализ → проверка → отчёт
 
 ```text
-Поле ─┬─ Наблюдения (фото + прогноз + проверка специалистом)
-      ├─ Измерения и аномалии
-      ├─ Планы обработки ── утверждение оператора ── выгрузка (PDF/CSV/JSON/XML/1С)
-      ├─ История севооборота и урожайности
-      └─ Паспорт поля
+1. Поле
+   POST /api/projects + POST /api/agro/fields {project_id}
+   → projects (workspace) + agro_fields (agro/store)
 
-Оборудование ─┬─ Паспорт (производитель, серийный номер, гарантия)
-              ├─ Журнал ТО / ремонтов / осмотров
-              └─ Измерения и статистические аномалии
+2. Съёмка и импорт
+   SurveyImport: выбор/создание поля → проверка файлов в браузере
+   POST /api/projects/{id}/series {mode, location, source}
+   POST /api/series/{id}/batch?background=1
+   → files в data/uploads, series_items (pending), jobs/import_jobs
+   → очередь jobs.py: mode=vegetation → analyze_image(vegetation_only=True);
+     mode=objects → analyze_objects; иной режим → полный пайплайн огня/дыма
+   → FrameAnalysis → SQLite analyses + data/thumbs, masks, annotated
+
+3. Диагностика листа
+   POST /api/agro/diagnose (multipart) → модель PlantVillage/PlantDoc (ONNX, CPU)
+   → data/agro/images/<sha256>.jpg + agro_observations (pending, payload top-3)
+
+4. KARDON Intelligence
+   GET /api/intelligence/overview   сводка: поля, внимание, наблюдения, отчёты
+   GET /api/intelligence/queue      единая очередь: agro_observations + непроверенные находки кадров
+   GET /api/intelligence/fields/{id} карточка поля + доказательные статусы + история
+   POST /api/intelligence/queue/{id}/action
+        confirm/correct/reject/defer/needs_survey/comment
+        → agro_review_history / finding_reviews / field_tasks / review_notes
+   Демо-проекты и демо-поле исключены из рабочей очереди (include_demo=False).
+
+5. Отчёт
+   GET /api/intelligence/reports/field/{id}.pdf|.csv
+   GET /api/intelligence/reports/economics/{id}.pdf|.csv
+   GET /api/intelligence/reports/period.pdf|csv?date_from=&date_to=
+   GET /api/biolab/studies/{id}/report.pdf|export.csv
+   POST /api/reports (существующий подписанный отчёт по выбранным кадрам)
 ```
 
-Схема создаётся в `kardon/agro/store.py` при первом запуске. Таблицы:
-`agro_fields`, `agro_observations`, `agro_plans`, `agro_exchanges`,
-`agro_equipment`, `agro_measurements`, `agro_service`, `agro_settings`.
-Изображения хранятся файлами, в БД — SHA-256 и метаданные.
+## 5. Хранение данных
 
-## 4. Модели
+Единая SQLite-база `data/results.db` (или `KARDON_RESULTS_DB`). Основные таблицы:
 
-| Задача | Модель | Формат | Где |
-|---|---|---|---|
-| болезни растений | MobileNetV3-Small (PlantVillage / PlantDoc v2) | ONNX | `models/agro/` |
-| огонь и дым | RexNet, ViT, RetinaNet | ONNX | `models/` |
-| растительность | RGB-индексы ExG / VARI / GLI | NumPy | `kardon/vision/vegetation.py` |
-| объекты | YOLOS-tiny | ONNX | `models/yolos_tiny.onnx` |
-| OCR документов | PP-OCRv5 Cyrillic | ONNX | `models/ocr/` |
+- `analyses`, `detections` — результаты анализа кадров (JSON payload + индексы).
+- `projects`, `series`, `series_items`, `finding_reviews`, `review_history`, `import_jobs`, `audit_log` — рабочее пространство съёмок.
+- `agro_fields` (включая `project_id`), `agro_observations` (включая `review_note`), `agro_review_history`, `agro_plans`, `agro_exchanges`, `agro_equipment`, `agro_measurements`, `agro_service`, `agro_settings`.
+- `field_tasks` — поручения по полям (создаются вручную или из очереди).
+- `review_notes` — комментарии к наблюдениям/находкам без смены решения.
+- `biolab_studies`, `biolab_groups`, `biolab_observations` — исследования, группы, снимки и метрики.
+- `app_settings` — настройки, в том числе допущения экономики (`economics.assumptions.v1`).
 
-Инференс — `onnxruntime` на CPU: клиенту не нужна видеокарта. Реестр моделей
-хранит версию, лицензию, SHA-256 и метрики; активная модель выбирается явно,
-автоматической подмены нет.
+Файлы: `data/uploads` (исходники съёмок), `data/agro/images` (снимки диагностики), `data/biolab/<study>` (снимки BioLab), `data/masks`, `data/annotated`, `data/thumbs`, `data/reports`, `data/backups`, `data/keys` (Ed25519). Миграции выполняются при первом подключении к БД и не удаляют старые столбцы/записи. Секреты и веса в Git не входят.
 
-## 5. Отчёты и обмен
+## 6. Локальный ML и нативное ядро
 
-- PDF — fpdf2, шрифты с кириллицей, рубли, гектары, тонны.
-- CSV / JSON / XML — выгрузка плана и паспорта поля.
-- 1С: файловый обмен (`kardon/agro/exchange.py`) и OData
-  (`kardon/agro/one_c.py`). OData по умолчанию dry-run; отправка требует
-  `confirm=true` и настроенного `base_url` в `data/agro/one_c.json`.
-- Подтверждённая разметка экспортируется в JSONL/CSV для дообучения.
+- Инференс — `onnxruntime` на CPU; GPU/VRAM определяются для рекомендаций Model Manager и WebGL-сцен. Активная модель выбирается явно; автоматической подмены нет.
+- Классификатор растений: PlantVillage / PlantDoc (ONNX, `models/agro/`). Метрики и ограничения — `docs/agro/MODEL_CARD.md`, `docs/ALGORITHMS.md`.
+- Растительность в режиме «vegetation» — детерминированные RGB-индексы ExG/VARI/GLI (`kardon/vision/vegetation.py`), без модели огня/объектов; категория результата `vegetation`.
+- Нативное ядро `native/kardon_metrics.cpp` (`kardon_analyze`): один проход WIC для dHash, яркости, контраста, резкости и долей тёмных/пересвеченных пикселей. Python использует DLL для JPEG/PNG/BMP/TIFF; WebP и отсутствие DLL — fallback Pillow/NumPy. DLL лежит в `native/bin/kardon_metrics.dll`.
+- BioLab и экономика — NumPy/Pillow и чистый Python; новых тяжёлых зависимостей не добавлено.
 
-## 6. Ночная очередь
+## 7. Отчёты, подпись и проверяемость
 
-`tools/night_queue.ps1` запускается планировщиком Windows (`KARDON-NightQueue`,
-01:00) и выполняет детерминированные шаги: обучение/оценка, индексация,
-сборка интерфейса и установщика, проверки. Окно закрывается в 09:00, число
-повторов ограничено, логи — в `logs/night/`. LLM в очередь не входит.
+- `kardon/reports/intelligence.py` — PDF (fpdf2, кириллица) и CSV по полю, экономике, периоду и BioLab. В отчёте по полю подтверждённые результаты отделены от предположений модели; экономика показывает измеренные данные и допущения раздельно; ограничения печатаются явно.
+- Существующий `/api/reports` формирует PDF по выбранным кадрам, CSV/JSON/ZIP и подпись Ed25519 (`kardon/core/evidence.py`); проверка подписи доступна из интерфейса.
+- Паспорт кадра (`/api/agro/observations/{id}`, `/api/intelligence/analysis/{id}`) содержит SHA-256, модель, версию, качество, альтернативы и историю проверок.
 
-## 7. Границы
+## 8. Ответственность слоёв
 
-Гражданский офлайн-анализ изображений и документов. Нет управления БПЛА,
-роевой логики, телеметрии и трекинга людей. `research/` содержит абстрактную
-симуляцию и не подключён к аналитическому контуру.
+- API-маршруты валидируют вход, вызывают доменные модули и переводят ошибки в понятные HTTP-ответы; бизнес-логика в маршрутах не дублируется.
+- `frontend/src/features/*` отвечают за экран и сценарий; общие примитивы — в `shared.tsx`; сетевые вызовы — в `workApi.ts`/`api.ts`.
+- `core/intelligence.py` — композиционный слой над `workspace`, `agro.store`, `storage`, `imaging`, `tasks`, `economics`; он не дублирует инференс и хранение.
+- Старые страницы (`/agro`, `/app`, `/documents`, `/console`) остаются совместимым контуром и не входят в основную навигацию 2.0.

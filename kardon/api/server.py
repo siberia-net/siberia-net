@@ -50,6 +50,8 @@ from kardon.api.studio_api import router as studio_router  # noqa: E402
 from kardon.api.product_api import router as product_router  # noqa: E402
 from kardon.api.intelligence_api import router as intelligence_router  # noqa: E402
 from kardon.api.agro_api import router as agro_router  # noqa: E402
+from kardon.api.core_api import router as core_router, tasks_router  # noqa: E402
+from kardon.api.biolab_api import router as biolab_router  # noqa: E402
 
 APP_VERSION = __version__
 LOGGER = logging.getLogger("kardon.web")
@@ -153,6 +155,9 @@ class ProjectIn(BaseModel):
 class SeriesIn(BaseModel):
     name: str
     captured_at: str = ""
+    mode: str = "objects"
+    location: str = ""
+    source: str = ""
 
 
 class ReviewIn(BaseModel):
@@ -223,6 +228,9 @@ app.include_router(studio_router)
 app.include_router(product_router)
 app.include_router(intelligence_router)
 app.include_router(agro_router)
+app.include_router(core_router)
+app.include_router(tasks_router)
+app.include_router(biolab_router)
 
 def _resolve(value: str | Path | None) -> Path | None:
     if not value:
@@ -1041,7 +1049,14 @@ def report_templates() -> dict:
 @app.post("/api/projects/{project_id}/series")
 def create_series(project_id: str, payload: SeriesIn) -> dict:
     try:
-        return workspace.create_series(project_id, payload.name, payload.captured_at)
+        return workspace.create_series(
+            project_id,
+            payload.name,
+            payload.captured_at,
+            payload.mode,
+            payload.location,
+            payload.source,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

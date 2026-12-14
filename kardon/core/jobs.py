@@ -74,6 +74,15 @@ class ImportQueue:
         try:
             if job["mode"] == "objects":
                 analysis = analyze_objects(path, source_id=item["source_name"], persist=True)
+            elif job["mode"] == "vegetation":
+                analysis = analyze_image(
+                    path,
+                    source_id=item["source_name"],
+                    persist=True,
+                    vegetation_only=True,
+                    use_fire_smoke=False,
+                    use_fire_detector=False,
+                )
             else:
                 analysis = analyze_image(path, source_id=item["source_name"], persist=True)
             workspace.mark_ready(item["id"], analysis.analysis_id)

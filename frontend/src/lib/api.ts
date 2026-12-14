@@ -126,81 +126,6 @@ export type Diagnostics = {
   checked_at: string;
 };
 
-export type SearchResponse = {
-  query: string;
-  filters: Record<string, unknown>;
-  frames: Array<{
-    analysis_id: string;
-    source_id: string;
-    source_name?: string;
-    project_id?: string;
-    project_name?: string;
-    series_id?: string;
-    category: string;
-    confidence: number | null;
-    created_at: string;
-    findings: number;
-    thumb_url: string;
-  }>;
-  projects: Array<{ id: string; name: string; description: string; stats: Record<string, unknown> }>;
-  templates: Array<{ id: string; name: string }>;
-  documents?: Array<{
-    doc_id: string;
-    kind: string;
-    title: string;
-    project_id: string;
-    url: string;
-    updated_at: string;
-    snippet: string;
-    score: number;
-  }>;
-  total: number;
-  note: string;
-};
-
-type CullingItem = {
-  id: string;
-  analysis_id: string;
-  source_name: string;
-  status: string;
-  decision: "keep" | "review" | "reject";
-  flags: string[];
-  duplicate_of: string | null;
-  score: number | null;
-  sharpness: number | null;
-  mean: number | null;
-  advice: string;
-  thumb_url: string;
-};
-
-export type CullingResponse = {
-  series_id: string;
-  total: number;
-  counts: { keep: number; review: number; reject: number };
-  keep_ratio: number;
-  items: CullingItem[];
-  note: string;
-};
-
-export type CompareResponse = {
-  analysis_id: string;
-  source_id: string;
-  thumb_url: string;
-  runs: Array<{
-    key: string;
-    title: string;
-    ok: boolean;
-    ms?: number;
-    category?: string;
-    confidence?: number | null;
-    detections?: Array<Record<string, unknown>>;
-    model_id?: string;
-    degraded?: string;
-    reason?: string;
-  }>;
-  note: string;
-};
-
 type ProjectStats = {
   photos: number;
   ready: number;
@@ -211,7 +136,7 @@ type ProjectStats = {
   pending_review: number;
 };
 
-export type SeriesItem = {
+type SeriesItem = {
   id: string;
   series_id: string;
   series_name?: string;
@@ -264,25 +189,6 @@ export type Project = {
   is_copy?: boolean;
 };
 
-export type SavedFilter = {
-  id: string;
-  project_id: string;
-  name: string;
-  payload: Record<string, string>;
-  created_at: string;
-};
-
-export type ReportTemplate = {
-  id: string;
-  name: string;
-  description: string;
-  payload: {
-    title?: string;
-    sections?: string[];
-    comparison?: boolean;
-  };
-};
-
 export type ModelEntry = {
   key: string;
   task?: string;
@@ -298,12 +204,6 @@ export type ModelEntry = {
   latency_ms?: number | null;
   sha256?: string;
   note?: string;
-};
-
-export type QueueItem = SeriesItem & {
-  series_name: string;
-  project_id: string;
-  project_name: string;
 };
 
 export type ReportResult = {
@@ -331,7 +231,7 @@ export function lanHeaders(): Record<string, string> {
   }
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   for (const [key, value] of Object.entries(lanHeaders())) headers.set(key, value);
   const response = await fetch(url, { ...init, headers });
@@ -351,23 +251,6 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function getDiagnostics(deep = false): Promise<Diagnostics> {
   return request<Diagnostics>(`/api/diagnostics${deep ? "?deep=1" : ""}`);
-}
-
-export function searchAll(query: string, limit = 40): Promise<SearchResponse> {
-  const params = new URLSearchParams({ q: query, limit: String(limit) });
-  return request<SearchResponse>(`/api/search?${params.toString()}`);
-}
-
-export function getSeriesCulling(seriesId: string): Promise<CullingResponse> {
-  return request<CullingResponse>(`/api/series/${encodeURIComponent(seriesId)}/culling`);
-}
-
-export function compareModels(analysisId: string): Promise<CompareResponse> {
-  return request<CompareResponse>("/api/models/compare", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ analysis_id: analysisId }),
-  });
 }
 
 export function createBackup(note = ""): Promise<{ path: string; name: string; size_mb: number; created_at: string }> {
@@ -449,34 +332,6 @@ export function copyDemoProject(
   });
 }
 
-export function getSavedFilters(projectId: string): Promise<{ items: SavedFilter[] }> {
-  return request<{ items: SavedFilter[] }>(
-    `/api/projects/${encodeURIComponent(projectId)}/filters`,
-  );
-}
-
-export function saveFilter(
-  projectId: string,
-  name: string,
-  payload: Record<string, string>,
-): Promise<SavedFilter> {
-  return request<SavedFilter>(`/api/projects/${encodeURIComponent(projectId)}/filters`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, payload }),
-  });
-}
-
-export function deleteFilter(filterId: string): Promise<{ deleted: boolean }> {
-  return request<{ deleted: boolean }>(`/api/filters/${encodeURIComponent(filterId)}`, {
-    method: "DELETE",
-  });
-}
-
-export function getReportTemplates(): Promise<{ items: ReportTemplate[] }> {
-  return request<{ items: ReportTemplate[] }>("/api/report-templates");
-}
-
 export function getModels(): Promise<{ selected: string; selected_vegetation?: string; items: ModelEntry[] }> {
   return request<{ selected: string; selected_vegetation?: string; items: ModelEntry[] }>("/api/models");
 }
@@ -487,16 +342,6 @@ export function selectModel(modelKey: string): Promise<{ selected: string; task:
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model_key: modelKey }),
   });
-}
-
-export function undoReview(
-  analysisId: string,
-  index: number,
-): Promise<{ restored: Review | null; history_left: number }> {
-  return request<{ restored: Review | null; history_left: number }>(
-    `/api/analysis/${encodeURIComponent(analysisId)}/reviews/${index}`,
-    { method: "DELETE" },
-  );
 }
 
 export function createSeries(
@@ -532,18 +377,6 @@ export async function uploadSeriesBatch(
   );
 }
 
-export function retrySeriesItem(itemId: string): Promise<{ item: SeriesItem; queued: boolean }> {
-  return request<{ item: SeriesItem; queued: boolean }>(
-    `/api/series/items/${encodeURIComponent(itemId)}/retry`,
-    { method: "POST" },
-  );
-}
-
-export function getQueue(projectId?: string): Promise<{ items: QueueItem[] }> {
-  const query = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
-  return request<{ items: QueueItem[] }>(`/api/queue${query}`);
-}
-
 export function saveReview(
   analysisId: string,
   index: number,
@@ -575,7 +408,7 @@ export function createReport(payload: {
 
 // --- studio / app features ------------------------------------------------
 
-export type ImportJob = {
+type ImportJob = {
   id: string;
   series_id: string;
   mode: string;
@@ -599,39 +432,6 @@ export type ImportJobResult = {
   total: number;
 };
 
-type QualityItem = {
-  score: number;
-  status: string;
-  advice: string;
-  usable: boolean;
-  sharpness?: number;
-  contrast?: number;
-  mean?: number;
-};
-
-export type QualityResponse = {
-  series_id: string;
-  summary: {
-    ready: boolean;
-    count: number;
-    usable: number;
-    average: number | null;
-    suitable: boolean;
-    advice: string[];
-  };
-  items: Array<{
-    id: string;
-    source_name: string;
-    status: string;
-    width?: number | null;
-    height?: number | null;
-    taken_at?: string;
-    lat?: number | null;
-    lon?: number | null;
-    quality: QualityItem | Record<string, never>;
-  }>;
-};
-
 export type Passport = {
   schema: string;
   analysis_id: string;
@@ -649,34 +449,6 @@ export type Passport = {
   audit_chain: { ok: boolean; entries: number };
 };
 
-export type SimilarItem = {
-  analysis_id: string;
-  distance: number;
-  source_id: string;
-  category: string;
-  confidence: number | null;
-  thumb_url: string;
-};
-
-export type DatasetVersion = {
-  id: string;
-  project_id: string;
-  name: string;
-  format: string;
-  count_images: number;
-  count_findings: number;
-  path: string;
-  created_at: string;
-};
-
-export type AssistantStatus = {
-  available: boolean;
-  models: string[];
-  model: string;
-  url: string;
-  error?: string;
-};
-
 export type PluginEntry = {
   id: string;
   name: string;
@@ -691,66 +463,6 @@ export type PluginEntry = {
   runnable?: boolean;
   permissions?: string[];
   errors?: string[];
-};
-
-export type AnnotationShape =
-  | {
-      id: string;
-      type: "rect";
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      color: string;
-      width: number;
-    }
-  | {
-      id: string;
-      type: "line";
-      x1: number;
-      y1: number;
-      x2: number;
-      y2: number;
-      color: string;
-      width: number;
-    }
-  | {
-      id: string;
-      type: "text";
-      x: number;
-      y: number;
-      text: string;
-      color: string;
-      font: number;
-    };
-
-export type AnnotationPayload = {
-  version: number;
-  width: number;
-  height: number;
-  shapes: AnnotationShape[];
-};
-
-export type AnnotationDocument = {
-  analysis_id: string;
-  source_id: string;
-  width: number;
-  height: number;
-  image_url: string;
-  exists: boolean;
-  updated_at: string | null;
-  payload: AnnotationPayload;
-  note?: string;
-};
-
-export type AnnotationVersion = {
-  id: string;
-  analysis_id: string;
-  name: string;
-  note: string;
-  created_at: string;
-  shapes: number;
-  texts: string[];
 };
 
 export type OrganizationProfile = {
@@ -775,36 +487,6 @@ export type ReportHistoryItem = {
   zip_url: string;
   verify_url: string;
 };
-
-export function scanImport(
-  seriesId: string,
-  payload: { folder?: string; paths?: string[]; mode?: string },
-): Promise<ImportJobResult> {
-  return request<ImportJobResult>("/api/import/scan", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ series_id: seriesId, ...payload }),
-  });
-}
-
-export function getImportJobs(seriesId?: string): Promise<{ items: ImportJob[] }> {
-  const query = seriesId ? `?series_id=${encodeURIComponent(seriesId)}` : "";
-  return request<{ items: ImportJob[] }>(`/api/import/jobs${query}`);
-}
-
-export function controlImportJob(
-  jobId: string,
-  action: "pause" | "resume" | "cancel",
-): Promise<ImportJobResult> {
-  return request<ImportJobResult>(
-    `/api/import/jobs/${encodeURIComponent(jobId)}/${action}`,
-    { method: "POST" },
-  );
-}
-
-export function getSeriesQuality(seriesId: string): Promise<QualityResponse> {
-  return request<QualityResponse>(`/api/series/${encodeURIComponent(seriesId)}/quality`);
-}
 
 export function getProjectGeoJson(projectId: string): Promise<Record<string, unknown>> {
   return request<Record<string, unknown>>(`/api/projects/${encodeURIComponent(projectId)}/geojson`);
@@ -921,14 +603,6 @@ export function getPassport(analysisId: string): Promise<Passport> {
   return request<Passport>(`/api/analysis/${encodeURIComponent(analysisId)}/passport`);
 }
 
-export function getSimilar(analysisId: string): Promise<{
-  analysis_id: string;
-  phash: string;
-  items: SimilarItem[];
-}> {
-  return request(`/api/analysis/${encodeURIComponent(analysisId)}/similar`);
-}
-
 export function getAudit(entity?: string): Promise<{
   items: Array<{ action: string; entity: string; created_at: string; hash: string }>;
   verify: { ok: boolean; entries: number; broken_at?: number };
@@ -945,50 +619,6 @@ export function verifyReport(reportId: string): Promise<{
   public_key?: string;
 }> {
   return request(`/api/reports/${encodeURIComponent(reportId)}/verify`);
-}
-
-export function createDataset(payload: {
-  project_id: string;
-  format: "coco" | "yolo" | "kardon";
-  name: string;
-  include_unreviewed?: boolean;
-}): Promise<{
-  version: string;
-  format: string;
-  images: number;
-  findings: number;
-  classes: string[];
-  zip: string;
-}> {
-  return request("/api/learning/datasets", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-}
-
-export function getDatasets(projectId: string): Promise<{ items: DatasetVersion[] }> {
-  return request(`/api/learning/datasets?project_id=${encodeURIComponent(projectId)}`);
-}
-
-export function getAssistantStatus(): Promise<AssistantStatus> {
-  return request<AssistantStatus>("/api/assistant/status");
-}
-
-export function askAssistant(
-  question: string,
-  context = "",
-  model?: string,
-): Promise<{ ok: boolean; answer: string; source: string; model?: string }> {
-  return request("/api/assistant/ask", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, context, model }),
-  });
-}
-
-export function explainAnalysis(analysisId: string): Promise<{ ok: boolean; answer: string; source: string }> {
-  return request(`/api/analysis/${encodeURIComponent(analysisId)}/explain`);
 }
 
 export function getPlugins(): Promise<{ items: PluginEntry[] }> {
@@ -1027,35 +657,6 @@ export function installPlugin(manifest: Record<string, unknown>): Promise<Plugin
   });
 }
 
-export function getAnnotation(analysisId: string): Promise<AnnotationDocument> {
-  return request(`/api/annotation-studio/${encodeURIComponent(analysisId)}`);
-}
-
-export function saveAnnotation(
-  analysisId: string,
-  payload: AnnotationPayload,
-  note = "",
-  name = "",
-): Promise<AnnotationDocument> {
-  return request(`/api/annotation-studio/${encodeURIComponent(analysisId)}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ payload, note, name }),
-  });
-}
-
-export function getAnnotationVersions(
-  analysisId: string,
-): Promise<{ items: AnnotationVersion[]; current: AnnotationDocument | null }> {
-  return request(`/api/annotation-studio/${encodeURIComponent(analysisId)}/versions`);
-}
-
-export function restoreAnnotationVersion(versionId: string): Promise<AnnotationDocument> {
-  return request(`/api/annotation-studio/versions/${encodeURIComponent(versionId)}/restore`, {
-    method: "POST",
-  });
-}
-
 export function getOrganization(): Promise<OrganizationProfile> {
   return request("/api/organization");
 }
@@ -1084,49 +685,6 @@ export function createSupportBundle(): Promise<{
 
 export function getReports(): Promise<{ items: ReportHistoryItem[]; total: number }> {
   return request("/api/reports");
-}
-
-export function compareReports(a: string, b: string): Promise<{
-  left: ReportHistoryItem;
-  right: ReportHistoryItem;
-  changes: Array<{ kind: string; label: string; from?: unknown; to?: unknown; value?: string }>;
-  note: string;
-}> {
-  const params = new URLSearchParams({ a, b });
-  return request(`/api/reports/compare?${params.toString()}`);
-}
-
-type VisualDiffPage = {
-  page: number;
-  changed_ratio: number;
-  changed: boolean;
-  added_page: boolean;
-  removed_page: boolean;
-  text_added: string;
-  text_removed: string;
-  boxes: Array<{ x: number; y: number; w: number; h: number; ratio: number }>;
-  left_url: string;
-  right_url: string;
-  diff_url: string;
-};
-
-export type VisualDiff = {
-  id: string;
-  left_id: string;
-  right_id: string;
-  left_pages: number;
-  right_pages: number;
-  pages: VisualDiffPage[];
-  changed_pages: number;
-  unchanged_pages: number;
-  added_pages: number[];
-  removed_pages: number[];
-  note: string;
-};
-
-export function compareReportsVisual(a: string, b: string): Promise<VisualDiff> {
-  const params = new URLSearchParams({ a, b });
-  return request(`/api/reports/visual-diff?${params.toString()}`);
 }
 
 export type DeltaSnapshot = {
@@ -1159,48 +717,6 @@ export function restoreDeltaBackup(id: string): Promise<{
   integrity: string;
 }> {
   return request(`/api/backups/delta/${encodeURIComponent(id)}/restore`, { method: "POST" });
-}
-
-export function getLanInfo(): Promise<{
-  enabled: boolean;
-  url?: string;
-  token?: string;
-  reason?: string;
-  note?: string;
-}> {
-  return request("/api/lan/info");
-}
-
-export function saveReportTemplate(payload: {
-  name: string;
-  description?: string;
-  payload: Record<string, unknown>;
-  template_id?: string;
-}): Promise<ReportTemplate> {
-  return request("/api/report-templates", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-}
-
-export function getBenchmarkInfo(): Promise<Record<string, unknown>> {
-  return request("/api/models/benchmark");
-}
-
-export function runBenchmark(analysisIds: string[] = [], limit = 5): Promise<{
-  model_key: string;
-  frames: number;
-  avg_ms: number;
-  detections: number;
-  runtime: string[];
-  runs: Array<{ threshold: number; frames: number; avg_ms: number; detections: number }>;
-}> {
-  return request("/api/models/benchmark", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ analysis_ids: analysisIds, limit, thresholds: [0.5, 0.85] }),
-  });
 }
 
 // --- documents, hybrid search, interop, reports, models ----------------------
@@ -1881,7 +1397,7 @@ export function selectAgroModel(model: string): Promise<{ active: string; items:
 export function diagnoseLeaf(
   file: File,
   fieldId?: string,
-): Promise<{ file: string; diagnosis: AgroDiagnosis; note: string }> {
+): Promise<{ file: string; observation_id?: string; diagnosis: AgroDiagnosis; note: string }> {
   const form = new FormData();
   form.append("file", file);
   if (fieldId) form.append("field_id", fieldId);
@@ -1946,6 +1462,7 @@ export type AgroObservation = {
   id: string;
   created_at: string;
   sector_id: string;
+  field_id?: string;
   crop: string;
   disease: string;
   confidence: number;
@@ -1959,6 +1476,7 @@ export type AgroObservation = {
   corrected_disease?: string;
   reviewer?: string;
   reviewed_at?: string;
+  review_note?: string;
 };
 
 export function getAgroHistory(
@@ -2005,6 +1523,7 @@ export type AgroFieldRecord = {
   area_ha: number;
   soil: string;
   notes: string;
+  project_id?: string;
   created_at: string;
   updated_at: string;
 };
@@ -2020,6 +1539,7 @@ export function createAgroField(body: {
   area_ha: number;
   soil?: string;
   notes?: string;
+  project_id?: string;
 }): Promise<{ field: AgroFieldRecord }> {
   return request("/api/agro/fields", {
     method: "POST",

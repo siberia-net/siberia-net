@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
 from dataclasses import asdict, replace
 from datetime import date
@@ -16,7 +17,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
@@ -56,6 +57,7 @@ from kardon.agro.store import (
     find_exchange,
     get_equipment,
     get_field,
+    get_observation,
     get_plan,
     get_setting,
     list_confirmed_observations,
@@ -66,6 +68,8 @@ from kardon.agro.store import (
     list_observations,
     list_plans,
     list_service,
+    observation_detail,
+    observation_history,
     review_observation,
     save_equipment,
     save_exchange,
@@ -82,6 +86,7 @@ from kardon.agro.vision import AgroVisionModel
 router = APIRouter(prefix='/api/agro', tags=['agro'])
 
 ROOT = Path(__file__).resolve().parents[2]
+DATA = Path(os.environ.get('KARDON_DATA_DIR') or ROOT / 'data')
 
 _lock = threading.Lock()
 _field = make_demo_field(seed=7)
@@ -107,6 +112,7 @@ class FieldCreate(BaseModel):
     area_ha: float = Field(gt=0, le=100_000)
     soil: str = Field(default='', max_length=200)
     notes: str = Field(default='', max_length=2000)
+    project_id: str = Field(default='', max_length=80)
 
 
 class EquipmentCreate(BaseModel):
@@ -131,10 +137,11 @@ class RoleRequest(BaseModel):
 
 
 class ReviewRequest(BaseModel):
-    decision: Literal['confirm', 'correct', 'reject']
+    decision: Literal['confirm', 'correct', 'reject', 'defer', 'needs_survey']
     crop: str = Field(default='', max_length=80)
     disease: str = Field(default='', max_length=120)
     reviewer: str = Field(default='', max_length=120)
+    note: str = Field(default='', max_length=1000)
 
 
 class OneCSendRequest(BaseModel):
@@ -578,7 +585,7 @@ def model_info() -> dict[str, object]:
 
 
 def _save_image(payload: bytes, sha: str) -> str:
-    directory = ROOT / 'data' / 'agro' / 'images'
+    directory = DATA / 'agro' / 'images'
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f'{sha}.jpg'
     if not path.exists():
@@ -698,12 +705,52 @@ def review(observation_id: str, body: ReviewRequest) -> dict[str, object]:
             crop=body.crop,
             disease=body.disease,
             reviewer=body.reviewer,
+            note=body.note,
         )
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if item is None:
         raise HTTPException(status_code=404, detail='наблюдение не найдено')
     return {'observation': _public_observation(item)}
+
+
+@router.get('/observations/{observation_id}')
+def observation_card(observation_id: str) -> dict[str, object]:
+    item = observation_detail(observation_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail='наблюдение не найдено')
+    from kardon.core.intelligence import evidence_for_observation
+
+    evidence = evidence_for_observation(item, detail=item)
+    return {
+        **item,
+        'image_path': Path(str(item.get('image_path') or '')).name,
+        'evidence': evidence,
+        'image_url': (
+            f'/api/agro/observations/{observation_id}/image'
+            if item.get('image_path')
+            else None
+        ),
+    }
+
+
+@router.get('/observations/{observation_id}/history')
+def observation_review_history(observation_id: str) -> dict[str, object]:
+    if get_observation(observation_id) is None:
+        raise HTTPException(status_code=404, detail='наблюдение не найдено')
+    return {'items': observation_history(observation_id)}
+
+
+@router.get('/observations/{observation_id}/image')
+def observation_image(observation_id: str) -> FileResponse:
+    item = get_observation(observation_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail='наблюдение не найдено')
+    path = Path(str(item.get('image_path') or '')).resolve()
+    roots = {(DATA / 'agro' / 'images').resolve(), (ROOT / 'data' / 'agro' / 'images').resolve()}
+    if not path.is_file() or not any(root in path.parents for root in roots):
+        raise HTTPException(status_code=404, detail='снимок наблюдения недоступен')
+    return FileResponse(path)
 
 
 @router.get('/training/export')
@@ -806,6 +853,7 @@ def create_field(body: FieldCreate) -> dict[str, object]:
         area_ha=body.area_ha,
         soil=body.soil,
         notes=body.notes,
+        project_id=body.project_id,
     )
     field = get_field(field_id)
     return {'field': field}

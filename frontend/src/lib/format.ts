@@ -7,6 +7,7 @@ export const CATEGORY_RU: Record<string, string> = {
   clear: "Без признаков",
   unavailable: "Модель недоступна",
   objects: "Люди и транспорт",
+  vegetation: "Растительность",
 };
 
 export const OBJECT_CLASS_RU: Record<string, string> = {
@@ -69,4 +70,46 @@ export function formatCount(value: number | null | undefined): string {
 
 export function errorMessage(exc: unknown): string {
   return exc instanceof Error ? exc.message : String(exc);
+}
+
+export function friendlyError(exc: unknown): string {
+  const raw = errorMessage(exc);
+  if (/failed to fetch|networkerror|load failed|fetch/i.test(raw)) {
+    return "Нет связи с локальным сервером KARDON. Проверьте, что приложение запущено, и повторите действие.";
+  }
+  if (/HTTP 5\d\d|internal server error|traceback/i.test(raw)) {
+    return "Операция не завершилась из-за внутренней ошибки. Данные не потеряны — попробуйте ещё раз или откройте «Настройки → Расширенные».";
+  }
+  if (/HTTP 413|too large|больше \d+ (МБ|мб)/i.test(raw)) {
+    return raw.replace(/^HTTP \d+:\s*/, "");
+  }
+  if (/^\s*[\[{]/.test(raw) || raw.includes('{"detail"')) {
+    return "Сервер вернул ошибку в неожиданном формате. Попробуйте повторить действие.";
+  }
+  return raw.replace(/^HTTP \d+:\s*/, "");
+}
+
+export function formatDate(value: string | null | undefined, withTime = false): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 16).replace("T", " ");
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "2-digit",
+    month: "short",
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+  }).format(date);
+}
+
+export function formatRub(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return `${Math.round(value).toLocaleString("ru-RU")} ₽`;
+}
+
+export function pluralRu(count: number, one: string, few: string, many: string): string {
+  const mod10 = Math.abs(count) % 10;
+  const mod100 = Math.abs(count) % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
 }

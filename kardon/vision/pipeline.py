@@ -181,6 +181,7 @@ def analyze_image(
     segmentation_model: str | Path | None = None,
     persist: bool = True,
     db_path: str | Path | None = None,
+    vegetation_only: bool = False,
 ) -> FrameAnalysis:
     path = Path(path)
     img = load_frame(path)
@@ -192,14 +193,26 @@ def analyze_image(
     warnings: list[str] = []
     limitations = list(BASE_LIMITATIONS)
 
-    try:
-        selected_id = model_id or model_registry.default_model_id()
-    except model_registry.RegistryError:
-        selected_id = "pyronear/rexnet1_0x"
+    if vegetation_only:
+        selected_id = "rgb-vegetation-indices"
+    else:
+        try:
+            selected_id = model_id or model_registry.default_model_id()
+        except model_registry.RegistryError:
+            selected_id = "pyronear/rexnet1_0x"
 
-    classifier, clf_err = _cached_classifier(selected_id)
+    classifier, clf_err = (None, "vegetation-only mode") if vegetation_only else _cached_classifier(selected_id)
     prediction: dict | None = None
-    model = ModelInfo()
+    model = ModelInfo(
+        model_id="rgb-vegetation-indices",
+        version="2.1",
+        architecture="ExG / VARI / GLI",
+        license="KARDON local",
+        task="classification",
+        localization="none",
+        threshold=None,
+        runtime="pillow-numpy",
+    ) if vegetation_only else ModelInfo()
     if classifier is not None:
         try:
             prediction = classifier.predict(img, threshold=threshold)
@@ -221,7 +234,7 @@ def analyze_image(
             )
         except Exception as exc:
             warnings.append(f"classifier inference failed: {exc.__class__.__name__}: {exc}")
-    else:
+    elif not vegetation_only:
         warnings.append(
             f"ML-модель недоступна ({clf_err}); выполнен только индексный анализ. "
             "Запустите: python scripts/fetch_model.py --all"
@@ -229,7 +242,7 @@ def analyze_image(
         limitations.append(MODEL_UNAVAILABLE_LIMITATION)
 
     fire_smoke: dict | None = None
-    if use_fire_smoke:
+    if use_fire_smoke and not vegetation_only:
         fs_classifier, fs_err = _cached_fire_smoke()
         if fs_classifier is not None:
             try:
@@ -257,7 +270,7 @@ def analyze_image(
     detections = []
     annotation_path: str | None = None
     detector_info: dict | None = None
-    if use_fire_detector:
+    if use_fire_detector and not vegetation_only:
         detector, det_err = _cached_fire_detector()
         if detector is not None:
             try:
@@ -310,6 +323,7 @@ def analyze_image(
         detector=detector_info,
         lat=lat,
         lon=lon,
+        vegetation_only=vegetation_only,
     )
     if persist:
         storage.save(analysis, db_path=db_path)
