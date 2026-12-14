@@ -91,6 +91,7 @@ import { ReviewDesk } from "./ReviewDesk";
 import { UpdatesPanel } from "./UpdatesPanel";
 import { VirtualGrid } from "./VirtualGrid";
 import { MapPanel } from "./MapWorkbench";
+import { ModelsPanel } from "./ModelsPanel";
 import { ImportPanel, StudioPanel } from "./WorkspaceStudio";
 
 type Tab =
@@ -2426,46 +2427,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
                 <p>Локальные модели объектов и растительности. Прошлые результаты сохраняют паспорт модели, с которой получены.</p>
               </div>
             </div>
-            {!models ? (
-              <p className="workspace-note">Читаем реестр моделей…</p>
-            ) : (
-              <div className="models-list">
-                {models.items.map((model) => (
-                  <article key={model.key} className={`model-row${modelSelected(model) ? " is-selected" : ""}`}>
-                    <div>
-                      <h3>
-                        {model.title}
-                        <span className={`model-badge${model.present && model.verified ? " is-ok" : ""}`}>
-                          {model.present && model.verified ? "доступна" : !model.present ? "нет весов" : "не проверена"}
-                        </span>
-                      </h3>
-                      <p>{model.model_id} · {model.license} · {model.device.toUpperCase()}</p>
-                      <p>
-                        Классы: {model.classes.join(", ")}
-                        {model.threshold != null ? ` · порог ${model.threshold}` : ""}
-                      </p>
-                      <p>
-                        {model.runtime}
-                        {model.latency_ms ? ` · ${Math.round(model.latency_ms)} мс/кадр` : ""}
-                        {model.sha256 ? ` · SHA-256 ${model.sha256.slice(0, 12)}…` : ""}
-                      </p>
-                      {model.note && <p>{model.note}</p>}
-                    </div>
-                    {modelSelected(model) ? (
-                      <span className="mono">Выбрана</span>
-                    ) : (
-                      <button
-                        className="btn"
-                        disabled={!model.present || !model.verified}
-                        onClick={() => void chooseModel(model.key)}
-                      >
-                        Выбрать
-                      </button>
-                    )}
-                  </article>
-                ))}
-              </div>
-            )}
+            <ModelsPanel models={models} selected={modelSelected} onChoose={chooseModel} />
               </>
             )}
           </section>

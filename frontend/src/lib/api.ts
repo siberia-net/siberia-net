@@ -1397,25 +1397,125 @@ export function renderReport(templateId: string, context: Record<string, unknown
   });
 }
 
-export function getModelCatalog(verify = false): Promise<{
-  models: Array<{
-    id: string;
-    architecture: string;
-    task: string;
-    file: string;
-    exists: boolean;
-    size_mb: number;
-    license: string;
-    integrity: string;
-    vram_estimate_mb: number;
-    fits_gpu: boolean;
-    limitations: string[];
-  }>;
-  extra: Array<{ id: string; file: string; folder: string; size_mb: number }>;
-  hardware: { ram_mb: number; gpu: { name: string; vram_mb: number; free_mb: number } | null };
+export type ModelCatalogItem = {
+  id: string;
+  architecture: string;
+  task: string;
+  version?: string;
+  file: string;
+  exists: boolean;
+  size_mb: number;
+  license: string;
+  runtime?: string;
+  input_shape?: number[];
+  integrity: string;
+  sha256_expected?: string;
+  sha256_actual?: string;
+  vram_estimate_mb?: number;
+  fits_gpu?: boolean;
+  verified?: string;
+  limitations?: string[];
+};
+
+export type ModelKit = {
+  id: string;
+  title: string;
+  models: string[];
+  total_mb: number;
+  present: number;
+  missing: string[];
+  missing_mb: number;
+  fits_gpu: boolean;
+  fits_disk: boolean;
+  recommended: boolean;
+  total: number;
+};
+
+export type ModelCatalog = {
+  models: ModelCatalogItem[];
+  extra: Array<{ id: string; file: string; folder: string; size_mb: number; integrity?: string }>;
+  hardware: { ram_mb?: number; gpu?: { name: string; vram_mb: number; free_mb: number } | null };
+  checked_at?: string;
   counts: { tracked: number; present: number; ok: number; mismatch: number };
-}> {
-  return request(`/api/models/catalog${verify ? "?verify=true" : ""}`);
+  system?: {
+    ram_mb?: number | null;
+    gpu?: { name: string; vram_mb: number; free_mb: number } | null;
+    disk_free_gb?: number;
+    models_dir?: string;
+  };
+  kits?: ModelKit[];
+};
+
+export type ModelJob = {
+  model_id: string;
+  state: string;
+  downloaded?: number;
+  total?: number;
+  percent?: number;
+  message?: string;
+};
+
+export function getModelCatalog(verify = false): Promise<ModelCatalog> {
+  return request<ModelCatalog>(`/api/models/catalog${verify ? "?verify=true" : ""}`);
+}
+
+export function startModelDownload(modelId: string): Promise<ModelJob> {
+  return request<ModelJob>("/api/models/download", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model_id: modelId }),
+  });
+}
+
+export function getModelDownload(modelId: string): Promise<ModelJob> {
+  const path = modelId.split("/").map(encodeURIComponent).join("/");
+  return request<ModelJob>(`/api/models/download/${path}`);
+}
+
+export function cancelModelDownload(modelId: string): Promise<ModelJob> {
+  const path = modelId.split("/").map(encodeURIComponent).join("/");
+  return request<ModelJob>(`/api/models/download/${path}`, { method: "DELETE" });
+}
+
+export function importModelFile(
+  modelId: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<{ ok: boolean; model_id: string; sha256: string; size_mb: number }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/models/import");
+    for (const [key, value] of Object.entries(lanHeaders())) xhr.setRequestHeader(key, value);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      let body: { detail?: string } & Record<string, unknown> = {};
+      try {
+        body = JSON.parse(xhr.responseText) as typeof body;
+      } catch {
+        // ответ не JSON
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(body as { ok: boolean; model_id: string; sha256: string; size_mb: number });
+      } else {
+        reject(new Error(String(body.detail || `HTTP ${xhr.status}`)));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Сеть недоступна: не удалось загрузить файл."));
+    const form = new FormData();
+    form.append("model_id", modelId);
+    form.append("file", file);
+    xhr.send(form);
+  });
+}
+
+export function deleteModelFile(modelId: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>("/api/models/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model_id: modelId }),
+  });
 }
 
 export function verifyModel(modelId: string): Promise<{

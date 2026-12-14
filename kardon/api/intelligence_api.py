@@ -17,6 +17,7 @@ from kardon.core import annotation_io
 from kardon.core import documents
 from kardon.core import fts
 from kardon.core import hybrid_search
+from kardon.core import model_manager
 from kardon.core import model_registry
 from kardon.core import report_templates
 from kardon.core import storage
@@ -311,7 +312,10 @@ def report_engine_file(render_id: str, kind: str) -> FileResponse:
 
 @router.get("/models/catalog")
 def models_catalog(verify: bool = Query(default=False)) -> dict:
-    return model_registry.catalog(MODELS, data_dir=DATA, verify=verify)
+    data = model_registry.catalog(MODELS, data_dir=DATA, verify=verify)
+    data["system"] = model_manager.system_info(MODELS)
+    data["kits"] = model_manager.kits(data, MODELS)
+    return data
 
 
 @router.post("/models/verify")
@@ -325,6 +329,58 @@ def models_plan(model_id: str = Query(..., min_length=1), vram_mb: int = Query(d
         return model_registry.plan(MODELS, model_id, vram_mb=vram_mb or None)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Модель не найдена.") from exc
+
+
+class ModelIdIn(BaseModel):
+    model_id: str = Field(min_length=1)
+
+
+@router.post("/models/download")
+def models_download(body: ModelIdIn) -> dict:
+    try:
+        return model_manager.start_download(MODELS, body.model_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Модель не найдена в реестре.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/models/download/{model_id:path}")
+def models_download_status(model_id: str) -> dict:
+    return model_manager.job_status(model_id)
+
+
+@router.delete("/models/download/{model_id:path}")
+def models_download_cancel(model_id: str) -> dict:
+    return model_manager.cancel_download(model_id)
+
+
+@router.post("/models/import")
+async def models_import(model_id: str = Form(...), file: UploadFile = File(...)) -> dict:
+    handle = tempfile.NamedTemporaryFile(delete=False, suffix=".bin")
+    temp_path = Path(handle.name)
+    try:
+        with handle:
+            while chunk := await file.read(1024 * 1024):
+                handle.write(chunk)
+        return model_manager.import_file(MODELS, model_id, temp_path)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Модель не найдена в реестре.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+@router.post("/models/delete")
+def models_delete(body: ModelIdIn) -> dict:
+    try:
+        model_manager.delete_model(MODELS, body.model_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Модель не найдена в реестре.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
 
 
 @router.get("/capabilities")
