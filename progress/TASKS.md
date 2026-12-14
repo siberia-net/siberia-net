@@ -49,7 +49,7 @@
 | A-036 | Роли viewer/operator/expert и запрет утверждения | P1 | VERIFIED | API 403, кнопка disabled в UI |
 | A-037 | Модель внутри установщика | P0 | VERIFIED | 128,6 МиБ, exe: available=true |
 | A-038 | Пилот PlantDoc v2 на полевых фото | P1 | VERIFIED | 236 фото: 0,5890 / 0,5747, отчёт |
-| A-039 | Release candidate и SHA-256 | P1 | VERIFIED | 128,62 МиБ, `2A7130BA…115B2`, не опубликован |
+| A-039 | Release candidate и SHA-256 | P1 | VERIFIED | 128,61 МиБ, `88D59330…3F6`, не опубликован |
 | A-040 | Пакетная проверка до 20 фото | P1 | VERIFIED | batch 200, изображения по sha256 |
 | A-041 | Подтверждение/исправление наблюдений | P1 | VERIFIED | confirm → confirmed, correct/reject |
 | A-042 | Экспорт подтверждённой разметки JSONL/CSV | P1 | VERIFIED | `/api/agro/training/export` |

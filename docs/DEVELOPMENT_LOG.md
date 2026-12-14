@@ -1423,3 +1423,4 @@ MCP проверяется через `opencode mcp list` (должно быть
 - `agro_service` + `save_service`/`list_service`; API POST/GET.
 - 24 agro-теста, ruff чист.
 - UI журнала пока нет: API готов, следующий шаг — таблица в карточке.
+- RC: 128,61 МиБ, SHA-256 `88D59330…3F6`; журнал отвечает в sidecar.
