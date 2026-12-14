@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { ContourBand } from "./ContourBand";
+import { ContourBand, LeafSpecimen } from "./ContourBand";
 import { FieldMap } from "./FieldMap";
 
 const LivingField = lazy(() => import("./LivingField").then((module) => ({ default: module.LivingField })));
@@ -858,7 +858,8 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
         </TabPanel>
 
         <TabPanel id="field" active={tab === "field"}>
-          <section className="agro-panel" aria-labelledby="agro-field-title">
+          <section className="agro-panel agro-instrument" aria-labelledby="agro-field-title">
+            <ContourBand tone="chlorophyll" className="agro-panel-band" seed={29} />
             <div className="agro-panel-head">
               <h2 id="agro-field-title">Паспорт поля</h2>
               <span className="agro-meta">{fields.length} в базе</span>
@@ -972,7 +973,8 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
         </TabPanel>
 
         <TabPanel id="diagnosis" active={tab === "diagnosis"}>
-          <section className="agro-panel agro-leaf" aria-labelledby="agro-leaf-title">
+          <section className="agro-panel agro-leaf agro-instrument" aria-labelledby="agro-leaf-title">
+            <ContourBand tone="chlorophyll" className="agro-panel-band" seed={23} />
             <div className="agro-panel-head">
               <h2 id="agro-leaf-title">Диагностика листа</h2>
               {modelInfo?.items?.length ? (
@@ -999,7 +1001,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
             </div>
             <div className="agro-leaf-grid">
               <div className="agro-leaf-preview">
-                {leafUrl ? <img src={leafUrl} alt="Выбранный лист" /> : <span>Фото листа</span>}
+                {leafUrl ? <img src={leafUrl} alt="Выбранный лист" /> : <LeafSpecimen />}
                 <label className="agro-file">
                   <input type="file" accept="image/*" onChange={pickLeaf} />
                   <span>Выбрать фото</span>
@@ -1215,7 +1217,8 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
         </TabPanel>
 
         <TabPanel id="fleet" active={tab === "fleet"}>
-          <section className="agro-panel" aria-labelledby="agro-equipment-title">
+          <section className="agro-panel agro-instrument" aria-labelledby="agro-equipment-title">
+            <ContourBand tone="steel" className="agro-panel-band" seed={31} />
             <div className="agro-panel-head">
               <h2 id="agro-equipment-title">Оборудование</h2>
               {serviceOverdue ? (
@@ -1235,6 +1238,24 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                 {showEquipmentForm ? "Отмена" : "Добавить единицу"}
               </button>
             </div>
+            {equipment.length > 0 && (
+              <div className="agro-fleet-strip" role="list" aria-label="Сроки технического обслуживания">
+                {equipment.map((item) => {
+                  const days = typeof item.service_days_left === "number" ? item.service_days_left : null;
+                  const tone = days === null ? "idle" : days < 0 ? "overdue" : days <= 14 ? "soon" : "ok";
+                  const fill = days === null ? 0 : days < 0 ? 100 : Math.max(4, Math.min(100, (days / 90) * 100));
+                  return (
+                    <div key={item.equipment_id} className={`agro-fleet-row is-${tone}`} role="listitem">
+                      <span className="agro-fleet-name">{item.name}</span>
+                      <span className="agro-fleet-track" aria-hidden="true"><i style={{ width: `${fill}%` }} /></span>
+                      <span className="agro-fleet-days mono">
+                        {days === null ? "—" : days < 0 ? `−${Math.abs(days)} дн.` : `${days} дн.`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <div className="agro-table-wrap">
               <table className="agro-table">
                 <thead>

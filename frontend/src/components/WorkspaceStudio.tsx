@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ContourBand } from "./ContourBand";
 import { isDesktop, pickFolder } from "../lib/desktop";
 import {
   askAssistant,
@@ -408,35 +409,37 @@ export function MapPanel({ project }: Common) {
       </div>
       {error ? <p className="workspace-alert">{error}</p> : null}
       <div className="studio-map">
+        <ContourBand tone="steel" className="studio-map-band" seed={37} />
         {points.length === 0 ? (
           <div className="studio-empty">
             <p>В кадрах нет GPS-координат. Добавьте снимки с EXIF GPS или задайте точку серии.</p>
             <p className="studio-hint">Офлайн-пакеты карт: {packs.length ? `${packs.length} установлено` : "не установлены; карта остаётся векторной."}</p>
           </div>
         ) : (
-          <svg viewBox="0 0 640 360" role="img" aria-label={`Карта покрытия: ${points.length} точек`}>
+          <svg className="studio-map-svg" viewBox="0 0 640 360" role="img" aria-label={`Карта покрытия: ${points.length} точек`}>
             <defs>
               <pattern id="studio-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M40 0H0V40" fill="none" stroke="rgba(220,198,245,.12)" />
+                <path className="studio-map-gridline" d="M40 0H0V40" fill="none" />
               </pattern>
             </defs>
-            <rect width="640" height="360" fill="rgba(255,255,255,.025)" />
+            <rect className="studio-map-ground" width="640" height="360" />
             <rect width="640" height="360" fill="url(#studio-grid)" />
             {routes.map((route, index) => (
               <polyline
                 key={index}
+                className="studio-map-route"
                 points={(route.geometry.coordinates as number[][]).map((coords) => projectPoint(coords).join(",")).join(" ")}
                 fill="none"
-                stroke="rgba(217,184,255,.45)"
-                strokeWidth="2"
               />
             ))}
             {points.map((feature, index) => {
               const [x, y] = projectPoint(feature.geometry.coordinates as number[]);
               return (
                 <g key={index} transform={`translate(${x} ${y})`}>
-                  <circle r="9" fill="rgba(217,184,255,.18)" />
-                  <circle r="4" fill="#d9b8ff" />
+                  <circle className="studio-map-halo" r="10" />
+                  <circle className="studio-map-dot" r="4" />
+                  <line className="studio-map-cross" x1="-16" y1="0" x2="16" y2="0" />
+                  <line className="studio-map-cross" x1="0" y1="-16" x2="0" y2="16" />
                 </g>
               );
             })}
@@ -446,6 +449,7 @@ export function MapPanel({ project }: Common) {
           <span>{points.length} точек</span>
           <span>{project.series.length} серий</span>
           <span>{packs.length ? "офлайн-пакеты" : "векторный режим"}</span>
+          {points.length === 1 ? <span>одна точка — задайте вторую серию или добавьте снимки с GPS</span> : null}
         </div>
       </div>
       <div className="studio-location">

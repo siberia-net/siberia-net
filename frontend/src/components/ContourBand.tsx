@@ -65,6 +65,31 @@ function buildPaths(seed: number, count: number, flip: boolean) {
   return { paths, height };
 }
 
+/** Стилизованный лист-образец для пустого состояния диагностики. */
+export function LeafSpecimen() {
+  const veins = [0, 1, 2, 3, 4, 5, 6];
+  return (
+    <svg className="leaf-specimen" viewBox="0 0 200 240" aria-hidden="true" focusable="false">
+      <path
+        className="leaf-outline"
+        d="M100 14 C150 54 172 112 148 168 C132 204 112 224 100 232 C88 224 68 204 52 168 C28 112 50 54 100 14 Z"
+      />
+      <path className="leaf-rib" d="M100 24 L100 226" />
+      {veins.map((index) => {
+        const y = 54 + index * 24;
+        const width = 38 - Math.abs(index - 2.5) * 6;
+        return (
+          <g key={index}>
+            <path className="leaf-vein" d={`M100 ${y} C${100 - width * 0.5} ${y - 7} ${100 - width} ${y - 4} ${100 - width - 6} ${y + 9}`} />
+            <path className="leaf-vein" d={`M100 ${y} C${100 + width * 0.5} ${y - 7} ${100 + width} ${y - 4} ${100 + width + 6} ${y + 9}`} />
+          </g>
+        );
+      })}
+      <line className="leaf-scan" x1="32" y1="0" x2="168" y2="0" />
+    </svg>
+  );
+}
+
 /**
  * Контурная лента — научная абстракция живого поля из главного экрана.
  * Декоративный фон для заголовков рабочих страниц (не данные).

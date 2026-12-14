@@ -1765,7 +1765,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
                   itemHeight={322}
                   minColumnWidth={252}
                   maxHeight="64vh"
-                  className="photos-grid"
+                  className="photos-virtual"
                   ariaLabel="Кадры проекта"
                   empty={<div className="workspace-empty"><h3>Ничего не найдено</h3><p>Измените фильтры или сохраните новый набор.</p></div>}
                   renderItem={(item) => (
