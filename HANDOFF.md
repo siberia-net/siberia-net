@@ -26,12 +26,12 @@
 
 ## Релиз
 
-- `v1.4.2-agro.20261214` (prerelease):
-  https://github.com/siberia-net/siberia-net/releases/tag/v1.4.2-agro.20261214
-- 134 908 097 байт (128,66 МиБ), SHA-256
-  `E8F08963F7D516A200E704B76F7CE768E7BAC3FE1B7E5D2E0190FD5F84968DC7`
+- `v1.5.0-agro.20261214` (prerelease) — визуальная реконструкция LIVING MATTER:
+  https://github.com/siberia-net/siberia-net/releases/tag/v1.5.0-agro.20261214
+- 135 071 478 байт (128,81 МиБ), SHA-256
+  `0257B97FC3A60EEAA7BD91B319BC202223CAD1A93D195FABF7103935AAD2A317`
   (совпадает с digest на GitHub).
-- Предыдущий `v1.4.1-agro.20261214` сохранён.
+- Предыдущие `v1.4.2-agro.20261214` и `v1.4.1-agro.20261214` сохранены.
 - Запуск: `START.bat`; сборка: `BUILD.bat` (одна команда, печатает SHA-256).
 
 ## Известные ограничения
