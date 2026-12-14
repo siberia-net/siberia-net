@@ -12,11 +12,12 @@ import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 
 type Props = {
   onOpenAnalyzer: () => void;
+  onOpenAgro: () => void;
   activeLayer: LayerMode;
   onLayerChange: (mode: LayerMode) => void;
 };
 
-export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }: Props) {
+export function LandingPage({ onOpenAnalyzer: open, onOpenAgro, activeLayer, onLayerChange }: Props) {
   const page = useRef<HTMLElement>(null);
   useLandingScroll(page);
   const primaryCta = useMagnetic<HTMLAnchorElement>(0.16);
@@ -101,6 +102,7 @@ export function LandingPage({ onOpenAnalyzer: open, activeLayer, onLayerChange }
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
             </a>
             <button className="hero-secondary" onClick={goReport}>Пример отчёта</button>
+            <button className="hero-secondary" onClick={onOpenAgro}>Агро-планировщик</button>
           </div>
         </div>
 

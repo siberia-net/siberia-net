@@ -735,10 +735,13 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
 
             <section className="agro-panel" aria-labelledby="agro-plan-title">
               <div className="agro-panel-head">
-                <h2 id="agro-plan-title">План {plan?.plan_id ?? ""}</h2>
-                <span className={`agro-badge is-${(plan?.state ?? "DRAFT").toLowerCase()}`}>
-                  {plan?.state ?? "DRAFT"}
-                </span>
+                <h2 id="agro-plan-title">План обработки</h2>
+                <div className="agro-plan-meta">
+                  <span className="agro-meta mono">{plan?.plan_id ?? "черновик"}</span>
+                  <span className={`agro-badge is-${(plan?.state ?? "DRAFT").toLowerCase()}`}>
+                    {plan?.state ?? "DRAFT"}
+                  </span>
+                </div>
               </div>
               <div className="agro-plan-stats">
                 <div><span>Разведка</span><b>{plan?.scout_count ?? 0}</b></div>

@@ -296,6 +296,7 @@ export default function App() {
       ) : isLanding ? (
         <LandingPage
           onOpenAnalyzer={() => navigate("/app")}
+          onOpenAgro={() => navigate("/agro")}
           activeLayer={activeLayer}
           onLayerChange={setActiveLayer}
         />

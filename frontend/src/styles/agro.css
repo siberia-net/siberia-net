@@ -919,3 +919,5 @@
   .agro-tabs { top: 64px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .agro-tabs::-webkit-scrollbar { display: none; }
 }
+
+.agro-plan-meta { display: flex; align-items: center; gap: 10px; }
