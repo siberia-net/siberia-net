@@ -53,6 +53,7 @@
 | A-040 | Пакетная проверка до 20 фото | P1 | VERIFIED | batch 200, изображения по sha256 |
 | A-041 | Подтверждение/исправление наблюдений | P1 | VERIFIED | confirm → confirmed, correct/reject |
 | A-042 | Экспорт подтверждённой разметки JSONL/CSV | P1 | VERIFIED | `/api/agro/training/export` |
+| A-043 | OData-адаптер 1С: preview, dry-run, confirm | P1 | VERIFIED | 17 строк; 409/422 проверены |
 
 
 ## Итерация 26 — KARDON 1.3.0

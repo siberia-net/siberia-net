@@ -18,7 +18,9 @@ import {
   getAgroModel,
   getAgroPlans,
   getAgroRole,
+  getOneCStatus,
   previewAgroExchange,
+  previewOneC,
   reviewObservation,
   searchAgroHistory,
   selectAgroModel,
@@ -37,6 +39,7 @@ import {
   type AgroPlan,
   type AgroPlanSummary,
   type AgroRole,
+  type OneCStatus,
 } from "../lib/api";
 
 const STRATEGY: Record<string, string> = {
@@ -89,6 +92,8 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
   const [exchange, setExchange] = useState<AgroExchangePreview | null>(null);
   const [exchanges, setExchanges] = useState<AgroExchangeRecord[]>([]);
   const [exchangeError, setExchangeError] = useState("");
+  const [oneC, setOneC] = useState<OneCStatus | null>(null);
+  const [oneCPreview, setOneCPreview] = useState<{ rows: number; liters: number } | null>(null);
   const [equipment, setEquipment] = useState<AgroEquipment[]>([]);
   const [showEquipmentForm, setShowEquipmentForm] = useState(false);
   const [eqName, setEqName] = useState("");
@@ -143,6 +148,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
     getAgroRole()
       .then((data) => setRole(data.role))
       .catch(() => setRole("operator"));
+    getOneCStatus()
+      .then(setOneC)
+      .catch(() => setOneC(null));
   }, []);
 
   useEffect(() => {
@@ -313,6 +321,18 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
       setEqHours("0");
     } catch (reason) {
       setEquipmentError(reason instanceof Error ? reason.message : "Не удалось добавить");
+    }
+  }
+
+  async function previewOData() {
+    if (!plan) return;
+    setExchangeError("");
+    try {
+      const data = await previewOneC(plan.plan_id);
+      const totals = (data.payload as { totals?: { rows?: number; liters?: number } }).totals;
+      setOneCPreview({ rows: totals?.rows ?? 0, liters: totals?.liters ?? 0 });
+    } catch (reason) {
+      setExchangeError(reason instanceof Error ? reason.message : "OData недоступен");
     }
   }
 
@@ -1225,6 +1245,19 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                 </button>
                 <a href={agroExchangeUrl(plan.plan_id, "xml")} download>XML 1С</a>
                 <a href={agroExchangeUrl(plan.plan_id, "csv")} download>CSV 1С</a>
+                <span className="agro-meta">
+                  OData: {oneC?.configured ? "настроена" : "не настроена"}
+                </span>
+                <button
+                  className="btn small ghost"
+                  type="button"
+                  onClick={() => void previewOData()}
+                >
+                  Предпросмотр OData
+                </button>
+                {oneCPreview ? (
+                  <span>{oneCPreview.rows} строк · {oneCPreview.liters.toFixed(1)} л</span>
+                ) : null}
               </div>
               {exchange ? (
                 <div className="agro-exchange-summary">

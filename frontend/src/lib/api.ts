@@ -1639,6 +1639,26 @@ export function agroTrainingExportUrl(format: "jsonl" | "csv"): string {
   return `/api/agro/training/export?format=${format}`;
 }
 
+export type OneCStatus = {
+  configured: boolean;
+  base_url: string;
+  organization: string;
+  warehouse: string;
+  has_credentials: boolean;
+  timeout: number;
+  schema_version: string;
+  dry_run_default: boolean;
+  note: string;
+};
+
+export function getOneCStatus(): Promise<OneCStatus> {
+  return request("/api/agro/1c/status");
+}
+
+export function previewOneC(planId: string): Promise<{ payload: Record<string, unknown> }> {
+  return request(`/api/agro/plans/${encodeURIComponent(planId)}/1c/preview`);
+}
+
 export type AgroObservation = {
   id: string;
   created_at: string;

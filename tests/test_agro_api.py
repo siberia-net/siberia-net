@@ -93,6 +93,24 @@ def test_plan_requires_approval_before_export() -> None:
     journal = client.get('/api/agro/exchanges?limit=50').json()['items']
     assert any(item['id'] == exchange_id for item in journal)
 
+    one_c = client.get(f"/api/agro/plans/{plan['plan_id']}/1c/preview")
+    assert one_c.status_code == 200
+    assert one_c.json()['payload']['rows']
+    dry = client.post(
+        f"/api/agro/plans/{plan['plan_id']}/1c/send", json={'dry_run': True}
+    )
+    assert dry.status_code == 200
+    assert dry.json()['dry_run'] is True
+    assert client.post(
+        f"/api/agro/plans/{plan['plan_id']}/1c/send",
+        json={'dry_run': False, 'confirm': False},
+    ).status_code == 422
+    real = client.post(
+        f"/api/agro/plans/{plan['plan_id']}/1c/send",
+        json={'dry_run': False, 'confirm': True},
+    )
+    assert real.status_code in (409, 200)
+
 
 def test_wind_limit_changes_skips() -> None:
     calm = client.post('/api/agro/plan', json={'wind_ms': 0}).json()

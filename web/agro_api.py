@@ -37,6 +37,8 @@ from app.agro.models import (
     model_dir,
     select_model,
 )
+from app.agro.one_c import build_payload, load_config
+from app.agro.one_c import send as send_to_1c
 from app.agro.planner import compare_strategies, plan_field
 from app.agro.report import ReportUnavailable, build_field_pdf, build_plan_pdf
 from app.agro.risk import ModelUnavailable
@@ -123,6 +125,11 @@ class ReviewRequest(BaseModel):
     crop: str = Field(default='', max_length=80)
     disease: str = Field(default='', max_length=120)
     reviewer: str = Field(default='', max_length=120)
+
+
+class OneCSendRequest(BaseModel):
+    dry_run: bool = True
+    confirm: bool = False
 
 
 def _fleet_for_budget(
@@ -438,6 +445,51 @@ def exchanges(limit: int = 20) -> dict[str, object]:
     if not 1 <= limit <= 200:
         raise HTTPException(status_code=422, detail='limit вне диапазона 1..200')
     return {'items': list_exchanges(limit)}
+
+
+@router.get('/1c/status')
+def one_c_status() -> dict[str, object]:
+    config = load_config()
+    return {
+        **config.masked(),
+        'schema_version': '1.0',
+        'dry_run_default': True,
+        'note': 'Файловый обмен проверен; OData требует конфигурации хозяйства.',
+    }
+
+
+@router.get('/plans/{plan_id}/1c/preview')
+def one_c_preview(plan_id: str) -> dict[str, object]:
+    with _lock:
+        plan = _load_plan(plan_id)
+        if plan is None:
+            raise HTTPException(status_code=404, detail='план не найден')
+        sectors = {sector.sector_id: sector for sector in _field.sectors}
+        packet = build_packet(plan, sectors)
+        if not packet.valid:
+            raise HTTPException(status_code=409, detail='; '.join(packet.issues))
+        payload = build_payload(plan, packet, load_config())
+    return {'payload': payload}
+
+
+@router.post('/plans/{plan_id}/1c/send')
+def one_c_send(plan_id: str, body: OneCSendRequest) -> dict[str, object]:
+    with _lock:
+        plan = _load_plan(plan_id)
+        if plan is None:
+            raise HTTPException(status_code=404, detail='план не найден')
+        sectors = {sector.sector_id: sector for sector in _field.sectors}
+        packet = build_packet(plan, sectors)
+        if not packet.valid:
+            raise HTTPException(status_code=409, detail='; '.join(packet.issues))
+        payload = build_payload(plan, packet, load_config())
+    try:
+        return send_to_1c(
+            payload, load_config(), dry_run=body.dry_run, confirm=body.confirm
+        )
+    except ValueError as error:
+        status = 409 if 'настроена' in str(error) else 422
+        raise HTTPException(status_code=status, detail=str(error)) from error
 
 
 def _vision_model() -> AgroVisionModel:
