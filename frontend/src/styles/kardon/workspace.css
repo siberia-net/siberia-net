@@ -10,10 +10,33 @@
   display: grid;
   grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
   min-height: 100dvh;
+  transition: grid-template-columns var(--dur-3) var(--ease);
 }
 
-.app-workspace.is-nav-collapsed .app-frame {
-  grid-template-columns: minmax(0, 4rem) minmax(0, 1fr);
+.app-frame.is-collapsed {
+  grid-template-columns: minmax(0, 4.25rem) minmax(0, 1fr);
+}
+
+.app-frame.is-collapsed .side-nav {
+  padding-inline: var(--sp-2);
+  overflow-x: hidden;
+}
+
+.app-frame.is-collapsed .side-group,
+.app-frame.is-collapsed .side-routes {
+  overflow: hidden;
+}
+
+.app-frame.is-collapsed .side-link {
+  grid-template-columns: 1rem;
+  justify-content: center;
+  padding-inline: var(--sp-2);
+}
+
+.app-frame.is-collapsed .side-link > :not(.side-icon),
+.app-frame.is-collapsed .side-group-label,
+.app-frame.is-collapsed .brand-word {
+  display: none;
 }
 
 /* ───────────── Рельс ───────────── */
@@ -1242,7 +1265,7 @@
 
 @media (max-width: 900px) {
   .app-frame,
-  .app-workspace.is-nav-collapsed .app-frame {
+  .app-frame.is-collapsed {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1250,14 +1273,22 @@
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
-    z-index: var(--z-overlay);
+    z-index: calc(var(--z-overlay) + 1);
     width: min(18rem, 86vw);
     transform: translateX(-100%);
     transition: transform var(--dur-3) var(--ease);
   }
 
-  .app-workspace.is-nav-open .side-nav {
+  .app-frame.is-nav-open .side-nav {
     transform: none;
+  }
+
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    background: rgba(10, 11, 10, 0.62);
+    backdrop-filter: blur(4px);
   }
 
   .menu-button {

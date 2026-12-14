@@ -277,6 +277,7 @@ export default function App() {
   return (
     <>
       {isLanding && <ExperienceLayer />}
+      {!isLanding && <div className="app-atmosphere" aria-hidden="true" />}
       <a
         className="skip-link"
         href={isConsole ? "#main" : isLanding ? "#experience" : isWorkspace ? "#workspace-main" : isAgro ? "#agro-main" : isDocuments ? "#documents-main" : "#result-panel"}

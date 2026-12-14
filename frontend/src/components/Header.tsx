@@ -26,6 +26,9 @@ export function Header({ mode, onNavigate }: Props) {
     document.getElementById(id)?.scrollIntoView({ behavior });
   };
 
+  const current = window.location.pathname.replace(/\/+$/, "") || "/";
+  const active = (path: string) => (current === path ? "is-active" : undefined);
+
   return (
     <header
       className={`header ${mode === "landing" ? "landing-header" : "app-header"} ${solid ? "is-solid" : ""}`}
@@ -63,12 +66,12 @@ export function Header({ mode, onNavigate }: Props) {
           </nav>
         ) : (
           <div className="app-nav">
-            <button onClick={() => onNavigate("/")}>На главную</button>
-            <button onClick={() => onNavigate("/agro")}>АПК</button>
-            <button onClick={() => onNavigate("/documents")}>Документы</button>
+            <button className={active("/")} aria-current={current === "/" ? "page" : undefined} onClick={() => onNavigate("/")}>На главную</button>
+            <button className={active("/agro")} aria-current={current === "/agro" ? "page" : undefined} onClick={() => onNavigate("/agro")}>АПК</button>
+            <button className={active("/documents")} aria-current={current === "/documents" ? "page" : undefined} onClick={() => onNavigate("/documents")}>Документы</button>
             {mode === "workspace"
-              ? <button onClick={() => onNavigate("/app")}>Анализатор</button>
-              : <button onClick={() => onNavigate("/workspace")}>Кабинет</button>}
+              ? <button className={active("/app")} aria-current={current === "/app" ? "page" : undefined} onClick={() => onNavigate("/app")}>Анализатор</button>
+              : <button className={active("/workspace")} aria-current={current === "/workspace" ? "page" : undefined} onClick={() => onNavigate("/workspace")}>Кабинет</button>}
           </div>
         )}
       </div>

@@ -9,7 +9,7 @@ function initial(): Lang {
   try {
     const stored = window.localStorage.getItem(STORAGE);
     if (stored === "ru" || stored === "en") return stored;
-    return navigator.language.toLowerCase().startsWith("ru") ? "ru" : "en";
+    return "ru";
   } catch {
     return "ru";
   }

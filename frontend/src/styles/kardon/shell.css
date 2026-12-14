@@ -81,8 +81,13 @@
 }
 
 .nav-section:hover::after,
-.app-nav button:hover::after {
+.app-nav button:hover::after,
+.app-nav button.is-active::after {
   transform: scaleX(1);
+}
+
+.app-nav button.is-active {
+  color: var(--bone);
 }
 
 .nav-cta {
