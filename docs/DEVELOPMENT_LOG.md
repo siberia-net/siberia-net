@@ -43,6 +43,10 @@
 - **Документация:** `docs/DEMO_EXPERIENCE.md`, release notes 2.0.1, краткая инструкция
   пользователя, README, CHANGELOG, DEMO_SCRIPT, USER_GUIDE, THIRD_PARTY, ARCHITECTURE,
   PERFORMANCE, скриншоты `docs/assets/v201-*.webp` (15).
+- **Публикация:** коммит `dbbb286`, тег `v2.0.1`; GitHub Release v2.0.1 опубликован
+  как стабильный Latest: https://github.com/siberia-net/siberia-net/releases/tag/v2.0.1
+  (5 ассетов: установщик, SHA256SUMS.txt, манифесты моделей и демо-материалов, quick-start;
+  digest установщика `sha256:545d9443…3eafd66` совпал, прямой URL 302→200).
 
 ## 2026-12-15 · KARDON 2.0.0 FINAL: Full Offline Installer, EfficientNet-B0, PlantVillage Clean, KARDON Charts
 

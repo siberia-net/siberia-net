@@ -106,5 +106,5 @@
 | D-006 | Изоляция демо-профиля, сброс, скрытие/включение, удаление | P0 | VERIFIED | pytest + Playwright; реальная БД/поля/проекты не изменены; frozen sidecar delete |
 | D-007 | Сборка Full Installer 2.0.1 с demo_pack и сохранением 2.0.0 | P0 | VERIFIED | 942 828 745 байт, SHA-256 `545D9443…D66`, установка 1866 файлов, frozen demo prepare 13,4 с, удаление `/S` код 0 |
 | D-008 | Документация, скриншоты v201, README/CHANGELOG/release notes | P0 | VERIFIED | `docs/DEMO_EXPERIENCE.md`, release notes 2.0.1, quick-start, 15 webp |
-| D-009 | Публикация GitHub Release v2.0.1 | P0 | VERIFIED | разрешена владельцем; тег v2.0.1, стабильный Latest, ассеты и проверка скачивания |
+| D-009 | Публикация GitHub Release v2.0.1 | P0 | VERIFIED | https://github.com/siberia-net/siberia-net/releases/tag/v2.0.1 — стабильный Latest, тег v2.0.1 (`cd658c8`), 5 ассетов uploaded, digest установщика совпал, прямой URL 302→200 Content-Length 942828745; v2.0.0 не изменён |
 | D-010 | Authenticode/ключ updater | P1 | BLOCKED | нет сертификата/ключа |

@@ -5,7 +5,9 @@
 ## Текущая сборка
 
 - **KARDON 2.0.1 Final Demo Edition** — встроенная демонстрационная среда KARDON Demo Experience;
-  собрана и проверена 2026-12-15, публикуется патч-релизом v2.0.1 (v2.0.0 сохранён).
+  собрана, проверена и официально опубликована 2026-12-15 как GitHub Release v2.0.1 (Latest):
+  https://github.com/siberia-net/siberia-net/releases/tag/v2.0.1 (тег `v2.0.1`, коммит `dbbb286`;
+  v2.0.0 сохранён).
 - Основной установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_2.0.1_x64-full-setup.exe`
   (**942 828 745 байт, 899,15 МиБ**, SHA-256 `545D944328CB3EFAEE2EFF60C30F7B12AA71B41F15A0D9EAF6954B88D3EAFD66`;
   release notes — `docs/releases/KARDON-Agro-2.0.1.md`). Встроены sidecar, WebView2 Offline
