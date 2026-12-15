@@ -9,37 +9,26 @@ import { ExperienceLayer } from "./components/ExperienceLayer";
 const WorkspacePage = lazy(() =>
   import("./components/WorkspacePage").then((module) => ({ default: module.WorkspacePage })),
 );
-const AnalyzerPage = lazy(() =>
-  import("./components/AnalyzerPage").then((module) => ({ default: module.AnalyzerPage })),
-);
-const DocumentsPage = lazy(() =>
-  import("./components/DocumentsPage").then((module) => ({ default: module.DocumentsPage })),
-);
-const ConsolePage = lazy(() =>
-  import("./components/ConsolePage").then((module) => ({ default: module.ConsolePage })),
-);
-const AgroPage = lazy(() =>
-  import("./components/AgroPage").then((module) => ({ default: module.AgroPage })),
-);
 import type { LayerMode } from "./lib/layers";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 
+const WORKSPACE_ALIASES: Record<string, string> = {
+  "/workspace": "/workspace",
+  "/agro": "/workspace?section=plan",
+  "/app": "/workspace?section=analysis&tab=frame",
+  "/documents": "/workspace?section=reports&tab=documents",
+  "/console": "/workspace",
+};
+
 function readPath(): string {
   const value = window.location.pathname.replace(/\/+$/, "");
-  if (value === "/app") return "/app";
-  if (value === "/console") return "/console";
-  if (value === "/workspace") return "/workspace";
-  if (value === "/documents") return "/documents";
-  if (value === "/agro") return "/agro";
+  if (value in WORKSPACE_ALIASES) return "/workspace";
   return "/";
 }
 
 export default function App() {
   const [path, setPath] = useState(readPath);
-  const [example, setExample] = useState<string | null>(
-    () => new URLSearchParams(window.location.search).get("example"),
-  );
   const [reduced, setReduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -64,7 +53,6 @@ export default function App() {
       navigation.current?.skipTransition();
       navigation.current = null;
       setPath(readPath());
-      setExample(new URLSearchParams(window.location.search).get("example"));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -226,32 +214,20 @@ export default function App() {
   }, [path, reduced, wide]);
 
   useEffect(() => {
-    document.title =
-      path === "/console"
-        ? "KARDON — пульт оператора"
-        : path === "/app"
-          ? "KARDON — анализатор"
-          : path === "/workspace"
-            ? "KARDON — рабочее пространство"
-            : path === "/documents"
-              ? "KARDON — документы"
-              : path === "/agro"
-                ? "KARDON — агро"
-                : "KARDON — материя кадра";
+    if (path === "/") document.title = "KARDON — материя кадра";
   }, [path]);
 
   const navigate = (next: string) => {
-    if (next === path) {
+    const normalized = WORKSPACE_ALIASES[next.replace(/\/+$/, "")] || next;
+    if (normalized === path && !normalized.includes("?")) {
       window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
       return;
     }
-    const [rawPath, rawQuery = ""] = next.split("?");
+    const [rawPath] = normalized.split("?");
     const nextPath = rawPath.replace(/\/+$/, "") || "/";
-    const nextExample = new URLSearchParams(rawQuery).get("example");
     const enter = () => {
-      window.history.pushState({}, "", next);
+      window.history.pushState({}, "", normalized);
       setPath(nextPath);
-      setExample(nextExample);
       window.scrollTo({ top: 0, behavior: "instant" });
     };
     navigation.current?.skipTransition();
@@ -272,55 +248,25 @@ export default function App() {
   };
 
   const isLanding = path === "/";
-  const isConsole = path === "/console";
-  const isWorkspace = path === "/workspace";
-  const isDocuments = path === "/documents";
-  const isAgro = path === "/agro";
   return (
     <>
       {isLanding && <ExperienceLayer />}
       {!isLanding && <div className="app-atmosphere" aria-hidden="true" />}
-      <a
-        className="skip-link"
-        href={isConsole ? "#main" : isLanding ? "#experience" : isWorkspace ? "#workspace-main" : isAgro ? "#agro-main" : isDocuments ? "#documents-main" : "#result-panel"}
-      >
+      <a className="skip-link" href={isLanding ? "#experience" : "#workspace-main"}>
         Перейти к содержимому
       </a>
-      {!isConsole && !isWorkspace && (
-        <Header
-          mode={isLanding ? "landing" : isWorkspace ? "workspace" : "analyzer"}
-          onNavigate={navigate}
-        />
-      )}
-      {isConsole ? (
-        <Suspense fallback={<p className="console-opening" role="status">Открываем пульт…</p>}>
-          <ConsolePage onNavigate={navigate} />
-        </Suspense>
-      ) : isLanding ? (
+      {isLanding && <Header onNavigate={navigate} />}
+      {isLanding ? (
         <LandingPage
           onOpenAnalyzer={() => navigate("/app")}
           onOpenAgro={() => navigate("/agro")}
           activeLayer={activeLayer}
           onLayerChange={setActiveLayer}
         />
-      ) : isWorkspace ? (
+      ) : (
         <Suspense fallback={<p className="route-opening" role="status">Открываем пространство…</p>}>
           <WorkspacePage onNavigate={navigate} />
         </Suspense>
-      ) : isAgro ? (
-        <Suspense fallback={<p className="route-opening" role="status">Открываем агро-план…</p>}>
-          <AgroPage onNavigate={navigate} />
-        </Suspense>
-      ) : isDocuments ? (
-        <Suspense fallback={<p className="route-opening" role="status">Открываем документы…</p>}>
-          <DocumentsPage />
-        </Suspense>
-      ) : (
-        <div className="analyzer">
-          <Suspense fallback={<p className="route-opening" role="status">Открываем анализатор…</p>}>
-            <AnalyzerPage initialExample={example} />
-          </Suspense>
-        </div>
       )}
     </>
   );

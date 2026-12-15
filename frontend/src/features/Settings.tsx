@@ -38,11 +38,14 @@ import { agroModelLabel, getLearningSummary, importProjectArchive, type Learning
 type ModelsState = { selected: string; selected_vegetation?: string; items: ModelEntry[] } | null;
 
 function agroModelHint(id: string): string {
+  if (id.includes("plantdoc") && id.includes("clean")) {
+    return "Рекомендуемая полевая модель. Обучена на очищенном PlantDoc: 27 классов, сплиты без пересечения групп дубликатов и без конфликтных меток. Точность на независимом тесте около 58%, похожие болезни может путать — результат проверяет специалист.";
+  }
   if (id.includes("plantdoc") && id.includes("v2")) {
-    return "Для фотографий растений с поля. Обучена на 27 полевых классах; на официальном тесте точность около 61%, похожие болезни может путать — результат проверяет специалист.";
+    return "Историческая полевая версия. Официальный тест содержал дубликаты test↔train, поэтому метрики несопоставимы с очищенным протоколом; оставлена для сравнения.";
   }
   if (id.includes("plantdoc")) {
-    return "Первая полевая версия. Уступает v2 по точности и калибровке; оставлена для сравнения.";
+    return "Первая полевая версия. Уступает современным моделям; оставлена для истории.";
   }
   if (id.includes("plantvillage")) {
     return "Для снимков листьев на однородном фоне (лаборатория, теплица). На полевых фотографиях ошибается заметно чаще.";
@@ -54,10 +57,12 @@ export function Settings({
   onOpenSetup,
   openPath,
   initialTab,
+  go,
 }: {
   onOpenSetup: () => void;
   openPath?: (path: string) => void;
   initialTab?: string;
+  go?: (section: string, params?: Record<string, string | undefined>) => void;
 }) {
   const [tab, setTab] = useState(initialTab || "organization");
   const { lang, setLang } = useI18n();
@@ -583,13 +588,16 @@ export function Settings({
               <LoadingBlock label="Собираем диагностику…" />
             ) : null}
             <section className="k2-block">
-              <h2>Совместимость и прежние разделы</h2>
-              <p className="k2-fine">Старые маршруты сохранены для совместимости: агро-план и техника, одиночный анализатор, документы и пульт симуляции.</p>
+              <h2>Рабочие разделы без старых страниц</h2>
+              <p className="k2-fine">
+                Прежние маршруты /agro, /app, /documents и /console открывают те же разделы рабочего пространства:
+                план работ, пакетный анализ и анализ кадра, документы и OCR.
+              </p>
               <div className="k2-link-row">
-                <button type="button" className="k2-btn is-ghost is-small" onClick={() => openPath?.("/agro")}>Агро-план и техника</button>
-                <button type="button" className="k2-btn is-ghost is-small" onClick={() => openPath?.("/app")}>Одиночный анализатор</button>
-                <button type="button" className="k2-btn is-ghost is-small" onClick={() => openPath?.("/documents")}>Документы и OCR</button>
-                <button type="button" className="k2-btn is-ghost is-small" onClick={() => openPath?.("/console")}>Пульт симуляции</button>
+                <button type="button" className="k2-btn is-ghost is-small" onClick={() => go ? go("plan") : openPath?.("/agro")}>План работ и техника</button>
+                <button type="button" className="k2-btn is-ghost is-small" onClick={() => go ? go("analysis", { tab: "batch" }) : openPath?.("/app")}>Пакетный анализ листьев</button>
+                <button type="button" className="k2-btn is-ghost is-small" onClick={() => go ? go("analysis", { tab: "frame" }) : openPath?.("/app")}>Анализ кадра</button>
+                <button type="button" className="k2-btn is-ghost is-small" onClick={() => go ? go("reports", { tab: "documents" }) : openPath?.("/documents")}>Документы и OCR</button>
               </div>
             </section>
             <PluginsPanel />

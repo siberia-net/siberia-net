@@ -12,7 +12,6 @@
 | Esri World Imagery | Esri Terms of Use, атрибуция обязательна | Подложка «Спутник». Показывается с атрибуцией Esri, Maxar, Earthstar Geographics, GIS User Community. |
 | three.js 0.181 | MIT | WebGL-сцены: живое поле `LivingField`, рельеф пульта, просмотр 3D-моделей. |
 | @react-three/fiber 9 | MIT | React-обёртка для three.js. |
-| d3-contour 4 | ISC | Изолинии риска на карте поля. |
 
 ## Облака точек и 3D-форматы
 
@@ -35,8 +34,6 @@
 | Golos Text Variable (@fontsource-variable/golos-text) | SIL OFL 1.1 | Основная типографика. |
 | IBM Plex Mono | SIL OFL 1.1 | Моноширинные метки и измерения. |
 | GSAP 3 | GreenSock Standard License (бесплатно для сайтов и приложений) | Анимации лендинга и сцен. |
-| @dnd-kit | MIT | Перетаскивание в разметке. |
-| @panzoom/panzoom | MIT | Масштабирование изображений. |
 
 ## Backend и ML
 
@@ -85,3 +82,21 @@
   метаданными и контрольными суммами.
 - **Impeccable / NN/g, cleanlab / FiftyOne / CVAT, PlantCV / Field-Book /
   BreedBase** по-прежнему применяются как принципы без установки библиотек.
+
+## KARDON 2.0.0-rc.3 — лицензии и изменения зависимостей
+
+- **Удалены неиспользуемые npm-зависимости:** `@panzoom/panzoom` (MIT), `d3-contour`
+  (ISC), `@types/d3-contour`; вместе с legacy-страницами удалены `@dnd-kit/*`-остатки
+  (ещё в rc.2). Новых зависимостей в rc.3 нет.
+- **PlantDoc Clean:** данные `pratikkayal/PlantDoc-Dataset` — CC-BY-4.0; модель
+  MobileNetV3-Small (torchvision, BSD-3-Clause) обучена на производном групповом split;
+  изображения датасета в поставку и Git не входят, в Git — манифест и метрики.
+- **PlantVillage:** `mohanty/PlantVillage` — CC-BY-SA-3.0; лабораторная альтернатива,
+  в поставку входит с указанием лицензии и ограничений.
+- **SciPy:** используется только в исследовательской проверке
+  `research/verify_biolab_stats.py` (BSD-3-Clause), не импортируется продуктом и не
+  входит в requirements поставки. SciPy уже был в dev-окружении.
+- **PlantCV (MPL-2.0)** и найденные GitHub-проекты (MIT/без подтверждённой лицензии)
+  не подключались; обзор и проверка лицензий — `docs/research/PLANT_VISION_RC3.md`.
+- **Единый UI:** Leaflet, three.js, R3F, GSAP, React, Golos Text, IBM Plex Mono
+  сохраняются; CSS legacy-страниц `agro/analyzer/console/documents` удалён.

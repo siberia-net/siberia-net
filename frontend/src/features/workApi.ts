@@ -34,6 +34,51 @@ export type Evidence = {
     sector_id?: string;
   };
   review: Record<string, unknown>;
+  assessment?: {
+    state: string;
+    label: string;
+    reasons: string[];
+    recommended_action: string;
+    confidence: {
+      value: number | null;
+      raw: number | null;
+      calibrated: boolean;
+      guidance: {
+        band: string;
+        title: string;
+        summary: string;
+        empirical?: { accuracy?: number | null; images?: number; coverage?: number };
+      } | null;
+      threshold_note: string;
+    };
+    quality: { status: string; score?: number | null; usable?: boolean | null; advice: string };
+    applicability: {
+      status: "applicable" | "limited";
+      label: string;
+      domain: { kind: string; label: string; dataset: string; clean_protocol: boolean; intended: string; not_intended: string };
+      reasons: string[];
+      note: string;
+    };
+    provenance: {
+      model_id: string;
+      dataset?: string | null;
+      manifest?: string | null;
+      manifest_digest?: string | null;
+      algorithm_version: string;
+      image_sha256: string;
+      source: string;
+      created_at: string;
+    };
+    review: {
+      status: string;
+      reviewer: string;
+      reviewed_at: string;
+      note: string;
+      corrected?: { crop: string; disease: string } | null;
+      history_entries: number;
+    };
+    specialist_review_required: boolean;
+  };
 };
 
 export type Priority = {
@@ -388,6 +433,7 @@ export type LearningSummary = {
 
 type BiolabTraitStat = {
   n: number;
+  raw_n?: number;
   mean: number;
   sd: number;
   median: number;
@@ -432,6 +478,8 @@ type BiolabGroup = {
   treatment: string;
   n: number;
   units?: number;
+  repeated_plants?: number;
+  replicates?: Array<{ plant_label: string; photos: number }>;
   traits: Record<string, BiolabTraitStat>;
 };
 
@@ -446,6 +494,8 @@ type BiolabComparison = {
   n_b: number;
   raw_n_a?: number;
   raw_n_b?: number;
+  repeated_plants_a?: number;
+  repeated_plants_b?: number;
   unit?: string;
   repeated_measures?: boolean;
   available: boolean;
@@ -453,6 +503,8 @@ type BiolabComparison = {
   mean_a?: number;
   mean_b?: number;
   diff?: number;
+  diff_ci95_low?: number;
+  diff_ci95_high?: number;
   t?: number;
   df?: number;
   p_value?: number;
@@ -460,6 +512,7 @@ type BiolabComparison = {
   holm_family?: string;
   alpha?: number;
   cohens_d?: number;
+  hedges_g?: number;
   verdict?: string;
   mann_whitney?: {
     available: boolean;
@@ -479,6 +532,7 @@ export type BiolabStudy = {
     hypothesis: string;
     notes: string;
     conditions?: string;
+    design?: Record<string, string>;
     created_at: string;
     updated_at: string;
   };
@@ -492,10 +546,21 @@ export type BiolabStudy = {
       day_index: number;
       captured_at: string;
       n: number;
+      n_plants?: number;
       means: Record<string, number>;
     }>;
   }>;
   calibrated: boolean;
+  calibration_summary?: {
+    total_photos: number;
+    calibrated_photos: number;
+    uncalibrated_photos: number;
+    values_px_per_cm: number[];
+    consistent: boolean;
+    status: "none" | "consistent" | "mixed";
+    note: string;
+  };
+  design_labels?: Record<string, string>;
   limitations: string[];
   trait_labels: Record<string, string>;
   method?: {
@@ -529,6 +594,7 @@ export type BiolabStudySummary = {
   updated_at: string;
   groups_count: number;
   observations_count: number;
+  units_count?: number;
 };
 
 export async function importProjectArchive(file: File): Promise<{
@@ -549,7 +615,8 @@ export async function importProjectArchive(file: File): Promise<{
 
 export function agroModelLabel(id: string | undefined | null): string {
   if (!id) return "—";
-  if (id.includes("plantdoc") && id.includes("v2")) return "Полевая модель · PlantDoc v2";
+  if (id.includes("plantdoc") && id.includes("clean")) return "Полевая модель · PlantDoc Clean";
+  if (id.includes("plantdoc") && id.includes("v2")) return "Полевая модель · PlantDoc v2 (историческая)";
   if (id.includes("plantdoc")) return "Полевая модель · PlantDoc";
   if (id.includes("plantvillage")) return "Лабораторная модель · PlantVillage";
   return id;
@@ -654,9 +721,31 @@ export function getBiolabStudies(): Promise<{ items: BiolabStudySummary[] }> {
   return request<{ items: BiolabStudySummary[] }>("/api/biolab/studies");
 }
 
-export function createBiolabStudy(body: { name: string; crop?: string; hypothesis?: string; notes?: string; conditions?: string }): Promise<{ study: BiolabStudySummary }> {
+export function createBiolabStudy(body: {
+  name: string;
+  crop?: string;
+  hypothesis?: string;
+  notes?: string;
+  conditions?: string;
+  design?: Record<string, string>;
+}): Promise<{ study: BiolabStudySummary }> {
   return request<{ study: BiolabStudySummary }>("/api/biolab/studies", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function updateBiolabStudy(studyId: string, body: {
+  name?: string;
+  crop?: string;
+  hypothesis?: string;
+  notes?: string;
+  conditions?: string;
+  design?: Record<string, string>;
+}): Promise<{ study: BiolabStudySummary }> {
+  return request<{ study: BiolabStudySummary }>(`/api/biolab/studies/${encodeURIComponent(studyId)}`, {
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });

@@ -8,6 +8,8 @@ import {
   type Passport,
 } from "../lib/api";
 import { friendlyError, formatDate, OBJECT_CLASS_RU, percent } from "../lib/format";
+import { BatchAnalysis } from "./BatchAnalysis";
+import { FrameAnalyzer } from "./FrameAnalyzer";
 import { QueueDetail } from "./QueueDetail";
 import {
   Disclosure,
@@ -16,7 +18,9 @@ import {
   LoadingBlock,
   Notice,
   PageHeader,
+  RiskCoverageChart,
   Spinner,
+  Tabs,
   type GoFn,
 } from "./shared";
 import {
@@ -70,16 +74,49 @@ export function Analysis({
   analysisId,
   fieldId,
   projectId,
+  initialTab,
 }: {
   go: GoFn;
   analysisId?: string;
   fieldId?: string;
   projectId?: string;
+  initialTab?: string;
 }) {
   if (analysisId) {
     return <FrameAnalysis go={go} analysisId={analysisId} projectId={projectId} />;
   }
-  return <LeafDiagnosis go={go} initialFieldId={fieldId} />;
+  return <AnalysisHub go={go} fieldId={fieldId} initialTab={initialTab} />;
+}
+
+function AnalysisHub({ go, fieldId, initialTab }: { go: GoFn; fieldId?: string; initialTab?: string }) {
+  const normalize = (value?: string) => (value === "batch" || value === "frame" ? value : "leaf");
+  const [tab, setTab] = useState(() => normalize(initialTab));
+  useEffect(() => {
+    if (initialTab) setTab(normalize(initialTab));
+  }, [initialTab]);
+  return (
+    <div className="k2-view">
+      <PageHeader
+        title="Анализ"
+        description="Диагностика листа по одному фото, пакетная обработка до 20 снимков и анализ отдельного кадра. Результат модели — предположение до проверки специалистом."
+      />
+      <Tabs
+        ariaLabel="Режимы анализа"
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "leaf", label: "Лист растения" },
+          { id: "batch", label: "Пакет фото" },
+          { id: "frame", label: "Кадр: дым, растительность, объекты" },
+        ]}
+      />
+      <div className="k2-tab-body">
+        {tab === "leaf" ? <LeafDiagnosis go={go} initialFieldId={fieldId} /> : null}
+        {tab === "batch" ? <BatchAnalysis go={go} initialFieldId={fieldId} /> : null}
+        {tab === "frame" ? <FrameAnalyzer go={go} fieldId={fieldId} /> : null}
+      </div>
+    </div>
+  );
 }
 
 function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: string }) {
@@ -163,14 +200,10 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
 
   const fieldName = fields.find((card) => card.field_id === targetField)?.name || "Без привязки к полю";
   const activeModel = modelInfo?.items?.find((item) => item.id === modelInfo.model);
+  const assessment = observation?.evidence?.assessment;
 
   return (
-    <div className="k2-view">
-      <PageHeader
-        title="Анализ"
-        description="Загрузите фото листа или растения. KARDON подскажет вероятный признак и сохранит результат как предположение модели до проверки специалистом."
-      />
-
+    <>
       <div className="k2-analysis-grid">
         <section className="k2-block">
           <div className="k2-block-head">
@@ -285,11 +318,98 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
               <p className="k2-fine">{modelInfo.note}</p>
               {modelInfo.calibration?.test?.accuracy != null ? (
                 <p className="k2-fine">
-                  На независимом тесте PlantDoc калиброванная уверенность даёт accuracy {Math.round(Number(modelInfo.calibration.test.accuracy) * 100)}%;
-                  ECE {Math.round(Number(modelInfo.calibration.test.ece_before || 0) * 100)}% → {Math.round(Number(modelInfo.calibration.test.ece_after || 0) * 100)}%.
+                  На независимом тесте ({modelInfo.calibration.test.test_images ?? "—"} фото) калиброванная уверенность даёт accuracy{" "}
+                  {Math.round(Number(modelInfo.calibration.test.accuracy) * 100)}%
+                  {modelInfo.calibration.test.accuracy_ci95
+                    ? ` (95% ДИ ${Math.round(modelInfo.calibration.test.accuracy_ci95[0] * 100)}–${Math.round(modelInfo.calibration.test.accuracy_ci95[1] * 100)}%)`
+                    : ""}
+                  ; ECE {Math.round(Number(modelInfo.calibration.test.ece_before || 0) * 100)}% → {Math.round(Number(modelInfo.calibration.test.ece_after || 0) * 100)}%.
                 </p>
               ) : null}
               {activeModel?.metrics?.license ? <p className="k2-fine">Лицензия: {activeModel.metrics.license}</p> : null}
+            </Disclosure>
+          ) : null}
+          {modelInfo?.calibration?.test?.risk_coverage?.length ? (
+            <RiskCoverageChart rows={modelInfo.calibration.test.risk_coverage} />
+          ) : null}
+          {modelInfo?.calibration?.test?.risk_coverage?.length ? (
+            <Disclosure summary="Таблица покрытия и риска">
+              <p className="k2-fine">
+                Доля кадров, которые модель обрабатывает при данном уровне риска ошибки на независимом тесте. Это не гарантия для вашего поля;
+                проверка специалистом обязательна в любом случае.
+              </p>
+              <div className="k2-table-wrap">
+                <table className="k2-table">
+                  <thead>
+                    <tr>
+                      <th>Принято кадров</th>
+                      <th className="is-num">Покрытие</th>
+                      <th className="is-num">Точность принятых</th>
+                      <th className="is-num">Риск ошибки</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(modelInfo.calibration.test.risk_coverage || []).map((row) => (
+                      <tr key={row.coverage}>
+                        <td className="is-num">{row.accepted}</td>
+                        <td className="is-num">{Math.round(row.coverage * 100)}%</td>
+                        <td className="is-num">{row.accuracy != null ? `${Math.round(row.accuracy * 100)}%` : "—"}</td>
+                        <td className="is-num">{row.risk != null ? `${Math.round(row.risk * 100)}%` : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Disclosure>
+          ) : null}
+          {modelInfo?.calibration?.test?.selective?.length ? (
+            <Disclosure summary="Порог уверенности и empirical-точность">
+              <div className="k2-table-wrap">
+                <table className="k2-table">
+                  <thead>
+                    <tr>
+                      <th>Порог</th>
+                      <th className="is-num">Покрытие</th>
+                      <th className="is-num">Точность принятых</th>
+                      <th className="is-num">Отклонено на проверку</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(modelInfo.calibration.test.selective || []).map((row) => (
+                      <tr key={row.threshold}>
+                        <td className="is-num">≥ {Math.round(row.threshold * 100)}%</td>
+                        <td className="is-num">{Math.round(row.coverage * 100)}%</td>
+                        <td className="is-num">{row.accuracy != null ? `${Math.round(row.accuracy * 100)}%` : "—"}</td>
+                        <td className="is-num">{row.abstained}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {modelInfo.calibration.test.band_accuracy?.length ? (
+                <div className="k2-table-wrap">
+                  <table className="k2-table">
+                    <thead>
+                      <tr>
+                        <th>Полоса уверенности</th>
+                        <th className="is-num">Фото</th>
+                        <th className="is-num">Точность</th>
+                        <th className="is-num">Ошибок</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {modelInfo.calibration.test.band_accuracy.map((row) => (
+                        <tr key={row.band}>
+                          <td>{row.band === "low" ? "< 55%" : row.band === "medium" ? "55–70%" : "≥ 70%"}</td>
+                          <td className="is-num">{row.images}</td>
+                          <td className="is-num">{row.accuracy != null ? `${Math.round(row.accuracy * 100)}%` : "—"}</td>
+                          <td className="is-num">{row.errors}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
             </Disclosure>
           ) : null}
           <div className="k2-link-row">
@@ -347,10 +467,47 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
               </dl>
               <p className="k2-fine">
                 {diagnosis.guidance.calibrated
-                  ? "Уверенность скорректирована температурной калибровкой, обученной на валидационной части PlantDoc; класс прогноза при этом не меняется. Порог уверенного ответа — 70%."
+                  ? "Уверенность скорректирована температурной калибровкой, обученной только на валидации; класс прогноза не меняется. Порог 70% — правило интерфейса, а не гарантия: на независимом тесте в полосе ≥70% остаются ошибки, проверка специалиста обязательна."
                   : "Модель не калибрована: softmax-уверенность может быть завышена. Ориентируйтесь на проверку снимка специалистом."}
               </p>
             </Disclosure>
+          ) : null}
+          {assessment ? (
+            <section className="k2-evidence-panel" aria-label="Доказательная карточка KARDON Evidence">
+              <div className="k2-evidence-grid">
+                <div>
+                  <span className="k2-label">Качество снимка</span>
+                  <b>{assessment.quality.usable === false ? "Недостаточно для вывода" : assessment.quality.status === "ok" ? "Пригоден" : "С оговорками"}</b>
+                  <p>{assessment.quality.advice}</p>
+                </div>
+                <div>
+                  <span className="k2-label">Применимость модели</span>
+                  <b>{assessment.applicability.label}</b>
+                  <p>{assessment.applicability.domain.intended}</p>
+                </div>
+                <div>
+                  <span className="k2-label">Что дальше</span>
+                  <b>Нужна проверка специалиста</b>
+                  <p>{assessment.recommended_action}</p>
+                </div>
+              </div>
+              <Disclosure summary="Происхождение, версия и история наблюдения">
+                <dl className="k2-facts is-two">
+                  <div><dt>Модель</dt><dd className="k2-mono">{assessment.provenance.model_id}</dd></div>
+                  <div><dt>Набор и протокол</dt><dd>{assessment.provenance.dataset || "—"}{assessment.provenance.manifest ? ` · ${assessment.provenance.manifest}` : ""}</dd></div>
+                  <div><dt>Версия алгоритма</dt><dd className="k2-mono">{assessment.provenance.algorithm_version}</dd></div>
+                  <div><dt>SHA-256 исходника</dt><dd className="k2-mono k2-break">{assessment.provenance.image_sha256 ? `${assessment.provenance.image_sha256.slice(0, 16)}…` : "—"}</dd></div>
+                  <div><dt>История проверок</dt><dd>{assessment.review.history_entries} {assessment.review.history_entries === 1 ? "запись" : "записей"}</dd></div>
+                  <div><dt>Домен применения</dt><dd>{assessment.applicability.domain.not_intended}</dd></div>
+                </dl>
+                {assessment.applicability.reasons.length ? (
+                  <ul className="k2-limits">
+                    {assessment.applicability.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                  </ul>
+                ) : null}
+                <p className="k2-fine">{assessment.confidence.threshold_note}</p>
+              </Disclosure>
+            </section>
           ) : null}
           <QueueDetail
             item={observationQueueItem(observation, fieldName)}
@@ -359,7 +516,7 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
           />
         </section>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -432,8 +589,8 @@ function FrameAnalysis({
   if (error || !analysis) {
     return (
       <div className="k2-view">
-        <button type="button" className="k2-back" onClick={() => go("surveys", projectId ? { project: projectId } : {})}>
-          <Icon name="back" size={16} /> К съёмкам
+        <button type="button" className="k2-back" onClick={() => (projectId ? go("surveys", { project: projectId }) : go("analysis", { tab: "frame" }))}>
+          <Icon name="back" size={16} /> {projectId ? "К съёмкам" : "К анализу кадра"}
         </button>
         <Notice tone="error" action={<button type="button" className="k2-btn is-small" onClick={() => window.location.reload()}>Повторить</button>}>
           {error || "Анализ не найден."}
@@ -453,8 +610,8 @@ function FrameAnalysis({
 
   return (
     <div className="k2-view">
-      <button type="button" className="k2-back" onClick={() => go("surveys", projectId ? { project: projectId } : {})}>
-        <Icon name="back" size={16} /> {projectId ? "К съёмке" : "К съёмкам"}
+      <button type="button" className="k2-back" onClick={() => (projectId ? go("surveys", { project: projectId }) : go("analysis", { tab: "frame" }))}>
+        <Icon name="back" size={16} /> {projectId ? "К съёмке" : "К анализу кадра"}
       </button>
 
       <header className="k2-field-head">

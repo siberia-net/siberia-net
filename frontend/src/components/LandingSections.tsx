@@ -619,7 +619,7 @@ export function Deliverables() {
           После анализа остаётся запись в архиве и файлы для передачи. Изображение
           обрабатывается на компьютере и не отправляется в облако.
         </p>
-        <a className="hero-new-cta" href="/app">
+        <a className="hero-new-cta" href="/workspace?section=analysis&tab=frame">
           Открыть анализатор
           <span aria-hidden="true">↗</span>
         </a>

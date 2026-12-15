@@ -352,7 +352,7 @@ export function LandingPage({ onOpenAnalyzer: open, onOpenAgro, activeLayer, onL
           </p>
           <div className="landing-final-actions">
             <a className="hero-new-cta" href="/workspace?demo=1">Открыть демопроект</a>
-            <a className="hero-secondary" href="/app">Загрузить свой снимок</a>
+            <a className="hero-secondary" href="/workspace?section=analysis&tab=frame">Загрузить свой снимок</a>
           </div>
         </div>
       </section>

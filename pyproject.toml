@@ -1,6 +1,6 @@
 [project]
 name = "kardon"
-version = "2.0.0-rc.2"
+version = "2.0.0-rc.3"
 description = "Kardon — local civilian image analysis"
 requires-python = ">=3.12,<3.15"
 dependencies = [

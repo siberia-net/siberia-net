@@ -1,20 +1,22 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { getHealth, getSetupState } from "../lib/api";
 import { CommandPalette, type PaletteAction } from "../components/CommandPalette";
-import { Analysis } from "../features/Analysis";
-import { BioLab } from "../features/BioLab";
-import { Fields } from "../features/Fields";
 import { Overview } from "../features/Overview";
-import { Reports } from "../features/Reports";
-import { Settings } from "../features/Settings";
-import { Surveys } from "../features/Surveys";
-import { Tasks } from "../features/Tasks";
-import { Icon, type IconName } from "../features/shared";
+import { Icon, LoadingBlock, type IconName } from "../features/shared";
 import { getFieldCards, getQueue, type FieldCard } from "../features/workApi";
 
 const FirstRunSetup = lazy(() => import("./FirstRunSetup").then((module) => ({ default: module.FirstRunSetup })));
+const Analysis = lazy(() => import("../features/Analysis").then((module) => ({ default: module.Analysis })));
+const BioLab = lazy(() => import("../features/BioLab").then((module) => ({ default: module.BioLab })));
+const Fields = lazy(() => import("../features/Fields").then((module) => ({ default: module.Fields })));
+const Plan = lazy(() => import("../features/Plan").then((module) => ({ default: module.Plan })));
+const Reports = lazy(() => import("../features/Reports").then((module) => ({ default: module.Reports })));
+const Settings = lazy(() => import("../features/Settings").then((module) => ({ default: module.Settings })));
+const Surveys = lazy(() => import("../features/Surveys").then((module) => ({ default: module.Surveys })));
+const Tasks = lazy(() => import("../features/Tasks").then((module) => ({ default: module.Tasks })));
 
-type Section = "overview" | "fields" | "surveys" | "analysis" | "tasks" | "biolab" | "reports" | "settings";
+type Section = "overview" | "fields" | "surveys" | "analysis" | "tasks" | "biolab" | "reports" | "plan" | "settings";
 
 type Route = {
   section: Section;
@@ -36,6 +38,7 @@ const SECTIONS: Array<{ id: Section; label: string; icon: IconName }> = [
   { id: "tasks", label: "Задачи", icon: "tasks" },
   { id: "biolab", label: "BioLab", icon: "biolab" },
   { id: "reports", label: "Отчёты", icon: "reports" },
+  { id: "plan", label: "План работ", icon: "map" },
   { id: "settings", label: "Настройки", icon: "settings" },
 ];
 
@@ -48,6 +51,7 @@ const TITLES: Record<Section, string> = {
   tasks: "Задачи",
   biolab: "BioLab",
   reports: "Отчёты",
+  plan: "План работ",
   settings: "Настройки",
 };
 
@@ -67,7 +71,16 @@ function parseRoute(): Route {
   const path = window.location.pathname.replace(/\/+$/, "");
   const params = new URLSearchParams(window.location.search);
   if (path === "/agro") {
-    return { ...EMPTY_ROUTE, section: "fields", tab: params.get("tab") || "" };
+    return { ...EMPTY_ROUTE, section: "plan", tab: params.get("tab") || "" };
+  }
+  if (path === "/app") {
+    return { ...EMPTY_ROUTE, section: "analysis", tab: params.get("tab") || "frame" };
+  }
+  if (path === "/documents") {
+    return { ...EMPTY_ROUTE, section: "reports", tab: params.get("tab") || "documents" };
+  }
+  if (path === "/console") {
+    return { ...EMPTY_ROUTE, section: "overview" };
   }
   const raw = params.get("section") || "overview";
   const section = (SECTION_IDS.has(raw) ? raw : "overview") as Section;
@@ -180,10 +193,19 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   const go = useCallback((section: string, params: Record<string, string | undefined> = {}) => {
     const next = routeFromParams((SECTION_IDS.has(section) ? section : "overview") as Section, params);
     const url = buildUrl(next);
-    window.history.pushState({}, "", url);
-    setRoute(next);
-    setNavOpen(false);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    const apply = () => {
+      window.history.pushState({}, "", url);
+      setRoute(next);
+      setNavOpen(false);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !document.startViewTransition || url === `${window.location.pathname}${window.location.search}`) {
+      apply();
+      return;
+    }
+    const transition = document.startViewTransition(() => flushSync(apply));
+    void transition.finished.catch(() => undefined);
   }, []);
 
   const openSetup = () => setSetupOpen(true);
@@ -208,6 +230,31 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         label: "Диагностика листа по фото",
         group: "Действие",
         run: () => go("analysis"),
+      },
+      {
+        id: "action-batch",
+        label: "Пакетный анализ фотографий листьев",
+        group: "Действие",
+        hint: "до 20 снимков за раз",
+        run: () => go("analysis", { tab: "batch" }),
+      },
+      {
+        id: "action-frame",
+        label: "Анализ кадра: дым, растительность, объекты",
+        group: "Действие",
+        run: () => go("analysis", { tab: "frame" }),
+      },
+      {
+        id: "action-documents",
+        label: "Документы, OCR и поиск",
+        group: "Раздел",
+        run: () => go("reports", { tab: "documents" }),
+      },
+      {
+        id: "action-plan",
+        label: "План работ, техника и обмен 1С",
+        group: "Раздел",
+        run: () => go("plan"),
       },
       {
         id: "action-new-field",
@@ -235,16 +282,8 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         run: () => go("fields", card.field_id ? { field: card.field_id } : { project: card.project_id }),
       })),
     ];
-    if (onNavigate) {
-      actions.push({
-        id: "legacy-documents",
-        label: "Документы и OCR",
-        group: "Расширенный раздел",
-        run: () => onNavigate("/documents"),
-      });
-    }
     return actions;
-  }, [fieldCards, go, onNavigate]);
+  }, [fieldCards, go]);
 
   return (
     <main className="k2-shell" id="workspace-main">
@@ -317,43 +356,46 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         </header>
 
         <div className="k2-content">
-          {route.section === "overview" ? <Overview go={go} /> : null}
-          {route.section === "fields" ? (
-            <Fields go={go} fieldId={route.field} projectId={route.project} openNew={route.newOpen} />
-          ) : null}
-          {route.section === "surveys" ? (
-            <Surveys
-              go={go}
-              projectId={route.project}
-              importOpen={route.importOpen}
-              initialFieldId={route.field}
-            />
-          ) : null}
-          {route.section === "analysis" ? (
-            <Analysis go={go} analysisId={route.analysis} fieldId={route.field} projectId={route.project} />
-          ) : null}
-          {route.section === "tasks" ? (
-            <Tasks
-              go={go}
-              initialItemId={route.item}
-              projectId={route.project}
-              initialFieldId={route.field}
-              initialTab={route.tab}
-            />
-          ) : null}
-          {route.section === "biolab" ? <BioLab go={go} studyId={route.study} /> : null}
-          {route.section === "reports" ? (
-            <Reports
-              go={go}
-              fieldId={route.field}
-              projectId={route.project}
-              analysisId={route.analysis}
-              openPath={onNavigate}
-            />
-          ) : null}
-          {route.section === "settings" ? (
-            <Settings onOpenSetup={openSetup} openPath={onNavigate} initialTab={route.tab} />
-          ) : null}
+          <Suspense fallback={<LoadingBlock label="Открываем раздел…" />}>
+            {route.section === "overview" ? <Overview go={go} /> : null}
+            {route.section === "fields" ? (
+              <Fields go={go} fieldId={route.field} projectId={route.project} openNew={route.newOpen} />
+            ) : null}
+            {route.section === "surveys" ? (
+              <Surveys
+                go={go}
+                projectId={route.project}
+                importOpen={route.importOpen}
+                initialFieldId={route.field}
+              />
+            ) : null}
+            {route.section === "analysis" ? (
+              <Analysis go={go} analysisId={route.analysis} fieldId={route.field} projectId={route.project} initialTab={route.tab} />
+            ) : null}
+            {route.section === "tasks" ? (
+              <Tasks
+                go={go}
+                initialItemId={route.item}
+                projectId={route.project}
+                initialFieldId={route.field}
+                initialTab={route.tab}
+              />
+            ) : null}
+            {route.section === "biolab" ? <BioLab go={go} studyId={route.study} /> : null}
+            {route.section === "reports" ? (
+              <Reports
+                go={go}
+                fieldId={route.field}
+                projectId={route.project}
+                analysisId={route.analysis}
+                initialTab={route.tab}
+              />
+            ) : null}
+            {route.section === "plan" ? <Plan go={go} initialTab={route.tab} /> : null}
+            {route.section === "settings" ? (
+              <Settings onOpenSetup={openSetup} openPath={onNavigate} initialTab={route.tab} go={go} />
+            ) : null}
+          </Suspense>
         </div>
       </div>
 

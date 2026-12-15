@@ -69,3 +69,13 @@
 - `docs/COMPETITOR_MATRIX.md` — компактная матрица ориентиров и принципов.
 - `docs/agro/PILOT_PROJECT_TEMPLATE.md` — шаблон пилотного проекта.
 - `docs/DEMO_SCRIPT.md` — обновлённый сценарий демонстрации 2.0.
+
+## Добавлено в 2.0.0-rc.3
+
+- `docs/agro/ML_EVALUATION.md` — очищенный PlantDoc-протокол (dHash-группы, конфликтные
+  метки, групповой split), новые метрики, risk–coverage и ограничения.
+- `docs/research/PLANT_VISION_RC3.md` — обзор современных растительных моделей/OSS,
+  проверка лицензий и выбор ограниченных экспериментов.
+- `docs/releases/KARDON-Agro-2.0.0-rc.3.md` — артефакт, SHA-256, проверки и ограничения.
+- Обновлены ARCHITECTURE, ALGORITHMS, DEVELOPMENT, PERFORMANCE, DEMO_SCRIPT,
+  THIRD_PARTY, OSS_DECISIONS, README и CHANGELOG.

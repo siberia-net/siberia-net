@@ -1,15 +1,3 @@
-export const CATEGORY_RU: Record<string, string> = {
-  wildfire: "Пожар",
-  fire: "Огонь",
-  smoke: "Дым",
-  fire_and_smoke: "Огонь и дым",
-  uncertain: "Нужна проверка",
-  clear: "Без признаков",
-  unavailable: "Модель недоступна",
-  objects: "Люди и транспорт",
-  vegetation: "Растительность",
-};
-
 export const OBJECT_CLASS_RU: Record<string, string> = {
   person: "Человек",
   car: "Автомобиль",
@@ -17,21 +5,6 @@ export const OBJECT_CLASS_RU: Record<string, string> = {
   bus: "Автобус",
   motorcycle: "Мотоцикл",
   bicycle: "Велосипед",
-};
-
-export const OBJECT_CLASS_COLOR: Record<string, string> = {
-  person: "#a8c39a",
-  car: "#e0b563",
-  truck: "#d98a75",
-  bus: "#8fb3cb",
-  motorcycle: "#c9a46a",
-  bicycle: "#b79cc9",
-};
-
-export const STATUS_RU: Record<string, string> = {
-  complete: "Полный результат",
-  partial: "Частичный результат",
-  failed: "Ошибка",
 };
 
 export function percent(value: number | null | undefined, digits = 0): string {

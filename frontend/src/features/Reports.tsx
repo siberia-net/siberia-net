@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
   createReport,
   getProject,
@@ -22,20 +22,25 @@ import {
 } from "./shared";
 import { getBiolabStudies, getFieldCards, type BiolabStudySummary, type FieldCard } from "./workApi";
 
+const Documents = lazy(() => import("./Documents").then((module) => ({ default: module.Documents })));
+
 export function Reports({
   go,
   fieldId,
   projectId,
   analysisId,
-  openPath,
+  initialTab,
 }: {
   go: GoFn;
   fieldId?: string;
   projectId?: string;
   analysisId?: string;
-  openPath?: (path: string) => void;
+  initialTab?: string;
 }) {
-  const [tab, setTab] = useState("create");
+  const [tab, setTab] = useState(initialTab || "create");
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [fields, setFields] = useState<FieldCard[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [studies, setStudies] = useState<BiolabStudySummary[]>([]);
@@ -67,7 +72,7 @@ export function Reports({
       setProjects(projectData.items);
       setStudies(studyData.items);
       setHistory(reportData.items);
-      if (!projectId && reportData.items.length === 0) setTab("create");
+      if (!initialTab && !projectId && reportData.items.length === 0) setTab("create");
     }).catch((exc) => setError(friendlyError(exc)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -177,6 +182,7 @@ export function Reports({
         tabs={[
           { id: "create", label: "Сформировать" },
           { id: "history", label: "История", count: history?.length || 0 },
+          { id: "documents", label: "Документы и OCR" },
         ]}
       />
 
@@ -371,12 +377,18 @@ export function Reports({
             ) : (
               <p className="k2-fine">Исследований BioLab пока нет. <button type="button" className="k2-link" onClick={() => go("biolab")}>Создать исследование</button></p>
             )}
-            {openPath ? (
-              <div className="k2-link-row">
-                <button type="button" className="k2-link" onClick={() => openPath("/documents")}>Документы и OCR (расширенный раздел)</button>
-              </div>
-            ) : null}
+            <div className="k2-link-row">
+              <button type="button" className="k2-link" onClick={() => setTab("documents")}>Открыть документы и OCR</button>
+            </div>
           </section>
+        </div>
+      ) : null}
+
+      {tab === "documents" ? (
+        <div className="k2-tab-body">
+          <Suspense fallback={<LoadingBlock label="Открываем документы…" />}>
+            <Documents />
+          </Suspense>
         </div>
       ) : null}
 

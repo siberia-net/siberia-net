@@ -54,3 +54,21 @@
 | B-064 | Бенчмарк Detection Lab на размеченном COCO | P2 | PROPOSED | — |
 | B-060 | Независимая валидация 4-class fire/smoke | P1 | BLOCKED | нет чистого test-набора |
 | B-061 | Улучшить fire-only recall (0,25) | P1 | PROPOSED | нужен датасет |
+
+## KARDON 2.0.0-rc.3
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| C-001 | Аудит PlantDoc: SHA-256 + dHash≤8, конфликтные метки, групповой split | P0 | VERIFIED | `ml/datasets/plantdoc-clean.json`: 2498 фото, 1619/377/502, 0 пересечений групп |
+| C-002 | Переобучение и независимая оценка `plantdoc-mobilenetv3-clean` | P0 | VERIFIED | accuracy 0.5817, macro-F1 0.5509, 502 теста; калибровка T=0.8648 |
+| C-003 | KARDON Evidence: ядро, API, UI, risk–coverage | P0 | VERIFIED | `kardon/core/evidence_core.py`, `/api/intelligence/evidence/model/...`, Playwright |
+| C-004 | BioLab v3: ID растения, повторности, дизайн, калибровка, ДИ разности, g Хеджеса, protocol.json | P0 | VERIFIED | pytest, Playwright, SciPy-сверка `research/verify_biolab_stats.py` |
+| C-005 | Удаление legacy-страниц и перенос функций в единый UI | P0 | VERIFIED | алиасы `/agro`, `/app`, `/documents`, `/console` → workspace; WorkspacePage 37,66 КБ |
+| C-006 | Motion: View Transitions, анимация научных графиков, risk–coverage chart | P1 | VERIFIED | Playwright (0 ошибок консоли), reduced-motion в CSS |
+| C-007 | Пакетный анализ, анализ кадра с архивом, документы в отчётах, план работ/ТО/1С | P0 | VERIFIED | Playwright; demo seed; новых тяжёлых зависимостей нет |
+| C-008 | Чистка frontend: legacy-компоненты, неиспользуемые API-обёртки и npm-пакеты | P1 | VERIFIED | ruff/vulture/knip/tsc чисто |
+| C-009 | Демо-профиль rc.3 | P1 | VERIFIED | `tools/seed_demo_rc3.py`, демо-профиль создан, PDF/CSV/протокол сгенерированы |
+| C-010 | Сборка 2.0.0-rc.3, sidecar smoke, установка в изолированный каталог | P0 | VERIFIED | 143 756 250 байт, SHA-256 `39708937…E354`; установка/запуск/удаление код 0 |
+| C-011 | Публикация GitHub Release 2.0.0-rc.3 | P1 | BLOCKED | требуется разрешение владельца |
+| C-012 | Реальная валидация агрономами и собственные полевые фото | P0 | BLOCKED | нет данных/доступа |
+| C-013 | Authenticode-сертификат и ключ updater | P1 | BLOCKED | нет сертификата/ключа |

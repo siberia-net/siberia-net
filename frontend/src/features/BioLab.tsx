@@ -17,6 +17,7 @@ import {
   getBiolabStudies,
   getBiolabStudy,
   reanalyzeBiolabStudy,
+  updateBiolabStudy,
   uploadBiolabObservation,
   type BiolabObservation,
   type BiolabStudy,
@@ -87,6 +88,8 @@ function DynamicsChart({
   const minValue = Math.min(...values, 0);
   const span = maxValue - minValue || 1;
   const yMax = maxValue + span * 0.12;
+  const pointMeta = new Map<string, { plants: number | undefined; photos: number }>();
+  dynamics.forEach((series) => series.points.forEach((point) => pointMeta.set(`${series.group_id}:${point.day_index}`, { plants: point.n_plants, photos: point.n })));
   const x = (day: number) => {
     if (days.length === 1) return pad.left + (width - pad.left - pad.right) / 2;
     const idx = days.indexOf(day);
@@ -105,7 +108,7 @@ function DynamicsChart({
           </span>
         ))}
       </div>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Динамика: ${label}`}>
+      <svg key={trait} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Динамика: ${label}`}>
         {gridValues.map((value) => (
           <g key={value}>
             <line x1={pad.left} x2={width - pad.right} y1={y(value)} y2={y(value)} className="k2-chart-grid" />
@@ -123,11 +126,11 @@ function DynamicsChart({
           const path = points.map((point, i) => `${i === 0 ? "M" : "L"}${x(point.day)},${y(point.value)}`).join(" ");
           return (
             <g key={series.group_id}>
-              <path d={path} fill="none" stroke={color} strokeWidth="2.2" />
+              <path d={path} fill="none" stroke={color} strokeWidth="2.2" pathLength={1} className="k2-chart-line" />
               {points.map((point) => (
                 <g key={point.day}>
                   <circle cx={x(point.day)} cy={y(point.value)} r="4" fill="#141815" stroke={color} strokeWidth="2.2">
-                    <title>{`${series.group_name}, день ${point.day}: ${label} ${fmt(point.value, 2)} (n=${point.n})`}</title>
+                    <title>{`${series.group_name}, день ${point.day}: ${label} ${fmt(point.value, 2)} (растений: ${pointMeta.get(`${series.group_id}:${point.day}`)?.plants ?? "—"}, снимков: ${point.n})`}</title>
                   </circle>
                 </g>
               ))}
@@ -145,7 +148,9 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [studyModal, setStudyModal] = useState(false);
+  const [editingStudy, setEditingStudy] = useState(false);
   const [newStudy, setNewStudy] = useState({ name: "", crop: "", hypothesis: "", conditions: "", notes: "" });
+  const [design, setDesign] = useState({ replicate_scheme: "", lighting: "", camera: "", calibration_method: "" });
   const [reanalyzeBusy, setReanalyzeBusy] = useState(false);
   const [studyBusy, setStudyBusy] = useState(false);
   const [studyError, setStudyError] = useState("");
@@ -158,6 +163,7 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
   const [capturedAt, setCapturedAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [calibration, setCalibration] = useState("");
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
+  const [uploadMultiMode, setUploadMultiMode] = useState<"separate" | "same">("separate");
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState("");
   const [uploadError, setUploadError] = useState("");
@@ -202,23 +208,55 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
       return;
     }
     setStudyBusy(true);
+    const payload = {
+      name: newStudy.name.trim(),
+      crop: newStudy.crop.trim(),
+      hypothesis: newStudy.hypothesis.trim(),
+      conditions: newStudy.conditions.trim(),
+      notes: newStudy.notes.trim(),
+      design: Object.fromEntries(Object.entries(design).map(([key, value]) => [key, value.trim()])),
+    };
     try {
-      const response = await createBiolabStudy({
-        name: newStudy.name.trim(),
-        crop: newStudy.crop.trim(),
-        hypothesis: newStudy.hypothesis.trim(),
-        conditions: newStudy.conditions.trim(),
-        notes: newStudy.notes.trim(),
-      });
-      setStudyModal(false);
-      setNewStudy({ name: "", crop: "", hypothesis: "", conditions: "", notes: "" });
-      loadStudies();
-      go("biolab", { study: response.study.id });
+      if (editingStudy && detail) {
+        await updateBiolabStudy(detail.study.id, payload);
+        setStudyModal(false);
+        setEditingStudy(false);
+        await loadDetail(detail.study.id);
+        setNotice("Условия и дизайн исследования обновлены. PDF и протокол используют новые данные.");
+      } else {
+        const response = await createBiolabStudy(payload);
+        setStudyModal(false);
+        setNewStudy({ name: "", crop: "", hypothesis: "", conditions: "", notes: "" });
+        setDesign({ replicate_scheme: "", lighting: "", camera: "", calibration_method: "" });
+        loadStudies();
+        go("biolab", { study: response.study.id });
+      }
     } catch (exc) {
       setStudyError(friendlyError(exc));
     } finally {
       setStudyBusy(false);
     }
+  };
+
+  const openEditStudy = () => {
+    if (!detail) return;
+    setEditingStudy(true);
+    setStudyError("");
+    setNewStudy({
+      name: detail.study.name,
+      crop: detail.study.crop || "",
+      hypothesis: detail.study.hypothesis || "",
+      conditions: detail.study.conditions || "",
+      notes: detail.study.notes || "",
+    });
+    const stored = detail.study.design || {};
+    setDesign({
+      replicate_scheme: stored.replicate_scheme || "",
+      lighting: stored.lighting || "",
+      camera: stored.camera || "",
+      calibration_method: stored.calibration_method || "",
+    });
+    setStudyModal(true);
   };
 
   const addGroup = async () => {
@@ -259,6 +297,10 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
       setUploadError("Выберите хотя бы один снимок растения.");
       return;
     }
+    if (!plantLabel.trim()) {
+      setUploadError("Укажите ID растения (образца). Без общей метки повторные снимки нельзя отличить от разных растений.");
+      return;
+    }
     if (dayIndex.trim() && !Number.isFinite(Number(dayIndex))) {
       setUploadError("Номер дня должен быть числом.");
       return;
@@ -270,13 +312,10 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
       const baseLabel = plantLabel.trim();
       for (const [index, file] of uploadFiles.entries()) {
         setUploadProgress(`Обрабатываем снимок ${done + 1} из ${uploadFiles.length}: ${file.name}`);
-        const fallback = file.name.replace(/\.[^.]+$/, "");
         const label =
-          uploadFiles.length === 1
-            ? baseLabel || fallback
-            : baseLabel
-              ? `${baseLabel}-${index + 1}`
-              : fallback;
+          uploadFiles.length === 1 || uploadMultiMode === "same"
+            ? baseLabel
+            : `${baseLabel}-${index + 1}`;
         try {
           await uploadBiolabObservation(detail.study.id, {
             file,
@@ -385,7 +424,7 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
                     <span>
                       <b>{study.name}</b>
                       <small>
-                        {study.crop || "культура не указана"} · групп: {study.groups_count} · наблюдений: {study.observations_count} · {formatDate(study.created_at)}
+                        {study.crop || "культура не указана"} · групп: {study.groups_count} · растений: {study.units_count ?? "—"} · снимков: {study.observations_count} · {formatDate(study.created_at)}
                       </small>
                     </span>
                     <Icon name="forward" size={16} />
@@ -424,8 +463,26 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
               <textarea rows={2} value={newStudy.hypothesis} onChange={(event) => setNewStudy({ ...newStudy, hypothesis: event.target.value })} placeholder="Что проверяем и какие группы сравниваем" />
             </label>
             <label className="k2-field k2-span-2">
-              <span>Условия измерения</span>
-              <textarea rows={2} value={newStudy.conditions} onChange={(event) => setNewStudy({ ...newStudy, conditions: event.target.value })} placeholder="Освещение, фон, камера, расстояние съёмки, схема опыта" />
+              <span>Условия выращивания и измерения</span>
+              <textarea rows={2} value={newStudy.conditions} onChange={(event) => setNewStudy({ ...newStudy, conditions: event.target.value })} placeholder="Температура, субстрат, полив, фон, освещение, схема опыта" />
+            </label>
+          </div>
+          <div className="k2-form-grid is-two">
+            <label className="k2-field">
+              <span>Схема повторностей</span>
+              <input value={design.replicate_scheme} onChange={(event) => setDesign({ ...design, replicate_scheme: event.target.value })} placeholder="3 группы × 5 растений, 2 повторных снимка" />
+            </label>
+            <label className="k2-field">
+              <span>Освещение</span>
+              <input value={design.lighting} onChange={(event) => setDesign({ ...design, lighting: event.target.value })} placeholder="Рассеянный свет, лампа 5500K…" />
+            </label>
+            <label className="k2-field">
+              <span>Камера и расстояние</span>
+              <input value={design.camera} onChange={(event) => setDesign({ ...design, camera: event.target.value })} placeholder="Смартфон, штатив 30 см…" />
+            </label>
+            <label className="k2-field">
+              <span>Контроль калибровки</span>
+              <input value={design.calibration_method} onChange={(event) => setDesign({ ...design, calibration_method: event.target.value })} placeholder="Линейка в кадре / эталон, px/см" />
             </label>
             <label className="k2-field k2-span-2">
               <span>Заметки (необязательно)</span>
@@ -454,8 +511,16 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
           <div className="k2-field-tags">
             <span className="k2-tag">{detail.study.crop || "Культура не указана"}</span>
             <span className="k2-tag">{detail.groups.length} {pluralRu(detail.groups.length, "группа", "группы", "групп")}</span>
-            <span className="k2-tag">{detail.observations.length} {pluralRu(detail.observations.length, "наблюдение", "наблюдения", "наблюдений")}</span>
-            <span className={`k2-tag${detail.calibrated ? "" : " is-muted"}`}>{detail.calibrated ? "Есть калибровка px/см" : "Без калибровки px/см"}</span>
+            <span className="k2-tag">
+              {detail.groups.reduce((sum, group) => sum + (group.units ?? 0), 0)} растений · {detail.observations.length} снимков
+            </span>
+            <span className={`k2-tag${detail.calibration_summary?.status === "mixed" ? " is-warn" : detail.calibrated ? "" : " is-muted"}`}>
+              {detail.calibration_summary?.status === "mixed"
+                ? "Калибровка различается между снимками"
+                : detail.calibration_summary?.status === "consistent"
+                  ? `Калибровка px/см: ${detail.calibration_summary.values_px_per_cm[0]}`
+                  : "Без калибровки px/см"}
+            </span>
           </div>
           <h1>{detail.study.name}</h1>
           {detail.study.hypothesis ? <p>{detail.study.hypothesis}</p> : null}
@@ -463,7 +528,9 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
           {detail.study.notes ? <p className="k2-fine">{detail.study.notes}</p> : null}
         </div>
         <div className="k2-page-actions">
-          <a className="k2-btn" href={`/api/biolab/studies/${detail.study.id}/export.csv`}>CSV измерений</a>
+          <button type="button" className="k2-btn is-small" onClick={openEditStudy}>Условия и дизайн</button>
+          <a className="k2-btn is-small" href={`/api/biolab/studies/${detail.study.id}/protocol.json`} target="_blank" rel="noreferrer">Протокол JSON</a>
+          <a className="k2-btn is-small" href={`/api/biolab/studies/${detail.study.id}/export.csv`}>CSV измерений</a>
           <a className="k2-btn is-primary" href={`/api/biolab/studies/${detail.study.id}/report.pdf`} target="_blank" rel="noreferrer">
             <Icon name="download" size={16} /> PDF-отчёт
           </a>
@@ -497,7 +564,7 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
                       <b>{group.name}</b>
                       <span>{group.treatment || "без описания обработки"}</span>
                     </div>
-                    <em>{group.n} набл.</em>
+                    <em>{group.units ?? group.n} раст. · {group.n} снимк.</em>
                   </header>
                   <dl>
                     <div><dt>Повреждения</dt><dd>{t.damage_pct ? `${fmt(t.damage_pct.mean, 1)} ± ${fmt(t.damage_pct.sd, 1)}%` : "—"}</dd></div>
@@ -505,7 +572,10 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
                     <div><dt>Зелёные</dt><dd>{t.green_pct ? `${fmt(t.green_pct.mean, 1)} ± ${fmt(t.green_pct.sd, 1)}%` : "—"}</dd></div>
                     <div><dt>{areaKey === "leaf_area_cm2" ? "Площадь, см²" : "Площадь, % кадра"}</dt><dd>{t[areaKey] ? fmt(t[areaKey].mean, 2) : "—"}</dd></div>
                   </dl>
-                  <p className="k2-fine">Среднее ± стандартное отклонение по снимкам. Для сравнения групп усредняются повторные снимки одного растения{group.units != null && group.units !== group.n ? ` (растений: ${group.units})` : ""}.</p>
+                  <p className="k2-fine">
+                    Среднее ± СКО по независимым растениям{group.units != null ? ` (n=${group.units})` : ""}. Повторные снимки одного растения сначала усредняются
+                    {group.repeated_plants ? `; растений с повторами: ${group.repeated_plants}` : ""}. Доверительный интервал — в разделе сравнения.
+                  </p>
                 </article>
               );
             })}
@@ -535,6 +605,12 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
             </div>
           </div>
           {uploadError ? <Notice tone="error" onClose={() => setUploadError("")}>{uploadError}</Notice> : null}
+          {detail.calibration_summary ? (
+            <p className={`k2-fine k2-biolab-calibration is-${detail.calibration_summary.status}`}>
+              <b>Контроль калибровки:</b> {detail.calibration_summary.note} Калибровано снимков: {detail.calibration_summary.calibrated_photos} из {detail.calibration_summary.total_photos}.
+              {detail.calibration_summary.values_px_per_cm.length > 1 ? ` Значения px/см: ${detail.calibration_summary.values_px_per_cm.join(", ")}.` : ""}
+            </p>
+          ) : null}
           <div className="k2-form-grid is-three">
             <label className="k2-field">
               <span>Группа</span>
@@ -543,8 +619,8 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
               </select>
             </label>
             <label className="k2-field">
-              <span>Метка растения</span>
-              <input value={plantLabel} onChange={(event) => setPlantLabel(event.target.value)} placeholder="Одна метка для всех снимков растения, например Р-1" />
+              <span>ID растения / образца (обязательно)</span>
+              <input value={plantLabel} onChange={(event) => setPlantLabel(event.target.value)} placeholder="Например, К-1 или Опыт-3; одинаковый ID объединяет повторные снимки" required />
             </label>
             <label className="k2-field">
               <span>День наблюдения</span>
@@ -576,14 +652,27 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
             <span className="k2-fine">
               {uploadFiles.length
                 ? uploadFiles.length > 1
-                  ? `Выбрано файлов: ${uploadFiles.length}. Метка растения станет префиксом с номером файла; для повторных снимков одного растения загружайте по одному с общей меткой.`
-                  : "Файл выбран. Укажите метку растения, чтобы связать его снимки за разные даты."
-                : "JPG, PNG, WebP до 15 МБ. Одинаковый фон и освещение делают сравнение надёжнее. Повторные снимки одного растения должны иметь одинаковую метку."}
+                  ? `Выбрано файлов: ${uploadFiles.length}. Явно укажите, разные это растения или повторные снимки одного растения — от этого зависит число независимых единиц.`
+                  : "Файл выбран. Укажите ID растения: одинаковый ID связывает его снимки за разные даты и не создаёт псевдоповторностей."
+                : "JPG, PNG, WebP до 15 МБ. Одинаковый фон и освещение делают сравнение надёжнее. ID растения обязателен."}
             </span>
             <button type="button" className="k2-btn is-primary" disabled={uploadBusy || !uploadFiles.length} onClick={() => void uploadImages()}>
               {uploadBusy ? <Spinner label="Измеряем…" /> : `Загрузить и измерить (${uploadFiles.length})`}
             </button>
           </div>
+          {uploadFiles.length > 1 ? (
+            <fieldset className="k2-biolab-multimode">
+              <legend>Что означают выбранные файлы?</legend>
+              <label>
+                <input type="radio" name="biolab-multi-mode" checked={uploadMultiMode === "separate"} onChange={() => setUploadMultiMode("separate")} />
+                <span><b>Разные растения</b> — каждому файлу будет присвоен ID с номером: {plantLabel.trim() || "метка"}-1, {plantLabel.trim() || "метка"}-2…</span>
+              </label>
+              <label>
+                <input type="radio" name="biolab-multi-mode" checked={uploadMultiMode === "same"} onChange={() => setUploadMultiMode("same")} />
+                <span><b>Повторные снимки одного растения</b> — все файлы получат общий ID «{plantLabel.trim() || "метка"}» и будут усреднены как одна биологическая единица.</span>
+              </label>
+            </fieldset>
+          ) : null}
           {uploadProgress ? <p className="k2-fine k2-upload-progress">{uploadProgress}</p> : null}
           {uploadFiles.length ? (
             <ul className="k2-file-list">
@@ -605,7 +694,7 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
         <div className="k2-block-head">
           <div>
             <h2>Динамика по дням</h2>
-            <p>Средние значения по группе для выбранных дней наблюдения.</p>
+            <p>Средние по растениям: повторные снимки одного растения в один день усредняются и не перевешивают группу.</p>
           </div>
           <label className="k2-compact-field">
             <span>Признак</span>
@@ -674,10 +763,11 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
                     <tr>
                       <th>Группы</th>
                       <th className="is-num">n раст.</th>
-                      <th className="is-num">Разность</th>
+                      <th className="is-num">Разность [95% ДИ]</th>
                       <th className="is-num">p Welch</th>
                       <th className="is-num">p Холм</th>
                       <th className="is-num">d Коэна</th>
+                      <th className="is-num">g Хеджеса</th>
                       <th className="is-num">p Манна–Уитни</th>
                       <th className="is-num">r rb</th>
                     </tr>
@@ -689,15 +779,21 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
                         {comp.available ? (
                           <>
                             <td className="is-num">{comp.n_a} / {comp.n_b}</td>
-                            <td className="is-num">{fmt(comp.diff, 2)}</td>
+                            <td className="is-num">
+                              {fmt(comp.diff, 2)}
+                              {comp.diff_ci95_low != null && comp.diff_ci95_high != null
+                                ? ` [${fmt(comp.diff_ci95_low, 2)}; ${fmt(comp.diff_ci95_high, 2)}]`
+                                : ""}
+                            </td>
                             <td className="is-num">{pValue(comp.p_value)}</td>
                             <td className="is-num"><b>{pValue(comp.p_holm ?? undefined)}</b></td>
                             <td className="is-num">{fmt(comp.cohens_d, 2)}</td>
+                            <td className="is-num">{fmt(comp.hedges_g, 2)}</td>
                             <td className="is-num">{comp.mann_whitney?.available ? pValue(comp.mann_whitney.p_value) : "—"}</td>
                             <td className="is-num">{comp.mann_whitney?.available ? fmt(comp.mann_whitney.rank_biserial, 2) : "—"}</td>
                           </>
                         ) : (
-                          <td colSpan={7} className="k2-muted">{comp.reason || "мало наблюдений"}</td>
+                          <td colSpan={8} className="k2-muted">{comp.reason || "мало наблюдений"}</td>
                         )}
                       </tr>
                     ))}
@@ -705,7 +801,7 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
                 </table>
               </div>
               <p className="k2-fine">
-                Welch t-тест сравнивает средние, Манна–Уитни — ранги (нормальная аппроксимация с поправкой на связи, r rb — рангово-бисериальный размер эффекта). p Холм скорректирован внутри признака. При малых выборках p-value неустойчивы.
+                Welch t-тест сравнивает средние, 95% ДИ разности — по t-критическому Уэлча; g Хеджеса — поправка d Коэна на малую выборку. Манна–Уитни — ранги (нормальная аппроксимация с поправкой на связи, r rb — рангово-бисериальный размер эффекта). p Холм скорректирован внутри признака. При малых выборках p-value неустойчивы.
               </p>
               <div className="k2-table-wrap">
                 <table className="k2-table">
@@ -815,6 +911,10 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
             <div><dt>Единица сравнения</dt><dd>{detail.method.independent_unit}</dd></div>
             <div><dt>Критерии</dt><dd>{detail.method.tests}</dd></div>
             <div><dt>Условия исследования</dt><dd>{detail.study.conditions || "не указаны"}</dd></div>
+            <div><dt>Контроль калибровки</dt><dd>{detail.calibration_summary?.note || "не указан"}</dd></div>
+            {Object.entries(detail.study.design || {}).map(([key, value]) => (
+              <div key={key}><dt>{detail.design_labels?.[key] || key}</dt><dd>{value}</dd></div>
+            ))}
             <div><dt>Параметры</dt><dd className="k2-mono">{Object.entries(detail.method.parameters || {}).map(([key, value]) => `${key}=${value}`).join(", ")}</dd></div>
           </dl>
         ) : null}
@@ -841,6 +941,60 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
           <span className="k2-fine">Прежние результаты не удаляются: пересчёт добавляет запись в историю наблюдения.</span>
         </div>
       </Disclosure>
+
+      <Modal
+        open={studyModal && editingStudy}
+        title="Условия и дизайн исследования"
+        onClose={() => { setStudyModal(false); setEditingStudy(false); }}
+        footer={
+          <>
+            <button type="button" className="k2-btn is-ghost" onClick={() => { setStudyModal(false); setEditingStudy(false); }} disabled={studyBusy}>Отмена</button>
+            <button type="button" className="k2-btn is-primary" onClick={() => void createStudy()} disabled={studyBusy}>
+              {studyBusy ? <Spinner label="Сохраняем…" /> : "Сохранить"}
+            </button>
+          </>
+        }
+      >
+        {studyError ? <Notice tone="error">{studyError}</Notice> : null}
+        <div className="k2-form-grid is-two">
+          <label className="k2-field k2-span-2">
+            <span>Название исследования</span>
+            <input value={newStudy.name} onChange={(event) => setNewStudy({ ...newStudy, name: event.target.value })} />
+          </label>
+          <label className="k2-field">
+            <span>Культура</span>
+            <input value={newStudy.crop} onChange={(event) => setNewStudy({ ...newStudy, crop: event.target.value })} />
+          </label>
+          <label className="k2-field k2-span-2">
+            <span>Вопрос или гипотеза</span>
+            <textarea rows={2} value={newStudy.hypothesis} onChange={(event) => setNewStudy({ ...newStudy, hypothesis: event.target.value })} />
+          </label>
+          <label className="k2-field k2-span-2">
+            <span>Условия выращивания и измерения</span>
+            <textarea rows={2} value={newStudy.conditions} onChange={(event) => setNewStudy({ ...newStudy, conditions: event.target.value })} />
+          </label>
+          <label className="k2-field">
+            <span>Схема повторностей</span>
+            <input value={design.replicate_scheme} onChange={(event) => setDesign({ ...design, replicate_scheme: event.target.value })} />
+          </label>
+          <label className="k2-field">
+            <span>Освещение</span>
+            <input value={design.lighting} onChange={(event) => setDesign({ ...design, lighting: event.target.value })} />
+          </label>
+          <label className="k2-field">
+            <span>Камера и расстояние</span>
+            <input value={design.camera} onChange={(event) => setDesign({ ...design, camera: event.target.value })} />
+          </label>
+          <label className="k2-field">
+            <span>Контроль калибровки</span>
+            <input value={design.calibration_method} onChange={(event) => setDesign({ ...design, calibration_method: event.target.value })} />
+          </label>
+          <label className="k2-field k2-span-2">
+            <span>Заметки</span>
+            <textarea rows={2} value={newStudy.notes} onChange={(event) => setNewStudy({ ...newStudy, notes: event.target.value })} />
+          </label>
+        </div>
+      </Modal>
     </div>
   );
 }

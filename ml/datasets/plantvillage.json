@@ -1,0 +1,471 @@
+{
+  "schema": "kardon.dataset-manifest/1",
+  "name": "plantvillage",
+  "source": "mohanty/PlantVillage",
+  "license": "CC-BY-SA-3.0",
+  "version": "color-canonical-split",
+  "created_at": "2026-12-15T04:53:08+00:00",
+  "note": "38 lab classes, canonical color train/test split",
+  "layout": "split_list",
+  "images": 54305,
+  "splits": {
+    "test": 10709,
+    "train": 43596
+  },
+  "classes": [
+    "Apple___Apple_scab",
+    "Apple___Black_rot",
+    "Apple___Cedar_apple_rust",
+    "Apple___healthy",
+    "Blueberry___healthy",
+    "Cherry_(including_sour)___Powdery_mildew",
+    "Cherry_(including_sour)___healthy",
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+    "Corn_(maize)___Common_rust_",
+    "Corn_(maize)___Northern_Leaf_Blight",
+    "Corn_(maize)___healthy",
+    "Grape___Black_rot",
+    "Grape___Esca_(Black_Measles)",
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+    "Grape___healthy",
+    "Orange___Haunglongbing_(Citrus_greening)",
+    "Peach___Bacterial_spot",
+    "Peach___healthy",
+    "Pepper,_bell___Bacterial_spot",
+    "Pepper,_bell___healthy",
+    "Potato___Early_blight",
+    "Potato___Late_blight",
+    "Potato___healthy",
+    "Raspberry___healthy",
+    "Soybean___healthy",
+    "Squash___Powdery_mildew",
+    "Strawberry___Leaf_scorch",
+    "Strawberry___healthy",
+    "Tomato___Bacterial_spot",
+    "Tomato___Early_blight",
+    "Tomato___Late_blight",
+    "Tomato___Leaf_Mold",
+    "Tomato___Septoria_leaf_spot",
+    "Tomato___Spider_mites Two-spotted_spider_mite",
+    "Tomato___Target_Spot",
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+    "Tomato___Tomato_mosaic_virus",
+    "Tomato___healthy"
+  ],
+  "class_counts": {
+    "Apple___Apple_scab": 630,
+    "Apple___Black_rot": 621,
+    "Apple___Cedar_apple_rust": 275,
+    "Apple___healthy": 1645,
+    "Blueberry___healthy": 1502,
+    "Cherry_(including_sour)___Powdery_mildew": 1052,
+    "Cherry_(including_sour)___healthy": 854,
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": 513,
+    "Corn_(maize)___Common_rust_": 1192,
+    "Corn_(maize)___Northern_Leaf_Blight": 985,
+    "Corn_(maize)___healthy": 1162,
+    "Grape___Black_rot": 1180,
+    "Grape___Esca_(Black_Measles)": 1383,
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": 1076,
+    "Grape___healthy": 423,
+    "Orange___Haunglongbing_(Citrus_greening)": 5507,
+    "Peach___Bacterial_spot": 2297,
+    "Peach___healthy": 360,
+    "Pepper,_bell___Bacterial_spot": 997,
+    "Pepper,_bell___healthy": 1478,
+    "Potato___Early_blight": 1000,
+    "Potato___Late_blight": 1000,
+    "Potato___healthy": 152,
+    "Raspberry___healthy": 371,
+    "Soybean___healthy": 5090,
+    "Squash___Powdery_mildew": 1835,
+    "Strawberry___Leaf_scorch": 1109,
+    "Strawberry___healthy": 456,
+    "Tomato___Bacterial_spot": 2127,
+    "Tomato___Early_blight": 1000,
+    "Tomato___Late_blight": 1909,
+    "Tomato___Leaf_Mold": 952,
+    "Tomato___Septoria_leaf_spot": 1771,
+    "Tomato___Spider_mites Two-spotted_spider_mite": 1676,
+    "Tomato___Target_Spot": 1404,
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 5357,
+    "Tomato___Tomato_mosaic_virus": 373,
+    "Tomato___healthy": 1591
+  },
+  "class_by_split": {
+    "Apple___Apple_scab": {
+      "test": 127,
+      "train": 503
+    },
+    "Apple___Black_rot": {
+      "test": 146,
+      "train": 475
+    },
+    "Apple___Cedar_apple_rust": {
+      "test": 52,
+      "train": 223
+    },
+    "Apple___healthy": {
+      "test": 286,
+      "train": 1359
+    },
+    "Blueberry___healthy": {
+      "test": 324,
+      "train": 1178
+    },
+    "Cherry_(including_sour)___Powdery_mildew": {
+      "test": 219,
+      "train": 833
+    },
+    "Cherry_(including_sour)___healthy": {
+      "test": 123,
+      "train": 731
+    },
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+      "test": 107,
+      "train": 406
+    },
+    "Corn_(maize)___Common_rust_": {
+      "test": 217,
+      "train": 975
+    },
+    "Corn_(maize)___Northern_Leaf_Blight": {
+      "test": 220,
+      "train": 765
+    },
+    "Corn_(maize)___healthy": {
+      "test": 250,
+      "train": 912
+    },
+    "Grape___Black_rot": {
+      "test": 168,
+      "train": 1012
+    },
+    "Grape___Esca_(Black_Measles)": {
+      "test": 284,
+      "train": 1099
+    },
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+      "test": 204,
+      "train": 872
+    },
+    "Grape___healthy": {
+      "test": 100,
+      "train": 323
+    },
+    "Orange___Haunglongbing_(Citrus_greening)": {
+      "test": 980,
+      "train": 4527
+    },
+    "Peach___Bacterial_spot": {
+      "test": 542,
+      "train": 1755
+    },
+    "Peach___healthy": {
+      "test": 71,
+      "train": 289
+    },
+    "Pepper,_bell___Bacterial_spot": {
+      "test": 166,
+      "train": 831
+    },
+    "Pepper,_bell___healthy": {
+      "test": 283,
+      "train": 1195
+    },
+    "Potato___Early_blight": {
+      "test": 164,
+      "train": 836
+    },
+    "Potato___Late_blight": {
+      "test": 212,
+      "train": 788
+    },
+    "Potato___healthy": {
+      "test": 32,
+      "train": 120
+    },
+    "Raspberry___healthy": {
+      "test": 162,
+      "train": 209
+    },
+    "Soybean___healthy": {
+      "test": 973,
+      "train": 4117
+    },
+    "Squash___Powdery_mildew": {
+      "test": 378,
+      "train": 1457
+    },
+    "Strawberry___Leaf_scorch": {
+      "test": 200,
+      "train": 909
+    },
+    "Strawberry___healthy": {
+      "test": 80,
+      "train": 376
+    },
+    "Tomato___Bacterial_spot": {
+      "test": 436,
+      "train": 1691
+    },
+    "Tomato___Early_blight": {
+      "test": 215,
+      "train": 785
+    },
+    "Tomato___Late_blight": {
+      "test": 375,
+      "train": 1534
+    },
+    "Tomato___Leaf_Mold": {
+      "test": 172,
+      "train": 780
+    },
+    "Tomato___Septoria_leaf_spot": {
+      "test": 337,
+      "train": 1434
+    },
+    "Tomato___Spider_mites Two-spotted_spider_mite": {
+      "test": 320,
+      "train": 1356
+    },
+    "Tomato___Target_Spot": {
+      "test": 288,
+      "train": 1116
+    },
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+      "test": 1100,
+      "train": 4257
+    },
+    "Tomato___Tomato_mosaic_virus": {
+      "test": 66,
+      "train": 307
+    },
+    "Tomato___healthy": {
+      "test": 330,
+      "train": 1261
+    }
+  },
+  "imbalance": {
+    "max_to_min_ratio": 36.23,
+    "smallest_class": "Potato___healthy",
+    "largest_class": "Orange___Haunglongbing_(Citrus_greening)"
+  },
+  "content_digest": "0299ceda7edb5edb7615040bb54f932c7d5d0ea38ff0d7ffaea614d036abe277",
+  "duplicates": {
+    "exact_groups": 21,
+    "total_extra_copies": 21,
+    "cross_split_leakage": {
+      "test->train": 5
+    },
+    "groups_preview": [
+      [
+        {
+          "path": "raw/color/Apple___healthy/11beda66-01e9-4bfd-be37-c0f8646d1478___RS_HL 6271.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Apple___healthy/13298d36-4425-437d-ae8e-c7d70e200084___RS_HL 6271.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Apple___healthy/14896dc0-688d-456f-b5ec-a037695b0193___RS_HL 6268.JPG",
+          "split": "test"
+        },
+        {
+          "path": "raw/color/Apple___healthy/c21cf428-bfc3-4710-b5d2-69d1c0e94748___RS_HL 6268.JPG",
+          "split": "test"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Apple___healthy/1ab5e019-e5f0-4d8e-a252-94cb0aab8b0a___RS_HL 6269.JPG",
+          "split": "test"
+        },
+        {
+          "path": "raw/color/Apple___healthy/3673d121-b5de-481c-b057-d4ee5b4959b1___RS_HL 6269.JPG",
+          "split": "test"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Apple___healthy/3d075f90-7002-4c45-abc0-4f35ee49aa79___RS_HL 6272.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Apple___healthy/acb21cc2-8d65-4880-a7bb-dcc1eab1564b___RS_HL 6272.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Apple___healthy/5192db55-4aa7-421c-92d4-c2dac79e7379___RS_HL 6273.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Apple___healthy/9b75de13-d4b0-4b3f-988c-3e9926eef957___RS_HL 6273.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Apple___healthy/ced4e27a-5eff-4190-a33a-cdc3d84c811e___RS_HL 6270.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Apple___healthy/dc18b924-f172-445d-8fed-61445d437aaa___RS_HL 6270.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Apple___healthy/f2cda910-55c7-46d7-b1a2-9a3bb9792148___RS_HL 6274.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Apple___healthy/fdbfa6f7-f887-442d-8df1-1f0cf839fc4d___RS_HL 6274.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___Late_blight/1a69b38b-c4eb-42c4-9584-bcb14fb8db0c___GHLB2 Leaf 9011.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___Late_blight/2c47b891-3c97-48f1-a2cc-5aa53d3a1148___GHLB2 Leaf 9011.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___Late_blight/3fae9c64-18f0-4a67-9f97-554248bb1bed___GHLB_PS Leaf 24 Day 16.jpg",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___Late_blight/5de6da85-f8c4-48c4-b463-3e6bd78884cc___GHLB_PS Leaf 24 Day 16.jpg",
+          "split": "test"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___Late_blight/48c55974-9fe9-4f4b-94f7-c8cd127d1e05___GHLB_PS Leaf 23.7 Day 13.jpg",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___Late_blight/bd4f09bd-ee85-4ab1-bce0-8cde3fdd7f1b___GHLB_PS Leaf 23.7 Day 13.jpg",
+          "split": "test"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___Late_blight/5688ea99-c949-41d0-bbab-9cbf0ffb8bcd___GHLB2 Leaf 8677.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___Late_blight/e20107e7-137f-400e-817f-5dc4c58e5d70___GHLB2 Leaf 8677.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___Late_blight/5f21282c-e2ef-4c4a-ace1-b5701fe7effc___GHLB2 Leaf 8999.JPG",
+          "split": "test"
+        },
+        {
+          "path": "raw/color/Tomato___Late_blight/e5d707cd-077c-43af-bda9-6138e516ff51___GHLB2 Leaf 8999.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___Late_blight/861d8b00-57a4-46b0-b51a-09d102dbe119___GHLB_PS Leaf 24 Day 13.jpg",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___Late_blight/d82b634e-9a19-497b-b698-aaf100d622a1___GHLB_PS Leaf 24 Day 13.jpg",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___Late_blight/98586693-fe1f-4ea0-8e27-4501b61cf09b___GHLB_PS Leaf 23.5 Day 13.jpg",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___Late_blight/c1775bad-7c02-41fb-bb7d-f8df91d60ac3___GHLB_PS Leaf 23.5 Day 13.jpg",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___Late_blight/d6e6897a-5083-4914-9903-804c5684a956___GHLB2 Leaf 102.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___Late_blight/d81682aa-746b-4e07-af2b-52ebb6f4c017___GHLB2 Leaf 102.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___healthy/068e324c-faf6-40d6-8f83-578907f1cac5___GH_HL Leaf 466.1.JPG",
+          "split": "test"
+        },
+        {
+          "path": "raw/color/Tomato___healthy/34c81c57-e1fa-49dd-a49d-34fe8b2385fe___GH_HL Leaf 466.1.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___healthy/1af0bfe1-4bcf-4b8b-be66-5d0953eb647e___GH_HL Leaf 482.2.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___healthy/cfd491d6-4af5-4728-8f0e-0d330a07174a___GH_HL Leaf 482.2.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___healthy/37203047-d8ba-43f7-b31e-d496c41c569c___GH_HL Leaf 389.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___healthy/505465db-407b-4e0a-8110-7479dad5261c___GH_HL Leaf 389.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___healthy/37aad83b-7ff8-4b35-b3ed-fb8e0f54910b___GH_HL Leaf 342.1.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___healthy/e786ac89-29fe-47e3-b49e-b9a9ee7edd9d___GH_HL Leaf 342.1.JPG",
+          "split": "train"
+        }
+      ],
+      [
+        {
+          "path": "raw/color/Tomato___healthy/488feb1c-4b9f-44e7-8aa6-4103a9601f5f___GH_HL Leaf 434.JPG",
+          "split": "train"
+        },
+        {
+          "path": "raw/color/Tomato___healthy/a5de43e7-fc2f-4a14-a8e6-c0f2f94c84f1___GH_HL Leaf 434.JPG",
+          "split": "train"
+        }
+      ]
+    ]
+  },
+  "files": null,
+  "files_included": false,
+  "warnings": [
+    "Манифест содержит метаданные и контрольные суммы; изображения не копируются в репозиторий.",
+    "Найдено групп точных дубликатов: 21.",
+    "Есть точные дубликаты между сплитами — проверьте утечку до обучения."
+  ]
+}

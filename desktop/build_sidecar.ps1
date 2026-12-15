@@ -12,7 +12,7 @@ try {
     & $python (Join-Path $root "tools\fetch_ocr_models.py")
   }
   $agroData = @()
-  foreach ($modelName in @("plantvillage-mobilenetv3", "plantdoc-mobilenetv3-v2")) {
+  foreach ($modelName in @("plantvillage-mobilenetv3", "plantdoc-mobilenetv3-clean")) {
     $agroModel = Join-Path $root "models\agro\$modelName"
     if (Test-Path (Join-Path $agroModel "model.onnx")) {
       $agroData += @("--add-data", "$agroModel;models/agro/$modelName")

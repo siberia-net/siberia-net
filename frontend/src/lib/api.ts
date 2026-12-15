@@ -17,7 +17,7 @@ export type Review = {
   updated_at: string;
 };
 
-export type Reviews = Record<string, Review>;
+type Reviews = Record<string, Review>;
 
 export type Analysis = {
   analysis_id: string;
@@ -754,7 +754,7 @@ export type KardonDocument = {
   text?: string;
 };
 
-export type SearchHit = {
+type SearchHit = {
   doc_id: string;
   kind: string;
   title: string;
@@ -1102,7 +1102,7 @@ export function planModel(modelId: string, vramMb = 0): Promise<{
   return request(`/api/models/plan?model_id=${encodeURIComponent(modelId)}&vram_mb=${vramMb}`);
 }
 
-export type AgroSector = {
+type AgroSector = {
   sector_id: string;
   lat: number;
   lon: number;
@@ -1254,20 +1254,6 @@ export function getAgroExchanges(limit = 8): Promise<{ items: AgroExchangeRecord
   return request(`/api/agro/exchanges?limit=${limit}`);
 }
 
-export type AgroEconomics = {
-  service_cost_total: number;
-  service_hours_total: number;
-  service_records: number;
-  service_by_kind: Record<string, number>;
-  equipment_count: number;
-  area_ha: number;
-  service_cost_per_ha: number | null;
-};
-
-export function getAgroEconomics(): Promise<AgroEconomics> {
-  return request("/api/agro/economics");
-}
-
 export type AgroEquipment = {
   equipment_id: string;
   name: string;
@@ -1369,14 +1355,21 @@ export type AgroModelInfo = {
     temperature?: number;
     fitted_on?: string;
     note?: string;
+    dataset?: string;
     test?: {
       accuracy?: number;
+      accuracy_ci95?: number[] | null;
       nll_before?: number;
       nll_after?: number;
       brier_before?: number;
       brier_after?: number;
       ece_before?: number;
       ece_after?: number;
+      test_images?: number;
+      errors?: number;
+      selective?: Array<{ threshold: number; coverage: number; accepted: number; accuracy: number | null; abstained: number }>;
+      risk_coverage?: Array<{ coverage: number; accepted: number; accuracy: number | null; risk: number | null }>;
+      band_accuracy?: Array<{ band: string; low: number; high: number; images: number; coverage: number; accuracy: number | null; errors: number }>;
     };
   } | null;
   metrics: {
@@ -1412,6 +1405,8 @@ export type AgroDiagnosis = {
     temperature?: number;
     field_accuracy?: number;
     ece_after?: number;
+    specialist_review_required?: boolean;
+    empirical?: { accuracy?: number | null; images?: number; coverage?: number; errors?: number; source?: string };
     thresholds?: { low: number; high: number };
   };
   calibration?: {
@@ -1462,22 +1457,6 @@ export function diagnoseBatch(
   return request("/api/agro/diagnose/batch", { method: "POST", body: form });
 }
 
-export function reviewObservation(
-  id: string,
-  decision: "confirm" | "correct" | "reject",
-  options?: { crop?: string; disease?: string; reviewer?: string },
-): Promise<{ observation: AgroObservation }> {
-  return request(`/api/agro/observations/${encodeURIComponent(id)}/review`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ decision, ...options }),
-  });
-}
-
-export function agroTrainingExportUrl(format: "jsonl" | "csv"): string {
-  return `/api/agro/training/export?format=${format}`;
-}
-
 export type OneCStatus = {
   configured: boolean;
   base_url: string;
@@ -1498,64 +1477,7 @@ export function previewOneC(planId: string): Promise<{ payload: Record<string, u
   return request(`/api/agro/plans/${encodeURIComponent(planId)}/1c/preview`);
 }
 
-export type AgroObservation = {
-  id: string;
-  created_at: string;
-  sector_id: string;
-  field_id?: string;
-  crop: string;
-  disease: string;
-  confidence: number;
-  needs_review: boolean;
-  model: string;
-  source: string;
-  image_sha256: string;
-  image_path?: string;
-  review_status?: string;
-  corrected_crop?: string;
-  corrected_disease?: string;
-  reviewer?: string;
-  reviewed_at?: string;
-  review_note?: string;
-};
-
-export function getAgroHistory(
-  limit = 8,
-  fieldId?: string,
-): Promise<{ items: AgroObservation[] }> {
-  const query = new URLSearchParams({ limit: String(limit) });
-  if (fieldId) query.set("field_id", fieldId);
-  return request(`/api/agro/history?${query.toString()}`);
-}
-
-export function searchAgroHistory(
-  text: string,
-  limit = 20,
-): Promise<{ query: string; items: AgroObservation[] }> {
-  const query = new URLSearchParams({ q: text, limit: String(limit) });
-  return request(`/api/agro/search?${query.toString()}`);
-}
-
-type AgroAnswerReference = {
-  type: string;
-  id: string;
-  label: string;
-  detail: string;
-};
-
-export type AgroAnswer = {
-  query: string;
-  answer: string;
-  references: AgroAnswerReference[];
-  counts: { observations: number; fields: number; equipment: number };
-};
-
-export function askAgro(question: string, limit = 5): Promise<AgroAnswer> {
-  const query = new URLSearchParams({ q: question, limit: String(limit) });
-  return request(`/api/agro/ask?${query.toString()}`);
-}
-
-export type AgroFieldRecord = {
+type AgroFieldRecord = {
   field_id: string;
   name: string;
   crop: string;
@@ -1567,10 +1489,6 @@ export type AgroFieldRecord = {
   created_at: string;
   updated_at: string;
 };
-
-export function getAgroFields(): Promise<{ items: AgroFieldRecord[] }> {
-  return request("/api/agro/fields");
-}
 
 export function createAgroField(body: {
   name: string;

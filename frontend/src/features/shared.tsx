@@ -294,3 +294,46 @@ export function Spinner({ label = "Сохраняем…" }: { label?: string })
   );
 }
 
+export function RiskCoverageChart({
+  rows,
+}: {
+  rows: Array<{ coverage: number; accepted: number; accuracy: number | null; risk: number | null }>;
+}) {
+  const points = rows.filter((row) => row.accuracy != null).map((row, index) => ({ ...row, index }));
+  if (points.length < 2) return null;
+  const width = 320;
+  const height = 176;
+  const pad = { left: 38, right: 14, top: 14, bottom: 28 };
+  const x = (coverage: number) => pad.left + coverage * (width - pad.left - pad.right);
+  const y = (accuracy: number) => pad.top + (1 - accuracy) * (height - pad.top - pad.bottom);
+  const line = points.map((point, index) => `${index === 0 ? "M" : "L"}${x(point.coverage).toFixed(1)},${y(point.accuracy || 0).toFixed(1)}`).join(" ");
+  const area = `${line} L${x(points[points.length - 1].coverage).toFixed(1)},${y(0)} L${x(points[0].coverage).toFixed(1)},${y(0)} Z`;
+  return (
+    <figure className="k2-rc-chart">
+      <figcaption>
+        <b>Risk–coverage</b>
+        <span>Точность принятых кадров в зависимости от доли принятых; независимый тест модели.</span>
+      </figcaption>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Кривая риск-покрытие: доля принятых кадров и точность">
+        {[0, 25, 50, 75, 100].map((tick) => (
+          <g key={tick}>
+            <line x1={pad.left} x2={width - pad.right} y1={y(tick / 100)} y2={y(tick / 100)} className="k2-chart-grid" />
+            <text x={pad.left - 7} y={y(tick / 100) + 4} textAnchor="end" className="k2-chart-axis">{tick}%</text>
+          </g>
+        ))}
+        {[0, 25, 50, 75, 100].map((tick) => (
+          <text key={tick} x={x(tick / 100)} y={height - 10} textAnchor="middle" className="k2-chart-axis">{tick}%</text>
+        ))}
+        <path d={area} className="k2-rc-area" />
+        <path d={line} className="k2-rc-line" pathLength={1} />
+        {points.map((point) => (
+          <circle key={point.coverage} cx={x(point.coverage)} cy={y(point.accuracy || 0)} r="3.4" className="k2-rc-dot">
+            <title>{`Принято ${point.accepted} кадров (${Math.round(point.coverage * 100)}%): точность ${Math.round((point.accuracy || 0) * 100)}%`}</title>
+          </circle>
+        ))}
+      </svg>
+      <p className="k2-fine">Чем выше кривая, тем лучше: при 100% покрытии точность равна общей точности модели; отказ от части кадров повышает точность принятых, но требует проверки отклонённых.</p>
+    </figure>
+  );
+}
+

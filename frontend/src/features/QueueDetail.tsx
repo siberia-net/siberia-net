@@ -285,6 +285,19 @@ export function QueueDetail({
           <div><dt>Статус проверки</dt><dd>{item.status}</dd></div>
           <div><dt>Возраст</dt><dd>{item.evidence.age_days} дн.</dd></div>
         </dl>
+        {item.evidence.assessment ? (
+          <section className="k2-detail-section">
+            <h3>KARDON Evidence</h3>
+            <dl className="k2-facts is-two">
+              <div><dt>Применимость</dt><dd>{item.evidence.assessment.applicability.label}</dd></div>
+              <div><dt>Домен</dt><dd>{item.evidence.assessment.applicability.domain.label}</dd></div>
+              <div><dt>Протокол данных</dt><dd>{item.evidence.assessment.provenance.manifest || item.evidence.assessment.provenance.dataset || "—"}</dd></div>
+              <div><dt>История проверок</dt><dd>{item.evidence.assessment.review.history_entries} записей</dd></div>
+            </dl>
+            <p className="k2-fine">{item.evidence.assessment.recommended_action}</p>
+            <p className="k2-fine">{item.evidence.assessment.confidence.threshold_note}</p>
+          </section>
+        ) : null}
         {item.evidence.model.alternatives && item.evidence.model.alternatives.length ? (
           <div className="k2-alternatives">
             <span className="k2-label">Альтернативные версии модели</span>
