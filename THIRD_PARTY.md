@@ -60,6 +60,24 @@
 - **motiondivision/motion**, **@react-three/drei**, **postprocessing** — не подключались: текущие анимации решены CSS/View Transitions API и существующими R3F-сценами, дополнительные зависимости не дали бы измеримого выигрыша.
 
 
+## KARDON Demo Experience 2.0.1 — материалы и лицензии
+
+Встроенный пакет `demo_pack/` (73 материала, 8,11 МиБ) использует только отдельные файлы
+открытых источников; полные датасеты не включены. Точные авторы, URL, лицензии и SHA-256 —
+в `demo_pack/manifest.json`.
+
+| Источник | Лицензия | Использование |
+| --- | --- | --- |
+| PlantDoc (`pratikkayal/PlantDoc-Dataset`) | CC-BY-4.0 | 12 полевых фото clean-теста + 2 производных учебных ухудшения |
+| PlantVillage (`mohanty/PlantVillage`) | CC-BY-SA-3.0 | 8 лабораторных фото clean-теста |
+| Wikimedia Commons: NASA / NASA Earth Observatory / USGS, U.S. Forest Service, U.S. Fish and Wildlife Service, NOAA, VOA, NARA, фотографы CC0/CC BY/CC BY-SA | Public domain, CC0-1.0, CC BY 2.0/4.0, CC BY-SA 3.0/4.0 | 4 снимка Landsat, 5 фото растительности, 6 фото пожара/дыма/негативов, 9 гражданских фото |
+| GroMo25 (`MrigLabIITRopar/GroMo25`, IIT Ropar) | CC-BY-4.0 | 18 фото пшеницы и редиса (дни 1/10/20); фон отделён цветовой маской для учебной морфометрии |
+| KARDON (сгенерировано) | CC0-1.0 / учебные материалы KARDON | 6 PDF + 2 скана без персональных данных, учебный калибровочный лист, синтетическое облако точек PLY |
+
+Новые программные зависимости для KARDON Demo Experience не добавлялись: используются
+существующие FastAPI/httpx, React/TypeScript, KARDON Charts, three.js/R3F и локальный
+процесс-воркер KARDON.
+
 ## KARDON 2.0 — новые принципы без новых зависимостей
 
 - **KARDON Intelligence, экономика, BioLab, задачи, отчёты 2.0** — собственный код проекта (`kardon/core/intelligence.py`, `economics.py`, `biolab.py`, `tasks.py`, `kardon/reports/intelligence.py`), без добавления сторонних библиотек.

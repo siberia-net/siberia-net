@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { apiUrl } from "../lib/api";
 import { friendlyError, formatDate, formatRub } from "../lib/format";
 import {
   GroupedBarChart,
@@ -240,10 +241,10 @@ export function EconomicsPanel({ fieldId }: { fieldId: string }) {
             </p>
           </div>
           <div className="k2-link-row">
-            <a className="k2-btn is-ghost is-small" href={`/api/intelligence/reports/economics/${fieldId}.pdf`} target="_blank" rel="noreferrer">
+            <a className="k2-btn is-ghost is-small" href={apiUrl(`/api/intelligence/reports/economics/${fieldId}.pdf`)} target="_blank" rel="noreferrer">
               PDF отчёта
             </a>
-            <a className="k2-btn is-ghost is-small" href={`/api/intelligence/reports/economics/${fieldId}.csv`}>
+            <a className="k2-btn is-ghost is-small" href={apiUrl(`/api/intelligence/reports/economics/${fieldId}.csv`)}>
               CSV
             </a>
           </div>

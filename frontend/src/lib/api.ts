@@ -231,10 +231,24 @@ export function lanHeaders(): Record<string, string> {
   }
 }
 
+let apiProfile: "real" | "demo" = "real";
+
+export function setApiProfile(profile: "real" | "demo"): void {
+  apiProfile = profile;
+}
+
+/** Prefix local API URLs when an embedded demo module works against the isolated demo profile. */
+export function apiUrl(url: string): string {
+  if (!url || apiProfile !== "demo") return url;
+  if (!url.startsWith("/api/")) return url;
+  if (url.startsWith("/api/demo/")) return url;
+  return `/api/demo/backend${url}`;
+}
+
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   for (const [key, value] of Object.entries(lanHeaders())) headers.set(key, value);
-  const response = await fetch(url, { ...init, headers });
+  const response = await fetch(apiUrl(url), { ...init, headers });
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
     try {
@@ -542,7 +556,7 @@ export function uploadTerrainModel(
 ): Promise<TerrainModel> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/terrain/models");
+    xhr.open("POST", apiUrl("/api/terrain/models"));
     for (const [key, value] of Object.entries(lanHeaders())) xhr.setRequestHeader(key, value);
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
@@ -572,7 +586,7 @@ export async function deleteTerrainModel(id: string): Promise<void> {
 }
 
 export async function fetchTerrainBinary(path: string): Promise<ArrayBuffer> {
-  const response = await fetch(path, { headers: lanHeaders() });
+  const response = await fetch(apiUrl(path), { headers: lanHeaders() });
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
     try {
@@ -940,7 +954,7 @@ export function importModelFile(
 ): Promise<{ ok: boolean; model_id: string; sha256: string; size_mb: number }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/models/import");
+    xhr.open("POST", apiUrl("/api/models/import"));
     for (const [key, value] of Object.entries(lanHeaders())) xhr.setRequestHeader(key, value);
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
@@ -1064,7 +1078,7 @@ export function uploadImagery(
 ): Promise<ImageryItem> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/imagery");
+    xhr.open("POST", apiUrl("/api/imagery"));
     for (const [key, value] of Object.entries(lanHeaders())) xhr.setRequestHeader(key, value);
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
@@ -1237,11 +1251,11 @@ export function approveAgroPlan(planId: string, operator: string): Promise<{ pla
 }
 
 export function agroExportUrl(planId: string, format: "csv" | "json" | "xml"): string {
-  return `/api/agro/plans/${encodeURIComponent(planId)}/export?format=${format}`;
+  return apiUrl(`/api/agro/plans/${encodeURIComponent(planId)}/export?format=${format}`);
 }
 
 export function agroReportUrl(planId: string): string {
-  return `/api/agro/plans/${encodeURIComponent(planId)}/report.pdf`;
+  return apiUrl(`/api/agro/plans/${encodeURIComponent(planId)}/report.pdf`);
 }
 
 export type AgroExchangePreview = {
@@ -1273,15 +1287,15 @@ export function previewAgroExchange(planId: string): Promise<AgroExchangePreview
 }
 
 export function agroExchangeUrl(planId: string, format: "xml" | "csv"): string {
-  return `/api/agro/plans/${encodeURIComponent(planId)}/exchange?format=${format}`;
+  return apiUrl(`/api/agro/plans/${encodeURIComponent(planId)}/exchange?format=${format}`);
 }
 
 export function agroServiceReportUrl(equipmentId: string): string {
-  return `/api/agro/equipment/${encodeURIComponent(equipmentId)}/service.pdf`;
+  return apiUrl(`/api/agro/equipment/${encodeURIComponent(equipmentId)}/service.pdf`);
 }
 
 export function agroSummaryUrl(): string {
-  return "/api/agro/summary.pdf";
+  return apiUrl("/api/agro/summary.pdf");
 }
 
 export function getAgroExchanges(limit = 8): Promise<{ items: AgroExchangeRecord[] }> {

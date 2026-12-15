@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  apiUrl,
   deleteDocument,
   getCapabilities,
   getDocument,
@@ -330,7 +331,7 @@ export function Documents() {
                   {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
                 </select>
                 <button type="button" className="k2-btn is-small" onClick={() => void report()} disabled={Boolean(busy)}>Отчёт PDF</button>
-                <a className="k2-btn is-ghost is-small" href={`/api/documents/${document.id}/text`} download={`${document.id}.txt`}>Текст</a>
+                <a className="k2-btn is-ghost is-small" href={apiUrl(`/api/documents/${document.id}/text`)} download={`${document.id}.txt`}>Текст</a>
                 <button type="button" className="k2-btn is-ghost is-small" onClick={() => void remove()} disabled={Boolean(busy)}>Удалить</button>
               </div>
               {requisites(document).length ? (
@@ -340,7 +341,7 @@ export function Documents() {
               ) : null}
               <div className="k2-docs-viewer">
                 <figure className="k2-docs-page">
-                  <img src={`/api/documents/${document.id}/pages/${page}`} alt={`Страница ${page + 1} документа «${document.title}»`} loading="lazy" />
+                  <img src={apiUrl(`/api/documents/${document.id}/pages/${page}`)} alt={`Страница ${page + 1} документа «${document.title}»`} loading="lazy" />
                   <figcaption>
                     <button type="button" className="k2-btn is-ghost is-small" onClick={() => setPage((value) => Math.max(0, value - 1))} disabled={page === 0}>Назад</button>
                     <span>стр. {page + 1} из {document.pages}</span>

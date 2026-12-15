@@ -5,6 +5,7 @@ export type GoFn = (section: string, params?: Record<string, string | undefined>
 
 export type IconName =
   | "overview"
+  | "demos"
   | "fields"
   | "surveys"
   | "analysis"
@@ -29,6 +30,7 @@ export type IconName =
 
 const ICONS: Record<IconName, ReactNode> = {
   overview: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
+  demos: <><path d="M3 5.5 8 3l4 2.5L17 3l4 2.5v13L16 21l-5-2.5L7 21l-4-2.5v-13Z" /><path d="M8 3v15.5M16 5.5V21" /><path d="m11.5 10.5 2.2 2.2 2.8-3" /></>,
   fields: <><path d="M4 19V7l8-4 8 4v12" /><path d="M4 11h16M4 15h16M9 3v16M15 3v16" /></>,
   surveys: <><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8" cy="10" r="1.6" /><path d="m21 15-4.5-4.5L9 18" /></>,
   analysis: <><path d="M4 20V6a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" /><path d="M14 4v5h5M8 14l2.2 2.2L15 11" /></>,

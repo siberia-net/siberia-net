@@ -26,6 +26,7 @@ kardon/ (Python 3.12+, FastAPI)
   api/server.py                сборка приложения, проекты/серии/анализ, отчёты, раздача static/
   api/core_api.py              /api/intelligence (обзор, очередь, поля, экономика, отчёты, learning), /api/tasks
   api/biolab_api.py            /api/biolab (исследования, группы, снимки, экспорт)
+  api/demo_api.py              /api/demo (каталог, подготовка, видимость, материалы, прокси демо-профиля)
   api/agro_api.py              /api/agro (паспорта полей, диагностика, наблюдения, планы, техника, 1С)
   api/intelligence_api.py      модели, онбординг, документы, шаблоны отчётов
   api/product_api.py           диагностика, бэкапы, организация, плагины, сравнение моделей
@@ -43,6 +44,7 @@ kardon/ (Python 3.12+, FastAPI)
     evidence.py                паспорт кадра, аудит, подпись отчётов Ed25519
     model_manager.py / model_registry.py  реестр, SHA-256, комплекты, загрузка
     onboarding.py / imagery.py / terrain.py / jobs.py / learning.py
+    demo_experience.py           встроенный demo_pack, изолированный профиль/воркер, подготовка, сброс/удаление
   agro/                        планировщик, риски, диагностика листьев, БД полей/техники, 1С, PDF
   vision/                      классификаторы, детектор, растительность (ExG/VARI/GLI), качество, агрегация
   lab/                         детектор объектов YOLOS-tiny (совместимый режим)
@@ -54,6 +56,8 @@ static/                        собранный frontend, который от�
 ```
 
 Backend — один процесс FastAPI; интерфейс — статическая сборка, которую он же отдаёт. Отдельного сервера для UI и обязательной СУБД нет: данные лежат в SQLite и файлах в `data/` (каталог переопределяется `KARDON_DATA_DIR`, путь БД — `KARDON_RESULTS_DB`).
+
+**KARDON Demo Experience (2.0.1)** — расширение существующей архитектуры без параллельного стека. Неизменяемый пакет `demo_pack/` (манифест `kardon.demo-pack/1`, 73 материала, SHA-256, лицензии) поставляется внутри sidecar. При первом открытии раздела «Демонстрации» основной backend запускает отдельный процесс того же `kardon-server`/`python -m kardon.api` с `KARDON_DATA_DIR=<данные>/demo-experience/profile`, `KARDON_RESULTS_DB=<...>/results.db` и `KARDON_DEMO_WORKER=1`; воркер получает `KARDON_DEMO_PARENT_PID` и завершается при исчезновении основного процесса. Подготовка (`prepare`) наполняет изолированную БД через обычный HTTP API воркера реальной диагностикой, съёмками, BioLab, OCR, экономикой и отчётом. Запросы интерфейса к демо-профилю идут через прокси `/api/demo/backend/...` (URL в JSON переписываются на прокси); материалы отдаются из `/api/demo/materials/{id}`. Сброс удаляет только `demo-experience` и повторяет подготовку; удаление очищает каталог; видимость хранится в настройке основного профиля. Реальные БД, поля, проекты, отчёты и настройки не затрагиваются. Frontend: `features/Demos.tsx` (галерея, режим презентации, встраивание существующих модулей через `DemoProfileBoundary`), `features/DemoStages.tsx` (реальные сценарии с запуском инференса), `features/DemoSettings.tsx`, `lib/demoApi.ts`.
 
 ## 3. Маршруты интерфейса
 

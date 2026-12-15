@@ -2,6 +2,47 @@
 
 Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
 
+## 2026-12-15 · KARDON 2.0.1 Final Demo Edition: встроенная демонстрационная среда
+
+- **Demo Experience:** собран `demo_pack/` (73 материала, 8 508 093 байт; 74 файла с
+  манифестом 8 634 725 байт): PlantDoc clean (12 + 2 производных ухудшения, CC-BY-4.0),
+  PlantVillage clean (8, CC-BY-SA-3.0), Wikimedia Commons (4 Landsat, 5 растительности,
+  6 пожар/дым/негативы, 9 гражданских фото; public domain/CC0/CC BY/CC BY-SA), GroMo25
+  (18 фото пшеницы и редиса, CC-BY-4.0; фон отделён цветовой маской для морфометрии),
+  синтетические учебные документы (6 PDF + 2 скана), калибровочный лист и PLY-облако
+  (37 400 точек). Манифест с SHA-256, авторами, лицензиями и URL.
+- **Backend:** `kardon/core/demo_experience.py` и `kardon/api/demo_api.py` — изолированный
+  демо-профиль (`demo-experience/profile`, отдельная БД) в отдельном worker-процессе с
+  прокси `/api/demo/backend/...`; автоматическая подготовка при первом открытии (~15 с),
+  реальная диагностика/съёмки/BioLab/OCR/экономика/отчёт; сброс/восстановление, скрытие,
+  удаление, видимость; watchdog и завершение дерева процессов; `demo_pack` в sidecar.
+  `build_sidecar.ps1` проверяет SHA-256 всех материалов после копирования.
+- **Frontend:** `features/Demos.tsx` (галерея, featured-проект, 3 маршрута презентации,
+  встраивание существующих модулей через `DemoProfileBoundary`), `DemoStages.tsx`
+  (объекты, пожар/дым, растения с полевой/лабораторной моделью и пакетным анализом,
+  спутник, растительность, Evidence), `DemoSettings.tsx`, `lib/demoApi.ts`,
+  `styles/kardon/demos.css`; первый запуск — два действия «Начать работу» / «Посмотреть
+  возможности KARDON»; «Демонстрации» в меню, «Обзоре» и «Настройках». Реальные
+  вычисления и время анализа отображаются в интерфейсе; сложные случаи и ограничения
+  показаны честно.
+- **Версия и сборка:** 2.0.1 (синхронизированы package/Cargo/Tauri/pyproject). Собран
+  `KARDON_2.0.1_x64-full-setup.exe` — 942 828 745 байт (899,15 МиБ), SHA-256
+  `545D944328CB3EFAEE2EFF60C30F7B12AA71B41F15A0D9EAF6954B88D3EAFD66`; установщики
+  2.0.0/2.0.0-rc.3 сохранены без изменений.
+- **Проверки:** pytest 215 passed (включая `tests/test_demo_experience.py`), ruff/vulture/
+  knip/tsc чисто; Playwright — галерея, все сценарии, реальный инференс (13 детекций
+  YOLOS-tiny, огонь/дым, диагностика, ExG 72,8%), BioLab (18 измерений, 3D-PCA), экономика
+  (3D-поверхность), OCR (8 документов), Evidence, учебное хозяйство (8 разделов),
+  презентация, настройки (скрытие/показ/сброс/удаление/повторная подготовка), 390 px без
+  overflow, 0 ошибок консоли. Чистая установка Full Installer `/S /D=<temp>`: код 0,
+  1866 файлов, 909 453 936 байт, demo_pack 74 файла, модели 8 компонентов 0 mismatch;
+  frozen sidecar с очищенным PATH/недоступным Ollama/CPU: health 2.0.1, `degraded=[]`,
+  подготовка 13,4 с, реальные инференс/OCR/BioLab/экономика/PDF/3D/удаление; основная
+  установка v1.5.2 (SHA-256 `2856C62C…32EEF`, 5565 файлов) не тронута; деинсталляция
+  `/S` код 0, ярлыки и запись Uninstall восстановлены.
+- **Документация:** `docs/DEMO_EXPERIENCE.md`, release notes 2.0.1, краткая инструкция
+  пользователя, README, CHANGELOG, DEMO_SCRIPT, USER_GUIDE, THIRD_PARTY, ARCHITECTURE,
+  PERFORMANCE, скриншоты `docs/assets/v201-*.webp` (15).
 
 ## 2026-12-15 · KARDON 2.0.0 FINAL: Full Offline Installer, EfficientNet-B0, PlantVillage Clean, KARDON Charts
 

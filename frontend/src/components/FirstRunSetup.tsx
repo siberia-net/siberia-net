@@ -11,17 +11,19 @@ import {
   type SetupState,
 } from "../lib/api";
 import { errorMessage, formatMb } from "../lib/format";
+import { getDemoStatus } from "../lib/demoApi";
 import { ContourBand } from "./ContourBand";
 
 type Phase = "loading" | "ready" | "choose" | "installing" | "verifying" | "done" | "error";
 
 const ACTIVE_STATES = new Set(["queued", "downloading", "verifying"]);
 
-type Props = { force?: boolean; onClose: () => void };
+type Props = { force?: boolean; onClose: () => void; onOpenDemos?: () => void };
 
-export function FirstRunSetup({ force = false, onClose }: Props) {
+export function FirstRunSetup({ force = false, onClose, onOpenDemos }: Props) {
   const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
   const [setupState, setSetupState] = useState<SetupState | null>(null);
+  const [demoAvailable, setDemoAvailable] = useState(false);
   const [phase, setPhase] = useState<Phase>("loading");
   const [kitId, setKitId] = useState("");
   const [jobs, setJobs] = useState<Record<string, ModelJob>>({});
@@ -46,9 +48,10 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getModelCatalog(false), getSetupState()])
-      .then(([data, state]) => {
+    Promise.all([getModelCatalog(false), getSetupState(), getDemoStatus().catch(() => null)])
+      .then(([data, state, demoStatus]) => {
         if (cancelled) return;
+        setDemoAvailable(Boolean(demoStatus?.visible && demoStatus?.pack?.ok));
         setCatalog(data);
         const kits = data.kits ?? [];
         const preferred =
@@ -188,10 +191,12 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
     if (phase === "installing") cancelRef.current = true;
   };
 
-  const finishReady = async () => {
+  const finishReady = async (target: "work" | "demos" = "work") => {
     try {
       await completeSetup(false);
+      if (!mountedRef.current) return;
       onClose();
+      if (target === "demos") onOpenDemos?.();
     } catch (exc) {
       if (mountedRef.current) setError(errorMessage(exc));
     }
@@ -201,7 +206,7 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
     if (event.key !== "Escape" || busy) return;
     event.stopPropagation();
     if (phase === "ready") {
-      void finishReady();
+      void finishReady("work");
     } else if (phase === "choose" || phase === "error") {
       if (force) onClose();
       else void finish(true);
@@ -227,7 +232,7 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
               <h1 id="setup-title">KARDON готов к работе</h1>
               <p>
                 Локальные модели, база данных и анализ изображений уже установлены и проверены. Настройка не
-                требуется — можно сразу открыть рабочее пространство.
+                требуется — начните работу или посмотрите готовые демонстрации возможностей KARDON.
               </p>
             </div>
           ) : (
@@ -247,7 +252,7 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
               aria-label="Закрыть мастер"
               onClick={() => {
                 if (phase === "ready") {
-                  void finishReady();
+                  void finishReady("work");
                 } else if (phase === "choose" || phase === "error") {
                   if (force) onClose();
                   else void finish(true);
@@ -310,10 +315,20 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
               </details>
               {error ? <p className="workspace-alert" role="alert">{error}</p> : null}
               <div className="setup-actions">
-                <button type="button" className="btn btn-primary" onClick={() => void finishReady()}>
+                <button type="button" className="btn btn-primary" onClick={() => void finishReady("work")}>
                   Начать работу
                 </button>
+                {onOpenDemos && demoAvailable ? (
+                  <button type="button" className="btn" onClick={() => void finishReady("demos")}>
+                    Посмотреть возможности KARDON
+                  </button>
+                ) : null}
               </div>
+              {onOpenDemos && demoAvailable ? (
+                <p className="setup-ready-system">
+                  Демонстрации — готовые учебные фотографии, документы, 3D и научный эксперимент; их можно открыть в любой момент из раздела «Демонстрации».
+                </p>
+              ) : null}
             </div>
           </div>
         )}
@@ -332,6 +347,11 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
                   <button type="button" className="btn btn-primary" onClick={onClose}>
                     Открыть рабочее пространство
                   </button>
+                  {onOpenDemos && demoAvailable ? (
+                    <button type="button" className="btn" onClick={() => { onClose(); onOpenDemos(); }}>
+                      Посмотреть возможности KARDON
+                    </button>
+                  ) : null}
                 </div>
               </div>
             ) : (

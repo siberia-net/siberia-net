@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { getHealth, getSetupState } from "../lib/api";
+import { getDemoStatus } from "../lib/demoApi";
 import { CommandPalette, type PaletteAction } from "../components/CommandPalette";
 import { Overview } from "../features/Overview";
 import { Icon, LoadingBlock, type IconName } from "../features/shared";
@@ -15,8 +16,9 @@ const Reports = lazy(() => import("../features/Reports").then((module) => ({ def
 const Settings = lazy(() => import("../features/Settings").then((module) => ({ default: module.Settings })));
 const Surveys = lazy(() => import("../features/Surveys").then((module) => ({ default: module.Surveys })));
 const Tasks = lazy(() => import("../features/Tasks").then((module) => ({ default: module.Tasks })));
+const Demos = lazy(() => import("../features/Demos").then((module) => ({ default: module.Demos })));
 
-type Section = "overview" | "fields" | "surveys" | "analysis" | "tasks" | "biolab" | "reports" | "plan" | "settings";
+type Section = "overview" | "demos" | "fields" | "surveys" | "analysis" | "tasks" | "biolab" | "reports" | "plan" | "settings";
 
 type Route = {
   section: Section;
@@ -28,10 +30,15 @@ type Route = {
   tab: string;
   importOpen: boolean;
   newOpen: boolean;
+  demo: string;
+  presentation: string;
+  step: string;
+  material: string;
 };
 
 const SECTIONS: Array<{ id: Section; label: string; icon: IconName }> = [
   { id: "overview", label: "Обзор", icon: "overview" },
+  { id: "demos", label: "Демонстрации", icon: "demos" },
   { id: "fields", label: "Поля", icon: "fields" },
   { id: "surveys", label: "Съёмки", icon: "surveys" },
   { id: "analysis", label: "Анализ", icon: "analysis" },
@@ -45,6 +52,7 @@ const SECTIONS: Array<{ id: Section; label: string; icon: IconName }> = [
 const SECTION_IDS = new Set<string>(SECTIONS.map((section) => section.id));
 const TITLES: Record<Section, string> = {
   overview: "Обзор",
+  demos: "Демонстрации",
   fields: "Поля",
   surveys: "Съёмки",
   analysis: "Анализ",
@@ -65,6 +73,10 @@ const EMPTY_ROUTE: Route = {
   tab: "",
   importOpen: false,
   newOpen: false,
+  demo: "",
+  presentation: "",
+  step: "",
+  material: "",
 };
 
 function parseRoute(): Route {
@@ -94,6 +106,10 @@ function parseRoute(): Route {
     tab: params.get("tab") || "",
     importOpen: params.get("import") === "1",
     newOpen: params.get("new") === "1",
+    demo: params.get("demo") || "",
+    presentation: params.get("presentation") || "",
+    step: params.get("step") || "",
+    material: params.get("material") || "",
   };
 }
 
@@ -108,6 +124,10 @@ function buildUrl(route: Route): string {
   if (route.tab) params.set("tab", route.tab);
   if (route.importOpen) params.set("import", "1");
   if (route.newOpen) params.set("new", "1");
+  if (route.demo) params.set("demo", route.demo);
+  if (route.presentation) params.set("presentation", route.presentation);
+  if (route.step) params.set("step", route.step);
+  if (route.material) params.set("material", route.material);
   const query = params.toString();
   return `/workspace${query ? `?${query}` : ""}`;
 }
@@ -123,6 +143,10 @@ function routeFromParams(section: Section, params: Record<string, string | undef
     tab: params.tab || "",
     importOpen: params.import === "1",
     newOpen: params.new === "1",
+    demo: params.demo || "",
+    presentation: params.presentation || "",
+    step: params.step || "",
+    material: params.material || "",
   };
 }
 
@@ -135,6 +159,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   const [fieldCards, setFieldCards] = useState<FieldCard[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [version, setVersion] = useState("2.0");
+  const [demoVisible, setDemoVisible] = useState(true);
 
   useEffect(() => {
     const onPop = () => setRoute(parseRoute());
@@ -154,6 +179,15 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
       cancelled = true;
     };
   }, [forcedSetup]);
+
+  useEffect(() => {
+    const loadVisibility = () => {
+      getDemoStatus().then((state) => setDemoVisible(Boolean(state.visible))).catch(() => undefined);
+    };
+    loadVisibility();
+    window.addEventListener("kardon:demo-visibility", loadVisibility);
+    return () => window.removeEventListener("kardon:demo-visibility", loadVisibility);
+  }, []);
 
   useEffect(() => {
     document.title = `KARDON — ${TITLES[route.section]}`;
@@ -212,7 +246,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
 
   const paletteActions: PaletteAction[] = useMemo(() => {
     const actions: PaletteAction[] = [
-      ...SECTIONS.map((section) => ({
+      ...SECTIONS.filter((section) => section.id !== "demos" || demoVisible).map((section) => ({
         id: `section-${section.id}`,
         label: section.label,
         group: "Раздел",
@@ -283,7 +317,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
       })),
     ];
     return actions;
-  }, [fieldCards, go]);
+  }, [demoVisible, fieldCards, go]);
 
   return (
     <main className="k2-shell" id="workspace-main">
@@ -306,7 +340,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         </div>
 
         <nav className="k2-nav">
-          {SECTIONS.map((section) => (
+          {SECTIONS.filter((section) => section.id !== "demos" || demoVisible).map((section) => (
             <button
               key={section.id}
               type="button"
@@ -358,6 +392,15 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         <div className="k2-content">
           <Suspense fallback={<LoadingBlock label="Открываем раздел…" />}>
             {route.section === "overview" ? <Overview go={go} /> : null}
+            {route.section === "demos" ? (
+              <Demos
+                go={go}
+                demo={route.demo}
+                presentation={route.presentation}
+                step={route.step}
+                material={route.material}
+              />
+            ) : null}
             {route.section === "fields" ? (
               <Fields go={go} fieldId={route.field} projectId={route.project} openNew={route.newOpen} />
             ) : null}
@@ -401,7 +444,14 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
 
       {setupOpen ? (
         <Suspense fallback={null}>
-          <FirstRunSetup force onClose={() => setSetupOpen(false)} />
+          <FirstRunSetup
+            force
+            onClose={() => setSetupOpen(false)}
+            onOpenDemos={() => {
+              setSetupOpen(false);
+              go("demos", {});
+            }}
+          />
         </Suspense>
       ) : null}
 

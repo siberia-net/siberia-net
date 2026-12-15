@@ -4,50 +4,89 @@
 
 ## Текущая сборка
 
-- **KARDON 2.0.0** — завершённый релиз; официальный GitHub Release v2.0.0 опубликован 2026-12-15:
+- **KARDON 2.0.1 Final Demo Edition** — встроенная демонстрационная среда KARDON Demo Experience;
+  собрана и проверена 2026-12-15, публикуется патч-релизом v2.0.1 (v2.0.0 сохранён).
+- Основной установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_2.0.1_x64-full-setup.exe`
+  (**942 828 745 байт, 899,15 МиБ**, SHA-256 `545D944328CB3EFAEE2EFF60C30F7B12AA71B41F15A0D9EAF6954B88D3EAFD66`;
+  release notes — `docs/releases/KARDON-Agro-2.0.1.md`). Встроены sidecar, WebView2 Offline
+  Installer, модели 533,8 МБ (без изменений) и `demo_pack/` (73 материала, 8,11 МиБ; 13 сценариев,
+  3 маршрута презентации). Установщики 2.0.0 (`0F4643E8…F5CB7`, 934 683 158 байт) и 2.0.0-rc.3
+  сохранены без изменений.
+- **2.0.0:** официальный GitHub Release v2.0.0 опубликован 2026-12-15:
   https://github.com/siberia-net/siberia-net/releases/tag/v2.0.0.
-- Основной установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_2.0.0_x64-full-setup.exe`
-  (934683158 байт, 891.38 МиБ, SHA-256 `0F4643E801EC98D43F5A00AAF7CA6CF5118720F513E9ADED674CD8FFAF2F5CB7`;
-  release notes — `docs/releases/KARDON-Agro-2.0.0.md`). Дополнительно сохранены
-  `KARDON_2.0.0_x64-setup.exe` и прежний `KARDON_2.0.0-rc.3_x64-setup.exe`.
-- Backend: `kardon/` (`api`, `agro`, `core`, `vision`, `lab`, `reports`); frontend:
-  `frontend/` (+ `frontend/src/charts/` KARDON Charts); собранный UI — `static/`;
-  нативное ядро — `native/`; ML — `ml/`; модели — `models/` (`release-manifest.json`,
-  8 компонентов, 533,8 МБ).
+- Backend: `kardon/` (`api`, `agro`, `core`, `vision`, `lab`, `reports`; `api/demo_api.py`,
+  `core/demo_experience.py`); frontend: `frontend/` (+ `frontend/src/charts/` KARDON Charts,
+  `features/Demos.tsx`, `DemoStages.tsx`, `DemoSettings.tsx`, `styles/kardon/demos.css`);
+  собранный UI — `static/`; нативное ядро — `native/`; ML — `ml/`; модели — `models/`
+  (`release-manifest.json`, 8 компонентов, 533,8 МБ); демо-пакет — `demo_pack/`.
 
-## Что готово к 2.0.0
+## Что готово к 2.0.1
 
-- **Full Offline Installer:** sidecar со всей Python-средой, WebView2 Offline Installer,
-  локальные шрифты/ресурсы и весь комплект моделей (полевая EfficientNet-B0 PlantDoc
-  Clean, лабораторная PlantVillage Clean, wildfire RexNet, ViT fire/smoke, RetinaNet,
-  YOLOS-tiny, PP-OCRv5 Cyrillic + RapidOCR). Не требуются Python/Node/Git/Ollama/ PyTorch/
-  CUDA/VS Build Tools/ручная загрузка весов.
-- **Первый запуск:** автопроверка моделей/OnnxRuntime/БД/каталогов/нативного ядра и
-  простой экран «KARDON готов к работе»; мастер загрузки остаётся для режима без комплекта.
-- **ML:** полевая EfficientNet-B0 clean — accuracy 0.7032 (95% ДИ 0.6618–0.7415),
-  macro-F1 0.6834, T=0.9166 (val 0.7079); PlantVillage clean — 0.9921 / 0.9890, T=0.5494;
-  history и миграция профилей (`STATE_SCHEMA = 3`).
-- **KARDON Charts и визуализация:** SVГ-графики с подсказками/анимацией/экспортом,
-  2D/3D-чувствительность экономики, распределения/forest/корреляции/PCA/маски BioLab,
-  ML-аналитика (risk–coverage, надёжность, матрица ошибок, worst-class, per-class),
-  динамика полей, PDF-графики в светлой теме.
-- **Интерфейс/UX:** единый workspace, lazy-разделы, демо-профиль с первоочередной
-  карточкой, адаптивность 390 px без overflow, 24/24 Playwright-проверок, 0 ошибок консоли.
-- **Проверки:** pytest 213 passed; ruff/vulture(80%)/knip/tsc чисто;
-  sidecar smoke (старт 1.65 с, RSS 113.6 МБ);
-  чистая установка Full Installer и запуск без окружений в изолированном каталоге;
-  обновление rc.3 → 2.0.0 с сохранением данных; удаление; основная установка не тронута.
-- **Документация:** ML_EVALUATION, ARCHITECTURE, ALGORITHMS, DEVELOPMENT, PERFORMANCE,
-  TEAM_CONTRIBUTION, OSS_DECISIONS, DEMO_SCRIPT, USER_GUIDE, README, CHANGELOG,
-  release notes 2.0.0, models/README, THIRD_PARTY.
+- **Demo Experience:** раздел «Демонстрации» в боковом меню, «Обзоре» и «Настройках → Демонстрации»;
+  первый запуск предлагает два действия — «Начать работу» и «Посмотреть возможности KARDON».
+  Галерея 13 сценариев: учебное хозяйство KARDON (4 поля, паспорта, 9 наблюдений, 3 съёмки,
+  техника/ТО, план, задачи, экономика, 8 документов OCR, отчёты), компьютерное зрение
+  (YOLOS-tiny, 9 фото), пожары и дым (RexNet, ViT, RetinaNet; positives/negatives/hard cases),
+  диагностика растений (EfficientNet-B0 PlantDoc Clean и MobileNetV3 PlantVillage, 22 фото,
+  сложные/низкокачественные случаи, пакетный анализ), спутник (4 локальных снимка Landsat),
+  растительность RGB (ExG/VARI/GLI, не NDVI), LiDAR/3D (учебная синтетическая поверхность PLY,
+  37 400 точек), BioLab (GroMo25: 2 группы × 3 растения × дни 1/10/20, 18 измерений; маски,
+  overlay, ExG, 95% ДИ, Welch/Манна — Уитни/Холм, g Хеджеса, корреляции, PCA 2D/3D, протокол,
+  PDF/CSV), экономика (водопад, план/факт, сценарии, 2D/3D-чувствительность, сравнение полей),
+  OCR (6 учебных PDF + 2 скана, RapidOCR/PP-OCRv5 Cyrillic, FTS без Ollama), Evidence
+  (исправление, история, задача, экспорт разметки), задачи/план/техника, отчётность.
+- **Режим конкурсной демонстрации:** быстрая (3 мин, 5 этапов), полная (10 мин, 10 этапов),
+  научная (7 мин, 6 этапов); свободные переходы, без автоматических необратимых действий.
+- **Реальный инференс и изоляция:** встроенный пакет автоматически разворачивается в отдельный
+  демо-профиль (`demo-experience/profile`, отдельная БД, отдельный worker-процесс) ~15 с; все
+  сценарии используют установленные модели и реальное ядро; результаты учебного хозяйства
+  помечены как предыдущий запуск и доступны для повторного расчёта. Сброс/восстановление,
+  скрытие и повторное включение, удаление демо-данных не затрагивают реальные поля, проекты,
+  исследования, модели, отчёты и настройки.
+- **Материалы:** `demo_pack/` — 73 материала (8 508 093 байт; 74 файла с манифестом 8 634 725
+  байт), манифест `kardon.demo-pack/1` с SHA-256, авторами, лицензиями, URL: PlantDoc clean
+  (12 + 2 производных, CC-BY-4.0), PlantVillage clean (8, CC-BY-SA-3.0), Wikimedia Commons
+  (4 Landsat, 5 растительности, 6 пожар/дым, 9 объектов; public domain/CC0/CC BY/CC BY-SA),
+  GroMo25 (18 фото, CC-BY-4.0; фон отделён для морфометрии), синтетические документы/лист/PLY
+  KARDON (CC0). Полные датасеты не включены; модели не менялись.
+- **Проверки:** pytest 215 passed (включая `tests/test_demo_experience.py`); ruff/vulture(80%)/
+  knip/tsc чисто; Playwright — галерея, все сценарии, реальный инференс (13 детекций YOLOS,
+  огонь/дым + RetinaNet, диагностика, ExG 72,8%), BioLab (18 измерений, 3D-PCA), экономика
+  (3D-поверхность), OCR (8 документов), Evidence, учебное хозяйство (8 разделов), презентация,
+  настройки (скрытие/показ/сброс/удаление/повторная подготовка), 390 px без overflow, 0 ошибок
+  консоли. Full Installer: чистая установка `/S /D=<temp>` — код 0, 1866 файлов, 909 453 936
+  байт; frozen sidecar с очищенным PATH (`System32;Windows`), `KARDON_PORTABLE=1`, недоступным
+  Ollama, CPU: health 2.0.1, `degraded=[]`, demo prepare 13,4 с, реальные YOLOS-tiny/диагностика/
+  OCR/BioLab/экономика/PDF/3D/удаление демо-данных; основная БД не изменилась; деинсталляция
+  `/S` код 0; основная установка v1.5.2 не изменена (SHA-256 `2856C62C…32EEF`, 5565 файлов),
+  ярлыки и запись Uninstall восстановлены.
+- **Документация:** `docs/DEMO_EXPERIENCE.md`, release notes 2.0.1, краткая инструкция
+  пользователя, README, CHANGELOG, DEMO_SCRIPT, USER_GUIDE, THIRD_PARTY, ARCHITECTURE,
+  PERFORMANCE, DEVELOPMENT_LOG, скриншоты `docs/assets/v201-*.webp` (15).
+
+## Что готово к 2.0.0 (сохранено)
+
+- **Full Offline Installer 2.0.0:** 934 683 158 байт (891,38 МиБ), SHA-256 `0F4643E8…F5CB7`;
+  sidecar, WebView2 Offline Installer, модели 533,8 МБ; опубликован GitHub Release v2.0.0.
+- **ML:** полевая EfficientNet-B0 clean — accuracy 0.7032 (95% ДИ 0.6618–0.7415), macro-F1
+  0.6834, T=0.9166 (val 0.7079); PlantVillage clean — 0.9921 / 0.9890, T=0.5494; history и
+  миграция профилей (`STATE_SCHEMA = 3`).
+- **KARDON Charts и визуализация:** SVG-графики с подсказками/анимацией/экспортом, 2D/3D-
+  чувствительность экономики, BioLab (ДИ, распределения, forest, корреляции, PCA, маски),
+  ML-аналитика, динамика полей, PDF-графики в светлой теме.
 
 ## Ограничения
 
 - Нет валидации 3–5 агрономами на их полях/снимках и собственной полевой выборки;
   clean-тест PlantDoc уже использовался при разработке (развивающая оценка).
-- Authenticode-сертификат и приватный ключ updater отсутствуют; GitHub Release v2.0.0
-  опубликован без подписи установщика. Проверка установки — в изолированном каталоге, не на чистой Windows VM;
-  сценарий отсутствия WebView2 не воспроизводился (offline-установщик встроен).
+- Authenticode-сертификат и приватный ключ updater отсутствуют; GitHub Release v2.0.0 и
+  v2.0.1 публикуются без подписи установщика. Проверка установки — в изолированном каталоге,
+  не на чистой Windows VM; сценарий отсутствия WebView2 не воспроизводился (offline-установщик
+  встроен).
+- Демонстрационная подборка намеренно включает сложные случаи и ошибки моделей и не является
+  независимым научным тестом; учебное хозяйство, документы и исправления синтетические/учебные,
+  не используются для автоматического обучения production-моделей; система огня/дыма не
+  сертифицированное противопожарное оборудование.
 - PlantVillage — лабораторный датасет; 1 025 конфликтных групп (9 573 фото) исключены
   консервативным dHash≤8. BioLab наблюдательный, не причинный. Экономика — допущения,
   не гарантия окупаемости; график окупаемости не строится. Реальная 1С не подключена.

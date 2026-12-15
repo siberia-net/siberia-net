@@ -93,3 +93,18 @@
 | F-014 | Публикация GitHub Release 2.0.0 | P1 | BLOCKED | требуется разрешение владельца |
 | F-015 | Authenticode и приватный ключ updater | P1 | BLOCKED | нет сертификата/ключа |
 | F-016 | Полевая валидация агрономами и собственные данные хозяйства | P0 | BLOCKED | нет доступа/данных |
+
+## KARDON 2.0.1 Final Demo Edition
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| D-001 | Встроенный `demo_pack/` (73 материала, 8,11 МиБ) и манифест SHA-256/лицензий | P0 | VERIFIED | `tests/test_demo_experience.py`, `verify_pack`, 74 файла, лицензии и авторы |
+| D-002 | Каталог 13 демонстраций и галерея «Демонстрации» | P0 | VERIFIED | Playwright: галерея, featured, master-detail, 0 ошибок консоли |
+| D-003 | Реальные сценарии: объекты, пожар/дым, растения, спутник, растительность, 3D, BioLab, экономика, OCR, Evidence, хозяйство, отчёты | P0 | VERIFIED | Playwright + frozen sidecar: YOLOS-tiny 13 детекций, огонь/дым + RetinaNet, диагностика, ExG 72,8%, BioLab 18 измерений, 3D-поверхность/PCA, OCR 8 документов, PDF |
+| D-004 | Режим конкурсной демонстрации: быстрая 3 мин, полная 10 мин, научная 7 мин | P1 | VERIFIED | Playwright: свободные переходы, этапы, выход; без автоматических необратимых действий |
+| D-005 | Первый запуск: «Начать работу» / «Посмотреть возможности KARDON» | P0 | VERIFIED | Playwright (свежий профиль), UI установленного sidecar |
+| D-006 | Изоляция демо-профиля, сброс, скрытие/включение, удаление | P0 | VERIFIED | pytest + Playwright; реальная БД/поля/проекты не изменены; frozen sidecar delete |
+| D-007 | Сборка Full Installer 2.0.1 с demo_pack и сохранением 2.0.0 | P0 | VERIFIED | 942 828 745 байт, SHA-256 `545D9443…D66`, установка 1866 файлов, frozen demo prepare 13,4 с, удаление `/S` код 0 |
+| D-008 | Документация, скриншоты v201, README/CHANGELOG/release notes | P0 | VERIFIED | `docs/DEMO_EXPERIENCE.md`, release notes 2.0.1, quick-start, 15 webp |
+| D-009 | Публикация GitHub Release v2.0.1 | P0 | VERIFIED | разрешена владельцем; тег v2.0.1, стабильный Latest, ассеты и проверка скачивания |
+| D-010 | Authenticode/ключ updater | P1 | BLOCKED | нет сертификата/ключа |

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
+  apiUrl,
   createReport,
   getProject,
   getProjects,
@@ -220,16 +221,16 @@ export function Reports({
                         <b>Отчёт по полю</b>
                         <span>{selectedField.confirmed_problems} подтверждено · {selectedField.pending_review} ждут проверки · PDF и CSV</span>
                       </div>
-                      <a className="k2-btn is-small" href={`/api/intelligence/reports/field/${selectedField.field_id}.pdf`} target="_blank" rel="noreferrer">PDF</a>
-                      <a className="k2-btn is-ghost is-small" href={`/api/intelligence/reports/field/${selectedField.field_id}.csv`}>CSV</a>
+                      <a className="k2-btn is-small" href={apiUrl(`/api/intelligence/reports/field/${selectedField.field_id}.pdf`)} target="_blank" rel="noreferrer">PDF</a>
+                      <a className="k2-btn is-ghost is-small" href={apiUrl(`/api/intelligence/reports/field/${selectedField.field_id}.csv`)}>CSV</a>
                     </div>
                     <div>
                       <div>
                         <b>Экономический отчёт</b>
                         <span>Измеренные данные и допущения раздельно, сценарии потерь</span>
                       </div>
-                      <a className="k2-btn is-small" href={`/api/intelligence/reports/economics/${selectedField.field_id}.pdf`} target="_blank" rel="noreferrer">PDF</a>
-                      <a className="k2-btn is-ghost is-small" href={`/api/intelligence/reports/economics/${selectedField.field_id}.csv`}>CSV</a>
+                      <a className="k2-btn is-small" href={apiUrl(`/api/intelligence/reports/economics/${selectedField.field_id}.pdf`)} target="_blank" rel="noreferrer">PDF</a>
+                      <a className="k2-btn is-ghost is-small" href={apiUrl(`/api/intelligence/reports/economics/${selectedField.field_id}.csv`)}>CSV</a>
                     </div>
                   </div>
                 ) : (
@@ -255,8 +256,8 @@ export function Reports({
                 <span>По</span>
                 <input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
               </label>
-              <a className="k2-btn is-primary" href={`/api/intelligence/reports/period.pdf?${periodQuery}`} target="_blank" rel="noreferrer">PDF за период</a>
-              <a className="k2-btn is-ghost" href={`/api/intelligence/reports/period.csv?${periodQuery}`}>CSV</a>
+              <a className="k2-btn is-primary" href={apiUrl(`/api/intelligence/reports/period.pdf?${periodQuery}`)} target="_blank" rel="noreferrer">PDF за период</a>
+              <a className="k2-btn is-ghost" href={apiUrl(`/api/intelligence/reports/period.csv?${periodQuery}`)}>CSV</a>
             </div>
           </section>
 
@@ -370,7 +371,7 @@ export function Reports({
                       <span>{study.crop || "культура не указана"} · наблюдений: {study.observations_count}</span>
                     </div>
                     <button type="button" className="k2-btn is-ghost is-small" onClick={() => go("biolab", { study: study.id })}>Открыть</button>
-                    <a className="k2-btn is-small" href={`/api/biolab/studies/${study.id}/report.pdf`} target="_blank" rel="noreferrer">PDF</a>
+                    <a className="k2-btn is-small" href={apiUrl(`/api/biolab/studies/${study.id}/report.pdf`)} target="_blank" rel="noreferrer">PDF</a>
                   </li>
                 ))}
               </ul>

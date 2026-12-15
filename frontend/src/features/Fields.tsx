@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createAgroField, getProject, type Project } from "../lib/api";
+import { apiUrl, createAgroField, getProject, type Project } from "../lib/api";
 import { createProject } from "../lib/api";
 import { friendlyError, formatDate, pluralRu } from "../lib/format";
 import { GroupedBarChart, LineChart } from "../charts/core";
@@ -1008,7 +1008,7 @@ function FieldDetailView({
               Все отчёты и период
             </button>
             {detail.project_id ? (
-              <a className="k2-btn is-ghost is-small" href={`/api/intelligence/projects/${encodeURIComponent(detail.project_id)}/export.zip`}>
+              <a className="k2-btn is-ghost is-small" href={apiUrl(`/api/intelligence/projects/${encodeURIComponent(detail.project_id)}/export.zip`)}>
                 Экспорт проекта (ZIP)
               </a>
             ) : null}

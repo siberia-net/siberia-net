@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  apiUrl,
   diagnoseLeaf,
   getAgroModel,
   getPassport,
@@ -842,8 +843,8 @@ function FrameAnalysis({
             <p className="k2-fine">Находок нет. Для аграрной съёмки это наблюдение, а не подтверждение отсутствия проблем на всём поле.</p>
           )}
           <div className="k2-link-row">
-            <a className="k2-btn is-ghost is-small" href={`/api/analysis/${analysisId}/pdf`} target="_blank" rel="noreferrer">PDF-паспорт кадра</a>
-            <a className="k2-btn is-ghost is-small" href={`/api/analysis/${analysisId}/json`} target="_blank" rel="noreferrer">JSON</a>
+            <a className="k2-btn is-ghost is-small" href={apiUrl(`/api/analysis/${analysisId}/pdf`)} target="_blank" rel="noreferrer">PDF-паспорт кадра</a>
+            <a className="k2-btn is-ghost is-small" href={apiUrl(`/api/analysis/${analysisId}/json`)} target="_blank" rel="noreferrer">JSON</a>
           </div>
         </aside>
       </div>

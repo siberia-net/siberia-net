@@ -41,6 +41,7 @@ try {
     --add-data "$root\static;static" `
     --add-data "$root\research;research" `
     --add-data "$root\plugins;plugins" `
+    --add-data "$root\demo_pack;demo_pack" `
     --add-data "$stage;models" `
     --add-data "$root\native\bin;native/bin" `
     --distpath "$root\desktop\dist" --workpath "$root\desktop\build" --specpath "$root\desktop" `
@@ -59,6 +60,14 @@ Copy-Item -Recurse -Force $source (Join-Path $target "kardon-server")
 $sidecarModels = Join-Path $target "kardon-server\_internal\models"
 & $python (Join-Path $root "tools\build_model_pack.py") --verify $sidecarModels
 if ($LASTEXITCODE -ne 0) { throw "Sidecar model pack verification failed" }
+
+# Verify the embedded Demo Experience pack (manifest + every material SHA-256).
+$sidecarDemo = Join-Path $target "kardon-server\_internal\demo_pack"
+$env:KARDON_DEMO_PACK = $sidecarDemo
+$demoVerify = "import sys; sys.path.insert(0, r'$root'); from kardon.core import demo_experience as d; m = d.manifest(); p = d.verify_pack(m); print('demo pack', m['version'], len(m['materials']), 'materials'); sys.exit(1 if p else 0)"
+& $python -c $demoVerify
+if ($LASTEXITCODE -ne 0) { throw "Sidecar demo pack verification failed" }
+Remove-Item Env:KARDON_DEMO_PACK -ErrorAction SilentlyContinue
 
 # Проверяем, что в sidecar попали актуальные ассеты. Иногда UI пересобран
 # позже, если static менялся во время работы PyInstaller.

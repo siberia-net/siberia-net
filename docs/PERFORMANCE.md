@@ -225,6 +225,23 @@ SHA-256 `0F4643E801EC98D43F5A00AAF7CA6CF5118720F513E9ADED674CD8FFAF2F5CB7`. Он
 NSIS solid LZMA сжимает ~1 ГБ, поэтому сборка установщика занимает несколько минут.
 Подпись updater и Authenticode не созданы.
 
+### KARDON 2.0.1 Final Demo Edition
+
+| Что | Значение |
+|---|---:|
+| Установщик `KARDON_2.0.1_x64-full-setup.exe` | **942 828 745 байт (899,15 МиБ)**, SHA-256 `545D9443…D66` |
+| Встроенный `demo_pack/` | 73 материала, 8 508 093 байт (папка 8 634 725 байт, 74 файла) |
+| Сценарии / маршруты презентации | 13 / 3 (quick 5 этапов, full 10, science 6) |
+| Подготовка демо-профиля (frozen sidecar, CPU, очищенный PATH) | **13,4 с** |
+| Чистая установка `/S /D=<temp>` | код 0, 1866 файлов, 909 453 936 байт, версия 2.0.1 |
+| Frontend-чанки | `Demos` 80,18 КБ (gzip 20,55); `index.js` 446,52 КБ (gzip 147,55); CSS 204,42 КБ (gzip 33,66) |
+| Изоляция | отдельный worker-процесс, каталог `demo-experience/profile`, отдельная `results.db`; реальная БД не менялась |
+| Playwright | все сценарии, реальный инференс, 3D, настройки, 390 px без overflow; 0 ошибок консоли |
+| Проверки | pytest 215 passed; ruff/vulture/knip/tsc чисто; frozen sidecar: health 2.0.1, `degraded=[]`, YOLOS-tiny 13 детекций, диагностика «Томат · ранняя пятнистость», OCR 8 документов, BioLab 18 измерений, PDF, 3D, удаление демо-данных |
+| Основная установка v1.5.2 | не изменена: SHA-256 exe `2856C62C…32EEF`, 5565 файлов; ярлыки и запись Uninstall восстановлены после теста |
+
+Предыдущий установщик 2.0.0 и его артефакты сохранены без изменений.
+
 ### Установка, запуск без окружений и обновление
 
 - Тихая установка `/S /D=<temp>`: код 0, 1787 файлов (900 513 114 байт), версия `2.0.0`; в каталоге sidecar `resources/kardon-server/_internal/models` присутствуют `release-manifest.json`, `plantdoc-efficientnet-b0-clean`, `plantvillage-mobilenetv3`, `pyro_rexnet1_0x.onnx`, `vit_fire_smoke.onnx`, `fire_smoke_retinanet.onnx`, `yolos_tiny.onnx/.json`, OCR-модели; в NSIS-скрипте `INSTALLWEBVIEW2MODE=offlineInstaller` и встроенный `MicrosoftEdgeWebView2RuntimeInstallerX64.exe`; запуск с очищенным PATH (`System32;Windows`), `KARDON_PORTABLE=1`, `KARDON_OLLAMA=http://127.0.0.1:9`, `KARDON_DEVICE=cpu`: health `2.0.0`, `degraded=[]`, setup `mode=ready` (5 проверок), release `ok` 533,8 МБ, диагностика листа, анализ кадра (wildfire + fire_smoke + RetinaNet), 13 гражданских объектов YOLOS-tiny, OCR «Пшеница 2026 / Акт обследования», BioLab (PCA, overlay PNG, PDF), экономика (чувствительность, PDF), ZIP-экспорт/импорт проекта, FTS-поиск без Ollama — все проверки пройдены; тихое удаление `/S`: код 0, ярлыки и запись Uninstall восстановлены из резервной копии; основная установка KARDON v1.5.2 и данные не изменились (SHA-256 `kardon-desktop.exe` и счётчики 11/500 файлов до/после совпали); временные каталоги удалены.

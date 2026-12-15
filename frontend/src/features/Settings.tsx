@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  apiUrl,
   createSupportBundle,
   getAgroModel,
   getAudit,
@@ -23,6 +24,7 @@ import { DiagnosticsPanel } from "../components/DiagnosticsPanel";
 import { HealthCenter } from "../components/HealthCenter";
 import { ModelsPanel } from "../components/ModelsPanel";
 import { PluginsPanel } from "../components/PluginsPanel";
+import { DemoSettings } from "./DemoSettings";
 import { UpdatesPanel } from "../components/UpdatesPanel";
 import {
   Disclosure,
@@ -256,6 +258,7 @@ export function Settings({
         onChange={setTab}
         tabs={[
           { id: "organization", label: "Организация" },
+          { id: "demos", label: "Демонстрации" },
           { id: "models", label: "Модели" },
           { id: "data", label: "Данные и обучение" },
           { id: "interface", label: "Интерфейс" },
@@ -326,6 +329,8 @@ export function Settings({
             )}
           </section>
         ) : null}
+
+        {tab === "demos" ? <DemoSettings go={go} /> : null}
 
         {tab === "models" ? (
           <div className="k2-settings-stack">
@@ -501,7 +506,7 @@ export function Settings({
                 <div className="k2-field">
                   <span>Скачать архив</span>
                   {exportProjectId ? (
-                    <a className="k2-btn" href={`/api/intelligence/projects/${encodeURIComponent(exportProjectId)}/export.zip`}>
+                    <a className="k2-btn" href={apiUrl(`/api/intelligence/projects/${encodeURIComponent(exportProjectId)}/export.zip`)}>
                       Скачать ZIP проекта
                     </a>
                   ) : (

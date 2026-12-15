@@ -52,6 +52,7 @@ from kardon.api.intelligence_api import router as intelligence_router  # noqa: E
 from kardon.api.agro_api import router as agro_router  # noqa: E402
 from kardon.api.core_api import router as core_router, tasks_router  # noqa: E402
 from kardon.api.biolab_api import router as biolab_router  # noqa: E402
+from kardon.api.demo_api import router as demo_router  # noqa: E402
 
 APP_VERSION = __version__
 LOGGER = logging.getLogger("kardon.web")
@@ -144,6 +145,9 @@ async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
 
 @app.on_event("startup")
 def _start_import_queue() -> None:
+    from kardon.core import demo_experience
+
+    demo_experience.start_parent_watchdog()
     jobs.QUEUE.start()
 
 
@@ -231,6 +235,7 @@ app.include_router(agro_router)
 app.include_router(core_router)
 app.include_router(tasks_router)
 app.include_router(biolab_router)
+app.include_router(demo_router)
 
 def _resolve(value: str | Path | None) -> Path | None:
     if not value:

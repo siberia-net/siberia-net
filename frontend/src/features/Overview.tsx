@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getDemoPreview } from "../lib/api";
+import { getDemoStatus } from "../lib/demoApi";
 import { friendlyError, formatDate, formatRub, pluralRu } from "../lib/format";
 import {
   EmptyState,
@@ -17,7 +17,7 @@ import { getFarmEconomics, getOverview, type FarmEconomics, type OverviewData } 
 export function Overview({ go }: { go: GoFn }) {
   const [data, setData] = useState<OverviewData | null>(null);
   const [error, setError] = useState("");
-  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoVisible, setDemoVisible] = useState(true);
   const [farm, setFarm] = useState<FarmEconomics | null>(null);
 
   const load = () => {
@@ -27,24 +27,17 @@ export function Overview({ go }: { go: GoFn }) {
       .catch((exc) => setError(friendlyError(exc)));
   };
 
-  const openDemo = async () => {
-    setDemoBusy(true);
-    setError("");
-    try {
-      const project = await getDemoPreview("vegetation");
-      go("fields", { project: project.id });
-    } catch (exc) {
-      setError(friendlyError(exc));
-    } finally {
-      setDemoBusy(false);
-    }
-  };
-
   useEffect(() => {
     load();
     getFarmEconomics()
       .then(setFarm)
       .catch(() => undefined);
+    const loadDemoVisibility = () => {
+      getDemoStatus().then((state) => setDemoVisible(Boolean(state.visible))).catch(() => undefined);
+    };
+    loadDemoVisibility();
+    window.addEventListener("kardon:demo-visibility", loadDemoVisibility);
+    return () => window.removeEventListener("kardon:demo-visibility", loadDemoVisibility);
   }, []);
 
   if (error) {
@@ -84,6 +77,11 @@ export function Overview({ go }: { go: GoFn }) {
         }
         actions={
           <>
+            {demoVisible ? (
+              <button type="button" className="k2-btn" onClick={() => go("demos")}>
+                <Icon name="demos" size={16} /> Демонстрации
+              </button>
+            ) : null}
             <button type="button" className="k2-btn is-primary" onClick={() => go("surveys", { import: "1" })}>
               <Icon name="upload" size={16} /> Загрузить съёмку
             </button>
@@ -156,15 +154,17 @@ export function Overview({ go }: { go: GoFn }) {
               </div>
             </li>
           </ol>
-          <div className="k2-first-demo">
-            <div>
-              <b>Хотите сначала посмотреть на примере?</b>
-              <p>Демонстрационные данные явно помечены и не смешиваются с вашими.</p>
+          {demoVisible ? (
+            <div className="k2-first-demo">
+              <div>
+                <b>Хотите сначала посмотреть на примере?</b>
+                <p>Готовые демонстрации KARDON: растения, пожарный анализ, 3D, BioLab, экономика, OCR и отчёты — данные изолированы и помечены как учебные.</p>
+              </div>
+              <button type="button" className="k2-btn is-ghost is-small" onClick={() => go("demos")}>
+                Посмотреть возможности KARDON
+              </button>
             </div>
-            <button type="button" className="k2-btn is-ghost is-small" disabled={demoBusy} onClick={() => void openDemo()}>
-              Открыть демо-материалы
-            </button>
-          </div>
+          ) : null}
         </section>
         </>
       ) : (

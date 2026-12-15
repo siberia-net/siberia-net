@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { apiUrl } from "../lib/api";
 import { friendlyError, formatDate, pluralRu } from "../lib/format";
 import { DistributionChart, ForestPlot, HeatmapChart, LineChart, ScatterChart, type ChartColor } from "../charts/core";
 import { CompareSlider } from "../components/CompareSlider";
@@ -540,9 +541,9 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
         </div>
         <div className="k2-page-actions">
           <button type="button" className="k2-btn is-small" onClick={openEditStudy}>Условия и дизайн</button>
-          <a className="k2-btn is-small" href={`/api/biolab/studies/${detail.study.id}/protocol.json`} target="_blank" rel="noreferrer">Протокол JSON</a>
-          <a className="k2-btn is-small" href={`/api/biolab/studies/${detail.study.id}/export.csv`}>CSV измерений</a>
-          <a className="k2-btn is-primary" href={`/api/biolab/studies/${detail.study.id}/report.pdf`} target="_blank" rel="noreferrer">
+          <a className="k2-btn is-small" href={apiUrl(`/api/biolab/studies/${detail.study.id}/protocol.json`)} target="_blank" rel="noreferrer">Протокол JSON</a>
+          <a className="k2-btn is-small" href={apiUrl(`/api/biolab/studies/${detail.study.id}/export.csv`)}>CSV измерений</a>
+          <a className="k2-btn is-primary" href={apiUrl(`/api/biolab/studies/${detail.study.id}/report.pdf`)} target="_blank" rel="noreferrer">
             <Icon name="download" size={16} /> PDF-отчёт
           </a>
         </div>
@@ -1096,7 +1097,7 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
           <div className="k2-morph-grid">
             <CompareSlider
               before={selectedObs.image_url}
-              after={`/api/biolab/observations/${selectedObs.id}/overlay`}
+              after={apiUrl(`/api/biolab/observations/${selectedObs.id}/overlay`)}
               altBefore={`Оригинал: ${selectedObs.plant_label || selectedObs.filename}`}
               altAfter={`Маски BioLab: ${selectedObs.plant_label || selectedObs.filename}`}
               beforeLabel="Оригинал"
