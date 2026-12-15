@@ -20,6 +20,7 @@ import {
   type GoFn,
 } from "./shared";
 import {
+  agroModelLabel,
   getAnalysisById,
   getAnalysisEvidence,
   getFieldCards,
@@ -201,7 +202,7 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
             <div className="k2-field">
               <span>Активная модель</span>
               <div className="k2-model-line">
-                <b>{modelInfo?.model || "—"}</b>
+                <b>{agroModelLabel(modelInfo?.model)}</b>
                 <button type="button" className="k2-link" onClick={() => go("settings", { tab: "models" })}>Сменить</button>
               </div>
             </div>
@@ -271,10 +272,23 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
               <dl className="k2-facts is-two">
                 <div><dt>Датасет</dt><dd>{String(modelInfo.metrics.dataset || "—")}</dd></div>
                 <div><dt>Архитектура</dt><dd>{String(modelInfo.metrics.architecture || "—")}</dd></div>
+                <div><dt>Идентификатор</dt><dd className="k2-mono">{modelInfo.model}</dd></div>
                 <div><dt>Классов</dt><dd>{String(modelInfo.metrics.classes ?? "—")}</dd></div>
                 <div><dt>Тест accuracy</dt><dd>{modelInfo.metrics.test_accuracy != null ? `${Math.round(modelInfo.metrics.test_accuracy * 100)}%` : "—"}</dd></div>
+                {modelInfo.calibration?.temperature ? (
+                  <div><dt>Калибровка</dt><dd>T = {modelInfo.calibration.temperature}</dd></div>
+                ) : null}
+                {modelInfo.calibration?.test?.ece_after != null ? (
+                  <div><dt>ECE после калибровки</dt><dd>{Math.round(Number(modelInfo.calibration.test.ece_after) * 100)}%</dd></div>
+                ) : null}
               </dl>
               <p className="k2-fine">{modelInfo.note}</p>
+              {modelInfo.calibration?.test?.accuracy != null ? (
+                <p className="k2-fine">
+                  На независимом тесте PlantDoc калиброванная уверенность даёт accuracy {Math.round(Number(modelInfo.calibration.test.accuracy) * 100)}%;
+                  ECE {Math.round(Number(modelInfo.calibration.test.ece_before || 0) * 100)}% → {Math.round(Number(modelInfo.calibration.test.ece_after || 0) * 100)}%.
+                </p>
+              ) : null}
               {activeModel?.metrics?.license ? <p className="k2-fine">Лицензия: {activeModel.metrics.license}</p> : null}
             </Disclosure>
           ) : null}
@@ -302,16 +316,42 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
                 ) : observation.review_status === "rejected" ? (
                   <>Специалист отклонил предположение модели «{diagnosis.crop || "—"} · {diagnosis.disease}».</>
                 ) : (
-                  <>Модель предполагает этот признак с уверенностью {percent(diagnosis.confidence)}. Проверьте снимок и подтвердите или исправьте результат.</>
+                  <>Модель предполагает этот признак. Проверьте снимок и подтвердите или исправьте результат.</>
                 )}
               </p>
+              {diagnosis.guidance ? (
+                <p className="k2-confidence-summary">{diagnosis.guidance.summary}</p>
+              ) : null}
             </div>
-            <div className="k2-result-confidence">
-              <span>Уверенность модели</span>
+            <div className={`k2-result-confidence is-${diagnosis.guidance?.band || "medium"}`}>
+              <span>{diagnosis.guidance?.calibrated ? "Калиброванная уверенность" : "Уверенность модели"}</span>
               <b>{percent(observation.confidence)}</b>
               <div className="k2-bar"><i style={{ width: `${Math.round((observation.confidence || 0) * 100)}%` }} /></div>
+              {diagnosis.guidance ? <small>{diagnosis.guidance.title}</small> : null}
             </div>
           </div>
+          {diagnosis.guidance ? (
+            <Disclosure summary="Как рассчитана уверенность">
+              <dl className="k2-facts is-two">
+                <div><dt>Уверенность модели</dt><dd>{percent(diagnosis.raw_confidence ?? diagnosis.confidence)}</dd></div>
+                <div><dt>После калибровки</dt><dd>{percent(diagnosis.confidence)}</dd></div>
+                {diagnosis.guidance.temperature ? (
+                  <div><dt>Температура</dt><dd>{diagnosis.guidance.temperature}</dd></div>
+                ) : null}
+                {diagnosis.guidance.field_accuracy != null ? (
+                  <div><dt>Accuracy на тесте</dt><dd>{Math.round(Number(diagnosis.guidance.field_accuracy) * 100)}%</dd></div>
+                ) : null}
+                {diagnosis.guidance.ece_after != null ? (
+                  <div><dt>ECE</dt><dd>{Math.round(Number(diagnosis.guidance.ece_after) * 100)}%</dd></div>
+                ) : null}
+              </dl>
+              <p className="k2-fine">
+                {diagnosis.guidance.calibrated
+                  ? "Уверенность скорректирована температурной калибровкой, обученной на валидационной части PlantDoc; класс прогноза при этом не меняется. Порог уверенного ответа — 70%."
+                  : "Модель не калибрована: softmax-уверенность может быть завышена. Ориентируйтесь на проверку снимка специалистом."}
+              </p>
+            </Disclosure>
+          ) : null}
           <QueueDetail
             item={observationQueueItem(observation, fieldName)}
             onChanged={refreshObservation}
@@ -470,6 +510,26 @@ function FrameAnalysis({
               {evidence.reasons.map((line) => <li key={line}>{line}</li>)}
             </ul>
           ) : null}
+          {analysis.category === "vegetation" ? (() => {
+            const veg = (analysis.vegetation || {}) as Record<string, unknown>;
+            const vegetablesQuality = (veg.quality || quality) as Record<string, unknown>;
+            const number = (key: string) => {
+              const value = veg[key];
+              return typeof value === "number" && Number.isFinite(value) ? value : null;
+            };
+            const fraction = number("vegetation_fraction");
+            const lowVigor = number("low_vigor_fraction");
+            return (
+              <dl className="k2-facts is-two">
+                <div><dt>Доля растительности (ExG)</dt><dd>{fraction != null ? `${Math.round(fraction * 100)}%` : "—"}</dd></div>
+                <div><dt>Средний ExG</dt><dd>{number("exg_mean")?.toFixed(3) ?? "—"}</dd></div>
+                <div><dt>Средний VARI</dt><dd>{number("vari_mean")?.toFixed(3) ?? "—"}</dd></div>
+                <div><dt>Средний GLI</dt><dd>{number("gli_mean")?.toFixed(3) ?? "—"}</dd></div>
+                <div><dt>Низкая вегетация (VARI &lt; 0,10)</dt><dd>{lowVigor != null ? `${Math.round(lowVigor * 100)}%` : "—"}</dd></div>
+                <div><dt>Качество кадра</dt><dd>{typeof vegetablesQuality.score === "number" ? `${Math.round(vegetablesQuality.score * 100)}%` : "—"}</dd></div>
+              </dl>
+            );
+          })() : null}
           {detections.length ? (
             <ul className="k2-finding-list">
               {detections.map((det, index) => {

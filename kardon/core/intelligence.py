@@ -264,14 +264,28 @@ def evidence_for_analysis(
     elif analysis.get("category") == "vegetation":
         code = "observation"
         label = "Наблюдение растительности"
-        fraction = (analysis.get("vegetation") or {}).get("vegetation_fraction")
+        vegetation = analysis.get("vegetation") or {}
+        fraction = vegetation.get("vegetation_fraction")
         if isinstance(fraction, (int, float)):
             reasons.append(
-                f"Видимая доля растительности в кадре: {round(float(fraction) * 100)}%. "
-                "Индексная оценка по RGB не является диагнозом и требует наземной проверки."
+                f"Видимая доля пикселей с ExG > 0,05: {round(float(fraction) * 100)}%. "
+                "Это RGB-индекс, а не NDVI, не мультиспектральные данные и не диагноз."
             )
         else:
             reasons.append("Индексная оценка растительности по RGB; не является диагнозом.")
+        indices = []
+        for key, title in (("exg_mean", "ExG"), ("vari_mean", "VARI"), ("gli_mean", "GLI")):
+            value = vegetation.get(key)
+            if isinstance(value, (int, float)):
+                indices.append(f"{title} {round(float(value), 3)}")
+        if indices:
+            reasons.append("Средние индексы кадра: " + ", ".join(indices) + "; зависят от освещения и настроек камеры.")
+        low_vigor = vegetation.get("low_vigor_fraction")
+        if isinstance(low_vigor, (int, float)):
+            reasons.append(
+                f"Доля растительных пикселей с VARI < 0,10: {round(float(low_vigor) * 100)}% — ориентировочный признак, не диагноз."
+            )
+        reasons.append("Сравнивайте съёмки только при одинаковом освещении, камере и ракурсе.")
     elif not findings_count and analysis.get("status") != "failed":
         code = "observation"
         label = "Наблюдение без находок"
@@ -751,6 +765,156 @@ def field_cards() -> list[dict[str, Any]]:
     return cards
 
 
+VEGETATION_KEYS = ("vegetation_fraction", "exg_mean", "vari_mean", "gli_mean", "low_vigor_fraction")
+
+
+def _mean_of(values: list[Any]) -> float | None:
+    numbers = [float(value) for value in values if isinstance(value, (int, float))]
+    return round(sum(numbers) / len(numbers), 4) if numbers else None
+
+
+def field_timeline(project: dict[str, Any] | None, observations: list[dict[str, Any]]) -> dict[str, Any]:
+    """Observations and RGB-vegetation surveys over time, without causal claims."""
+    points: list[dict[str, Any]] = []
+    for obs in sorted(observations, key=lambda item: str(item.get("created_at") or "")):
+        confirmed = obs.get("review_status") in ("confirmed", "corrected")
+        points.append(
+            {
+                "id": obs.get("id"),
+                "date": str(obs.get("created_at") or "")[:10],
+                "created_at": obs.get("created_at"),
+                "crop": obs.get("corrected_crop") or obs.get("crop") or "",
+                "disease": obs.get("corrected_disease") or obs.get("disease") or "",
+                "review_status": obs.get("review_status") or "pending",
+                "confirmed": confirmed,
+                "confidence": obs.get("confidence"),
+                "evidence_label": (obs.get("evidence") or {}).get("label"),
+            }
+        )
+    changes: list[dict[str, Any]] = []
+    previous: dict[str, Any] | None = None
+    for point in points:
+        if not point["confirmed"]:
+            continue
+        label = f"{point['crop'] or 'культура не указана'} · {point['disease'] or '—'}"
+        if previous is None:
+            changes.append(
+                {
+                    "date": point["date"],
+                    "kind": "first",
+                    "text": f"Первое подтверждённое наблюдение: {label}.",
+                }
+            )
+        elif label != previous["label"]:
+            changes.append(
+                {
+                    "date": point["date"],
+                    "kind": "changed",
+                    "text": f"Подтверждённое состояние изменилось: «{previous['label']}» → «{label}».",
+                }
+            )
+        previous = {"label": label, "date": point["date"]}
+
+    series_points: list[dict[str, Any]] = []
+    if project:
+        for summary in project.get("series") or []:
+            if str(summary.get("mode") or "") != "vegetation":
+                continue
+            series = workspace.get_series(str(summary["id"])) or summary
+            frames = []
+            for item in series.get("items") or []:
+                if item.get("status") != "ready" or not item.get("analysis_id"):
+                    continue
+                analysis = storage.get(str(item["analysis_id"]))
+                if analysis is None:
+                    continue
+                vegetation = analysis.vegetation if isinstance(analysis.vegetation, dict) else {}
+                quality = vegetation.get("quality") if isinstance(vegetation.get("quality"), dict) else analysis.quality
+                quality = quality if isinstance(quality, dict) else {}
+                values = {
+                    key: vegetation.get(key)
+                    for key in VEGETATION_KEYS
+                    if isinstance(vegetation.get(key), (int, float))
+                }
+                if not values:
+                    continue
+                frames.append(
+                    {
+                        "values": values,
+                        "quality": {
+                            "score": quality.get("score"),
+                            "brightness": quality.get("brightness"),
+                            "contrast": quality.get("contrast"),
+                        },
+                    }
+                )
+            if not frames:
+                continue
+            means = {
+                key: _mean_of([(frame["values"] or {}).get(key) for frame in frames])
+                for key in VEGETATION_KEYS
+            }
+            series_points.append(
+                {
+                    "series_id": series.get("id"),
+                    "name": series.get("name") or "Съёмка",
+                    "date": str(series.get("captured_at") or series.get("created_at") or "")[:10],
+                    "location": series.get("location") or "",
+                    "frames": len(frames),
+                    "means": means,
+                    "quality": {
+                        "score_mean": _mean_of([frame["quality"].get("score") for frame in frames]),
+                        "brightness_mean": _mean_of([frame["quality"].get("brightness") for frame in frames]),
+                        "contrast_mean": _mean_of([frame["quality"].get("contrast") for frame in frames]),
+                    },
+                }
+            )
+    series_points.sort(key=lambda item: (item["date"], str(item.get("name") or "")))
+    for index, current in enumerate(series_points):
+        if index == 0:
+            continue
+        prior = series_points[index - 1]
+        deltas: dict[str, float | None] = {}
+        for key in VEGETATION_KEYS:
+            a, b = prior["means"].get(key), current["means"].get(key)
+            deltas[key] = round(float(b) - float(a), 4) if a is not None and b is not None else None
+        warnings: list[str] = []
+        brightness_a, brightness_b = prior["quality"].get("brightness_mean"), current["quality"].get("brightness_mean")
+        if (
+            isinstance(brightness_a, (int, float))
+            and isinstance(brightness_b, (int, float))
+            and brightness_a > 0
+            and abs(brightness_b - brightness_a) / brightness_a > 0.15
+        ):
+            warnings.append("средняя яркость кадров различается более чем на 15% — сравнение долей и индексов ненадёжно")
+        contrast_a, contrast_b = prior["quality"].get("contrast_mean"), current["quality"].get("contrast_mean")
+        if (
+            isinstance(contrast_a, (int, float))
+            and isinstance(contrast_b, (int, float))
+            and contrast_a > 0
+            and abs(contrast_b - contrast_a) / contrast_a > 0.25
+        ):
+            warnings.append("контраст кадров различается более чем на 25% — возможны другие условия съёмки")
+        if prior.get("location") and current.get("location") and prior["location"] != current["location"]:
+            warnings.append("съёмки сделаны в разных местах — сравнивайте только при одинаковом ракурсе и освещении")
+        current["change_from_previous"] = {
+            "series_id": prior["series_id"],
+            "date": prior["date"],
+            "deltas": deltas,
+            "comparable": not warnings,
+            "warnings": warnings,
+        }
+    return {
+        "observations": points,
+        "confirmed_changes": changes,
+        "series": series_points,
+        "notes": [
+            "Показаны зафиксированные значения и решения специалиста; причины изменений по одним снимкам не устанавливаются.",
+            "RGB-индексы (ExG/VARI/GLI) сравнимы только при одинаковом освещении, камере и ракурсе; это не NDVI и не мультиспектральные данные.",
+        ],
+    }
+
+
 def field_detail(field_id: str) -> dict[str, Any] | None:
     field = agro_store.get_field(field_id)
     if field is None:
@@ -803,9 +967,11 @@ def field_detail(field_id: str) -> dict[str, Any] | None:
         "tasks": field_tasks,
         "economics": econ,
         "queue": queue,
+        "timeline": field_timeline(project, observations),
         "reports": {
             "field_pdf": f"/api/intelligence/reports/field/{field_id}.pdf",
             "field_csv": f"/api/intelligence/reports/field/{field_id}.csv",
+            "timeline_csv": f"/api/intelligence/reports/field/{field_id}/timeline.csv",
             "economics_pdf": f"/api/intelligence/reports/economics/{field_id}.pdf",
             "economics_csv": f"/api/intelligence/reports/economics/{field_id}.csv",
             "legacy_passport_pdf": f"/api/agro/fields/{field_id}/report.pdf",

@@ -2626,6 +2626,127 @@ dialog.k2-modal::backdrop {
   max-width: 66ch;
 }
 
+.k2-compare-list {
+  list-style: none;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.k2-compare-list li {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--k2-border);
+  border-radius: var(--k2-r-md);
+  background: var(--k2-bg-soft);
+  display: grid;
+  gap: 0.3rem;
+}
+
+.k2-compare-list b {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.k2-compare-list span {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--k2-text-3);
+  font-size: 0.78rem;
+}
+
+.k2-compare-list p {
+  margin: 0;
+  color: var(--k2-text-2);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.k2-agro-model-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--k2-border);
+}
+
+.k2-agro-model-row:first-child {
+  border-top: 0;
+}
+
+.k2-agro-model-row > div {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.k2-agro-model-row b {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.k2-agro-model-row .k2-fine {
+  display: block;
+  margin: 0.2rem 0;
+  max-width: 62ch;
+}
+
+.k2-agro-model-row small {
+  display: block;
+  color: var(--k2-text-3);
+  font-size: 0.76rem;
+}
+
+.k2-tag.is-ok {
+  border-color: rgba(170, 201, 148, 0.35);
+  color: var(--k2-accent);
+  background: var(--k2-accent-soft);
+}
+
+.k2-timeline-block {
+  margin-bottom: 0.8rem;
+}
+
+.k2-timeline-block h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--k2-text-2);
+}
+
+.k2-timeline-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.k2-timeline-events li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.k2-timeline-events span {
+  color: var(--k2-text-3);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.k2-timeline-events p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--k2-text-2);
+}
+
+.k2-warn-text {
+  color: var(--k2-action);
+}
+
 .k2-result-confidence {
   min-width: 10rem;
 }
@@ -2634,6 +2755,26 @@ dialog.k2-modal::backdrop {
   font-size: 0.74rem;
   color: var(--k2-text-3);
 }
+
+.k2-confidence-summary {
+  margin: 0.45rem 0 0;
+  max-width: 60ch;
+  color: var(--k2-text-2);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.k2-result-confidence small {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--k2-text-2);
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+.k2-result-confidence.is-low .k2-bar i { background: var(--k2-danger, #c96a4f); }
+.k2-result-confidence.is-medium .k2-bar i { background: var(--k2-accent, #e3b25a); }
+.k2-result-confidence.is-high .k2-bar i { background: var(--k2-ok, #8fb07a); }
 
 .k2-result-confidence b {
   display: block;

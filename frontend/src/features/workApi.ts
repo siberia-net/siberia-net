@@ -314,7 +314,40 @@ export type FieldDetail = {
   tasks: FieldTask[];
   economics: EconomicsData;
   queue: QueueResponse;
+  timeline?: FieldTimeline;
   reports: Record<string, string>;
+};
+
+type FieldTimeline = {
+  observations: Array<{
+    id: string;
+    date: string;
+    created_at: string;
+    crop: string;
+    disease: string;
+    review_status: string;
+    confirmed: boolean;
+    confidence: number | null;
+    evidence_label: string | null;
+  }>;
+  confirmed_changes: Array<{ date: string; kind: string; text: string }>;
+  series: Array<{
+    series_id: string;
+    name: string;
+    date: string;
+    location: string;
+    frames: number;
+    means: Record<string, number | null>;
+    quality: Record<string, number | null>;
+    change_from_previous?: {
+      series_id: string;
+      date: string;
+      deltas: Record<string, number | null>;
+      comparable: boolean;
+      warnings: string[];
+    };
+  }>;
+  notes: string[];
 };
 
 export type FieldTask = {
@@ -358,6 +391,8 @@ type BiolabTraitStat = {
   mean: number;
   sd: number;
   median: number;
+  ci95_low?: number | null;
+  ci95_high?: number | null;
   min: number;
   max: number;
   cv_pct: number | null;
@@ -375,6 +410,15 @@ export type BiolabObservation = {
   width: number;
   height: number;
   calibration_px_per_cm: number | null;
+  algorithm_version?: string;
+  measurement_history?: Array<{
+    at: string;
+    from_version: string;
+    to_version: string;
+    changed_traits: string[];
+    changed_count: number;
+    quality_changed: boolean;
+  }>;
   created_at: string;
   image_url: string;
   metrics: Record<string, number | null | number[]>;
@@ -387,6 +431,7 @@ type BiolabGroup = {
   name: string;
   treatment: string;
   n: number;
+  units?: number;
   traits: Record<string, BiolabTraitStat>;
 };
 
@@ -399,6 +444,10 @@ type BiolabComparison = {
   label: string;
   n_a: number;
   n_b: number;
+  raw_n_a?: number;
+  raw_n_b?: number;
+  unit?: string;
+  repeated_measures?: boolean;
   available: boolean;
   reason?: string;
   mean_a?: number;
@@ -407,7 +456,19 @@ type BiolabComparison = {
   t?: number;
   df?: number;
   p_value?: number;
+  p_holm?: number | null;
+  holm_family?: string;
+  alpha?: number;
   cohens_d?: number;
+  verdict?: string;
+  mann_whitney?: {
+    available: boolean;
+    reason?: string;
+    u?: number;
+    z?: number;
+    p_value?: number;
+    rank_biserial?: number;
+  };
 };
 
 export type BiolabStudy = {
@@ -417,6 +478,7 @@ export type BiolabStudy = {
     crop: string;
     hypothesis: string;
     notes: string;
+    conditions?: string;
     created_at: string;
     updated_at: string;
   };
@@ -436,6 +498,25 @@ export type BiolabStudy = {
   calibrated: boolean;
   limitations: string[];
   trait_labels: Record<string, string>;
+  method?: {
+    algorithm_version: string;
+    stats_version: string;
+    description: string;
+    parameters: Record<string, number>;
+    independent_unit: string;
+    tests: string;
+    holm_alpha: number;
+    study_conditions: string;
+  };
+  reanalysis_history?: Array<{
+    observation_id: string;
+    at: string;
+    from_version: string;
+    to_version: string;
+    changed_traits: string[];
+    changed_count: number;
+    quality_changed: boolean;
+  }>;
 };
 
 export type BiolabStudySummary = {
@@ -449,6 +530,30 @@ export type BiolabStudySummary = {
   groups_count: number;
   observations_count: number;
 };
+
+export async function importProjectArchive(file: File): Promise<{
+  ok: boolean;
+  project_id: string;
+  project_name: string;
+  inserted: Record<string, number>;
+  skipped: Record<string, number>;
+  files_restored: number;
+  files_skipped: number;
+  errors: string[];
+  note: string;
+}> {
+  const form = new FormData();
+  form.append("file", file);
+  return request("/api/intelligence/projects/import", { method: "POST", body: form });
+}
+
+export function agroModelLabel(id: string | undefined | null): string {
+  if (!id) return "—";
+  if (id.includes("plantdoc") && id.includes("v2")) return "Полевая модель · PlantDoc v2";
+  if (id.includes("plantdoc")) return "Полевая модель · PlantDoc";
+  if (id.includes("plantvillage")) return "Лабораторная модель · PlantVillage";
+  return id;
+}
 
 export function getOverview(): Promise<OverviewData> {
   return request<OverviewData>("/api/intelligence/overview?limit=10");
@@ -549,7 +654,7 @@ export function getBiolabStudies(): Promise<{ items: BiolabStudySummary[] }> {
   return request<{ items: BiolabStudySummary[] }>("/api/biolab/studies");
 }
 
-export function createBiolabStudy(body: { name: string; crop?: string; hypothesis?: string; notes?: string }): Promise<{ study: BiolabStudySummary }> {
+export function createBiolabStudy(body: { name: string; crop?: string; hypothesis?: string; notes?: string; conditions?: string }): Promise<{ study: BiolabStudySummary }> {
   return request<{ study: BiolabStudySummary }>("/api/biolab/studies", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -595,6 +700,10 @@ export async function uploadBiolabObservation(
 
 export function deleteBiolabObservation(observationId: string): Promise<{ deleted: string }> {
   return request<{ deleted: string }>(`/api/biolab/observations/${encodeURIComponent(observationId)}`, { method: "DELETE" });
+}
+
+export function reanalyzeBiolabStudy(studyId: string): Promise<{ result: { processed: number; changed: number; unchanged: number; missing_files: number; algorithm_version: string } }> {
+  return request(`/api/biolab/studies/${encodeURIComponent(studyId)}/reanalyze`, { method: "POST" });
 }
 
 export function getAnalysisById(id: string): Promise<Analysis> {

@@ -14,6 +14,10 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from kardon.core.calibration import guidance as confidence_guidance
+from kardon.core.calibration import softmax
+
+from .labels_ru import localize_label
 from .risk import ModelUnavailable
 
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -29,9 +33,12 @@ class AgroDiagnosis:
     alternatives: tuple[tuple[str, float], ...]
     needs_review: bool
     model: str
+    raw_confidence: float | None = None
+    calibration: dict[str, Any] | None = None
+    guidance: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, object]:
-        return {
+        payload: dict[str, object] = {
             'crop': self.crop,
             'disease': self.disease,
             'confidence': round(self.confidence, 4),
@@ -42,6 +49,13 @@ class AgroDiagnosis:
             'needs_review': self.needs_review,
             'model': self.model,
         }
+        if self.raw_confidence is not None:
+            payload['raw_confidence'] = round(self.raw_confidence, 4)
+        if self.calibration is not None:
+            payload['calibration'] = self.calibration
+        if self.guidance is not None:
+            payload['guidance'] = self.guidance
+        return payload
 
 
 CROP_PREFIXES = (
@@ -73,12 +87,20 @@ def split_label(label: str) -> tuple[str, str]:
 
 
 def preprocess(image: Image.Image, size: int = 224) -> np.ndarray:
-    # Match training: Resize(size + 32) followed by CenterCrop(size).
-    padded = image.convert('RGB').resize(
-        (size + 32, size + 32), Image.Resampling.BILINEAR
-    )
-    offset = 16
-    cropped = padded.crop((offset, offset, offset + size, offset + size))
+    # Match torchvision transforms used in training exactly:
+    # Resize(size + 32) keeps the aspect ratio (shorter side), then CenterCrop(size).
+    rgb = image.convert('RGB')
+    width, height = rgb.size
+    short = size + 32
+    if width <= height:
+        new_w, new_h = short, int(short * height / max(1, width))
+    else:
+        new_h, new_w = short, int(short * width / max(1, height))
+    resized = rgb.resize((max(new_w, short), max(new_h, short)), Image.Resampling.BILINEAR)
+    rw, rh = resized.size
+    offset_x = int(round((rw - size) / 2.0))
+    offset_y = int(round((rh - size) / 2.0))
+    cropped = resized.crop((offset_x, offset_y, offset_x + size, offset_y + size))
     array = np.asarray(cropped, dtype=np.float32) / 255.0
     array = (array - MEAN) / STD
     return array.transpose(2, 0, 1)[None]
@@ -94,6 +116,8 @@ class AgroVisionModel:
         )
         self._session: Any = None
         self._classes: list[str] | None = None
+        self._calibration: dict[str, Any] | None = None
+        self._calibration_file = self.model_path.with_name('calibration.json')
 
     @property
     def model_name(self) -> str:
@@ -103,6 +127,30 @@ class AgroVisionModel:
     def classes(self) -> list[str]:
         _session, classes = self._load()
         return classes
+
+    def _load_calibration(self) -> dict[str, Any] | None:
+        if self._calibration is not None:
+            return self._calibration
+        if not self._calibration_file.exists():
+            return None
+        try:
+            raw = json.loads(self._calibration_file.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            return None
+        temperature = raw.get('temperature')
+        if not isinstance(temperature, (int, float)) or not 0.2 <= float(temperature) <= 5.0:
+            return None
+        self._calibration = {**raw, 'temperature': float(temperature)}
+        return self._calibration
+
+    @property
+    def temperature(self) -> float:
+        calibration = self._load_calibration() or {}
+        return float(calibration.get('temperature', 1.0))
+
+    @property
+    def calibration(self) -> dict[str, Any] | None:
+        return self._load_calibration()
 
     def _load(self) -> tuple[Any, list[str]]:
         if self._session is not None and self._classes is not None:
@@ -121,26 +169,40 @@ class AgroVisionModel:
         self._classes = json.loads(self.classes_path.read_text(encoding='utf-8'))
         return self._session, self._classes
 
-    def probabilities(self, image: Image.Image) -> np.ndarray:
+    def probabilities(self, image: Image.Image, *, calibrated: bool = True) -> np.ndarray:
         session, _classes = self._load()
         tensor = preprocess(image)
         logits = session.run(None, {session.get_inputs()[0].name: tensor})[0][0]
-        shifted = logits - logits.max()
-        return np.exp(shifted) / np.exp(shifted).sum()
+        temperature = self.temperature if calibrated else 1.0
+        return softmax(np.asarray([logits], dtype=np.float64), temperature)[0]
 
     def predict(self, image: Image.Image, top_k: int = 3) -> AgroDiagnosis:
         _session, classes = self._load()
-        probabilities = self.probabilities(image)
+        raw_probabilities = self.probabilities(image, calibrated=False)
+        calibration = self._load_calibration()
+        probabilities = (
+            softmax(np.log(np.clip(raw_probabilities, 1e-12, 1.0))[None, :], self.temperature)[0]
+            if calibration
+            else raw_probabilities
+        )
         order = np.argsort(probabilities)[::-1][:top_k]
         ranked = [(classes[index], float(probabilities[index])) for index in order]
-        crop, disease = split_label(ranked[0][0])
+        crop, disease = localize_label(ranked[0][0], split_label)
         confidence = ranked[0][1]
+        raw_confidence = float(raw_probabilities.max())
         alternatives: list[tuple[str, float]] = []
         for label, value in ranked[1:]:
-            alt_crop, alt_disease = split_label(label)
+            alt_crop, alt_disease = localize_label(label, split_label)
             alternatives.append(
                 (f'{alt_crop} · {alt_disease}' if alt_crop else alt_disease, value)
             )
+        summary = None
+        if calibration:
+            summary = {
+                key: calibration[key]
+                for key in ('method', 'temperature', 'fitted_on', 'test')
+                if key in calibration
+            }
         return AgroDiagnosis(
             crop=crop,
             disease=disease,
@@ -148,6 +210,11 @@ class AgroVisionModel:
             alternatives=tuple(alternatives),
             needs_review=confidence < LOW_CONFIDENCE,
             model=self.model_name,
+            raw_confidence=raw_confidence,
+            calibration=summary,
+            guidance=confidence_guidance(
+                confidence, calibrated=calibration is not None, calibration=calibration
+            ),
         )
 
 

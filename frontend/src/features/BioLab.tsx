@@ -16,6 +16,7 @@ import {
   deleteBiolabObservation,
   getBiolabStudies,
   getBiolabStudy,
+  reanalyzeBiolabStudy,
   uploadBiolabObservation,
   type BiolabObservation,
   type BiolabStudy,
@@ -144,7 +145,8 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [studyModal, setStudyModal] = useState(false);
-  const [newStudy, setNewStudy] = useState({ name: "", crop: "", hypothesis: "", notes: "" });
+  const [newStudy, setNewStudy] = useState({ name: "", crop: "", hypothesis: "", conditions: "", notes: "" });
+  const [reanalyzeBusy, setReanalyzeBusy] = useState(false);
   const [studyBusy, setStudyBusy] = useState(false);
   const [studyError, setStudyError] = useState("");
   const [groupName, setGroupName] = useState("");
@@ -205,10 +207,11 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
         name: newStudy.name.trim(),
         crop: newStudy.crop.trim(),
         hypothesis: newStudy.hypothesis.trim(),
+        conditions: newStudy.conditions.trim(),
         notes: newStudy.notes.trim(),
       });
       setStudyModal(false);
-      setNewStudy({ name: "", crop: "", hypothesis: "", notes: "" });
+      setNewStudy({ name: "", crop: "", hypothesis: "", conditions: "", notes: "" });
       loadStudies();
       go("biolab", { study: response.study.id });
     } catch (exc) {
@@ -264,13 +267,21 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
     let done = 0;
     const failures: string[] = [];
     try {
-      for (const file of uploadFiles) {
+      const baseLabel = plantLabel.trim();
+      for (const [index, file] of uploadFiles.entries()) {
         setUploadProgress(`Обрабатываем снимок ${done + 1} из ${uploadFiles.length}: ${file.name}`);
+        const fallback = file.name.replace(/\.[^.]+$/, "");
+        const label =
+          uploadFiles.length === 1
+            ? baseLabel || fallback
+            : baseLabel
+              ? `${baseLabel}-${index + 1}`
+              : fallback;
         try {
           await uploadBiolabObservation(detail.study.id, {
             file,
             groupId: uploadGroup,
-            plantLabel: plantLabel.trim() || file.name.replace(/\.[^.]+$/, ""),
+            plantLabel: label,
             capturedAt,
             dayIndex: Number(dayIndex) || 0,
             calibrationPxPerCm: calibration.trim(),
@@ -301,6 +312,25 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
       setError(friendlyError(exc));
     } finally {
       setObsBusy("");
+    }
+  };
+
+  const reanalyze = async () => {
+    if (!detail) return;
+    if (!window.confirm("Пересчитать измерения по сохранённым снимкам? Прежние значения сохранятся в истории пересчётов.")) return;
+    setReanalyzeBusy(true);
+    setError("");
+    try {
+      const response = await reanalyzeBiolabStudy(detail.study.id);
+      await loadDetail(detail.study.id);
+      const result = response.result;
+      setNotice(
+        `Пересчитано снимков: ${result.processed}. Изменилось: ${result.changed}, без изменений: ${result.unchanged}. История пересчёта сохранена.`,
+      );
+    } catch (exc) {
+      setError(friendlyError(exc));
+    } finally {
+      setReanalyzeBusy(false);
     }
   };
 
@@ -394,8 +424,12 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
               <textarea rows={2} value={newStudy.hypothesis} onChange={(event) => setNewStudy({ ...newStudy, hypothesis: event.target.value })} placeholder="Что проверяем и какие группы сравниваем" />
             </label>
             <label className="k2-field k2-span-2">
-              <span>Заметки об условиях (необязательно)</span>
-              <textarea rows={2} value={newStudy.notes} onChange={(event) => setNewStudy({ ...newStudy, notes: event.target.value })} placeholder="Освещение, фон, камера, схема опыта" />
+              <span>Условия измерения</span>
+              <textarea rows={2} value={newStudy.conditions} onChange={(event) => setNewStudy({ ...newStudy, conditions: event.target.value })} placeholder="Освещение, фон, камера, расстояние съёмки, схема опыта" />
+            </label>
+            <label className="k2-field k2-span-2">
+              <span>Заметки (необязательно)</span>
+              <textarea rows={2} value={newStudy.notes} onChange={(event) => setNewStudy({ ...newStudy, notes: event.target.value })} placeholder="Дополнительные сведения для отчёта" />
             </label>
           </div>
         </Modal>
@@ -425,6 +459,7 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
           </div>
           <h1>{detail.study.name}</h1>
           {detail.study.hypothesis ? <p>{detail.study.hypothesis}</p> : null}
+          {detail.study.conditions ? <p className="k2-fine">Условия: {detail.study.conditions}</p> : null}
           {detail.study.notes ? <p className="k2-fine">{detail.study.notes}</p> : null}
         </div>
         <div className="k2-page-actions">
@@ -465,11 +500,12 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
                     <em>{group.n} набл.</em>
                   </header>
                   <dl>
-                    <div><dt>Повреждения</dt><dd>{t.damage_pct ? `${fmt(t.damage_pct.mean, 1)}%` : "—"}</dd></div>
-                    <div><dt>Хлороз</dt><dd>{t.chlorosis_pct ? `${fmt(t.chlorosis_pct.mean, 1)}%` : "—"}</dd></div>
-                    <div><dt>Зелёные</dt><dd>{t.green_pct ? `${fmt(t.green_pct.mean, 1)}%` : "—"}</dd></div>
+                    <div><dt>Повреждения</dt><dd>{t.damage_pct ? `${fmt(t.damage_pct.mean, 1)} ± ${fmt(t.damage_pct.sd, 1)}%` : "—"}</dd></div>
+                    <div><dt>Хлороз</dt><dd>{t.chlorosis_pct ? `${fmt(t.chlorosis_pct.mean, 1)} ± ${fmt(t.chlorosis_pct.sd, 1)}%` : "—"}</dd></div>
+                    <div><dt>Зелёные</dt><dd>{t.green_pct ? `${fmt(t.green_pct.mean, 1)} ± ${fmt(t.green_pct.sd, 1)}%` : "—"}</dd></div>
                     <div><dt>{areaKey === "leaf_area_cm2" ? "Площадь, см²" : "Площадь, % кадра"}</dt><dd>{t[areaKey] ? fmt(t[areaKey].mean, 2) : "—"}</dd></div>
                   </dl>
+                  <p className="k2-fine">Среднее ± стандартное отклонение по снимкам. Для сравнения групп усредняются повторные снимки одного растения{group.units != null && group.units !== group.n ? ` (растений: ${group.units})` : ""}.</p>
                 </article>
               );
             })}
@@ -507,8 +543,8 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
               </select>
             </label>
             <label className="k2-field">
-              <span>Метка растения (необязательно)</span>
-              <input value={plantLabel} onChange={(event) => setPlantLabel(event.target.value)} placeholder="Например, Р-1" />
+              <span>Метка растения</span>
+              <input value={plantLabel} onChange={(event) => setPlantLabel(event.target.value)} placeholder="Одна метка для всех снимков растения, например Р-1" />
             </label>
             <label className="k2-field">
               <span>День наблюдения</span>
@@ -538,7 +574,11 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
               />
             </label>
             <span className="k2-fine">
-              {uploadFiles.length ? `Выбрано файлов: ${uploadFiles.length}` : "JPG, PNG, WebP до 15 МБ. Одинаковый фон и освещение делают сравнение надёжнее."}
+              {uploadFiles.length
+                ? uploadFiles.length > 1
+                  ? `Выбрано файлов: ${uploadFiles.length}. Метка растения станет префиксом с номером файла; для повторных снимков одного растения загружайте по одному с общей меткой.`
+                  : "Файл выбран. Укажите метку растения, чтобы связать его снимки за разные даты."
+                : "JPG, PNG, WebP до 15 МБ. Одинаковый фон и освещение делают сравнение надёжнее. Повторные снимки одного растения должны иметь одинаковую метку."}
             </span>
             <button type="button" className="k2-btn is-primary" disabled={uploadBusy || !uploadFiles.length} onClick={() => void uploadImages()}>
               {uploadBusy ? <Spinner label="Измеряем…" /> : `Загрузить и измерить (${uploadFiles.length})`}
@@ -592,7 +632,7 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
         <div className="k2-block-head">
           <div>
             <h2>Сравнение групп</h2>
-            <p>Двусторонний t-тест Уэлча для средних; различия описательные, без поправки на множественные сравнения.</p>
+            <p>Итог по выбранному признаку. Подробные числа и оба статистических критерия — в раскрывающихся блоках.</p>
           </div>
           <label className="k2-compact-field">
             <span>Признак</span>
@@ -606,43 +646,106 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
         ) : compareList.length === 0 ? (
           <p className="k2-empty-inline">Для выбранного признака пока нет данных. Загрузите снимки в группы.</p>
         ) : (
-          <div className="k2-table-wrap">
-            <table className="k2-table">
-              <thead>
-                <tr>
-                  <th>Сравнение групп</th>
-                  <th className="is-num">Среднее A</th>
-                  <th className="is-num">Среднее B</th>
-                  <th className="is-num">Разность</th>
-                  <th className="is-num">p (двуст.)</th>
-                  <th className="is-num">d Коэна</th>
-                </tr>
-              </thead>
-              <tbody>
-                {compareList.map((comp) => (
-                  <tr key={`${comp.group_a}-${comp.group_b}-${comp.trait}`}>
-                    <td>
-                      <b>{comp.group_a_name} ↔ {comp.group_b_name}</b>
-                      <small className="k2-table-sub">n = {comp.n_a} и {comp.n_b}</small>
-                    </td>
-                    {comp.available ? (
-                      <>
-                        <td className="is-num">{fmt(comp.mean_a, 2)}</td>
-                        <td className="is-num">{fmt(comp.mean_b, 2)}</td>
-                        <td className="is-num">{fmt(comp.diff, 2)}</td>
-                        <td className="is-num"><b>{pValue(comp.p_value)}</b></td>
-                        <td className="is-num">{fmt(comp.cohens_d, 2)}</td>
-                      </>
-                    ) : (
-                      <td colSpan={5} className="k2-muted">Недостаточно данных: {comp.reason || "мало наблюдений"}</td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="k2-compare-list">
+            {compareList.map((comp) => (
+              <li key={`${comp.group_a}-${comp.group_b}-${comp.trait}`}>
+                <div>
+                  <b>{comp.group_a_name} ↔ {comp.group_b_name}</b>
+                  {comp.available ? (
+                    <span>
+                      {comp.group_a_name}: {fmt(comp.mean_a, 2)} · {comp.group_b_name}: {fmt(comp.mean_b, 2)} · независимых растений: {comp.n_a} и {comp.n_b}
+                      {comp.repeated_measures ? " (повторные снимки усреднены)" : ""}
+                    </span>
+                  ) : null}
+                </div>
+                <p>
+                  {comp.available ? comp.verdict || `p Welch = ${pValue(comp.p_value)}` : `Недостаточно данных: ${comp.reason || "мало наблюдений"}`}
+                </p>
+              </li>
+            ))}
+          </ul>
         )}
-        <p className="k2-fine">Не интерпретируйте p &lt; 0,05 как доказательство причинного эффекта: это наблюдательное сравнение на малой выборке.</p>
+        {compareList.length > 0 ? (
+          <>
+            <Disclosure summary="Статистические подробности">
+              <div className="k2-table-wrap">
+                <table className="k2-table">
+                  <thead>
+                    <tr>
+                      <th>Группы</th>
+                      <th className="is-num">n раст.</th>
+                      <th className="is-num">Разность</th>
+                      <th className="is-num">p Welch</th>
+                      <th className="is-num">p Холм</th>
+                      <th className="is-num">d Коэна</th>
+                      <th className="is-num">p Манна–Уитни</th>
+                      <th className="is-num">r rb</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {compareList.map((comp) => (
+                      <tr key={`${comp.group_a}-${comp.group_b}-${comp.trait}-detail`}>
+                        <td><b>{comp.group_a_name} ↔ {comp.group_b_name}</b></td>
+                        {comp.available ? (
+                          <>
+                            <td className="is-num">{comp.n_a} / {comp.n_b}</td>
+                            <td className="is-num">{fmt(comp.diff, 2)}</td>
+                            <td className="is-num">{pValue(comp.p_value)}</td>
+                            <td className="is-num"><b>{pValue(comp.p_holm ?? undefined)}</b></td>
+                            <td className="is-num">{fmt(comp.cohens_d, 2)}</td>
+                            <td className="is-num">{comp.mann_whitney?.available ? pValue(comp.mann_whitney.p_value) : "—"}</td>
+                            <td className="is-num">{comp.mann_whitney?.available ? fmt(comp.mann_whitney.rank_biserial, 2) : "—"}</td>
+                          </>
+                        ) : (
+                          <td colSpan={7} className="k2-muted">{comp.reason || "мало наблюдений"}</td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="k2-fine">
+                Welch t-тест сравнивает средние, Манна–Уитни — ранги (нормальная аппроксимация с поправкой на связи, r rb — рангово-бисериальный размер эффекта). p Холм скорректирован внутри признака. При малых выборках p-value неустойчивы.
+              </p>
+              <div className="k2-table-wrap">
+                <table className="k2-table">
+                  <thead>
+                    <tr>
+                      <th>Группа</th>
+                      <th className="is-num">Снимков</th>
+                      <th className="is-num">Растений</th>
+                      <th className="is-num">Среднее</th>
+                      <th className="is-num">Медиана</th>
+                      <th className="is-num">СКО</th>
+                      <th className="is-num">95% ДИ среднего</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detail.groups.map((group) => {
+                      const stat = group.traits?.[compareTrait];
+                      return (
+                        <tr key={group.id}>
+                          <td><b>{group.name}</b></td>
+                          <td className="is-num">{group.n}</td>
+                          <td className="is-num">{group.units ?? "—"}</td>
+                          <td className="is-num">{stat ? fmt(stat.mean, 2) : "—"}</td>
+                          <td className="is-num">{stat ? fmt(stat.median, 2) : "—"}</td>
+                          <td className="is-num">{stat ? fmt(stat.sd, 2) : "—"}</td>
+                          <td className="is-num">
+                            {stat && stat.ci95_low != null && stat.ci95_high != null
+                              ? `${fmt(stat.ci95_low, 2)} – ${fmt(stat.ci95_high, 2)}`
+                              : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Disclosure>
+            <p className="k2-fine">Не интерпретируйте p &lt; 0,05 как доказательство причинного эффекта: это наблюдательное сравнение, а не контролируемое испытание.</p>
+          </>
+        ) : null}
       </section>
 
       <section className="k2-block">
@@ -704,11 +807,39 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
         )}
       </section>
 
-      <Disclosure summary="Метод и ограничения BioLab">
+      <Disclosure summary="Метод, воспроизводимость и ограничения BioLab">
+        {detail.method ? (
+          <dl className="k2-facts is-two">
+            <div><dt>Версия измерения</dt><dd className="k2-mono">{detail.method.algorithm_version}</dd></div>
+            <div><dt>Версия статистики</dt><dd className="k2-mono">{detail.method.stats_version}</dd></div>
+            <div><dt>Единица сравнения</dt><dd>{detail.method.independent_unit}</dd></div>
+            <div><dt>Критерии</dt><dd>{detail.method.tests}</dd></div>
+            <div><dt>Условия исследования</dt><dd>{detail.study.conditions || "не указаны"}</dd></div>
+            <div><dt>Параметры</dt><dd className="k2-mono">{Object.entries(detail.method.parameters || {}).map(([key, value]) => `${key}=${value}`).join(", ")}</dd></div>
+          </dl>
+        ) : null}
         <ul className="k2-limits">
           {detail.limitations.map((line) => <li key={line}>{line}</li>)}
           <li>Метод: ExG-маска зелёного, жёлтые и бурые пиксели листовой маски, форма по рамке и периметру; фон оценивается по краям кадра.</li>
         </ul>
+        {detail.reanalysis_history?.length ? (
+          <div>
+            <h3>История пересчётов</h3>
+            <ul className="k2-limits">
+              {detail.reanalysis_history.slice(-6).reverse().map((entry, index) => (
+                <li key={`${entry.observation_id}-${entry.at}-${index}`}>
+                  {formatDate(entry.at, true)}: {entry.from_version} → {entry.to_version}, изменено признаков: {entry.changed_count}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <div className="k2-form-actions">
+          <button type="button" className="k2-btn is-small" disabled={reanalyzeBusy || detail.observations.length === 0} onClick={() => void reanalyze()}>
+            {reanalyzeBusy ? <Spinner label="Пересчитываем…" /> : "Пересчитать по текущим правилам"}
+          </button>
+          <span className="k2-fine">Прежние результаты не удаляются: пересчёт добавляет запись в историю наблюдения.</span>
+        </div>
       </Disclosure>
     </div>
   );

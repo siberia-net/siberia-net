@@ -11,6 +11,8 @@ import type { LocalModel } from "../lib/local-model";
 import type { TerrainCommand } from "./TerrainScene";
 import { revealMedia } from "../lib/reveal";
 
+import "../styles/kardon/console.css";
+
 const StreetMap = lazy(() => import("./StreetMap"));
 import { FlatMap } from "./FlatMap";
 import {
@@ -404,6 +406,9 @@ export function ConsolePage({ onNavigate }: Props) {
           </button>
           <button type="button" onClick={() => onNavigate("/app")}>
             Анализатор
+          </button>
+          <button type="button" onClick={() => onNavigate("/workspace")}>
+            Кабинет
           </button>
         </nav>
       </header>

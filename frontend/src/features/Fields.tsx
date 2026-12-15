@@ -690,6 +690,87 @@ function FieldDetailView({
             </section>
           </div>
 
+          {detail.timeline && (detail.timeline.confirmed_changes.length > 0 || detail.timeline.series.length > 0 || detail.timeline.observations.length > 0) ? (
+            <section className="k2-block">
+              <div className="k2-block-head">
+                <div>
+                  <h2>Динамика во времени</h2>
+                  <p>Наблюдения и съёмки в хронологии. Показаны зафиксированные значения; причины изменений по одним снимкам не устанавливаются.</p>
+                </div>
+                <a className="k2-btn is-ghost is-small" href={detail.reports.timeline_csv}>CSV динамики</a>
+              </div>
+              {detail.timeline.confirmed_changes.length ? (
+                <div className="k2-timeline-block">
+                  <h3>Подтверждённые изменения</h3>
+                  <ul className="k2-timeline-events">
+                    {detail.timeline.confirmed_changes.map((change, index) => (
+                      <li key={`${change.date}-${index}`}>
+                        <span>{formatDate(change.date)}</span>
+                        <p>{change.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : detail.timeline.observations.length ? (
+                <p className="k2-fine">Подтверждённых наблюдений пока нет — динамику состояния по ним не строим.</p>
+              ) : null}
+              {detail.timeline.series.length ? (
+                <div className="k2-table-wrap">
+                  <table className="k2-table">
+                    <thead>
+                      <tr>
+                        <th>Дата</th>
+                        <th>Съёмка</th>
+                        <th className="is-num">Кадров</th>
+                        <th className="is-num">Растительность, %</th>
+                        <th className="is-num">ExG</th>
+                        <th className="is-num">Δ к пред., п.п.</th>
+                        <th>Сопоставимость условий</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.timeline.series.map((item) => {
+                        const fraction = item.means.vegetation_fraction;
+                        const exg = item.means.exg_mean;
+                        const delta = item.change_from_previous?.deltas.vegetation_fraction;
+                        const change = item.change_from_previous;
+                        return (
+                          <tr key={item.series_id}>
+                            <td>{formatDate(item.date)}</td>
+                            <td>
+                              <b>{item.name}</b>
+                              {item.location ? <small className="k2-table-sub">{item.location}</small> : null}
+                            </td>
+                            <td className="is-num">{item.frames}</td>
+                            <td className="is-num">{fraction != null ? `${(fraction * 100).toFixed(1)}%` : "—"}</td>
+                            <td className="is-num">{exg != null ? exg.toFixed(3) : "—"}</td>
+                            <td className="is-num">
+                              {delta != null ? `${delta >= 0 ? "+" : ""}${(delta * 100).toFixed(1)}` : "—"}
+                            </td>
+                            <td>
+                              {change ? (
+                                change.comparable ? (
+                                  <span>сопоставимо</span>
+                                ) : (
+                                  <span className="k2-warn-text">{change.warnings.join("; ")}</span>
+                                )
+                              ) : (
+                                <span className="k2-muted">первая съёмка</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : detail.timeline.observations.length ? (
+                <p className="k2-fine">Съёмок в режиме «Растительность» пока нет — сравнение RGB-индексов появится после первой такой съёмки.</p>
+              ) : null}
+              <p className="k2-fine">{detail.timeline.notes[1]}</p>
+            </section>
+          ) : null}
+
           {detail.tasks.length ? (
             <section className="k2-block">
               <div className="k2-block-head">
@@ -846,6 +927,11 @@ function FieldDetailView({
             <button type="button" className="k2-btn is-ghost is-small" onClick={() => go("reports", { field: field.field_id })}>
               Все отчёты и период
             </button>
+            {detail.project_id ? (
+              <a className="k2-btn is-ghost is-small" href={`/api/intelligence/projects/${encodeURIComponent(detail.project_id)}/export.zip`}>
+                Экспорт проекта (ZIP)
+              </a>
+            ) : null}
           </div>
         </div>
       ) : null}

@@ -323,7 +323,50 @@ def build_field_report_pdf(detail: dict[str, Any], org: dict[str, Any] | None = 
         )
     _body(pdf, "Ставки, часы, урожайность, цена и проценты потерь — редактируемые предположения; это не гарантия окупаемости.", size=7.6, color=MUTED)
 
-    _section(pdf, "6. Исходные данные и проверяемость")
+    timeline = detail.get("timeline") or {}
+    changes = timeline.get("confirmed_changes") or []
+    series = timeline.get("series") or []
+    if changes or series:
+        _section(pdf, "6. Динамика наблюдений и съёмок")
+        if changes:
+            _body(pdf, "Подтверждённые изменения:", size=8.5)
+            for change in changes[:8]:
+                _body(pdf, f"— {change.get('date') or '—'}: {change.get('text')}", size=8)
+        if series:
+            rows = []
+            for item in series[:16]:
+                means = item.get("means") or {}
+                fraction = means.get("vegetation_fraction")
+                delta_info = item.get("change_from_previous") or {}
+                delta = (delta_info.get("deltas") or {}).get("vegetation_fraction")
+                conditions = "сопоставимо" if delta_info.get("comparable") else "; ".join(delta_info.get("warnings") or ["нет предыдущей съёмки"]).replace("средняя яркость", "яркость").replace("контраст кадров", "контраст").replace("съёмки сделаны", "съёмки")
+                rows.append(
+                    [
+                        str(item.get("date") or "—"),
+                        str(item.get("name") or "—"),
+                        str(item.get("frames") or 0),
+                        str(round(float(fraction) * 100, 1)) if isinstance(fraction, (int, float)) else "—",
+                        f"{delta * 100:+.1f}" if isinstance(delta, (int, float)) else "—",
+                        (conditions or "—")[:42],
+                    ]
+                )
+            _simple_table(
+                pdf,
+                ["Дата", "Съёмка", "Кадров", "Растит., %", "Δ, п.п.", "Сопоставимость условий"],
+                rows,
+                [20, 40, 15, 22, 18, 53],
+                font_size=7.2,
+            )
+            _body(
+                pdf,
+                "RGB-индексы ExG/VARI/GLI не являются NDVI или мультиспектральными измерениями; "
+                "сравнение показано только для оценки динамики и не устанавливает причины изменений.",
+                size=7.4,
+                color=MUTED,
+            )
+        _section(pdf, "7. Исходные данные и проверяемость")
+    else:
+        _section(pdf, "6. Исходные данные и проверяемость")
     hashes = [o.get("image_sha256") for o in observations if o.get("image_sha256")]
     models = sorted({str(o.get("model") or "") for o in observations if o.get("model")})
     _kv(pdf, "Снимков с SHA-256", str(len(hashes)))
@@ -557,8 +600,13 @@ def build_biolab_pdf(detail: dict[str, Any]) -> bytes:
     _kv(pdf, "Название", study.get("name"))
     _kv(pdf, "Культура", study.get("crop") or "—")
     _kv(pdf, "Гипотеза / вопрос", study.get("hypothesis") or "—")
+    _kv(pdf, "Условия измерения", study.get("conditions") or "—")
     _kv(pdf, "Заметки", study.get("notes") or "—")
+    method = detail.get("method") or {}
     _kv(pdf, "Данные", f"групп: {len(groups)} · наблюдений: {len(observations)} · калибровка px/см: {'есть' if detail.get('calibrated') else 'нет'}")
+    if method:
+        _kv(pdf, "Версия метода", f"{method.get('algorithm_version', '—')} · статистика {method.get('stats_version', '—')}")
+        _kv(pdf, "Единица сравнения", method.get("independent_unit") or "—")
     _section(pdf, "2. Группы и средние значения")
     if groups:
         rows = []
@@ -586,29 +634,39 @@ def build_biolab_pdf(detail: dict[str, Any]) -> bytes:
         )
     else:
         _body(pdf, "Группы ещё не добавлены.", color=MUTED)
-    _section(pdf, "3. Сравнение групп (исследовательское, Welch t-test)")
+    _section(pdf, "3. Сравнение групп (Welch, Mann–Whitney, поправка Холма)")
     available = [c for c in comparisons if c.get("available")]
     if available:
         rows = []
-        for comp in sorted(available, key=lambda c: float(c.get("p_value") or 1))[:24]:
+        for comp in sorted(available, key=lambda c: float(c.get("p_holm") or c.get("p_value") or 1))[:24]:
+            mann = comp.get("mann_whitney") or {}
             rows.append([
                 f"{comp.get('group_a_name')} ↔ {comp.get('group_b_name')}",
                 str(comp.get("label")),
+                f"{comp.get('n_a')} / {comp.get('n_b')}",
                 str(comp.get("diff")),
-                str(comp.get("t")),
-                str(comp.get("df")),
                 str(comp.get("p_value")),
+                str(comp.get("p_holm") if comp.get("p_holm") is not None else "—"),
                 str(comp.get("cohens_d")),
+                str(mann.get("p_value") if mann.get("available") else "—"),
             ])
         _table(
             pdf,
-            ["Группы", "Признак", "Разность средних", "t", "df", "p (двуст.)", "d Коэна"],
+            ["Группы", "Признак", "n A/B", "Разность", "p Welch", "p Холм", "d Коэна", "p MW"],
             rows,
-            [34, 38, 24, 16, 15, 20, 22],
-            font_size=7.2,
+            [29, 40, 14, 20, 19, 19, 18, 18],
+            font_size=7.0,
+        )
+        _body(
+            pdf,
+            "n — число независимых растений (повторные снимки с одной меткой усреднены). "
+            "p Холм — поправка на множественные сравнения внутри признака. "
+            "Различия наблюдательные и не доказывают причинный эффект.",
+            size=7.5,
+            color=MUTED,
         )
     else:
-        _body(pdf, "Недостаточно данных для сравнения: нужно минимум по 2 наблюдения в группах.", color=MUTED)
+        _body(pdf, "Недостаточно данных для сравнения: нужно минимум по 2 независимых растения в группах.", color=MUTED)
     _section(pdf, "4. Динамика по дням")
     dynamics = detail.get("dynamics") or []
     if any(dyn.get("points") for dyn in dynamics):
@@ -627,7 +685,10 @@ def build_biolab_pdf(detail: dict[str, Any]) -> bytes:
         pdf,
         "Относительные признаки видимого изображения: ExG-маска зелёного, жёлтые и бурые "
         "пиксели листовой маски, форма по рамке и периметру. Фон оценивается по краям кадра; "
-        "на сложном фоне и без калибровки результаты ориентировочные.",
+        "на сложном фоне и без калибровки результаты ориентировочные. "
+        f"Метод: {method.get('algorithm_version', 'biolab-pixels-1')}, "
+        f"статистика: {method.get('stats_version', 'biolab-stats-2')}. "
+        "Повторные снимки одного растения объединяются; p-value скорректированы поправкой Холма.",
         size=8,
     )
     _limitations(pdf, detail.get("limitations") or [])

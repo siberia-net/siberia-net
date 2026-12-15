@@ -15,6 +15,7 @@ import {
   type SearchHit,
 } from "../lib/api";
 import { shortDate } from "../lib/format";
+import "../styles/kardon/documents.css";
 
 const ENGINE_RU: Record<string, string> = {
   "pdf-text": "текстовый слой PDF",

@@ -3,20 +3,14 @@
   "dataset": "pratikkayal/PlantDoc-Dataset test",
   "license": "CC-BY-4.0",
   "images": 236,
-  "accuracy": 0.5889830508474576,
-  "macro_f1": 0.5747489655040394,
+  "accuracy": 0.6101694915254238,
+  "macro_f1": 0.6004722210671738,
   "per_class": [
     {
       "class": "Tomato leaf mosaic virus",
       "images": 10,
       "correct": 1,
       "accuracy": 0.1
-    },
-    {
-      "class": "Bell_pepper leaf spot",
-      "images": 9,
-      "correct": 2,
-      "accuracy": 0.2222222222222222
     },
     {
       "class": "Corn Gray leaf spot",
@@ -31,33 +25,27 @@
       "accuracy": 0.25
     },
     {
+      "class": "Blueberry leaf",
+      "images": 11,
+      "correct": 3,
+      "accuracy": 0.2727272727272727
+    },
+    {
+      "class": "Bell_pepper leaf spot",
+      "images": 9,
+      "correct": 3,
+      "accuracy": 0.3333333333333333
+    },
+    {
       "class": "Tomato leaf bacterial spot",
       "images": 9,
       "correct": 3,
       "accuracy": 0.3333333333333333
     },
     {
-      "class": "Blueberry leaf",
-      "images": 11,
-      "correct": 4,
-      "accuracy": 0.36363636363636365
-    },
-    {
-      "class": "Cherry leaf",
+      "class": "Apple Scab Leaf",
       "images": 10,
-      "correct": 4,
-      "accuracy": 0.4
-    },
-    {
-      "class": "Bell_pepper leaf",
-      "images": 8,
-      "correct": 4,
-      "accuracy": 0.5
-    },
-    {
-      "class": "Potato leaf early blight",
-      "images": 8,
-      "correct": 4,
+      "correct": 5,
       "accuracy": 0.5
     },
     {
@@ -73,12 +61,6 @@
       "accuracy": 0.5
     },
     {
-      "class": "Peach leaf",
-      "images": 9,
-      "correct": 5,
-      "accuracy": 0.5555555555555556
-    },
-    {
       "class": "Tomato Early blight leaf",
       "images": 9,
       "correct": 5,
@@ -91,28 +73,22 @@
       "accuracy": 0.5833333333333334
     },
     {
-      "class": "Apple Scab Leaf",
+      "class": "Cherry leaf",
       "images": 10,
       "correct": 6,
       "accuracy": 0.6
     },
     {
-      "class": "grape leaf black rot",
+      "class": "Bell_pepper leaf",
       "images": 8,
       "correct": 5,
       "accuracy": 0.625
     },
     {
-      "class": "Tomato leaf yellow virus",
-      "images": 6,
-      "correct": 4,
+      "class": "Peach leaf",
+      "images": 9,
+      "correct": 6,
       "accuracy": 0.6666666666666666
-    },
-    {
-      "class": "Apple rust leaf",
-      "images": 10,
-      "correct": 7,
-      "accuracy": 0.7
     },
     {
       "class": "Tomato leaf late blight",
@@ -121,10 +97,46 @@
       "accuracy": 0.7
     },
     {
+      "class": "Raspberry leaf",
+      "images": 7,
+      "correct": 5,
+      "accuracy": 0.7142857142857143
+    },
+    {
+      "class": "Potato leaf early blight",
+      "images": 8,
+      "correct": 6,
+      "accuracy": 0.75
+    },
+    {
       "class": "Soyabean leaf",
       "images": 8,
       "correct": 6,
       "accuracy": 0.75
+    },
+    {
+      "class": "grape leaf black rot",
+      "images": 8,
+      "correct": 6,
+      "accuracy": 0.75
+    },
+    {
+      "class": "Apple leaf",
+      "images": 9,
+      "correct": 7,
+      "accuracy": 0.7777777777777778
+    },
+    {
+      "class": "Apple rust leaf",
+      "images": 10,
+      "correct": 8,
+      "accuracy": 0.8
+    },
+    {
+      "class": "Corn rust leaf",
+      "images": 10,
+      "correct": 8,
+      "accuracy": 0.8
     },
     {
       "class": "Tomato Septoria leaf spot",
@@ -139,28 +151,16 @@
       "accuracy": 0.8333333333333334
     },
     {
+      "class": "Tomato leaf yellow virus",
+      "images": 6,
+      "correct": 5,
+      "accuracy": 0.8333333333333334
+    },
+    {
       "class": "grape leaf",
       "images": 12,
       "correct": 10,
       "accuracy": 0.8333333333333334
-    },
-    {
-      "class": "Raspberry leaf",
-      "images": 7,
-      "correct": 6,
-      "accuracy": 0.8571428571428571
-    },
-    {
-      "class": "Apple leaf",
-      "images": 9,
-      "correct": 8,
-      "accuracy": 0.8888888888888888
-    },
-    {
-      "class": "Corn rust leaf",
-      "images": 10,
-      "correct": 9,
-      "accuracy": 0.9
     },
     {
       "class": "Strawberry leaf",
@@ -173,7 +173,12 @@
     {
       "truth": "Corn leaf blight",
       "predicted": "Corn Gray leaf spot",
-      "count": 5
+      "count": 4
+    },
+    {
+      "truth": "Tomato leaf bacterial spot",
+      "predicted": "Tomato Septoria leaf spot",
+      "count": 4
     },
     {
       "truth": "Bell_pepper leaf spot",
@@ -181,18 +186,13 @@
       "count": 3
     },
     {
+      "truth": "Blueberry leaf",
+      "predicted": "Apple leaf",
+      "count": 3
+    },
+    {
       "truth": "Corn Gray leaf spot",
       "predicted": "Corn leaf blight",
-      "count": 3
-    },
-    {
-      "truth": "Peach leaf",
-      "predicted": "Cherry leaf",
-      "count": 3
-    },
-    {
-      "truth": "Potato leaf early blight",
-      "predicted": "Potato leaf late blight",
       "count": 3
     }
   ],
@@ -200,26 +200,26 @@
     {
       "low": 0.0,
       "high": 0.5,
-      "images": 98,
-      "accuracy": 0.40816326530612246
+      "images": 85,
+      "accuracy": 0.4470588235294118
     },
     {
       "low": 0.5,
       "high": 0.7,
-      "images": 58,
-      "accuracy": 0.5689655172413793
+      "images": 66,
+      "accuracy": 0.5606060606060606
     },
     {
       "low": 0.7,
       "high": 0.9,
-      "images": 52,
-      "accuracy": 0.7692307692307693
+      "images": 45,
+      "accuracy": 0.7111111111111111
     },
     {
       "low": 0.9,
       "high": 1.01,
-      "images": 28,
-      "accuracy": 0.9285714285714286
+      "images": 40,
+      "accuracy": 0.925
     }
   ]
 }

@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODELS_ROOT = ROOT / 'models' / 'agro'
-STATE_FILE = ROOT / 'data' / 'agro' / 'active_model.json'
 DEFAULT_MODEL = 'plantvillage-mobilenetv3'
+FIELD_MODEL = 'plantdoc-mobilenetv3-v2'
+
+
+def state_file() -> Path:
+    data_dir = Path(os.environ.get('KARDON_DATA_DIR') or ROOT / 'data')
+    return data_dir / 'agro' / 'active_model.json'
 
 
 def _summary(directory: Path) -> dict[str, object] | None:
@@ -30,12 +36,25 @@ def _summary(directory: Path) -> dict[str, object] | None:
             'train_images': raw.get('train_images'),
             'test_images': raw.get('test_images'),
         }
+    calibration: dict[str, object] | None = None
+    calibration_path = directory / 'calibration.json'
+    if calibration_path.exists():
+        try:
+            raw_cal = json.loads(calibration_path.read_text(encoding='utf-8'))
+            calibration = {
+                'method': raw_cal.get('method'),
+                'temperature': raw_cal.get('temperature'),
+                'test': raw_cal.get('test'),
+            }
+        except (OSError, ValueError):
+            calibration = None
     return {
         'id': directory.name,
         'path': str(directory),
         'size_mb': round(model.stat().st_size / 1048576, 2),
         'classes': len(json.loads(classes.read_text(encoding='utf-8'))),
         'metrics': metrics or None,
+        'calibration': calibration,
     }
 
 
@@ -57,13 +76,16 @@ def active_model_id() -> str:
     if not ids:
         return DEFAULT_MODEL
     try:
-        state = json.loads(STATE_FILE.read_text(encoding='utf-8'))
+        state = json.loads(state_file().read_text(encoding='utf-8'))
         selected = str(state.get('model', ''))
     except (OSError, json.JSONDecodeError):
         selected = ''
     if selected in ids:
         return selected
-    return DEFAULT_MODEL if DEFAULT_MODEL in ids else ids[0]
+    for preferred in (FIELD_MODEL, DEFAULT_MODEL):
+        if preferred in ids:
+            return preferred
+    return ids[0]
 
 
 def model_dir(model_id: str | None = None) -> Path:
@@ -74,8 +96,9 @@ def select_model(model_id: str) -> str:
     ids = {str(item['id']) for item in available_models()}
     if model_id not in ids:
         raise ValueError(f'модель недоступна: {model_id}')
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(
+    state = state_file()
+    state.parent.mkdir(parents=True, exist_ok=True)
+    state.write_text(
         json.dumps({'model': model_id}, ensure_ascii=False, indent=2), encoding='utf-8'
     )
     return model_id

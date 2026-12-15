@@ -104,6 +104,10 @@ def main() -> int:
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--val-share', type=float, default=0.15)
+    parser.add_argument('--lr', type=float, default=2e-4)
+    parser.add_argument('--label-smoothing', type=float, default=0.05)
+    parser.add_argument('--strong-aug', action='store_true', help='stronger field-style augmentation')
+    parser.add_argument('--balanced', action='store_true', help='class-balanced sampling')
     args = parser.parse_args()
 
     random.seed(args.seed)
@@ -134,16 +138,30 @@ def main() -> int:
 
     mean = [0.485, 0.456, 0.406]
     std = [0.229, 0.224, 0.225]
-    train_transform = transforms.Compose(
-        [
-            transforms.RandomResizedCrop(args.image_size, scale=(0.55, 1.0)),
-            transforms.RandomHorizontalFlip(),
-            transforms.RandomRotation(18),
-            transforms.ColorJitter(0.25, 0.25, 0.2, 0.05),
-            transforms.ToTensor(),
-            transforms.Normalize(mean, std),
-        ]
-    )
+    if args.strong_aug:
+        train_transform = transforms.Compose(
+            [
+                transforms.RandomResizedCrop(args.image_size, scale=(0.45, 1.0)),
+                transforms.RandomHorizontalFlip(),
+                transforms.RandomRotation(25),
+                transforms.ColorJitter(0.3, 0.3, 0.25, 0.06),
+                transforms.RandomApply([transforms.GaussianBlur(3, sigma=(0.1, 1.0))], p=0.15),
+                transforms.ToTensor(),
+                transforms.Normalize(mean, std),
+                transforms.RandomErasing(p=0.1, scale=(0.02, 0.12)),
+            ]
+        )
+    else:
+        train_transform = transforms.Compose(
+            [
+                transforms.RandomResizedCrop(args.image_size, scale=(0.55, 1.0)),
+                transforms.RandomHorizontalFlip(),
+                transforms.RandomRotation(18),
+                transforms.ColorJitter(0.25, 0.25, 0.2, 0.05),
+                transforms.ToTensor(),
+                transforms.Normalize(mean, std),
+            ]
+        )
     test_transform = transforms.Compose(
         [
             transforms.Resize(args.image_size + 32),
@@ -152,10 +170,19 @@ def main() -> int:
             transforms.Normalize(mean, std),
         ]
     )
+    sampler = None
+    if args.balanced:
+        counts = np.bincount([label for _, label in train_samples], minlength=len(classes))
+        weights = [1.0 / max(1, int(counts[label])) for _, label in train_samples]
+        generator = torch.Generator().manual_seed(args.seed)
+        sampler = torch.utils.data.WeightedRandomSampler(
+            weights, num_samples=len(train_samples), replacement=True, generator=generator
+        )
     train_loader = DataLoader(
         FolderDataset(train_root, train_samples, train_transform),
         batch_size=args.batch,
-        shuffle=True,
+        shuffle=sampler is None,
+        sampler=sampler,
         num_workers=args.workers,
         pin_memory=torch.cuda.is_available(),
     )
@@ -186,8 +213,8 @@ def main() -> int:
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model.to(device)
 
-    criterion = nn.CrossEntropyLoss(label_smoothing=0.05)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=2e-4, weight_decay=1e-4)
+    criterion = nn.CrossEntropyLoss(label_smoothing=args.label_smoothing)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     scaler = torch.amp.GradScaler('cuda', enabled=device.type == 'cuda')
 
@@ -250,6 +277,13 @@ def main() -> int:
         'epochs': args.epochs,
         'batch': args.batch,
         'device': str(device),
+        'training': {
+            'lr': args.lr,
+            'label_smoothing': args.label_smoothing,
+            'strong_aug': args.strong_aug,
+            'balanced_sampling': args.balanced,
+            'seed': args.seed,
+        },
         'best_val_macro_f1': best_f1,
         'test_accuracy': accuracy,
         'test_macro_f1': f1,

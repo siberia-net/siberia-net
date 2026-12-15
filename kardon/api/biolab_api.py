@@ -18,6 +18,7 @@ class StudyIn(BaseModel):
     crop: str = Field(default="", max_length=80)
     hypothesis: str = Field(default="", max_length=1000)
     notes: str = Field(default="", max_length=2000)
+    conditions: str = Field(default="", max_length=2000)
 
 
 class GroupIn(BaseModel):
@@ -34,10 +35,23 @@ def studies() -> dict[str, object]:
 def create_study(body: StudyIn) -> dict[str, object]:
     try:
         return {"study": biolab.create_study(
-            name=body.name, crop=body.crop, hypothesis=body.hypothesis, notes=body.notes
+            name=body.name,
+            crop=body.crop,
+            hypothesis=body.hypothesis,
+            notes=body.notes,
+            conditions=body.conditions,
         )}
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.post("/studies/{study_id}/reanalyze")
+def reanalyze_study(study_id: str) -> dict[str, object]:
+    try:
+        result = biolab.reanalyze_study(study_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    return {"result": result}
 
 
 @router.get("/studies/{study_id}")

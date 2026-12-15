@@ -156,3 +156,30 @@ Playwright-скрипты лежат в `tools/` (`probe_*.py`) и времен�
 - Не ослаблять LAN-токен и проверки путей файлов.
 - Гражданский офлайн-анализ; никакого управления БПЛА, телеметрии и трекинга людей/транспорта.
 - Секреты, веса, датасеты, БД и пользовательские файлы не коммитить.
+
+
+## 7. Дополнения 2.0.0-rc.2
+
+### Новые модули и команды
+
+- `kardon/core/calibration.py` — калибровка и словесные градации уверенности.
+- `ml/training/calibrate_plantdoc.py` — воспроизводимая оценка PlantDoc с
+  калибровкой: `.venv\Scripts\python.exe ml\training\calibrate_plantdoc.py --model-dir models\agro\plantdoc-mobilenetv3-v2 --write-calibration`.
+- `ml/training/finetune_plantdoc.py` — добавлены `--strong-aug`, `--balanced`,
+  `--lr`, `--label-smoothing` (эксперимент v3 сохранён как отклонённый).
+- `kardon/core/datasets.py` — манифесты датасетов и журнал экспериментов:
+  `python -m kardon.core.datasets build ...`, `verify ...`, `list --provenance`.
+- `kardon/core/project_export.py` — экспорт/импорт проекта ZIP (API
+  `/api/intelligence/projects/{id}/export.zip` и `POST /api/intelligence/projects/import`).
+- `tools/profile_runtime.py` — компактный профиль запуска, памяти, инференса,
+  API и PDF; результаты — в `docs/PERFORMANCE.md`.
+- `tests/test_science.py`, `tests/test_project_export.py` — тесты калибровки,
+  статистики BioLab, динамики поля, манифестов и переноса проекта.
+
+### Что изменилось в модели по умолчанию
+
+`kardon/agro/models.py` предпочитает полевую модель `plantdoc-mobilenetv3-v2`,
+если она установлена; `desktop/build_sidecar.ps1` включает в sidecar и
+PlantVillage, и PlantDoc v2 вместе с `calibration.json`. Состояние выбранной
+модели хранится в `KARDON_DATA_DIR` (а не в общей папке проекта), поэтому
+тесты и разные профили не перезаписывают выбор друг друга.

@@ -11,10 +11,12 @@ try {
   if (-not (Test-Path $ocrModel)) {
     & $python (Join-Path $root "tools\fetch_ocr_models.py")
   }
-  $agroModel = Join-Path $root "models\agro\plantvillage-mobilenetv3"
   $agroData = @()
-  if (Test-Path (Join-Path $agroModel "model.onnx")) {
-    $agroData = @("--add-data", "$agroModel;models/agro/plantvillage-mobilenetv3")
+  foreach ($modelName in @("plantvillage-mobilenetv3", "plantdoc-mobilenetv3-v2")) {
+    $agroModel = Join-Path $root "models\agro\$modelName"
+    if (Test-Path (Join-Path $agroModel "model.onnx")) {
+      $agroData += @("--add-data", "$agroModel;models/agro/$modelName")
+    }
   }
   & $python -m PyInstaller --noconfirm --clean --onedir --name kardon-server `
     --paths $root `

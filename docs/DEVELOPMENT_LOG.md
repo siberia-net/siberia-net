@@ -2,6 +2,41 @@
 
 Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
 
+## 2026-12-15 · KARDON 2.0.0-rc.2: калибровка ML, статистика BioLab, динамика поля, перенос проекта
+
+- ML: исправлен ONNX-препроцессинг (aspect-preserving Resize+Crop как в torchvision);
+  deployed accuracy PlantDoc v2 0.5890 → 0.6102, macro-F1 0.5747 → 0.6005.
+  Добавлены Temperature Scaling (T=0.9166, ECE 0.1049 → 0.0708), NLL/Brier/ECE,
+  selective classification, словесные градации уверенности и русские названия
+  65 классов. Полевая модель plantdoc-mobilenetv3-v2 включена в sidecar и
+  выбирается по умолчанию; выбор — в «Настройки → Модели».
+- Данные/ML: `ml/datasets/plantdoc.json` и `plantvillage.json` с SHA-256, поиском
+  дубликатов и утечек (PlantDoc: 11 test→train, PlantVillage: 5), журнал
+  `ml/experiments.json`; эксперимент v3 (strong aug + balanced, 18 эпох)
+  отклонён (accuracy 0.5932, macro-F1 0.5839). `docs/agro/ML_EVALUATION.md`.
+- BioLab: растение как независимая единица (повторные снимки усредняются),
+  95% ДИ, Манн–Уитни, поправка Холма, условия исследования, версия метода
+  `biolab-stats-2`, история пересчётов и `POST /studies/{id}/reanalyze`.
+  Множественный выбор файлов получает метки-префиксы, чтобы не склеивать разные
+  растения в одно.
+- Поле: `intelligence.field_timeline` + блок «Динамика во времени» (подтверждённые
+  изменения, сравнение растительности по съёмкам, предупреждения о яркости/
+  контрасте/месте, CSV, раздел PDF). Режим «Растительность» получил отдельные
+  ограничения и расшифровку ExG/VARI/GLI без подмены NDVI.
+- Перенос проекта: `core/project_export.py`, ZIP с manifest.json (SHA-256) и
+  data.json, аддитивный импорт без перезаписи; API export.zip/import, UI в
+  «Настройки → Данные» и ссылка в отчётах поля; `tests/test_project_export.py`.
+- Производительность: `tools/profile_runtime.py` и `docs/PERFORMANCE.md`
+  (импорт ~1.16 с, RSS ~131 МБ, лист median 8 мс, кадр 1920×1080 ~68 мс,
+  PDF поля 277 мс). Bundle: CSS 201.8 → 163.9 КБ, index JS 481.8 → 450.3 КБ;
+  AnalyzerPage и CSS прежних страниц в lazy-чанках.
+- UX: активная модель показывается понятным названием, реестр моделей свёрнут в
+  раскрываемый блок, репозиторий дополнен COMPETITOR_MATRIX, PILOT_PROJECT_TEMPLATE,
+  обновлены DEMO_SCRIPT/README/ARCHITECTURE/ALGORITHMS/DEVELOPMENT.
+- Проверки: pytest (включая test_science.py и test_project_export.py), ruff,
+  vulture (80%), knip, tsc/Vite; Playwright-смоук 30/30 без ошибок консоли.
+- GitHub Release не публиковался.
+
 ## 2026-12-15 · KARDON 2.0.0-rc.1: рабочее пространство, Intelligence, BioLab, экономика, отчёты
 
 - Собрана локальная сборка-кандидат 2.0.0-rc.1: `KARDON_2.0.0-rc.1_x64-setup.exe`,

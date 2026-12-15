@@ -570,17 +570,35 @@ def model_info() -> dict[str, object]:
             'test_macro_f1': raw.get('test_macro_f1'),
             'gpu_peak_mb': raw.get('gpu_peak_mb'),
         }
+    calibration: dict[str, object] | None = None
+    calibration_path = directory / 'calibration.json'
+    if calibration_path.exists():
+        try:
+            calibration = json.loads(calibration_path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            calibration = None
     available = (directory / 'model.onnx').exists() and metrics is not None
+    dataset = str((metrics or {}).get('dataset') or '')
+    is_field_model = 'plantdoc' in current.lower() or 'plantdoc' in dataset.lower()
+    if is_field_model:
+        note = (
+            'Полевая модель обучена на полевых фотографиях PlantDoc (27 классов). '
+            'На официальном тесте accuracy около 0,59–0,61 — это черновой помощник, '
+            'а не автоматический диагноз; похожие болезни различаются ненадёжно, нужна проверка специалиста.'
+        )
+    else:
+        note = (
+            'PlantVillage снят в лабораторных условиях; качество на полевых '
+            'фотографиях заметно ниже и требует проверки специалистом.'
+        )
     return {
         'available': available,
         'model': current,
         'path': str(directory),
         'metrics': metrics,
+        'calibration': calibration,
         'items': available_models(),
-        'note': (
-            'PlantVillage снят в лабораторных условиях; качество на полевых '
-            'фотографиях ниже и требует проверки специалистом.'
-        ),
+        'note': note,
     }
 
 

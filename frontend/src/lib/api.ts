@@ -1342,6 +1342,11 @@ export type AgroModelItem = {
   path: string;
   size_mb: number;
   classes: number;
+  calibration?: {
+    method?: string;
+    temperature?: number;
+    test?: Record<string, number>;
+  } | null;
   metrics: {
     dataset?: string;
     license?: string;
@@ -1359,6 +1364,21 @@ export type AgroModelInfo = {
   model: string;
   path: string;
   items?: AgroModelItem[];
+  calibration?: {
+    method?: string;
+    temperature?: number;
+    fitted_on?: string;
+    note?: string;
+    test?: {
+      accuracy?: number;
+      nll_before?: number;
+      nll_after?: number;
+      brier_before?: number;
+      brier_after?: number;
+      ece_before?: number;
+      ece_after?: number;
+    };
+  } | null;
   metrics: {
     dataset?: string;
     license?: string;
@@ -1377,9 +1397,29 @@ export type AgroDiagnosis = {
   crop: string;
   disease: string;
   confidence: number;
+  raw_confidence?: number;
   alternatives: { label: string; confidence: number }[];
   needs_review: boolean;
   model: string;
+  guidance?: {
+    band: "low" | "medium" | "high";
+    title: string;
+    summary: string;
+    needs_review: boolean;
+    reliable: boolean;
+    calibrated: boolean;
+    method?: string;
+    temperature?: number;
+    field_accuracy?: number;
+    ece_after?: number;
+    thresholds?: { low: number; high: number };
+  };
+  calibration?: {
+    method?: string;
+    temperature?: number;
+    fitted_on?: string;
+    test?: Record<string, number>;
+  };
 };
 
 export function getAgroModel(): Promise<AgroModelInfo> {

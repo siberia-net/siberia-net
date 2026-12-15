@@ -5,10 +5,12 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/LandingPage";
-import { AnalyzerPage } from "./components/AnalyzerPage";
 import { ExperienceLayer } from "./components/ExperienceLayer";
 const WorkspacePage = lazy(() =>
   import("./components/WorkspacePage").then((module) => ({ default: module.WorkspacePage })),
+);
+const AnalyzerPage = lazy(() =>
+  import("./components/AnalyzerPage").then((module) => ({ default: module.AnalyzerPage })),
 );
 const DocumentsPage = lazy(() =>
   import("./components/DocumentsPage").then((module) => ({ default: module.DocumentsPage })),
@@ -315,7 +317,9 @@ export default function App() {
         </Suspense>
       ) : (
         <div className="analyzer">
-          <AnalyzerPage initialExample={example} />
+          <Suspense fallback={<p className="route-opening" role="status">Открываем анализатор…</p>}>
+            <AnalyzerPage initialExample={example} />
+          </Suspense>
         </div>
       )}
     </>

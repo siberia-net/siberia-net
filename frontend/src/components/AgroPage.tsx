@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ContourBand, LeafSpecimen } from "./ContourBand";
 import { FieldMap } from "./FieldMap";
+import "../styles/kardon/agro.css";
 
 const LivingField = lazy(() => import("./LivingField").then((module) => ({ default: module.LivingField })));
 import {
@@ -775,8 +776,8 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                 <h2 id="agro-plan-title">План обработки</h2>
                 <div className="agro-plan-meta">
                   <span className="agro-meta mono">{plan?.plan_id ?? "черновик"}</span>
-                  <span className={`agro-badge is-${(plan?.state ?? "DRAFT").toLowerCase()}`}>
-                    {plan?.state ?? "DRAFT"}
+                  <span className={`agro-badge is-${(plan?.state ?? "draft").toLowerCase()}`}>
+                    {plan?.state === "approved" ? "утверждён" : plan?.state ? plan.state : "черновик"}
                   </span>
                 </div>
               </div>
@@ -820,9 +821,9 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
                 value={role}
                 onChange={(event) => void changeRole(event.target.value as AgroRole)}
               >
-                <option value="viewer">viewer</option>
-                <option value="operator">operator</option>
-                <option value="expert">expert</option>
+                <option value="viewer">наблюдатель (только просмотр)</option>
+                <option value="operator">оператор</option>
+                <option value="expert">эксперт</option>
               </select>
             </label>
             <label>
@@ -835,7 +836,7 @@ export function AgroPage({ onNavigate }: { onNavigate?: (path: string) => void }
               />
             </label>
             {role === "viewer" ? (
-              <p className="agro-note">Роль viewer не может утверждать план.</p>
+              <p className="agro-note">Роль наблюдателя не позволяет утверждать план.</p>
             ) : null}
             <button
               className="btn"

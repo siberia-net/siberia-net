@@ -47,6 +47,14 @@ BASE_LIMITATIONS = [
     "а не калиброванный доверительный интервал.",
 ]
 
+VEGETATION_ONLY_LIMITATIONS = [
+    "Режим «Растительность» считает только RGB-индексы ExG, VARI, GLI: это не NDVI, не мультиспектральные данные и не диагноз болезней.",
+    "Доли и индексы зависят от освещения, баланса белого, камеры и фона; сравнивать кадры и съёмки можно только при сопоставимых условиях.",
+    "Почва, сухая растительность, тени и постройки влияют на долю ExG; проверяйте маску и исходный кадр.",
+    "Результат является наблюдением, а не измерением физиологии растения; для агрономического решения нужна наземная проверка.",
+    "Оценка качества кадра — эвристика по резкости, контрасту и экспозиции, а не калиброванный доверительный интервал.",
+]
+
 MODEL_UNAVAILABLE_LIMITATION = (
     "ML-модель недоступна: результат содержит только индексную оценку и не "
     "является заключением о пожаре."
@@ -104,12 +112,15 @@ def analysis_config_key(
     use_fire_detector: bool = True,
     model_id: str | None = None,
     fire_smoke_threshold: float = 0.5,
+    vegetation_only: bool = False,
 ) -> str:
     """Ключ конфигурации анализа: модели, веса, пороги, T, препроцессинг, логика."""
     from kardon.vision.aggregation import ANALYSIS_LOGIC_VERSION
 
     registry = model_registry.load_registry()
     parts = [f"logic={ANALYSIS_LOGIC_VERSION}"]
+    if vegetation_only:
+        parts.append("mode=vegetation_only")
     try:
         base = model_registry.get_model(model_id or registry["default_model_id"])
         parts += [
@@ -191,7 +202,7 @@ def analyze_image(
     )
     sha = _sha256_file(path)
     warnings: list[str] = []
-    limitations = list(BASE_LIMITATIONS)
+    limitations = list(VEGETATION_ONLY_LIMITATIONS if vegetation_only else BASE_LIMITATIONS)
 
     if vegetation_only:
         selected_id = "rgb-vegetation-indices"
@@ -262,9 +273,10 @@ def analyze_image(
     )
     config_key = analysis_config_key(
         threshold=actual_threshold,
-        use_fire_smoke=use_fire_smoke,
-        use_fire_detector=use_fire_detector,
+        use_fire_smoke=use_fire_smoke and not vegetation_only,
+        use_fire_detector=use_fire_detector and not vegetation_only,
         model_id=selected_id,
+        vegetation_only=vegetation_only,
     )
 
     detections = []

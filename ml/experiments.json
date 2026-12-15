@@ -1,0 +1,83 @@
+[
+  {
+    "id": "exp-20261214-plantvillage-zeroshot-plantdoc",
+    "created_at": "2026-12-14T00:00:00+00:00",
+    "manifest": "plantdoc@master-2026-12-14",
+    "model_id": "plantvillage-mobilenetv3",
+    "status": "diagnostic_baseline",
+    "metrics": {
+      "test_accuracy": 0.2373,
+      "test_macro_f1": 0.1732,
+      "top3_accuracy": 0.4195,
+      "images": 236,
+      "protocol": "zero-shot PlantVillage model on 236 PlantDoc test images (27 mapped classes)"
+    },
+    "artifacts": {
+      "result": "ml/training/results/plantdoc-mobilenetv3.json"
+    },
+    "notes": "Shows the lab-to-field domain gap; not suitable as a field diagnosis model."
+  },
+  {
+    "id": "exp-20261214-plantdoc-v1",
+    "created_at": "2026-12-14T00:00:00+00:00",
+    "manifest": "plantdoc@master-2026-12-14",
+    "model_id": "plantdoc-mobilenetv3",
+    "status": "superseded",
+    "metrics": {
+      "test_accuracy": 0.5593,
+      "test_macro_f1": 0.5384,
+      "best_val_macro_f1": 0.5799,
+      "epochs": 6,
+      "images": 236,
+      "gpu_peak_mb": 314.4
+    },
+    "artifacts": {
+      "model_dir": "models/agro/plantdoc-mobilenetv3"
+    },
+    "notes": "Fine-tuned from PlantVillage, 6 epochs, 15% of train used for model selection."
+  },
+  {
+    "id": "exp-20261214-plantdoc-v2",
+    "created_at": "2026-12-14T00:00:00+00:00",
+    "manifest": "plantdoc@master-2026-12-14",
+    "model_id": "plantdoc-mobilenetv3-v2",
+    "status": "active_field_model",
+    "metrics": {
+      "test_accuracy_reproducible": 0.6102,
+      "test_macro_f1_reproducible": 0.6005,
+      "test_nll_raw": 1.2223,
+      "test_nll_calibrated": 1.2145,
+      "test_ece_raw": 0.1049,
+      "test_ece_calibrated": 0.0708,
+      "temperature": 0.9166,
+      "images": 236,
+      "val_images": 337,
+      "protocol": "Temperature Scaling fitted on 15% of train; evaluated on official PlantDoc test; ONNX + PIL preprocessing matches torchvision exactly"
+    },
+    "artifacts": {
+      "model_dir": "models/agro/plantdoc-mobilenetv3-v2",
+      "calibration": "ml/training/results/plantdoc-mobilenetv3-v2-calibration.json"
+    },
+    "notes": "Default field model. Original metrics.json reported 0.6059 accuracy; reproducible evaluation after fixing aspect-preserving preprocessing gives 0.6102 accuracy / 0.6005 macro-F1. Official split has 11 exact duplicate images between test and train."
+  },
+  {
+    "id": "exp-20261215-plantdoc-v3",
+    "created_at": "2026-12-15T00:00:00+00:00",
+    "manifest": "plantdoc@master-2026-12-14",
+    "model_id": "plantdoc-mobilenetv3-v3 (rejected experiment)",
+    "status": "rejected",
+    "metrics": {
+      "test_accuracy_reproducible": 0.5932,
+      "test_macro_f1_reproducible": 0.5839,
+      "test_ece_calibrated": 0.0738,
+      "temperature": 0.9089,
+      "epochs": 18,
+      "strong_aug": true,
+      "balanced_sampling": true
+    },
+    "artifacts": {
+      "result": "ml/training/results/plantdoc-v3-experiment.json"
+    },
+    "notes": "Stronger augmentation + class-balanced sampling (18 epochs) did not improve official test over v2; weights were not shipped."
+  }
+]

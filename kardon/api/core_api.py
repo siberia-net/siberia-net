@@ -9,12 +9,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from kardon.agro import store as agro_store
-from kardon.core import economics, intelligence, organization, storage, tasks, workspace
+from kardon.core import economics, intelligence, organization, project_export, storage, tasks, workspace
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
 tasks_router = APIRouter(prefix="/api/tasks", tags=["tasks"])
@@ -195,6 +195,50 @@ def report_field_csv(field_id: str) -> Response:
     return _csv_response(field_report_csv(detail), f"KARDON-field-{field_id}.csv")
 
 
+@router.get("/reports/field/{field_id}/timeline.csv")
+def report_field_timeline_csv(field_id: str) -> Response:
+    detail = intelligence.field_detail(field_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Поле не найдено.")
+    timeline = detail.get("timeline") or {}
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";")
+    writer.writerow([
+        "kind", "date", "name", "value", "unit", "frames", "delta_prev_pp", "comparable", "note",
+    ])
+    for point in timeline.get("observations") or []:
+        writer.writerow([
+            "observation",
+            point.get("date") or "",
+            f"{point.get('crop') or ''} · {point.get('disease') or ''}",
+            point.get("confidence") if point.get("confidence") is not None else "",
+            "confidence",
+            1,
+            "",
+            "",
+            point.get("review_status") or "",
+        ])
+    for item in timeline.get("series") or []:
+        means = item.get("means") or {}
+        fraction = means.get("vegetation_fraction")
+        delta_info = item.get("change_from_previous") or {}
+        delta = (delta_info.get("deltas") or {}).get("vegetation_fraction")
+        writer.writerow([
+            "vegetation_series",
+            item.get("date") or "",
+            item.get("name") or "",
+            round(float(fraction) * 100, 2) if isinstance(fraction, (int, float)) else "",
+            "visible_vegetation_pct",
+            item.get("frames") or 0,
+            round(float(delta) * 100, 2) if isinstance(delta, (int, float)) else "",
+            ("yes" if delta_info.get("comparable") else "no") if delta_info else "",
+            "; ".join(delta_info.get("warnings") or []),
+        ])
+    for change in timeline.get("confirmed_changes") or []:
+        writer.writerow(["confirmed_change", change.get("date") or "", change.get("kind") or "", "", "", "", "", "", change.get("text") or ""])
+    return _csv_response(("\ufeff" + buffer.getvalue()).encode("utf-8"), f"KARDON-field-{field_id}-timeline.csv")
+
+
 @router.get("/reports/economics/{field_id}.pdf")
 def report_economics_pdf(field_id: str) -> Response:
     econ = economics.field_economics(field_id)
@@ -285,6 +329,57 @@ def report_period_csv(
             item.get("model") or "", item.get("image_sha256") or "",
         ])
     return _csv_response(("\ufeff" + buffer.getvalue()).encode("utf-8"), f"KARDON-period-{start}-{end}.csv")
+
+
+@router.get("/projects/{project_id}/export.zip")
+def project_export_zip(
+    project_id: str,
+    include_biolab: bool = Query(default=True),
+) -> Response:
+    try:
+        content, summary = project_export.export_project(project_id, include_biolab=include_biolab)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    try:
+        workspace.audit_append("project_export", f"project:{project_id}", {"files": summary["files"], "bytes": summary["bytes"]})
+    except Exception:  # noqa: BLE001 - audit is best effort
+        pass
+    return Response(
+        content=content,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="KARDON-project-{project_id}.zip"',
+            "X-KARDON-Export-Files": str(summary["files"]),
+            "X-KARDON-Export-Bytes": str(summary["bytes"]),
+        },
+    )
+
+
+@router.post("/projects/import")
+async def project_import_zip(file: UploadFile = File(...)) -> dict[str, Any]:
+    if file.content_type and file.content_type not in (
+        "application/zip",
+        "application/x-zip-compressed",
+        "application/octet-stream",
+    ):
+        # Browsers sometimes report an empty MIME type; rely on ZIP validation below.
+        if file.content_type not in ("", None):
+            raise HTTPException(status_code=415, detail="Нужен ZIP-архив проекта KARDON.")
+    payload = await file.read()
+    if len(payload) > project_export.MAX_ARCHIVE_BYTES:
+        raise HTTPException(status_code=413, detail="Архив больше 256 МБ.")
+    try:
+        result = project_export.import_project(payload)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    try:
+        workspace.audit_append("project_import", f"project:{result.get('project_id')}", {
+            "inserted": result.get("inserted"),
+            "files_restored": result.get("files_restored"),
+        })
+    except Exception:  # noqa: BLE001
+        pass
+    return result
 
 
 # --- follow-up tasks -------------------------------------------------------

@@ -71,3 +71,17 @@
 - **Learning-аудит** — принципы cleanlab / FiftyOne / CVAT (отдельные исправления, дубли по SHA-256, низкая уверенность, контролируемый экспорт); библиотеки не добавлены.
 - **@dnd-kit/core, modifiers, sortable, utilities** — удалены из `frontend/package.json` и lock-файла в 2.0 (не использовались после переработки рабочего пространства).
 - **fpdf2, Leaflet, three.js, laspy/lazrs, Tauri, SQLite, FastAPI, ONNX Runtime, Pillow, NumPy** — используются без замены; новых тяжёлых движков карт, 3D, таблиц или анимаций не добавлено.
+
+
+## KARDON 2.0.0-rc.2 — без новых зависимостей
+
+- **Калибровка уверенности, Mann–Whitney U, поправка Холма, 95% ДИ через
+  t-критическое, манифесты датасетов, экспорт/импорт проекта** реализованы
+  собственным кодом на Python/NumPy; scikit-learn, SciPy, statsmodels не
+  добавлялись.
+- **PlantDoc** (pratikkayal/PlantDoc-Dataset, CC-BY-4.0) и **PlantVillage**
+  (mohanty/PlantVillage, CC-BY-SA-3.0) используются локально для обучения и
+  оценки; изображения в Git не коммитятся, в репозитории только манифесты с
+  метаданными и контрольными суммами.
+- **Impeccable / NN/g, cleanlab / FiftyOne / CVAT, PlantCV / Field-Book /
+  BreedBase** по-прежнему применяются как принципы без установки библиотек.

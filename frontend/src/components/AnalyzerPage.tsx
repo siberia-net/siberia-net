@@ -16,6 +16,7 @@ import { DEMO_IMAGES, type LayerMode } from "../lib/layers";
 import { revealMedia } from "../lib/reveal";
 import { ObjectWorkspace } from "./ObjectWorkspace";
 import { ResultView } from "./ResultView";
+import "../styles/kardon/analyzer.css";
 
 type Mode = "fire" | "vegetation" | "objects";
 

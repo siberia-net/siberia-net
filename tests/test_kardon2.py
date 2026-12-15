@@ -168,15 +168,15 @@ def test_biolab_metrics_statistics_and_export() -> None:
     study_id = created.json()["study"]["id"]
     g1 = client.post(f"/api/biolab/studies/{study_id}/groups", json={"name": "Контроль"}).json()["group"]["id"]
     g2 = client.post(f"/api/biolab/studies/{study_id}/groups", json={"name": "Опыт"}).json()["group"]["id"]
-    for group_id, color, spots, day in (
-        (g1, (70, 142, 66), 0, 1),
-        (g1, (72, 140, 68), 0, 1),
-        (g2, (108, 128, 52), 3, 1),
-        (g2, (102, 120, 48), 4, 3),
+    for group_id, color, spots, day, label in (
+        (g1, (70, 142, 66), 0, 1, "P1"),
+        (g1, (72, 140, 68), 0, 1, "P2"),
+        (g2, (108, 128, 52), 3, 1, "Q1"),
+        (g2, (102, 120, 48), 4, 3, "Q2"),
     ):
         response = client.post(
             f"/api/biolab/studies/{study_id}/observations",
-            data={"group_id": group_id, "plant_label": "P", "day_index": str(day), "captured_at": "2026-06-01"},
+            data={"group_id": group_id, "plant_label": label, "day_index": str(day), "captured_at": "2026-06-01"},
             files={"file": ("leaf.jpg", _leaf(color, spots), "image/jpeg")},
         )
         assert response.status_code == 200
