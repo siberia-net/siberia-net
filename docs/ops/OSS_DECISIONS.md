@@ -146,3 +146,24 @@
 - **Bundle**: CSS прежних страниц (`/agro`, `/app`, `/documents`, `/console`)
   вынесен в lazy-чанки вместе со страницами; отдельных override-файлов не
   создавалось.
+
+## 15.12.2026 — KARDON 2.0.0-rc.3: чистый ML-протокол, Evidence, единый UI
+
+- **PlantDoc clean split** реализован собственными функциями `kardon/core/datasets.py`
+  (SHA-256 + PIL dHash, union-find групп, групповой стратифицированный split); внешние
+  библиотеки для dedup/hash не добавлялись. SciPy использован только для проверки
+  BioLab-статистики в research-скрипте и не импортируется продуктом.
+- **Модели:** MobileNetV3-Small (torchvision, BSD-3-Clause) сохранена как полевая
+  архитектура; MobileNetV3-Large / EfficientNet-B0 / ConvNeXt / DINO-подобные подходы
+  рассмотрены, но не внедрены без сравнительного эксперимента на clean split; PlantCV
+  (MPL-2.0) отклонён из-за тяжёлого стека зависимостей. Обзор — `docs/research/PLANT_VISION_RC3.md`.
+- **SciPy/Statsmodels:** SciPy 1.18.1 уже присутствовал в `.venv` и применён для
+  верификации Welch/Mann–Whitney/t-критических значений; statsmodels не устанавливался.
+- **Legacy frontend:** удалены `AgroPage`, `AnalyzerPage`, `DocumentsPage`, `ConsolePage`
+  и связанные сцены/CSS; функциональность перенесена в `features/Plan.tsx`,
+  `Documents.tsx`, `FrameAnalyzer.tsx`, `BatchAnalysis.tsx`. Это уменьшило `WorkspacePage`
+  с ~241 КБ до ~38 КБ и убрало дублирование рабочих сценариев.
+- **Motion/UX:** View Transitions API для переходов разделов, CSS-анимация научных
+  графиков (BioLab, risk–coverage); тяжёлые motion-библиотеки не добавлялись.
+- **Удалённые npm-пакеты:** `@panzoom/panzoom`, `d3-contour`, `@types/d3-contour`
+  (не использовались после удаления legacy-страниц).

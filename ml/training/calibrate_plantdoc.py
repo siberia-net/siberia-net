@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -44,7 +45,35 @@ def collect(root: Path, classes: list[str]) -> list[tuple[Path, int]]:
     return samples
 
 
-def plantdoc_split(data: Path, seed: int = 42, val_share: float = 0.15) -> dict[str, Any]:
+def plantdoc_split(
+    data: Path,
+    seed: int = 42,
+    val_share: float = 0.15,
+    manifest: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if manifest is not None:
+        classes = list(manifest['classes'])
+        index = {name: i for i, name in enumerate(classes)}
+        buckets: dict[str, list[tuple[Path, int]]] = {'train': [], 'val': [], 'test': []}
+        for item in manifest['files']:
+            split = str(item.get('split'))
+            if split not in buckets:
+                continue
+            path = (data / str(item['path'])).resolve()
+            if not path.is_file():
+                raise SystemExit(f'Missing manifest image: {path}')
+            buckets[split].append((path, index[str(item['class'])]))
+        return {
+            'classes': classes,
+            'train': buckets['train'],
+            'val': buckets['val'],
+            'test': buckets['test'],
+            'protocol': f"group-disjoint {manifest['name']}@{manifest['version']}",
+            'manifest_name': manifest.get('name'),
+            'manifest_version': manifest.get('version'),
+            'manifest_digest': manifest.get('content_digest'),
+            'groups': manifest.get('files', []),
+        }
     train_root = data / 'train'
     test_root = data / 'test'
     classes = sorted(
@@ -67,6 +96,7 @@ def plantdoc_split(data: Path, seed: int = 42, val_share: float = 0.15) -> dict[
         'train': train_samples,
         'val': val_samples,
         'test': test_samples,
+        'protocol': '15% of official train (seed 42) validation; official test',
     }
 
 
@@ -125,7 +155,7 @@ def per_class_analysis(probabilities: np.ndarray, labels: np.ndarray,
     }
 
 
-def duplicate_check(data: Path, split: dict[str, Any]) -> dict[str, Any]:
+def duplicate_check(data: Path, split: dict[str, Any], manifest: dict[str, Any] | None = None) -> dict[str, Any]:
     import hashlib
 
     def digest(path: Path) -> str:
@@ -135,29 +165,87 @@ def duplicate_check(data: Path, split: dict[str, Any]) -> dict[str, Any]:
     val_hashes = {digest(path) for path, _ in split['val']}
     test = split['test']
     exact = [path for path, _ in test if digest(path) in train_hashes | val_hashes]
-    return {
+    result: dict[str, Any] = {
         'test_images': len(test),
         'exact_duplicates_with_train_or_val': len(exact),
-        'files': [str(path.relative_to(ROOT)) for path in exact[:10]],
+        'files': [str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path) for path in exact[:10]],
     }
+    if manifest is not None:
+        groups: dict[str, set[str]] = {}
+        for item in manifest.get('files', []):
+            groups.setdefault(str(item.get('group')), set()).add(str(item.get('split')))
+        result['groups_crossing_splits'] = sum(1 for values in groups.values() if len(values) > 1)
+        result['manifest_digest'] = manifest.get('content_digest')
+        result['hamming_threshold'] = (manifest.get('audit') or {}).get('hamming_threshold')
+    return result
+
+
+def wilson_interval(correct: int, total: int, z: float = 1.959963984540054) -> list[float] | None:
+    if total <= 0:
+        return None
+    p = correct / total
+    denominator = 1 + z * z / total
+    center = (p + z * z / (2 * total)) / denominator
+    margin = z * math.sqrt((p * (1 - p) + z * z / (4 * total)) / total) / denominator
+    return [round(max(0.0, center - margin), 4), round(min(1.0, center + margin), 4)]
+
+
+def risk_coverage(probabilities: np.ndarray, labels: np.ndarray,
+                  coverages: tuple[float, ...] = (0.1, 0.25, 0.5, 0.75, 0.9, 1.0)) -> list[dict[str, Any]]:
+    confidence = probabilities.max(axis=1)
+    correct = probabilities.argmax(axis=1) == labels
+    order = np.argsort(-confidence, kind='stable')
+    rows: list[dict[str, Any]] = []
+    n = len(labels)
+    for coverage in coverages:
+        accepted = max(1, int(round(n * coverage))) if n else 0
+        chosen = order[:accepted]
+        rows.append({
+            'coverage': round(accepted / n, 4) if n else 0.0,
+            'accepted': accepted,
+            'accuracy': round(float(correct[chosen].mean()), 4) if accepted else None,
+            'risk': round(float(1 - correct[chosen].mean()), 4) if accepted else None,
+        })
+    return rows
+
+
+def band_accuracy(probabilities: np.ndarray, labels: np.ndarray) -> list[dict[str, Any]]:
+    confidence = probabilities.max(axis=1)
+    correct = probabilities.argmax(axis=1) == labels
+    rows = []
+    for name, low, high in (('low', 0.0, 0.55), ('medium', 0.55, 0.70), ('high', 0.70, 1.0001)):
+        mask = (confidence >= low) & (confidence < high)
+        count = int(mask.sum())
+        rows.append({
+            'band': name,
+            'low': low,
+            'high': min(high, 1.0),
+            'images': count,
+            'coverage': round(count / len(labels), 4) if len(labels) else 0.0,
+            'accuracy': round(float(correct[mask].mean()), 4) if count else None,
+            'errors': int((~correct & mask).sum()),
+        })
+    return rows
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description='PlantDoc error analysis and calibration')
     parser.add_argument('--model-dir', type=Path, default=Path('models/agro/plantdoc-mobilenetv3-v2'))
     parser.add_argument('--data', type=Path, default=Path('data/agro/plantdoc/PlantDoc-Dataset-master'))
+    parser.add_argument('--manifest', type=Path, default=None)
     parser.add_argument('--out', type=Path, default=None)
     parser.add_argument('--write-calibration', action='store_true')
     args = parser.parse_args()
 
     model_dir = args.model_dir.resolve()
     args.data = args.data.resolve()
+    manifest = json.loads(args.manifest.read_text(encoding='utf-8')) if args.manifest else None
     classes = json.loads((model_dir / 'classes.json').read_text(encoding='utf-8'))
     import onnxruntime as ort
 
     session = ort.InferenceSession(str(model_dir / 'model.onnx'), providers=['CPUExecutionProvider'])
     input_name = session.get_inputs()[0].name
-    split = plantdoc_split(args.data)
+    split = plantdoc_split(args.data, manifest=manifest)
     assert split['classes'] == classes, 'class order differs from metrics.json'
 
     val_logits, val_labels, _ = run_logits(session, input_name, split['val'], classes)
@@ -168,11 +256,42 @@ def main() -> int:
     cal_test = model_metrics(softmax(test_logits, temperature), test_labels)
     raw_val = model_metrics(softmax(val_logits, 1.0), val_labels)
     cal_val = model_metrics(softmax(val_logits, temperature), val_labels)
-    analysis = per_class_analysis(softmax(test_logits, temperature), test_labels, classes)
-    duplicates = duplicate_check(args.data, split)
+    cal_probs = softmax(test_logits, temperature)
+    analysis = per_class_analysis(cal_probs, test_labels, classes)
+    duplicates = duplicate_check(args.data, split, manifest)
+    correct_test = int((cal_test['accuracy'] * len(test_labels)))
+    calibration_payload = {
+        'method': 'temperature_scaling',
+        'temperature': temperature,
+        'fitted_on': (
+            f"{split['manifest_name']}@{split['manifest_version']} validation split"
+            if manifest else 'PlantDoc 15% train validation split (seed 42)'
+        ),
+        'val_images': len(val_labels),
+        'note': (
+            'Temperature scaling changes confidence only; predicted class is unchanged. '
+            'Calibrate on validation, evaluate on independent test.'
+        ),
+        'test': {
+            'accuracy': cal_test['accuracy'],
+            'accuracy_ci95': wilson_interval(correct_test, len(test_labels)),
+            'nll_before': raw_test['nll'],
+            'nll_after': cal_test['nll'],
+            'brier_before': raw_test['brier'],
+            'brier_after': cal_test['brier'],
+            'ece_before': raw_test['ece']['ece'],
+            'ece_after': cal_test['ece']['ece'],
+            'test_images': len(test_labels),
+            'selective': cal_test['selective'],
+            'risk_coverage': risk_coverage(cal_probs, test_labels),
+            'band_accuracy': band_accuracy(cal_probs, test_labels),
+            'errors': int((cal_probs.argmax(axis=1) != test_labels).sum()),
+        },
+        'dataset': split.get('manifest_name') or 'plantdoc-official',
+        'manifest_digest': split.get('manifest_digest'),
+    }
 
     # Confidence of wrong predictions: how often high confidence is wrong.
-    cal_probs = softmax(test_logits, temperature)
     wrong = cal_probs.argmax(axis=1) != test_labels
     wrong_high = int((wrong & (cal_probs.max(axis=1) >= 0.7)).sum())
     high_total = int((cal_probs.max(axis=1) >= 0.7).sum())
@@ -189,14 +308,18 @@ def main() -> int:
 
     result = {
         'model': model_dir.name,
-        'dataset': 'pratikkayal/PlantDoc-Dataset',
+        'dataset': split.get('manifest_name') or 'pratikkayal/PlantDoc-Dataset',
+        'manifest_digest': split.get('manifest_digest'),
         'license': 'CC-BY-4.0',
-        'protocol': 'Temperature Scaling fitted on 15% of train (seed 42); evaluated on official test',
+        'protocol': f"Temperature Scaling fitted on validation only ({split['protocol']}); evaluated on independent test",
         'val_images': len(val_labels),
         'test_images': len(test_labels),
         'temperature': temperature,
+        'accuracy_ci95': wilson_interval(correct_test, len(test_labels)),
         'validation': {'raw': raw_val, 'calibrated': cal_val},
         'test': {'raw': raw_test, 'calibrated': cal_test},
+        'risk_coverage': risk_coverage(cal_probs, test_labels),
+        'band_accuracy': band_accuracy(cal_probs, test_labels),
         'error_analysis': analysis,
         'high_confidence_errors': {
             'threshold': 0.7,
@@ -211,27 +334,8 @@ def main() -> int:
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
 
     if args.write_calibration:
-        payload = {
-            'method': 'temperature_scaling',
-            'temperature': temperature,
-            'fitted_on': 'PlantDoc 15% train validation split (seed 42)',
-            'val_images': len(val_labels),
-            'note': (
-                'Temperature scaling changes confidence only; predicted class is unchanged. '
-                'Calibrate on validation, evaluate on test.'
-            ),
-            'test': {
-                'accuracy': cal_test['accuracy'],
-                'nll_before': raw_test['nll'],
-                'nll_after': cal_test['nll'],
-                'brier_before': raw_test['brier'],
-                'brier_after': cal_test['brier'],
-                'ece_before': raw_test['ece']['ece'],
-                'ece_after': cal_test['ece']['ece'],
-            },
-        }
         (model_dir / 'calibration.json').write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8'
+            json.dumps(calibration_payload, ensure_ascii=False, indent=2), encoding='utf-8'
         )
 
     print(f"model={model_dir.name} T={temperature}")

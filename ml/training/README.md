@@ -70,3 +70,28 @@ tar -xf data\agro\plantdoc.zip -C data\agro\plantdoc
 
 Веса: `models/agro/plantdoc-mobilenetv3/`. Результат на официальном тесте:
 accuracy 0,5593, macro-F1 0,5384 против 0,2076 / 0,1416 zero-shot.
+
+## Чистый протокол PlantDoc (2.0.0-rc.3, рекомендуется)
+
+Официальный сплит содержит точные и near-дубликаты между train/test и
+конфликтующие метки. Для новой полевой модели используется производный
+групповой бенчмарк (SHA-256 + dHash ≤ 8, исключены 35 групп с конфликтом меток
+и редкий класс; train/val/test = 1619/377/502, без пересечения групп):
+
+```powershell
+.venv\Scripts\python.exe ml\training\prepare_plantdoc_clean.py
+.venv\Scripts\python.exe ml\training\build_plantdoc_cache.py
+.venv\Scripts\python.exe ml\training\finetune_plantdoc.py `
+  --manifest ml\datasets\plantdoc-clean.json `
+  --cache-root data\agro\plantdoc\clean_cache `
+  --out models\agro\plantdoc-mobilenetv3-clean `
+  --epochs 12 --batch 32 --workers 4 --lr 2e-4 --seed 42
+.venv\Scripts\python.exe ml\training\calibrate_plantdoc.py `
+  --model-dir models\agro\plantdoc-mobilenetv3-clean `
+  --manifest ml\datasets\plantdoc-clean.json --write-calibration
+```
+
+Результат: accuracy 0.5817 (95% ДИ 0.5381–0.6240), macro-F1 0.5509,
+T=0.8648, NLL 1.2779→1.2595, ECE 0.0453→0.0475 на 502 независимых тестовых
+фото. Старые метрики v2/v3 относятся к официальному сплиту с утечками и
+несопоставимы с новыми; подробности — `docs/agro/ML_EVALUATION.md`.

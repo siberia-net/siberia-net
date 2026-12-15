@@ -9,7 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODELS_ROOT = ROOT / 'models' / 'agro'
 DEFAULT_MODEL = 'plantvillage-mobilenetv3'
-FIELD_MODEL = 'plantdoc-mobilenetv3-v2'
+FIELD_MODEL = 'plantdoc-mobilenetv3-clean'
+LEGACY_FIELD_MODELS = {'plantdoc-mobilenetv3', 'plantdoc-mobilenetv3-v2'}
+STATE_SCHEMA = 2
 
 
 def state_file() -> Path:
@@ -78,8 +80,14 @@ def active_model_id() -> str:
     try:
         state = json.loads(state_file().read_text(encoding='utf-8'))
         selected = str(state.get('model', ''))
-    except (OSError, json.JSONDecodeError):
+        schema = int(state.get('schema') or 1)
+    except (OSError, ValueError, TypeError):
         selected = ''
+        schema = 1
+    if selected in LEGACY_FIELD_MODELS and schema < STATE_SCHEMA and FIELD_MODEL in ids:
+        # rc.2 profiles stored the legacy model without a state schema; after
+        # upgrading to the clean-protocol model, migrate once to the new default.
+        return FIELD_MODEL
     if selected in ids:
         return selected
     for preferred in (FIELD_MODEL, DEFAULT_MODEL):
@@ -99,6 +107,7 @@ def select_model(model_id: str) -> str:
     state = state_file()
     state.parent.mkdir(parents=True, exist_ok=True)
     state.write_text(
-        json.dumps({'model': model_id}, ensure_ascii=False, indent=2), encoding='utf-8'
+        json.dumps({'model': model_id, 'schema': STATE_SCHEMA}, ensure_ascii=False, indent=2),
+        encoding='utf-8',
     )
     return model_id

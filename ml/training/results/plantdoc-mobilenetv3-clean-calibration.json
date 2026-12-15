@@ -1,0 +1,988 @@
+{
+  "model": "plantdoc-mobilenetv3-clean",
+  "dataset": "plantdoc-clean",
+  "manifest_digest": "5a1c6a0c33d3777416e71b828e9dc1e255fa0dbbe220c790774cfbad8e670797",
+  "license": "CC-BY-4.0",
+  "protocol": "Temperature Scaling fitted on validation only (group-disjoint plantdoc-clean@clean-groups-dhash8-2026-12-15); evaluated on independent test",
+  "val_images": 377,
+  "test_images": 502,
+  "temperature": 0.8648,
+  "accuracy_ci95": [
+    0.5381,
+    0.624
+  ],
+  "validation": {
+    "raw": {
+      "accuracy": 0.6127,
+      "nll": 1.2783,
+      "brier": 0.5254,
+      "mean_confidence": 0.5597,
+      "ece": {
+        "ece": 0.0883,
+        "bins": [
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "images": 16,
+            "confidence": 0.1614,
+            "accuracy": 0.0625
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "images": 51,
+            "confidence": 0.2492,
+            "accuracy": 0.2745
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "images": 48,
+            "confidence": 0.3492,
+            "accuracy": 0.4792
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "images": 57,
+            "confidence": 0.4521,
+            "accuracy": 0.6316
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "images": 42,
+            "confidence": 0.5469,
+            "accuracy": 0.5238
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "images": 37,
+            "confidence": 0.6439,
+            "accuracy": 0.5405
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "images": 50,
+            "confidence": 0.753,
+            "accuracy": 0.88
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "images": 29,
+            "confidence": 0.8434,
+            "accuracy": 0.931
+          },
+          {
+            "low": 0.9,
+            "high": 1.0,
+            "images": 47,
+            "confidence": 0.9419,
+            "accuracy": 0.9362
+          }
+        ]
+      },
+      "selective": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.5438,
+          "accepted": 205,
+          "accuracy": 0.7659,
+          "abstained": 172
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.4801,
+          "accepted": 181,
+          "accuracy": 0.8011,
+          "abstained": 196
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.4324,
+          "accepted": 163,
+          "accuracy": 0.8282,
+          "abstained": 214
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.3342,
+          "accepted": 126,
+          "accuracy": 0.9127,
+          "abstained": 251
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.2016,
+          "accepted": 76,
+          "accuracy": 0.9342,
+          "abstained": 301
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.1247,
+          "accepted": 47,
+          "accuracy": 0.9362,
+          "abstained": 330
+        }
+      ]
+    },
+    "calibrated": {
+      "accuracy": 0.6127,
+      "nll": 1.2638,
+      "brier": 0.5214,
+      "mean_confidence": 0.6138,
+      "ece": {
+        "ece": 0.0621,
+        "bins": [
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "images": 10,
+            "confidence": 0.1634,
+            "accuracy": 0.0
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "images": 35,
+            "confidence": 0.2524,
+            "accuracy": 0.2571
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "images": 43,
+            "confidence": 0.3469,
+            "accuracy": 0.4186
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "images": 48,
+            "confidence": 0.4493,
+            "accuracy": 0.5625
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "images": 53,
+            "confidence": 0.5538,
+            "accuracy": 0.5283
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "images": 37,
+            "confidence": 0.6495,
+            "accuracy": 0.4324
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "images": 36,
+            "confidence": 0.7504,
+            "accuracy": 0.7778
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "images": 59,
+            "confidence": 0.8502,
+            "accuracy": 0.8814
+          },
+          {
+            "low": 0.9,
+            "high": 1.0,
+            "images": 56,
+            "confidence": 0.9621,
+            "accuracy": 0.9464
+          }
+        ]
+      },
+      "selective": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.6393,
+          "accepted": 241,
+          "accuracy": 0.7344,
+          "abstained": 136
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.5782,
+          "accepted": 218,
+          "accuracy": 0.7523,
+          "abstained": 159
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.4987,
+          "accepted": 188,
+          "accuracy": 0.7926,
+          "abstained": 189
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.4005,
+          "accepted": 151,
+          "accuracy": 0.8808,
+          "abstained": 226
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.305,
+          "accepted": 115,
+          "accuracy": 0.913,
+          "abstained": 262
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.1485,
+          "accepted": 56,
+          "accuracy": 0.9464,
+          "abstained": 321
+        }
+      ]
+    }
+  },
+  "test": {
+    "raw": {
+      "accuracy": 0.5817,
+      "nll": 1.2779,
+      "brier": 0.5334,
+      "mean_confidence": 0.5513,
+      "ece": {
+        "ece": 0.0453,
+        "bins": [
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "images": 34,
+            "confidence": 0.1662,
+            "accuracy": 0.0882
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "images": 63,
+            "confidence": 0.2541,
+            "accuracy": 0.3333
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "images": 77,
+            "confidence": 0.3505,
+            "accuracy": 0.4156
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "images": 63,
+            "confidence": 0.4537,
+            "accuracy": 0.4444
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "images": 50,
+            "confidence": 0.546,
+            "accuracy": 0.54
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "images": 51,
+            "confidence": 0.6434,
+            "accuracy": 0.6667
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "images": 51,
+            "confidence": 0.7489,
+            "accuracy": 0.7451
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "images": 59,
+            "confidence": 0.8528,
+            "accuracy": 0.9492
+          },
+          {
+            "low": 0.9,
+            "high": 1.0,
+            "images": 54,
+            "confidence": 0.9423,
+            "accuracy": 0.9815
+          }
+        ]
+      },
+      "selective": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.5279,
+          "accepted": 265,
+          "accuracy": 0.7849,
+          "abstained": 237
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.4681,
+          "accepted": 235,
+          "accuracy": 0.8128,
+          "abstained": 267
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.4283,
+          "accepted": 215,
+          "accuracy": 0.8419,
+          "abstained": 287
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.3267,
+          "accepted": 164,
+          "accuracy": 0.8963,
+          "abstained": 338
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.2251,
+          "accepted": 113,
+          "accuracy": 0.9646,
+          "abstained": 389
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.1076,
+          "accepted": 54,
+          "accuracy": 0.9815,
+          "abstained": 448
+        }
+      ]
+    },
+    "calibrated": {
+      "accuracy": 0.5817,
+      "nll": 1.2595,
+      "brier": 0.5326,
+      "mean_confidence": 0.604,
+      "ece": {
+        "ece": 0.0475,
+        "bins": [
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "images": 22,
+            "confidence": 0.1744,
+            "accuracy": 0.0455
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "images": 46,
+            "confidence": 0.2541,
+            "accuracy": 0.2609
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "images": 66,
+            "confidence": 0.355,
+            "accuracy": 0.3939
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "images": 66,
+            "confidence": 0.4511,
+            "accuracy": 0.4394
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "images": 55,
+            "confidence": 0.5455,
+            "accuracy": 0.4727
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "images": 46,
+            "confidence": 0.6479,
+            "accuracy": 0.5652
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "images": 53,
+            "confidence": 0.7479,
+            "accuracy": 0.6981
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "images": 59,
+            "confidence": 0.8553,
+            "accuracy": 0.7966
+          },
+          {
+            "low": 0.9,
+            "high": 1.0,
+            "images": 89,
+            "confidence": 0.95,
+            "accuracy": 0.9888
+          }
+        ]
+      },
+      "selective": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.6016,
+          "accepted": 302,
+          "accuracy": 0.7417,
+          "abstained": 200
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.5319,
+          "accepted": 267,
+          "accuracy": 0.7865,
+          "abstained": 235
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.492,
+          "accepted": 247,
+          "accuracy": 0.8016,
+          "abstained": 255
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.4004,
+          "accepted": 201,
+          "accuracy": 0.8557,
+          "abstained": 301
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.2948,
+          "accepted": 148,
+          "accuracy": 0.9122,
+          "abstained": 354
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.1773,
+          "accepted": 89,
+          "accuracy": 0.9888,
+          "abstained": 413
+        }
+      ]
+    }
+  },
+  "risk_coverage": [
+    {
+      "coverage": 0.0996,
+      "accepted": 50,
+      "accuracy": 0.98,
+      "risk": 0.02
+    },
+    {
+      "coverage": 0.251,
+      "accepted": 126,
+      "accuracy": 0.9603,
+      "risk": 0.0397
+    },
+    {
+      "coverage": 0.5,
+      "accepted": 251,
+      "accuracy": 0.8008,
+      "risk": 0.1992
+    },
+    {
+      "coverage": 0.749,
+      "accepted": 376,
+      "accuracy": 0.6862,
+      "risk": 0.3138
+    },
+    {
+      "coverage": 0.9004,
+      "accepted": 452,
+      "accuracy": 0.6305,
+      "risk": 0.3695
+    },
+    {
+      "coverage": 1.0,
+      "accepted": 502,
+      "accuracy": 0.5817,
+      "risk": 0.4183
+    }
+  ],
+  "band_accuracy": [
+    {
+      "band": "low",
+      "low": 0.0,
+      "high": 0.55,
+      "images": 235,
+      "coverage": 0.4681,
+      "accuracy": 0.3489,
+      "errors": 153
+    },
+    {
+      "band": "medium",
+      "low": 0.55,
+      "high": 0.7,
+      "images": 66,
+      "coverage": 0.1315,
+      "accuracy": 0.5758,
+      "errors": 28
+    },
+    {
+      "band": "high",
+      "low": 0.7,
+      "high": 1.0,
+      "images": 201,
+      "coverage": 0.4004,
+      "accuracy": 0.8557,
+      "errors": 29
+    }
+  ],
+  "error_analysis": {
+    "macro_f1": 0.5509,
+    "worst_classes": [
+      {
+        "class": "Potato leaf early blight",
+        "support": 20,
+        "tp": 1,
+        "fp": 2,
+        "fn": 19,
+        "precision": 0.333,
+        "recall": 0.05,
+        "f1": 0.087
+      },
+      {
+        "class": "Tomato leaf bacterial spot",
+        "support": 21,
+        "tp": 5,
+        "fp": 20,
+        "fn": 16,
+        "precision": 0.2,
+        "recall": 0.238,
+        "f1": 0.217
+      },
+      {
+        "class": "Bell_pepper leaf spot",
+        "support": 14,
+        "tp": 3,
+        "fp": 9,
+        "fn": 11,
+        "precision": 0.25,
+        "recall": 0.214,
+        "f1": 0.231
+      },
+      {
+        "class": "Tomato leaf mosaic virus",
+        "support": 11,
+        "tp": 3,
+        "fp": 5,
+        "fn": 8,
+        "precision": 0.375,
+        "recall": 0.273,
+        "f1": 0.316
+      },
+      {
+        "class": "Bell_pepper leaf",
+        "support": 12,
+        "tp": 5,
+        "fp": 13,
+        "fn": 7,
+        "precision": 0.278,
+        "recall": 0.417,
+        "f1": 0.333
+      },
+      {
+        "class": "Tomato mold leaf",
+        "support": 18,
+        "tp": 6,
+        "fp": 6,
+        "fn": 12,
+        "precision": 0.5,
+        "recall": 0.333,
+        "f1": 0.4
+      },
+      {
+        "class": "Potato leaf late blight",
+        "support": 19,
+        "tp": 9,
+        "fp": 12,
+        "fn": 10,
+        "precision": 0.429,
+        "recall": 0.474,
+        "f1": 0.45
+      },
+      {
+        "class": "Apple rust leaf",
+        "support": 18,
+        "tp": 7,
+        "fp": 3,
+        "fn": 11,
+        "precision": 0.7,
+        "recall": 0.389,
+        "f1": 0.5
+      },
+      {
+        "class": "Tomato Early blight leaf",
+        "support": 15,
+        "tp": 8,
+        "fp": 8,
+        "fn": 7,
+        "precision": 0.5,
+        "recall": 0.533,
+        "f1": 0.516
+      },
+      {
+        "class": "Tomato Septoria leaf spot",
+        "support": 29,
+        "tp": 16,
+        "fp": 17,
+        "fn": 13,
+        "precision": 0.485,
+        "recall": 0.552,
+        "f1": 0.516
+      }
+    ],
+    "top_confusions": [
+      {
+        "truth": "Tomato leaf bacterial spot",
+        "predicted": "Tomato Septoria leaf spot",
+        "count": 9,
+        "share_of_errors": 0.043
+      },
+      {
+        "truth": "Potato leaf late blight",
+        "predicted": "Tomato leaf late blight",
+        "count": 8,
+        "share_of_errors": 0.038
+      },
+      {
+        "truth": "Corn Gray leaf spot",
+        "predicted": "Corn leaf blight",
+        "count": 6,
+        "share_of_errors": 0.029
+      },
+      {
+        "truth": "Tomato Septoria leaf spot",
+        "predicted": "Tomato leaf bacterial spot",
+        "count": 6,
+        "share_of_errors": 0.029
+      },
+      {
+        "truth": "Potato leaf early blight",
+        "predicted": "Potato leaf late blight",
+        "count": 5,
+        "share_of_errors": 0.024
+      },
+      {
+        "truth": "Apple rust leaf",
+        "predicted": "Apple Scab Leaf",
+        "count": 4,
+        "share_of_errors": 0.019
+      },
+      {
+        "truth": "Bell_pepper leaf spot",
+        "predicted": "Blueberry leaf",
+        "count": 4,
+        "share_of_errors": 0.019
+      },
+      {
+        "truth": "Corn leaf blight",
+        "predicted": "Corn Gray leaf spot",
+        "count": 4,
+        "share_of_errors": 0.019
+      },
+      {
+        "truth": "Corn rust leaf",
+        "predicted": "Corn leaf blight",
+        "count": 4,
+        "share_of_errors": 0.019
+      },
+      {
+        "truth": "Potato leaf early blight",
+        "predicted": "Tomato Early blight leaf",
+        "count": 4,
+        "share_of_errors": 0.019
+      }
+    ],
+    "errors": 210
+  },
+  "high_confidence_errors": {
+    "threshold": 0.7,
+    "high_confidence_predictions": 201,
+    "wrong_among_high": 29,
+    "errors_above_threshold": [
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato leaf bacterial spot/Leaf-Spot-300x253.jpg",
+        "truth": "Tomato leaf bacterial spot",
+        "predicted": "Tomato Septoria leaf spot",
+        "confidence": 0.95
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato leaf bacterial spot/tomato-plant-diseases-identification-leaf-spot-tomato-disease-tomato-plant-fungus-identification.jpg",
+        "truth": "Tomato leaf bacterial spot",
+        "predicted": "Tomato Septoria leaf spot",
+        "confidence": 0.895
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Peach leaf/300117.jpg",
+        "truth": "Peach leaf",
+        "predicted": "Blueberry leaf",
+        "confidence": 0.89
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Potato leaf early blight/a_solani.jpg",
+        "truth": "Potato leaf early blight",
+        "predicted": "Tomato leaf bacterial spot",
+        "confidence": 0.873
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Cherry leaf/5dab054e26cde431baf6a8e0e3f0f258.jpg",
+        "truth": "Cherry leaf",
+        "predicted": "Blueberry leaf",
+        "confidence": 0.864
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Corn rust leaf/swcdg4.jpg",
+        "truth": "Corn rust leaf",
+        "predicted": "Corn leaf blight",
+        "confidence": 0.828
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato leaf bacterial spot/kg32-beefsteak-tomatoes-08_lg.jpg",
+        "truth": "Tomato leaf bacterial spot",
+        "predicted": "Tomato Septoria leaf spot",
+        "confidence": 0.819
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Apple rust leaf/cedar_apple_rust_on_jonagold_3.jpg",
+        "truth": "Apple rust leaf",
+        "predicted": "Corn rust leaf",
+        "confidence": 0.818
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Corn leaf blight/corn-baterial-leaf-stripe-f1b.JPG.jpg",
+        "truth": "Corn leaf blight",
+        "predicted": "Corn Gray leaf spot",
+        "confidence": 0.817
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato Early blight leaf/blog_early_blight_628.jpg",
+        "truth": "Tomato Early blight leaf",
+        "predicted": "Tomato Septoria leaf spot",
+        "confidence": 0.817
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Bell_pepper leaf spot/0.jpg",
+        "truth": "Bell_pepper leaf spot",
+        "predicted": "Bell_pepper leaf",
+        "confidence": 0.815
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato Septoria leaf spot/closeup-of-tomato-leaf-y4af51-1024x768.jpg",
+        "truth": "Tomato Septoria leaf spot",
+        "predicted": "Tomato leaf bacterial spot",
+        "confidence": 0.81
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Raspberry leaf/benefits-red-raspberry-leaf.jpg",
+        "truth": "Raspberry leaf",
+        "predicted": "Soyabean leaf",
+        "confidence": 0.8
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Potato leaf early blight/1024px-Phytophthora_infestans_potato_%27Dor%C3%A9%27%2C_aardappelziekte_Dor%C3%A9.jpg",
+        "truth": "Potato leaf early blight",
+        "predicted": "Potato leaf late blight",
+        "confidence": 0.798
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Bell_pepper leaf spot/BacterialSpot10.jpg",
+        "truth": "Bell_pepper leaf spot",
+        "predicted": "Tomato leaf bacterial spot",
+        "confidence": 0.791
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Corn Gray leaf spot/grayleafspothybrid.jpg",
+        "truth": "Corn Gray leaf spot",
+        "predicted": "Corn leaf blight",
+        "confidence": 0.791
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/test/Tomato leaf mosaic virus/ill-tomato-of-tomato-mosaic-virus-DBE17N.jpg",
+        "truth": "Tomato leaf mosaic virus",
+        "predicted": "Bell_pepper leaf",
+        "confidence": 0.782
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Strawberry leaf/strawberry-plant-leaves-the-distorted-wrinkled-leaves-are-showing-signs-of-cold-damage-the-older-and-younger-leaves-around-them-are-normal-looking-strawberry-plant-leaves-turn-red.jpg",
+        "truth": "Strawberry leaf",
+        "predicted": "Raspberry leaf",
+        "confidence": 0.773
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Corn Gray leaf spot/lipps-d.jpg",
+        "truth": "Corn Gray leaf spot",
+        "predicted": "Corn leaf blight",
+        "confidence": 0.747
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Potato leaf early blight/fi000294.jpg",
+        "truth": "Potato leaf early blight",
+        "predicted": "Blueberry leaf",
+        "confidence": 0.745
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Apple leaf/Apple_tree_leaf_J1.jpg",
+        "truth": "Apple leaf",
+        "predicted": "Strawberry leaf",
+        "confidence": 0.742
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Potato leaf late blight/White-mould-potato-blight.jpg",
+        "truth": "Potato leaf late blight",
+        "predicted": "Tomato leaf late blight",
+        "confidence": 0.733
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato Septoria leaf spot/5008922249_880e15c21f.jpg",
+        "truth": "Tomato Septoria leaf spot",
+        "predicted": "Potato leaf early blight",
+        "confidence": 0.728
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/test/Corn rust leaf/0796.52srusttelia.jpg",
+        "truth": "Corn rust leaf",
+        "predicted": "Corn Gray leaf spot",
+        "confidence": 0.714
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Bell_pepper leaf spot/05.jpg",
+        "truth": "Bell_pepper leaf spot",
+        "predicted": "Bell_pepper leaf",
+        "confidence": 0.714
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Corn Gray leaf spot/18largegls0732_copy-143B1EC97E96BA58322.jpg",
+        "truth": "Corn Gray leaf spot",
+        "predicted": "Corn leaf blight",
+        "confidence": 0.714
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Bell_pepper leaf spot/pepper_bacterial-spot_02_zoom.jpg",
+        "truth": "Bell_pepper leaf spot",
+        "predicted": "Blueberry leaf",
+        "confidence": 0.71
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Peach leaf/0052.jpg",
+        "truth": "Peach leaf",
+        "predicted": "Bell_pepper leaf",
+        "confidence": 0.71
+      },
+      {
+        "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato leaf/happier-inside.jpg",
+        "truth": "Tomato leaf",
+        "predicted": "Bell_pepper leaf",
+        "confidence": 0.71
+      }
+    ]
+  },
+  "top_errors_by_confidence": [
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato leaf bacterial spot/Leaf-Spot-300x253.jpg",
+      "truth": "Tomato leaf bacterial spot",
+      "predicted": "Tomato Septoria leaf spot",
+      "confidence": 0.95
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato leaf bacterial spot/tomato-plant-diseases-identification-leaf-spot-tomato-disease-tomato-plant-fungus-identification.jpg",
+      "truth": "Tomato leaf bacterial spot",
+      "predicted": "Tomato Septoria leaf spot",
+      "confidence": 0.895
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Peach leaf/300117.jpg",
+      "truth": "Peach leaf",
+      "predicted": "Blueberry leaf",
+      "confidence": 0.89
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Potato leaf early blight/a_solani.jpg",
+      "truth": "Potato leaf early blight",
+      "predicted": "Tomato leaf bacterial spot",
+      "confidence": 0.873
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Cherry leaf/5dab054e26cde431baf6a8e0e3f0f258.jpg",
+      "truth": "Cherry leaf",
+      "predicted": "Blueberry leaf",
+      "confidence": 0.864
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Corn rust leaf/swcdg4.jpg",
+      "truth": "Corn rust leaf",
+      "predicted": "Corn leaf blight",
+      "confidence": 0.828
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato leaf bacterial spot/kg32-beefsteak-tomatoes-08_lg.jpg",
+      "truth": "Tomato leaf bacterial spot",
+      "predicted": "Tomato Septoria leaf spot",
+      "confidence": 0.819
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Apple rust leaf/cedar_apple_rust_on_jonagold_3.jpg",
+      "truth": "Apple rust leaf",
+      "predicted": "Corn rust leaf",
+      "confidence": 0.818
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Corn leaf blight/corn-baterial-leaf-stripe-f1b.JPG.jpg",
+      "truth": "Corn leaf blight",
+      "predicted": "Corn Gray leaf spot",
+      "confidence": 0.817
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato Early blight leaf/blog_early_blight_628.jpg",
+      "truth": "Tomato Early blight leaf",
+      "predicted": "Tomato Septoria leaf spot",
+      "confidence": 0.817
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Bell_pepper leaf spot/0.jpg",
+      "truth": "Bell_pepper leaf spot",
+      "predicted": "Bell_pepper leaf",
+      "confidence": 0.815
+    },
+    {
+      "file": "data/agro/plantdoc/PlantDoc-Dataset-master/train/Tomato Septoria leaf spot/closeup-of-tomato-leaf-y4af51-1024x768.jpg",
+      "truth": "Tomato Septoria leaf spot",
+      "predicted": "Tomato leaf bacterial spot",
+      "confidence": 0.81
+    }
+  ],
+  "duplicates": {
+    "test_images": 502,
+    "exact_duplicates_with_train_or_val": 0,
+    "files": [],
+    "groups_crossing_splits": 0,
+    "manifest_digest": "5a1c6a0c33d3777416e71b828e9dc1e255fa0dbbe220c790774cfbad8e670797",
+    "hamming_threshold": 8
+  }
+}

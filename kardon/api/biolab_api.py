@@ -19,6 +19,16 @@ class StudyIn(BaseModel):
     hypothesis: str = Field(default="", max_length=1000)
     notes: str = Field(default="", max_length=2000)
     conditions: str = Field(default="", max_length=2000)
+    design: dict[str, str] = Field(default_factory=dict)
+
+
+class StudyUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    crop: str | None = Field(default=None, max_length=80)
+    hypothesis: str | None = Field(default=None, max_length=1000)
+    notes: str | None = Field(default=None, max_length=2000)
+    conditions: str | None = Field(default=None, max_length=2000)
+    design: dict[str, str] | None = None
 
 
 class GroupIn(BaseModel):
@@ -40,9 +50,27 @@ def create_study(body: StudyIn) -> dict[str, object]:
             hypothesis=body.hypothesis,
             notes=body.notes,
             conditions=body.conditions,
+            design=body.design,
         )}
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.patch("/studies/{study_id}")
+def update_study(study_id: str, body: StudyUpdate) -> dict[str, object]:
+    fields = body.model_dump(exclude_unset=True, exclude_none=True)
+    updated = biolab.update_study(study_id, fields=fields)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Исследование не найдено.")
+    return {"study": updated}
+
+
+@router.get("/studies/{study_id}/protocol.json")
+def study_protocol(study_id: str) -> dict[str, object]:
+    detail = biolab.get_study(study_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Исследование не найдено.")
+    return {"protocol": detail["protocol"]}
 
 
 @router.post("/studies/{study_id}/reanalyze")

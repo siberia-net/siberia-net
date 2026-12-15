@@ -166,3 +166,28 @@ Backend — один процесс FastAPI; интерфейс — статич
   модель диагностики растений выбирается в «Настройки → Модели»; блок
   «Перенос проекта» — в «Настройки → Данные». Роуты `/agro`, `/app`,
   `/documents`, `/console` сохранены как расширенные инструменты.
+
+## 10. Дополнения 2.0.0-rc.3
+
+- **Единый интерфейс:** `/workspace` — единственная рабочая оболочка; `/agro` → «План работ»,
+  `/app` → «Анализ → Кадр», `/documents` → «Отчёты → Документы и OCR», `/console` → «Обзор».
+  Компоненты `AgroPage`, `AnalyzerPage`, `DocumentsPage`, `ConsolePage`, их CSS и
+  вспомогательные сцены удалены. Полезные сценарии перенесены в `features/Plan.tsx`,
+  `features/Documents.tsx`, `features/FrameAnalyzer.tsx`, `features/BatchAnalysis.tsx`.
+- **Загрузка разделов:** `Fields`, `Surveys`, `Analysis`, `Tasks`, `BioLab`, `Reports`,
+  `Plan`, `Settings` — lazy-чанки; `WorkspacePage` загружает только оболочку, обзор,
+  палитру команд и метаданные.
+- **KARDON Evidence:** `kardon/core/evidence_core.py` не заменяет существующий
+  `kardon/core/evidence.py` (паспорта и Ed25519-подписи), а дополняет доказательные
+  карточки: `assess_prediction`, `applicability`, `risk_coverage_summary`. API:
+  `GET /api/intelligence/evidence/model/{model_id}`; оценка встроена в
+  `evidence_for_observation` как поле `assessment`.
+- **BioLab:** `biolab-stats-3` — статистика на уровне растений (средние по растению
+  до групповых средних), 95% ДИ разности, g Хеджеса, дизайн в `conditions_json`,
+  контроль калибровки, `GET /studies/{id}/protocol.json`, `PATCH /studies/{id}`.
+- **ML:** `ml/datasets/plantdoc-clean.json` — производный групповой манифест;
+  `plantdoc-mobilenetv3-clean` — полевая модель по умолчанию, `plantdoc-mobilenetv3-v2`
+  остаётся исторической. Старые профили rc.2 без схемы выбора модели мигрируют на
+  clean-модель один раз (`STATE_SCHEMA = 2` в `kardon/agro/models.py`).
+- **Demo/отчётность:** экономика, отчёты и проектный экспорт не изменили формат;
+  добавлены поля оценки в JSON ответа наблюдения, но старые ключи сохранены.

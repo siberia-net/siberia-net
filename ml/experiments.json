@@ -41,7 +41,7 @@
     "created_at": "2026-12-14T00:00:00+00:00",
     "manifest": "plantdoc@master-2026-12-14",
     "model_id": "plantdoc-mobilenetv3-v2",
-    "status": "active_field_model",
+    "status": "historical_leaky_protocol",
     "metrics": {
       "test_accuracy_reproducible": 0.6102,
       "test_macro_f1_reproducible": 0.6005,
@@ -58,7 +58,7 @@
       "model_dir": "models/agro/plantdoc-mobilenetv3-v2",
       "calibration": "ml/training/results/plantdoc-mobilenetv3-v2-calibration.json"
     },
-    "notes": "Default field model. Original metrics.json reported 0.6059 accuracy; reproducible evaluation after fixing aspect-preserving preprocessing gives 0.6102 accuracy / 0.6005 macro-F1. Official split has 11 exact duplicate images between test and train."
+    "notes": "Default field model. Original metrics.json reported 0.6059 accuracy; reproducible evaluation after fixing aspect-preserving preprocessing gives 0.6102 accuracy / 0.6005 macro-F1. Official split has 11 exact duplicate images between test and train. Historical only: official split has 11 exact duplicate pairs test↔train and 12 duplicate groups; metrics are not comparable to the group-disjoint clean benchmark."
   },
   {
     "id": "exp-20261215-plantdoc-v3",
@@ -78,6 +78,44 @@
     "artifacts": {
       "result": "ml/training/results/plantdoc-v3-experiment.json"
     },
-    "notes": "Stronger augmentation + class-balanced sampling (18 epochs) did not improve official test over v2; weights were not shipped."
+    "notes": "Stronger augmentation + class-balanced sampling (18 epochs) did not improve official test over v2; weights were not shipped. Evaluated on the legacy official split; not re-run after the clean protocol."
+  },
+  {
+    "id": "exp-20261215-plantdoc-clean-v1",
+    "created_at": "2026-12-15T00:00:00+00:00",
+    "manifest": "plantdoc-clean@clean-groups-dhash8-2026-12-15",
+    "model_id": "plantdoc-mobilenetv3-clean",
+    "status": "active_field_model",
+    "metrics": {
+      "test_accuracy": 0.5817,
+      "test_accuracy_ci95": [
+        0.5381,
+        0.624
+      ],
+      "test_macro_f1": 0.551,
+      "test_nll_raw": 1.2779,
+      "test_nll_calibrated": 1.2595,
+      "test_brier_raw": 0.5334,
+      "test_brier_calibrated": 0.5326,
+      "test_ece_raw": 0.0453,
+      "test_ece_calibrated": 0.0475,
+      "temperature": 0.8648,
+      "images": 502,
+      "val_images": 377,
+      "train_images": 1619,
+      "errors": 210,
+      "high_confidence_predictions": 201,
+      "high_confidence_errors": 29,
+      "gpu_peak_mb": 314.4,
+      "epochs": 12,
+      "protocol": "Group-disjoint PlantDoc clean split (dHash<=8 connected components, label-conflict groups and rare class excluded; test 20% / val 15% / train rest, seed 42). Temperature Scaling fitted on validation; evaluated once on independent test. Final evaluation uses original full-resolution images via ONNX."
+    },
+    "artifacts": {
+      "model_dir": "models/agro/plantdoc-mobilenetv3-clean",
+      "manifest": "ml/datasets/plantdoc-clean.json",
+      "calibration": "ml/training/results/plantdoc-mobilenetv3-clean-calibration.json",
+      "metrics": "models/agro/plantdoc-mobilenetv3-clean/metrics.json"
+    },
+    "notes": "Default field model after fixing exact and perceptual duplicate leakage. Accuracy on the larger independent clean test is lower than legacy v2 official-test accuracy; test sets are not identical and legacy metrics are not comparable. Temperature Scaling improves NLL slightly but test ECE is essentially flat (0.0453→0.0475); reported honestly. Even at confidence >=0.70, 29 of 201 predictions are wrong."
   }
 ]

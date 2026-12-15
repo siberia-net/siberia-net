@@ -183,3 +183,26 @@ Playwright-скрипты лежат в `tools/` (`probe_*.py`) и времен�
 PlantVillage, и PlantDoc v2 вместе с `calibration.json`. Состояние выбранной
 модели хранится в `KARDON_DATA_DIR` (а не в общей папке проекта), поэтому
 тесты и разные профили не перезаписывают выбор друг друга.
+
+## 8. Дополнения 2.0.0-rc.3
+
+- **Чистый ML-протокол:**
+  `python ml/training/prepare_plantdoc_clean.py` (создаёт `ml/datasets/plantdoc-clean.json`),
+  `python ml/training/build_plantdoc_cache.py` (локальный кэш 512 px в `data/agro/plantdoc/clean_cache`),
+  `python ml/training/finetune_plantdoc.py --manifest ml/datasets/plantdoc-clean.json --cache-root data/agro/plantdoc/clean_cache --out models/agro/plantdoc-mobilenetv3-clean --epochs 12 --batch 32 --workers 4 --lr 2e-4 --seed 42`,
+  `python ml/training/calibrate_plantdoc.py --model-dir models/agro/plantdoc-mobilenetv3-clean --manifest ml/datasets/plantdoc-clean.json --write-calibration`.
+  Кэш используется только для train/val; итоговая оценка идёт по оригиналам.
+- **Проверка BioLab:** `python research/verify_biolab_stats.py` (нужен SciPy в среде
+  разработки; в продукт не импортируется) → `research/biolab_stats_verification.json`.
+- **Модель по умолчанию:** `plantdoc-mobilenetv3-clean`; sidecar собирает
+  `plantvillage-mobilenetv3` и `plantdoc-mobilenetv3-clean`. Локальная `v2` остаётся
+  для истории/сравнения; в чистом профиле она не выбирается.
+- **Удалены legacy-страницы:** `AgroPage`, `AnalyzerPage`, `DocumentsPage`,
+  `ConsolePage`, `ConsoleScene`, `TerrainScene`, `FlatMap`, `StreetMap`,
+  `ObjectWorkspace`, `ResultView`, `DisplayDrone` и CSS `agro/analyzer/console/documents`.
+  Их заменяют `features/Plan.tsx`, `features/Documents.tsx`, `features/FrameAnalyzer.tsx`,
+  `features/BatchAnalysis.tsx`; маршруты-алиасы обрабатываются в `App.tsx`/`WorkspacePage.tsx`.
+- **Frontend-зависимости:** удалены неиспользуемые `@panzoom/panzoom`, `d3-contour`,
+  `@types/d3-contour`; `npx knip` и `npx tsc --noEmit` должны быть чистыми.
+- **Версия:** 2.0.0-rc.3 синхронизирована в `kardon/version.py`, `pyproject.toml`,
+  `frontend/package.json`, `desktop/package.json`, `tauri.conf.json`, `Cargo.toml/lock`.

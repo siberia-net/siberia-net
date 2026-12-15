@@ -33,6 +33,8 @@ models/*
 !models/model_cards/
 !models/model_cards/**
 datasets/
+!ml/datasets/
+!ml/datasets/*.json
 data/
 *.pdf
 !docs/**/*.pdf

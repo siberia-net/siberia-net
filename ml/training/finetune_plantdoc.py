@@ -20,7 +20,7 @@ from PIL import Image
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
-from torchvision.models import mobilenet_v3_small
+from torchvision.models import efficientnet_b0, mobilenet_v3_large, mobilenet_v3_small
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -56,6 +56,35 @@ def collect(root: Path, classes: list[str]) -> list[tuple[Path, int]]:
             if path.suffix.lower() in {'.jpg', '.jpeg', '.png', '.webp'}:
                 samples.append((path, index[name]))
     return samples
+
+
+def collect_manifest(root: Path, manifest: dict, split: str, classes: list[str]) -> list[tuple[Path, int]]:
+    index = {name: i for i, name in enumerate(classes)}
+    samples: list[tuple[Path, int]] = []
+    for item in manifest['files']:
+        if item.get('split') != split:
+            continue
+        path = root / str(item['path'])
+        if not path.is_file():
+            raise SystemExit(f'Missing manifest image: {path}')
+        samples.append((path, index[str(item['class'])]))
+    return samples
+
+
+def build_model(arch: str, n_classes: int) -> tuple[nn.Module, str]:
+    if arch == 'mobilenet_v3_small':
+        model = mobilenet_v3_small(weights=None)
+        model.classifier[3] = nn.Linear(model.classifier[3].in_features, n_classes)
+        return model, 'classifier.3'
+    if arch == 'mobilenet_v3_large':
+        model = mobilenet_v3_large(weights=None)
+        model.classifier[3] = nn.Linear(model.classifier[3].in_features, n_classes)
+        return model, 'classifier.3'
+    if arch == 'efficientnet_b0':
+        model = efficientnet_b0(weights=None)
+        model.classifier[1] = nn.Linear(model.classifier[1].in_features, n_classes)
+        return model, 'classifier.1'
+    raise SystemExit(f'Unknown architecture: {arch}')
 
 
 def macro_f1(confusion: np.ndarray) -> float:
@@ -96,8 +125,11 @@ def evaluate(
 def main() -> int:
     parser = argparse.ArgumentParser(description='PlantDoc fine-tuning')
     parser.add_argument('--data', type=Path, default=Path('data/agro/plantdoc/PlantDoc-Dataset-master'))
+    parser.add_argument('--manifest', type=Path, default=None, help='group-disjoint clean manifest (split_list)')
+    parser.add_argument('--cache-root', type=Path, default=None, help='optional 512px training cache built by build_plantdoc_cache.py')
     parser.add_argument('--init', type=Path, default=Path('models/agro/plantvillage-mobilenetv3/model.pt'))
     parser.add_argument('--out', type=Path, default=Path('models/agro/plantdoc-mobilenetv3'))
+    parser.add_argument('--arch', choices=['mobilenet_v3_small', 'mobilenet_v3_large', 'efficientnet_b0'], default='mobilenet_v3_small')
     parser.add_argument('--epochs', type=int, default=6)
     parser.add_argument('--batch', type=int, default=32)
     parser.add_argument('--image-size', type=int, default=224)
@@ -116,25 +148,68 @@ def main() -> int:
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
 
-    train_root = args.data / 'train'
-    test_root = args.data / 'test'
-    classes = sorted(
-        name
-        for name in (item.name for item in train_root.iterdir() if item.is_dir())
-        if len(list((train_root / name).iterdir())) >= 5
-    )
-    all_samples = collect(train_root, classes)
-    rng = random.Random(args.seed)
-    train_samples: list[tuple[Path, int]] = []
-    val_samples: list[tuple[Path, int]] = []
-    for label in range(len(classes)):
-        bucket = [sample for sample in all_samples if sample[1] == label]
-        rng.shuffle(bucket)
-        cut = max(1, int(len(bucket) * args.val_share))
-        val_samples.extend(bucket[:cut])
-        train_samples.extend(bucket[cut:])
-    test_samples = collect(test_root, classes)
+    manifest = None
+    if args.manifest:
+        manifest_path = args.manifest.resolve()
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        data_root = args.data.resolve()
+        classes = list(manifest['classes'])
+        train_samples = collect_manifest(data_root, manifest, 'train', classes)
+        val_samples = collect_manifest(data_root, manifest, 'val', classes)
+        test_samples = collect_manifest(data_root, manifest, 'test', classes)
+        split_description = (
+            f"group-disjoint {manifest['name']}@{manifest['version']} "
+            f"(test 20%, val 15%, seed {manifest.get('audit', {}).get('seed', args.seed)})"
+        )
+        manifest_digest = manifest.get('content_digest', '')
+        if not (train_samples and val_samples and test_samples):
+            raise SystemExit('Manifest split is empty; rebuild plantdoc-clean.json')
+    else:
+        data_root = args.data.resolve()
+        train_root = args.data / 'train'
+        test_root = args.data / 'test'
+        classes = sorted(
+            name
+            for name in (item.name for item in train_root.iterdir() if item.is_dir())
+            if len(list((train_root / name).iterdir())) >= 5
+        )
+        all_samples = collect(train_root, classes)
+        rng = random.Random(args.seed)
+        train_samples = []
+        val_samples = []
+        for label in range(len(classes)):
+            bucket = [sample for sample in all_samples if sample[1] == label]
+            rng.shuffle(bucket)
+            cut = max(1, int(len(bucket) * args.val_share))
+            val_samples.extend(bucket[:cut])
+            train_samples.extend(bucket[cut:])
+        test_samples = collect(test_root, classes)
+        split_description = 'official test, model selected on 15% of train'
+        manifest_digest = ''
     print(f'classes={len(classes)} train={len(train_samples)} val={len(val_samples)} test={len(test_samples)}')
+    if args.cache_root:
+        cache_root = args.cache_root.resolve()
+
+        def cached(samples: list[tuple[Path, int]]) -> list[tuple[Path, int]]:
+            mapped = []
+            for path, label in samples:
+                try:
+                    relative = path.resolve().relative_to(data_root)
+                except ValueError:
+                    mapped.append((path, label))
+                    continue
+                target = cache_root / relative.with_suffix('.jpg')
+                mapped.append((target if target.is_file() else path, label))
+            return mapped
+
+        train_samples = cached(train_samples)
+        val_samples = cached(val_samples)
+    # Correctness guard for the clean protocol: every duplicate group lives in one split.
+    train_paths = {str(path.resolve()) for path, _ in train_samples}
+    val_paths = {str(path.resolve()) for path, _ in val_samples}
+    test_paths = {str(path.resolve()) for path, _ in test_samples}
+    if train_paths & val_paths or train_paths & test_paths or val_paths & test_paths:
+        raise SystemExit('Split overlap detected')
 
     mean = [0.485, 0.456, 0.406]
     std = [0.229, 0.224, 0.225]
@@ -179,36 +254,39 @@ def main() -> int:
             weights, num_samples=len(train_samples), replacement=True, generator=generator
         )
     train_loader = DataLoader(
-        FolderDataset(train_root, train_samples, train_transform),
+        FolderDataset(data_root, train_samples, train_transform),
         batch_size=args.batch,
         shuffle=sampler is None,
         sampler=sampler,
         num_workers=args.workers,
         pin_memory=torch.cuda.is_available(),
+        persistent_workers=args.workers > 0,
     )
     val_loader = DataLoader(
-        FolderDataset(train_root, val_samples, test_transform),
+        FolderDataset(data_root, val_samples, test_transform),
         batch_size=args.batch,
         shuffle=False,
         num_workers=args.workers,
+        persistent_workers=args.workers > 0,
     )
     test_loader = DataLoader(
-        FolderDataset(test_root, test_samples, test_transform),
+        FolderDataset(data_root, test_samples, test_transform),
         batch_size=args.batch,
         shuffle=False,
-        num_workers=args.workers,
+        num_workers=0,
     )
 
-    model = mobilenet_v3_small(weights=None)
-    model.classifier[3] = nn.Linear(model.classifier[3].in_features, len(classes))
-    if args.init.exists():
+    model, head_key = build_model(args.arch, len(classes))
+    init_used = ''
+    if args.init.exists() and args.arch == 'mobilenet_v3_small':
         payload = torch.load(args.init, map_location='cpu')
         state = {
             key: value
             for key, value in payload['state_dict'].items()
-            if not key.startswith('classifier.3')
+            if not key.startswith(head_key)
         }
         missing, unexpected = model.load_state_dict(state, strict=False)
+        init_used = 'PlantVillage MobileNetV3-Small'
         print(f'init from PlantVillage: missing={len(missing)} unexpected={len(unexpected)}')
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model.to(device)
@@ -249,27 +327,42 @@ def main() -> int:
                     'state_dict': model.state_dict(),
                     'classes': classes,
                     'image_size': args.image_size,
-                    'architecture': 'mobilenet_v3_small',
-                    'dataset': 'pratikkayal/PlantDoc-Dataset',
+                    'architecture': args.arch,
+                    'dataset': manifest['name'] if manifest else 'pratikkayal/PlantDoc-Dataset',
                     'license': 'CC-BY-4.0',
+                    'init': init_used,
+                    'manifest_digest': manifest_digest,
                 },
                 args.out / 'model.pt',
             )
 
     model.load_state_dict(torch.load(args.out / 'model.pt', map_location=device)['state_dict'])
     accuracy, f1, confusion = evaluate(model, test_loader, device, len(classes))
-    per_class = {
-        classes[i]: {
-            'total': int(confusion[i].sum()),
-            'correct': int(confusion[i, i]),
+    per_class: dict[str, dict[str, float | int]] = {}
+    for i in range(len(classes)):
+        tp = int(confusion[i, i])
+        fp = int(confusion[:, i].sum() - tp)
+        fn = int(confusion[i, :].sum() - tp)
+        support = int(confusion[i].sum())
+        precision = tp / (tp + fp) if tp + fp else 0.0
+        recall = tp / (tp + fn) if tp + fn else 0.0
+        class_f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        per_class[classes[i]] = {
+            'support': support,
+            'total': support,
+            'correct': tp,
+            'precision': round(precision, 4),
+            'recall': round(recall, 4),
+            'f1': round(class_f1, 4),
         }
-        for i in range(len(classes))
-    }
     metrics = {
-        'dataset': 'pratikkayal/PlantDoc-Dataset',
+        'dataset': 'pratikkayal/PlantDoc-Dataset' if not manifest else manifest.get('source', 'pratikkayal/PlantDoc-Dataset'),
+        'manifest': manifest['name'] if manifest else 'plantdoc@official',
+        'manifest_version': manifest.get('version') if manifest else None,
+        'manifest_digest': manifest_digest or None,
         'license': 'CC-BY-4.0',
-        'split': 'official test, model selected on 15% of train',
-        'architecture': 'mobilenet_v3_small, init from PlantVillage',
+        'split': split_description,
+        'architecture': f'{args.arch}{", init from " + init_used if init_used else ""}',
         'classes': classes,
         'train_images': len(train_samples),
         'val_images': len(val_samples),
@@ -277,6 +370,7 @@ def main() -> int:
         'epochs': args.epochs,
         'batch': args.batch,
         'device': str(device),
+        'torch': torch.__version__,
         'training': {
             'lr': args.lr,
             'label_smoothing': args.label_smoothing,

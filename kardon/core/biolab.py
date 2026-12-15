@@ -28,7 +28,27 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 ANALYSIS_MAX_SIDE = 900
 ALGORITHM_VERSION = "biolab-pixels-1"
-STATS_VERSION = "biolab-stats-2"
+STATS_VERSION = "biolab-stats-3"
+DESIGN_FIELDS = (
+    "replicate_scheme",
+    "lighting",
+    "temperature",
+    "substrate",
+    "camera",
+    "calibration_method",
+    "randomization",
+    "blinding",
+)
+DESIGN_LABELS = {
+    "replicate_scheme": "Схема повторностей",
+    "lighting": "Освещение",
+    "temperature": "Температура",
+    "substrate": "Субстрат и полив",
+    "camera": "Камера и расстояние",
+    "calibration_method": "Контроль калибровки",
+    "randomization": "Рандомизация",
+    "blinding": "Ослепление оценщика",
+}
 ALGORITHM_DESCRIPTION = (
     "ExG-маска зелёного, доли зелёных/жёлтых/бурых пикселей листовой маски, "
     "форма по рамке и периметру, фон по краям кадра; единицы см² и см — только по калибровке px/см."
@@ -92,6 +112,7 @@ CREATE TABLE IF NOT EXISTS biolab_studies (
   hypothesis TEXT NOT NULL DEFAULT '',
   notes TEXT NOT NULL DEFAULT '',
   conditions TEXT NOT NULL DEFAULT '',
+  conditions_json TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -143,6 +164,8 @@ def _migrate(db) -> None:
     study_columns = _columns(db, "biolab_studies")
     if "conditions" not in study_columns:
         db.execute("ALTER TABLE biolab_studies ADD COLUMN conditions TEXT NOT NULL DEFAULT ''")
+    if "conditions_json" not in study_columns:
+        db.execute("ALTER TABLE biolab_studies ADD COLUMN conditions_json TEXT NOT NULL DEFAULT '{}'")
     obs_columns = _columns(db, "biolab_observations")
     if "algorithm_version" not in obs_columns:
         db.execute("ALTER TABLE biolab_observations ADD COLUMN algorithm_version TEXT NOT NULL DEFAULT ''")
@@ -353,8 +376,35 @@ def analyze_image_bytes(
 # --- storage ---------------------------------------------------------------
 
 
+def _clean_design(design: dict[str, Any] | None) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for key in DESIGN_FIELDS:
+        raw = (design or {}).get(key)
+        if isinstance(raw, str) and raw.strip():
+            result[key] = raw.strip()[:300]
+    return result
+
+
+def _study_design(study: dict[str, Any] | Any) -> dict[str, str]:
+    try:
+        raw = study["conditions_json"] if not isinstance(study, dict) else study.get("conditions_json")
+    except (KeyError, IndexError):
+        raw = "{}"
+    try:
+        parsed = json.loads(raw or "{}")
+    except (TypeError, ValueError):
+        parsed = {}
+    return {key: str(value)[:300] for key, value in parsed.items() if key in DESIGN_FIELDS and value}
+
+
 def create_study(
-    *, name: str, crop: str = "", hypothesis: str = "", notes: str = "", conditions: str = ""
+    *,
+    name: str,
+    crop: str = "",
+    hypothesis: str = "",
+    notes: str = "",
+    conditions: str = "",
+    design: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if not name.strip():
         raise ValueError("Укажите название исследования.")
@@ -363,15 +413,45 @@ def create_study(
     db = _db()
     try:
         db.execute(
-            "INSERT INTO biolab_studies (id, name, crop, hypothesis, notes, conditions, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO biolab_studies (id, name, crop, hypothesis, notes, conditions, conditions_json, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (study_id, name.strip()[:160], crop.strip()[:80], hypothesis.strip()[:1000],
-             notes.strip()[:2000], conditions.strip()[:2000], now, now),
+             notes.strip()[:2000], conditions.strip()[:2000],
+             json.dumps(_clean_design(design), ensure_ascii=False), now, now),
         )
         db.commit()
     finally:
         db.close()
     return get_study_meta(study_id) or {"id": study_id}
+
+
+def update_study(study_id: str, *, fields: dict[str, Any]) -> dict[str, Any] | None:
+    current = get_study_meta(study_id)
+    if current is None:
+        return None
+    name = str(fields.get("name", current["name"])).strip()[:160] or current["name"]
+    crop = str(fields.get("crop", current["crop"])).strip()[:80]
+    hypothesis = str(fields.get("hypothesis", current["hypothesis"])).strip()[:1000]
+    notes = str(fields.get("notes", current["notes"])).strip()[:2000]
+    conditions = str(fields.get("conditions", current["conditions"])).strip()[:2000]
+    design = _study_design(current)
+    if "design" in fields and isinstance(fields["design"], dict):
+        design = _clean_design(fields["design"])
+    db = _db()
+    try:
+        db.execute(
+            "UPDATE biolab_studies SET name = ?, crop = ?, hypothesis = ?, notes = ?, "
+            "conditions = ?, conditions_json = ?, updated_at = ? WHERE id = ?",
+            (name, crop, hypothesis, notes, conditions,
+             json.dumps(design, ensure_ascii=False), _now(), study_id),
+        )
+        db.commit()
+    finally:
+        db.close()
+    updated = get_study_meta(study_id)
+    if updated is not None:
+        updated["design"] = _study_design(updated)
+    return updated
 
 
 def get_study_meta(study_id: str) -> dict[str, Any] | None:
@@ -380,7 +460,11 @@ def get_study_meta(study_id: str) -> dict[str, Any] | None:
         row = db.execute("SELECT * FROM biolab_studies WHERE id = ?", (study_id,)).fetchone()
     finally:
         db.close()
-    return dict(row) if row else None
+    if not row:
+        return None
+    item = dict(row)
+    item["design"] = _study_design(item)
+    return item
 
 
 def list_studies() -> list[dict[str, Any]]:
@@ -389,12 +473,18 @@ def list_studies() -> list[dict[str, Any]]:
         rows = db.execute(
             "SELECT s.*, "
             "(SELECT COUNT(*) FROM biolab_groups g WHERE g.study_id = s.id) AS groups_count, "
+            "(SELECT COUNT(DISTINCT o.group_id || ':' || o.plant_label) FROM biolab_observations o WHERE o.study_id = s.id) AS units_count, "
             "(SELECT COUNT(*) FROM biolab_observations o WHERE o.study_id = s.id) AS observations_count "
             "FROM biolab_studies s ORDER BY s.created_at DESC"
         ).fetchall()
     finally:
         db.close()
-    return [dict(row) for row in rows]
+    result = []
+    for row in rows:
+        item = dict(row)
+        item["design"] = _study_design(item)
+        result.append(item)
+    return result
 
 
 def add_group(study_id: str, *, name: str, treatment: str = "") -> dict[str, Any]:
@@ -463,6 +553,8 @@ def add_observation(
     if calibration_px_per_cm is not None and calibration_px_per_cm <= 0:
         calibration_px_per_cm = None
     analysis = analyze_image_bytes(data, calibration_px_per_cm=calibration_px_per_cm)
+    if not plant_label.strip():
+        analysis["quality"]["flags"].append("не указана метка растения — использовано имя файла")
     sha = hashlib.sha256(data).hexdigest()
     suffix = Path(filename or "image.jpg").suffix.lower()
     if suffix not in {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}:
@@ -681,15 +773,23 @@ def welch_test(a: list[float], b: list[float]) -> dict[str, Any]:
     p_value = _betai(df / 2.0, 0.5, df / (df + t_value * t_value))
     pooled = math.sqrt(((len(a) - 1) * va + (len(b) - 1) * vb) / (len(a) + len(b) - 2))
     d = (ma - mb) / pooled if pooled > 0 else 0.0
+    # Hedges' g: small-sample bias correction of Cohen's d.
+    correction = 1.0 - 3.0 / (4.0 * (len(a) + len(b)) - 9.0) if len(a) + len(b) > 3 else 1.0
+    se = math.sqrt(se2)
+    margin = _t_critical(df) * se
+    diff = ma - mb
     return {
         "available": True,
         "mean_a": round(ma, 4),
         "mean_b": round(mb, 4),
-        "diff": round(ma - mb, 4),
+        "diff": round(diff, 4),
+        "diff_ci95_low": round(diff - margin, 4),
+        "diff_ci95_high": round(diff + margin, 4),
         "t": round(t_value, 4),
         "df": round(df, 2),
         "p_value": round(p_value, 6),
         "cohens_d": round(d, 3),
+        "hedges_g": round(d * correction, 3),
     }
 
 
@@ -778,19 +878,37 @@ def _collapse_units(observations: list[dict[str, Any]], trait: str) -> dict[str,
         groups.setdefault(label, []).append(float(value))
         raw_n += 1
     values = [_mean(items) for items in groups.values()]
+    repeated_plants = sum(1 for items in groups.values() if len(items) > 1)
     return {
         "values": values,
         "raw_n": raw_n,
         "units": len(groups),
-        "repeated": any(len(items) > 1 for items in groups.values()),
+        "repeated": repeated_plants > 0,
+        "repeated_plants": repeated_plants,
+        "unit_means": {label: round(_mean(items), 4) for label, items in sorted(groups.items())},
     }
 
 
 def _group_stats(observations: list[dict[str, Any]]) -> dict[str, Any]:
     labels = {str(obs.get("plant_label") or obs.get("id") or "") for obs in observations}
-    result: dict[str, Any] = {"n": len(observations), "units": len(labels), "traits": {}}
+    counts: dict[str, int] = {}
+    for obs in observations:
+        label = str(obs.get("plant_label") or obs.get("id") or "")
+        counts[label] = counts.get(label, 0) + 1
+    # Group summaries use plant-level means: repeated photos of one plant are
+    # not independent observations and must not inflate n or narrow the CI.
+    result: dict[str, Any] = {
+        "n": len(observations),
+        "units": len(labels),
+        "replicates": [
+            {"plant_label": label, "photos": count} for label, count in sorted(counts.items())
+        ],
+        "repeated_plants": sum(1 for count in counts.values() if count > 1),
+        "traits": {},
+    }
     for trait in TRAITS:
-        values = _metric_values(observations, trait)
+        collapsed = _collapse_units(observations, trait)
+        values = collapsed["values"]
         if not values:
             continue
         mean = _mean(values)
@@ -803,6 +921,7 @@ def _group_stats(observations: list[dict[str, Any]]) -> dict[str, Any]:
             ci_high = round(mean + margin, 4)
         result["traits"][trait] = {
             "n": len(values),
+            "raw_n": collapsed["raw_n"],
             "mean": round(mean, 4),
             "sd": round(sd, 4),
             "median": round(_median(values), 4),
@@ -851,6 +970,31 @@ def get_study(study_id: str) -> dict[str, Any] | None:
         group["id"]: {**group, **_group_stats(by_group.get(group["id"], []))}
         for group in groups
     }
+    calibrated_any = any(obs.get("calibration_px_per_cm") for obs in observations)
+    calibration_values = sorted(
+        {round(float(obs["calibration_px_per_cm"]), 4) for obs in observations if obs.get("calibration_px_per_cm")}
+    )
+    calibrated_count = sum(1 for obs in observations if obs.get("calibration_px_per_cm"))
+    calibration_consistent = len(calibration_values) <= 1
+    calibration_summary = {
+        "total_photos": len(observations),
+        "calibrated_photos": calibrated_count,
+        "uncalibrated_photos": len(observations) - calibrated_count,
+        "values_px_per_cm": calibration_values,
+        "consistent": calibration_consistent,
+        "status": (
+            "none" if not calibration_values
+            else "consistent" if calibration_consistent
+            else "mixed"
+        ),
+        "note": (
+            "Калибровка px/см не задана: физические размеры не рассчитываются, сравнение возможно по относительным признакам."
+            if not calibration_values
+            else "Калибровка одинакова для всех снимков; физические размеры сопоставимы."
+            if calibration_consistent
+            else "Калибровка различается между снимками (разное расстояние/камера). Проверьте, что px/см измерялся для каждого кадра."
+        ),
+    }
     comparisons: list[dict[str, Any]] = []
     for i, left in enumerate(groups):
         for right in groups[i + 1:]:
@@ -876,8 +1020,12 @@ def get_study(study_id: str) -> dict[str, Any] | None:
                         "n_b": len(b),
                         "raw_n_a": left_units["raw_n"],
                         "raw_n_b": right_units["raw_n"],
-                        "unit": "растение",
+                        "units_a": left_units["unit_means"],
+                        "units_b": right_units["unit_means"],
+                        "unit": "растение (среднее его снимков)",
                         "repeated_measures": left_units["repeated"] or right_units["repeated"],
+                        "repeated_plants_a": left_units["repeated_plants"],
+                        "repeated_plants_b": right_units["repeated_plants"],
                         "mann_whitney": mann,
                         **test,
                     }
@@ -895,14 +1043,24 @@ def get_study(study_id: str) -> dict[str, Any] | None:
                 comp["verdict"] = f"Сравнение недоступно: {comp.get('reason', 'мало данных')}"
                 continue
             significant = p_holm is not None and p_holm <= 0.05
+            ci_low, ci_high = comp.get("diff_ci95_low"), comp.get("diff_ci95_high")
+            ci_text = (
+                f" Разность средних {comp['diff']:.2f}, 95% ДИ {ci_low:.2f}…{ci_high:.2f}."
+                if ci_low is not None and ci_high is not None else ""
+            )
             text = (
                 f"После поправки Холма различие {'остаётся заметным' if significant else 'не достигает порога 0,05'} "
-                f"(p={p_holm:.3f})."
+                f"(p={p_holm:.3f}).{ci_text}"
             )
             if min(comp["n_a"], comp["n_b"]) < 3:
                 text += " Выборка мала — вывод предварительный."
             if comp["repeated_measures"]:
-                text += " Повторные снимки одного растения усреднены."
+                text += (
+                    f" Повторные снимки одного растения усреднены "
+                    f"(растений с повторами: {comp['repeated_plants_a']} и {comp['repeated_plants_b']})."
+                )
+            if comp["trait"] == "leaf_area_cm2" and calibrated_any:
+                text += " В площадь см² входят только калиброванные снимки."
             comp["verdict"] = text
     dynamics: list[dict[str, Any]] = []
     for group in groups:
@@ -917,40 +1075,80 @@ def get_study(study_id: str) -> dict[str, Any] | None:
                 "day_index": day,
                 "captured_at": day_obs[0].get("captured_at"),
                 "n": len(day_obs),
+                "n_plants": len({str(obs.get("plant_label") or obs.get("id")) for obs in day_obs}),
                 "means": {},
             }
             for trait in ("damage_pct", "green_pct", "chlorosis_pct", "necrosis_pct",
                           "visible_plant_area_pct", "leaf_area_cm2", "green_index"):
-                values = _metric_values(day_obs, trait)
-                if values:
-                    point["means"][trait] = round(_mean(values), 4)
+                collapsed = _collapse_units(day_obs, trait)
+                if collapsed["values"]:
+                    # Plant-level mean first; repeated photos of one plant do
+                    # not overweight that plant in the group trajectory.
+                    point["means"][trait] = round(_mean(collapsed["values"]), 4)
+                    point.setdefault("units", {})[trait] = collapsed["units"]
             points.append(point)
         dynamics.append({"group_id": group["id"], "group_name": group["name"], "points": points})
-    calibrated_any = any(obs.get("calibration_px_per_cm") for obs in observations)
     reanalysis_history = [
         {"observation_id": obs["id"], **entry}
         for obs in observations
         for entry in obs.get("measurement_history", [])
     ]
+    study_payload = dict(study)
+    study_payload["design"] = _study_design(study)
+    study_payload.pop("conditions_json", None)
+    method = {
+        "algorithm_version": ALGORITHM_VERSION,
+        "stats_version": STATS_VERSION,
+        "description": ALGORITHM_DESCRIPTION,
+        "parameters": PARAMETERS,
+        "independent_unit": "растение (метка plant_label); для сравнения групп усредняются его снимки",
+        "tests": (
+            "Welch t-test (Cohen's d, Hedges' g, 95% ДИ разности средних) и Mann-Whitney U "
+            "(двусторонние, нормальная аппроксимация с поправкой на связи), поправка Холма внутри признака"
+        ),
+        "holm_alpha": 0.05,
+        "study_conditions": study["conditions"] if "conditions" in study.keys() else "",
+        "design": study_payload["design"],
+        "calibration": calibration_summary,
+        "protocol_version": "kardon.biolab-protocol/1",
+    }
+    protocol = {
+        "schema": "kardon.biolab-protocol/1",
+        "study": study_payload,
+        "method": method,
+        "groups": [
+            {key: group.get(key) for key in ("id", "name", "treatment", "n", "units", "repeated_plants")}
+            for group in (stats[group["id"]] for group in groups)
+        ],
+        "observations": [
+            {
+                "id": obs["id"],
+                "group_id": obs["group_id"],
+                "plant_label": obs["plant_label"],
+                "day_index": obs["day_index"],
+                "captured_at": obs["captured_at"],
+                "image_sha256": obs["image_sha256"],
+                "calibration_px_per_cm": obs.get("calibration_px_per_cm"),
+                "algorithm_version": obs.get("algorithm_version"),
+            }
+            for obs in observations
+        ],
+        "reanalysis_history": reanalysis_history,
+        "limitations": LIMITATIONS,
+    }
     return {
-        "study": dict(study),
+        "study": study_payload,
         "groups": [stats[group["id"]] for group in groups],
         "observations": observations,
         "comparisons": comparisons,
         "dynamics": dynamics,
         "calibrated": calibrated_any,
+        "calibration_summary": calibration_summary,
+        "design_labels": DESIGN_LABELS,
         "limitations": LIMITATIONS,
         "trait_labels": TRAIT_LABELS,
-        "method": {
-            "algorithm_version": ALGORITHM_VERSION,
-            "stats_version": STATS_VERSION,
-            "description": ALGORITHM_DESCRIPTION,
-            "parameters": PARAMETERS,
-            "independent_unit": "растение (метка plant_label); для сравнения групп усредняются его снимки",
-            "tests": "Welch t-test и Mann-Whitney U (двусторонние), поправка Холма внутри признака",
-            "holm_alpha": 0.05,
-            "study_conditions": study["conditions"] if "conditions" in study.keys() else "",
-        },
+        "method": method,
+        "protocol": protocol,
         "reanalysis_history": reanalysis_history,
     }
 
@@ -1044,9 +1242,9 @@ def export_csv(study_id: str) -> bytes:
     groups = {group["id"]: group for group in detail["groups"]}
     metric_names = list(TRAITS) + ["length_cm", "width_cm"]
     header = [
-        "study", "group", "treatment", "plant_label", "day_index", "captured_at",
-        "filename", "sha256", "calibration_px_per_cm", "calibrated", "algorithm_version", *metric_names,
-        "quality_flags",
+        "study", "study_conditions", "stats_version", "group", "treatment", "plant_label",
+        "day_index", "captured_at", "filename", "sha256", "calibration_px_per_cm",
+        "calibrated", "algorithm_version", *metric_names, "quality_flags",
     ]
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=";")
@@ -1056,6 +1254,8 @@ def export_csv(study_id: str) -> bytes:
         metrics = obs.get("metrics") or {}
         row = [
             detail["study"]["name"],
+            detail["study"].get("conditions", ""),
+            STATS_VERSION,
             group.get("name", ""),
             group.get("treatment", ""),
             obs.get("plant_label", ""),

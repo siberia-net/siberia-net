@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import random
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,6 +24,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 SPLIT_NAMES = {"train", "val", "valid", "validation", "test"}
+DEFAULT_HAMMING_THRESHOLD = 8
 
 
 def _now() -> str:
@@ -246,6 +248,298 @@ def verify_manifest(manifest: dict[str, Any], root: str | Path) -> dict[str, Any
         "images_found": len(entries),
         "missing": missing[:20],
         "missing_count": len(missing),
+    }
+
+
+def image_dhash(path: str | Path) -> str:
+    """Deterministic 64-bit difference hash (PIL LANCZOS 9x8, hex string).
+
+    Independent of OS codecs and the optional native WIC helper, so a split
+    produced on one machine can be re-derived byte-for-byte on another.
+    """
+    from PIL import Image
+
+    from kardon.core.imaging import dhash
+
+    with Image.open(path) as opened:
+        return dhash(opened.convert("RGB"))
+
+
+def _hamming_hex(left: str, right: str) -> int:
+    try:
+        return (int(left, 16) ^ int(right, 16)).bit_count()
+    except (TypeError, ValueError):
+        return 64
+
+
+def perceptual_groups(
+    files: list[dict[str, Any]],
+    *,
+    threshold: int = DEFAULT_HAMMING_THRESHOLD,
+) -> list[list[int]]:
+    """Group exact and near-duplicate images into connected components.
+
+    Two items are linked when their SHA-256 is equal or their 64-bit dHash
+    Hamming distance is <= ``threshold``. Groups are connected components, so
+    transitivity never leaves a duplicate pair across two output groups.
+    Returned groups are sorted by their smallest path for stable ids.
+    """
+    n = len(files)
+    parent = list(range(n))
+
+    def find(item: int) -> int:
+        while parent[item] != item:
+            parent[item] = parent[parent[item]]
+            item = parent[item]
+        return item
+
+    def union(left: int, right: int) -> None:
+        root_left, root_right = find(left), find(right)
+        if root_left != root_right:
+            parent[root_right] = root_left
+
+    by_sha: dict[str, int] = {}
+    hashes: list[int] = []
+    for index, item in enumerate(files):
+        sha = str(item.get("sha256") or "")
+        if sha:
+            if sha in by_sha:
+                union(index, by_sha[sha])
+            else:
+                by_sha[sha] = index
+        try:
+            hashes.append(int(str(item.get("dhash") or ""), 16))
+        except ValueError:
+            hashes.append(-1)
+    for left in range(n):
+        h_left = hashes[left]
+        if h_left < 0:
+            continue
+        for right in range(left + 1, n):
+            h_right = hashes[right]
+            if h_right >= 0 and (h_left ^ h_right).bit_count() <= threshold:
+                union(left, right)
+    components: dict[int, list[int]] = defaultdict(list)
+    for index in range(n):
+        components[find(index)].append(index)
+    groups = [sorted(members, key=lambda i: str(files[i].get("path") or "")) for members in components.values()]
+    groups.sort(key=lambda members: str(files[members[0]].get("path") or ""))
+    return groups
+
+
+def duplicate_audit(
+    files: list[dict[str, Any]],
+    *,
+    threshold: int = DEFAULT_HAMMING_THRESHOLD,
+    thresholds: tuple[int, ...] = (0, 2, 4, 6, 8, 10, 12),
+) -> dict[str, Any]:
+    """Summarise exact and perceptual duplicate groups and label conflicts."""
+    groups = perceptual_groups(files, threshold=threshold)
+    group_rows: list[dict[str, Any]] = []
+    conflict_groups: list[dict[str, Any]] = []
+    for group_id, members in enumerate(groups, start=1):
+        classes = Counter(str(files[index].get("class") or "unknown") for index in members)
+        label_conflict = len(classes) > 1
+        row = {
+            "id": f"g{group_id:04d}",
+            "members": [
+                {
+                    "path": str(files[index].get("path")),
+                    "class": str(files[index].get("class")),
+                    "split": str(files[index].get("split")),
+                }
+                for index in members
+            ],
+            "size": len(members),
+            "classes": dict(sorted(classes.items())),
+            "label_conflict": label_conflict,
+        }
+        group_rows.append(row)
+        if label_conflict:
+            conflict_groups.append(row)
+    sensitivity: dict[str, int] = {}
+    for value in thresholds:
+        candidate = groups if value == threshold else perceptual_groups(files, threshold=value)
+        sensitivity[str(value)] = sum(len(group) - 1 for group in candidate)
+    exact = sum(len(group) - 1 for group in groups if len({files[i].get("sha256") for i in group}) == 1)
+    multi = [row for row in group_rows if row["size"] > 1]
+    return {
+        "threshold": threshold,
+        "groups_total": len(group_rows),
+        "multi_image_groups": len(multi),
+        "extra_copies": sum(row["size"] - 1 for row in multi),
+        "exact_extra_copies": exact,
+        "label_conflict_groups": len(conflict_groups),
+        "label_conflict_images": sum(row["size"] for row in conflict_groups),
+        "label_conflict_examples": conflict_groups[:12],
+        "extra_copies_by_threshold": sensitivity,
+        "group_sizes": dict(sorted(Counter(row["size"] for row in group_rows).items())),
+    }
+
+
+def build_group_disjoint_split(
+    files: list[dict[str, Any]],
+    *,
+    threshold: int = DEFAULT_HAMMING_THRESHOLD,
+    seed: int = 42,
+    test_share: float = 0.20,
+    val_share: float = 0.15,
+    min_class_images: int = 5,
+) -> dict[str, Any]:
+    """Assign whole duplicate groups to train / val / test (never split a group).
+
+    - label-conflict groups (same/near image with different class labels) are
+      excluded from model development because no trustworthy label exists;
+    - classes with fewer than ``min_class_images`` remaining images are excluded;
+    - remaining group components are stratified by class and shuffle-assigned
+      deterministically to test, then val, with the rest going to train.
+
+    The returned object contains ``assignments`` (file index -> split) and
+    ``groups`` with group metadata; ``files`` entries with no assignment are
+    excluded and listed with a reason.
+    """
+    groups = perceptual_groups(files, threshold=threshold)
+    group_class: dict[int, str | None] = {}
+    excluded: dict[int, str] = {}
+    conflict_groups = 0
+    conflict_images = 0
+    for group_id, members in enumerate(groups):
+        classes = {str(files[index].get("class") or "unknown") for index in members}
+        if len(classes) > 1:
+            conflict_groups += 1
+            conflict_images += len(members)
+            group_class[group_id] = None
+            for index in members:
+                excluded[index] = "label_conflict"
+        else:
+            group_class[group_id] = next(iter(classes))
+
+    class_counts: Counter[str] = Counter()
+    for group_id, members in enumerate(groups):
+        name = group_class[group_id]
+        if name is not None:
+            class_counts[name] += len(members)
+    rare_classes = {name for name, count in class_counts.items() if count < min_class_images}
+    rare_images = 0
+    for group_id, members in enumerate(groups):
+        if group_class[group_id] in rare_classes:
+            rare_images += len(members)
+            for index in members:
+                excluded[index] = "rare_class"
+
+    by_class: dict[str, list[int]] = defaultdict(list)
+    for group_id, name in group_class.items():
+        if name is not None and name not in rare_classes:
+            by_class[name].append(group_id)
+
+    assignments: dict[int, str] = {}
+    group_meta: dict[int, dict[str, Any]] = {}
+    for class_name in sorted(by_class):
+        group_ids = sorted(
+            by_class[class_name],
+            key=lambda gid: min(str(files[i].get("path") or "") for i in groups[gid]),
+        )
+        class_seed = int(
+            hashlib.sha256(f"{seed}:{class_name}".encode("utf-8")).hexdigest()[:16], 16
+        )
+        random.Random(class_seed).shuffle(group_ids)
+        total_images = sum(len(groups[gid]) for gid in group_ids)
+        target_test = max(1, round(total_images * test_share))
+        target_val = max(1, round(total_images * val_share))
+        n_groups = len(group_ids)
+        if n_groups < 3:
+            raise ValueError(f"Слишком мало групп класса {class_name}: {n_groups}, нужно >= 3")
+        counts = {"test": 0, "val": 0}
+        assigned_in_class = 0
+        for gid in group_ids:
+            size = len(groups[gid])
+            if counts["test"] < target_test:
+                split = "test"
+            elif counts["val"] < target_val:
+                split = "val"
+            else:
+                split = "train"
+            # Guarantee at least one train group for every class.
+            remaining_groups = n_groups - assigned_in_class - 1
+            if split == "train" and remaining_groups < 0:
+                split = "val"
+            counts[split] = counts.get(split, 0) + size
+            assigned_in_class += 1
+            for index in groups[gid]:
+                assignments[index] = split
+            group_meta[gid] = {
+                "group_id": f"g{gid + 1:04d}",
+                "split": split,
+                "class": class_name,
+                "size": size,
+                "source_splits": sorted({str(files[i].get("split")) for i in groups[gid]}),
+            }
+        # Ensure every split is represented in a class; move last group of an
+        # overfull split if a tiny class rounded to zero.
+        present = {group_meta[gid]["split"] for gid in group_ids}
+        if "train" not in present:
+            gid = group_ids[0]
+            for index in groups[gid]:
+                assignments[index] = "train"
+            group_meta[gid]["split"] = "train"
+        if len({group_meta[gid]["split"] for gid in group_ids}) < 3:
+            # With >= 3 groups and greedy targets this only happens if group
+            # sizes are extreme; fall back to a deterministic 1/1/rest split.
+            ordered = group_ids
+            for position, gid in enumerate(ordered):
+                split = ("test", "val")[position] if position < 2 else "train"
+                for index in groups[gid]:
+                    assignments[index] = split
+                group_meta[gid]["split"] = split
+
+    # Verification: no duplicate group may cross splits, no excluded file assigned.
+    for gid, members in enumerate(groups):
+        assigned_splits = {assignments.get(index) for index in members if index in assignments}
+        if len(assigned_splits) > 1:
+            raise AssertionError(f"Группа дубликатов пересекает сплиты: {gid}")
+        if any(index not in assignments for index in members) and assigned_splits:
+            raise AssertionError(f"Часть группы исключена, часть назначена: {gid}")
+    if set(assignments) & set(excluded):
+        raise AssertionError("Исключённый файл получил назначение сплита")
+
+    split_counts: Counter[str] = Counter(assignments.values())
+    included_files = [files[i] for i in sorted(assignments)]
+    return {
+        "assignments": assignments,
+        "groups": list(group_meta.values()),
+        "excluded": [
+            {"index": index, "path": files[index].get("path"), "reason": reason}
+            for index, reason in sorted(excluded.items())
+        ],
+        "summary": {
+            "threshold": threshold,
+            "seed": seed,
+            "test_share_target": test_share,
+            "val_share_target": val_share,
+            "min_class_images": min_class_images,
+            "groups_total": len(groups),
+            "groups_included": len(group_meta),
+            "label_conflict_groups": conflict_groups,
+            "label_conflict_images": conflict_images,
+            "rare_classes": sorted(rare_classes),
+            "rare_class_images": rare_images,
+            "splits": dict(sorted(split_counts.items())),
+            "classes_included": sorted(by_class),
+            "class_by_split": {
+                class_name: dict(
+                    sorted(
+                        Counter(
+                            str(files[index].get("class"))
+                            for index, split in assignments.items()
+                            if split == name and str(files[index].get("class")) in by_class
+                        ).items()
+                    )
+                )
+                for name in ("train", "val", "test")
+            },
+            "cross_split_duplicate_groups": 0,
+            "included_count": len(included_files),
+        },
     }
 
 

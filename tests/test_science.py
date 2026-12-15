@@ -53,6 +53,7 @@ def test_confidence_calibration_tools() -> None:
     assert low["band"] == "low" and low["needs_review"] is True
     assert medium["band"] == "medium" and medium["needs_review"] is True
     assert high["band"] == "high" and high["reliable"] is True
+    assert high["needs_review"] is True and high["specialist_review_required"] is True
     assert high["calibrated"] is True and high["field_accuracy"] == 0.61
 
 
@@ -94,14 +95,35 @@ def test_biolab_statistics_plant_level_and_reanalysis() -> None:
     assert comparison["n_a"] == 2 and comparison["raw_n_a"] == 3
     assert comparison["n_b"] == 2 and comparison["raw_n_b"] == 2
     assert comparison["repeated_measures"] is True
+    assert comparison["repeated_plants_a"] == 1
+    assert comparison["diff_ci95_low"] <= comparison["diff"] <= comparison["diff_ci95_high"]
+    assert "hedges_g" in comparison
     assert comparison["p_holm"] is not None and comparison["p_holm"] >= comparison["p_value"]
     assert comparison["mann_whitney"]["available"] is True
-    assert comparison["verdict"]
+    assert "95% ДИ" in comparison["verdict"]
     assert detail["method"]["algorithm_version"] == biolab.ALGORITHM_VERSION
     assert detail["method"]["stats_version"] == biolab.STATS_VERSION
     assert detail["groups"][0]["units"] == 2
+    assert detail["groups"][0]["repeated_plants"] == 1
     stat = detail["groups"][0]["traits"]["damage_pct"]
     assert stat["ci95_low"] is not None and stat["ci95_high"] >= stat["ci95_low"]
+    assert detail["calibration_summary"]["status"] == "none"
+    protocol = client.get(f"/api/biolab/studies/{study_id}/protocol.json")
+    assert protocol.status_code == 200
+    assert protocol.json()["protocol"]["schema"] == "kardon.biolab-protocol/1"
+
+    updated = client.patch(
+        f"/api/biolab/studies/{study_id}",
+        json={
+            "conditions": "Теплица, 22 °C",
+            "design": {"replicate_scheme": "2 группы × 2 растения", "lighting": "рассеянный свет"},
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json()["study"]["design"]["replicate_scheme"] == "2 группы × 2 растения"
+    refreshed = client.get(f"/api/biolab/studies/{study_id}").json()
+    assert refreshed["study"]["conditions"] == "Теплица, 22 °C"
+    assert refreshed["method"]["study_conditions"] == "Теплица, 22 °C"
 
     reanalyzed = client.post(f"/api/biolab/studies/{study_id}/reanalyze")
     assert reanalyzed.status_code == 200
@@ -168,16 +190,19 @@ def test_field_timeline_for_vegetation_series(tmp_path: Path) -> None:
 
 
 def test_agro_model_uses_field_model_and_calibration() -> None:
-    model_dir = ROOT / "models" / "agro" / "plantdoc-mobilenetv3-v2"
+    model_dir = ROOT / "models" / "agro" / "plantdoc-mobilenetv3-clean"
     if not (model_dir / "model.onnx").exists():
         return
-    selected = client.post("/api/agro/models/select", json={"model": "plantdoc-mobilenetv3-v2"})
+    selected = client.post("/api/agro/models/select", json={"model": "plantdoc-mobilenetv3-clean"})
     assert selected.status_code == 200
     info = client.get("/api/agro/model").json()
     assert info["available"] is True
-    assert info["model"] == "plantdoc-mobilenetv3-v2"
+    assert info["model"] == "plantdoc-mobilenetv3-clean"
     assert info["calibration"]["temperature"] > 0
     assert info["calibration"]["test"]["accuracy"] > 0.55
+    assert info["calibration"]["test"]["risk_coverage"]
+    assert info["calibration"]["test"]["band_accuracy"]
+    assert info["metrics"]["manifest"] == "plantdoc-clean"
     response = client.post(
         "/api/agro/diagnose",
         files={"file": ("leaf.jpg", _leaf((70, 140, 66), 2), "image/jpeg")},
@@ -188,7 +213,97 @@ def test_agro_model_uses_field_model_and_calibration() -> None:
     assert "raw_confidence" in diagnosis
     assert diagnosis["guidance"]["band"] in {"low", "medium", "high"}
     assert diagnosis["guidance"]["calibrated"] is True
+    assert diagnosis["guidance"]["specialist_review_required"] is True
+    assert diagnosis["guidance"]["needs_review"] is True
     assert diagnosis["calibration"]["temperature"] > 0
+    evidence_payload = client.get("/api/intelligence/evidence/model/plantdoc-mobilenetv3-clean")
+    assert evidence_payload.status_code == 200
+    body = evidence_payload.json()
+    assert body["domain"]["clean_protocol"] is True
+    assert body["risk_coverage"]["risk_coverage"]
+    assert body["thresholds"]["note"]
+    observation = client.get(f"/api/agro/observations/{response.json()['observation_id']}").json()
+    assessment = observation["evidence"]["assessment"]
+    assert assessment["specialist_review_required"] is True
+    assert assessment["confidence"]["calibrated"] is True
+    assert assessment["provenance"]["model_id"] == "plantdoc-mobilenetv3-clean"
+    assert assessment["applicability"]["domain"]["kind"] == "field_leaf"
+    assert assessment["review"]["history_entries"] >= 0
+
+
+def test_clean_plantdoc_manifest_is_group_disjoint() -> None:
+    import json
+    from collections import defaultdict
+
+    from kardon.core import datasets, evidence_core
+
+    manifest_path = ROOT / "ml" / "datasets" / "plantdoc-clean.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert manifest["schema"] == "kardon.dataset-manifest/1"
+        assert manifest["name"] == "plantdoc-clean"
+        assert manifest["images"] == sum(manifest["splits"].values())
+        assert set(manifest["splits"]) == {"train", "val", "test"}
+        assert manifest["audit"]["deduplication"]["label_conflict_groups"] == 35
+        assert manifest["audit"]["deduplication"]["extra_copies_by_threshold"]["8"] == 80
+        assert manifest["audit"]["summary"]["cross_split_duplicate_groups"] == 0
+        groups: dict[str, set[str]] = defaultdict(set)
+        classes: dict[str, set[str]] = defaultdict(set)
+        for item in manifest["files"]:
+            groups[item["group"]].add(item["split"])
+            classes[item["group"]].add(item["class"])
+        assert all(len(splits) == 1 for splits in groups.values())
+        assert all(len(names) == 1 for names in classes.values())
+        assert manifest["class_by_split"]["Apple Scab Leaf"]["test"] >= 10
+
+    # Synthetic near-duplicates: Hamming distance small -> one group. A group
+    # with conflicting labels must be excluded, and no split may share a group.
+    def spread_hash(index: int) -> int:
+        return (index * 0x9E3779B97F4A7C15) & ((1 << 64) - 1)
+
+    base = spread_hash(0)
+    files = []
+    for index in range(18):
+        files.append({
+            "path": f"train/A/{index}.jpg",
+            "class": "A",
+            "split": "train",
+            "sha256": f"a{index:064d}",
+            "dhash": f"{spread_hash(index):016x}",
+        })
+    files[0]["dhash"] = f"{base:016x}"
+    files[1]["dhash"] = f"{base ^ 1:016x}"  # Hamming 1 from file 0
+    files[2]["class"] = "B"  # conflict inside the same near-duplicate group
+    files[2]["dhash"] = f"{base ^ 2:016x}"
+    files[2]["sha256"] = "c" + "2" * 63
+    for index in range(3, 18):
+        files.append({
+            "path": f"train/B/{index}.jpg",
+            "class": "B",
+            "split": "train",
+            "sha256": "b" + f"{index:063d}",
+            "dhash": f"{spread_hash(index + 50):016x}",
+        })
+    groups = datasets.perceptual_groups(files, threshold=8)
+    assert any({0, 1, 2}.issubset(set(group)) for group in groups)
+    split = datasets.build_group_disjoint_split(files, threshold=8, test_share=0.2, val_share=0.15)
+    assert split["summary"]["label_conflict_groups"] == 1
+    assert split["summary"]["cross_split_duplicate_groups"] == 0
+    assert {item["reason"] for item in split["excluded"]} == {"label_conflict"}
+    assert 0 not in split["assignments"] and 1 not in split["assignments"] and 2 not in split["assignments"]
+    assigned_splits = set(split["assignments"].values())
+    assert {"train", "val", "test"}.issubset(assigned_splits)
+
+    assessment = evidence_core.assess_prediction(
+        model_id="plantdoc-mobilenetv3-clean",
+        confidence=0.9,
+        quality={"status": "soft", "usable": True, "advice": "Кадр размыт."},
+        field_context=True,
+    )
+    assert assessment["state"] == "model_assumption"
+    assert assessment["specialist_review_required"] is True
+    assert assessment["applicability"]["status"] == "limited"
+    assert any("Качество" in reason or "размыт" in reason for reason in assessment["applicability"]["reasons"])
 
 
 def test_dataset_manifest_detects_duplicates_and_verifies(tmp_path: Path) -> None:

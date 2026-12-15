@@ -14,7 +14,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from kardon.agro import store as agro_store
-from kardon.core import economics, intelligence, organization, project_export, storage, tasks, workspace
+from kardon.core import economics, evidence_core, intelligence, organization, project_export, storage, tasks, workspace
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
 tasks_router = APIRouter(prefix="/api/tasks", tags=["tasks"])
@@ -124,6 +124,27 @@ def intelligence_field(field_id: str) -> dict[str, Any]:
     if detail is None:
         raise HTTPException(status_code=404, detail="Поле не найдено.")
     return detail
+
+
+@router.get("/evidence/model/{model_id}")
+def intelligence_model_evidence(model_id: str) -> dict[str, Any]:
+    metrics = evidence_core.load_model_metrics(model_id)
+    calibration = evidence_core.load_calibration(model_id)
+    if metrics is None and calibration is None:
+        raise HTTPException(status_code=404, detail="Доказательные данные модели не найдены.")
+    domain = evidence_core.model_domain(model_id, metrics)
+    return {
+        "model_id": model_id,
+        "domain": domain,
+        "risk_coverage": evidence_core.risk_coverage_summary(calibration),
+        "calibrated": calibration is not None,
+        "thresholds": {
+            "low": 0.55,
+            "high": 0.70,
+            "note": evidence_core.THRESHOLD_NOTE,
+        },
+        "limitations": evidence_core.LIMITATIONS,
+    }
 
 
 @router.get("/analysis/{analysis_id}")

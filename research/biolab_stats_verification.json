@@ -1,0 +1,187 @@
+{
+  "schema": "kardon.biolab-stats-verification/1",
+  "stats_version": "biolab-stats-3",
+  "reference": "scipy.stats",
+  "cases": [
+    {
+      "name": "small_clear_difference",
+      "n_a": 3,
+      "n_b": 3,
+      "ours": {
+        "welch_t": -11.767,
+        "welch_df": 3.3,
+        "welch_p": 0.000833,
+        "diff": -2.0,
+        "diff_ci95": [
+          -2.5143,
+          -1.4857
+        ],
+        "cohens_d": -9.608,
+        "hedges_g": -7.686,
+        "mann_whitney_p": 0.080856,
+        "rank_biserial": -1.0
+      },
+      "scipy": {
+        "welch_t": -11.767,
+        "welch_df": 3.3,
+        "welch_p": 0.000833,
+        "mann_whitney_p": 0.080856
+      },
+      "abs_errors": {
+        "welch_t": 3.189e-05,
+        "welch_p": 2.7e-07,
+        "welch_df": 0.00243902,
+        "mann_whitney_p": 4e-07
+      },
+      "ok": true
+    },
+    {
+      "name": "damage_like_groups",
+      "n_a": 5,
+      "n_b": 4,
+      "ours": {
+        "welch_t": 5.2965,
+        "welch_df": 4.33,
+        "welch_p": 0.004865,
+        "diff": 8.75,
+        "diff_ci95": [
+          4.2991,
+          13.2009
+        ],
+        "cohens_d": 3.819,
+        "hedges_g": 3.395,
+        "mann_whitney_p": 0.019964,
+        "rank_biserial": 1.0
+      },
+      "scipy": {
+        "welch_t": 5.2965,
+        "welch_df": 4.33,
+        "welch_p": 0.004865,
+        "mann_whitney_p": 0.019964
+      },
+      "abs_errors": {
+        "welch_t": 4.936e-05,
+        "welch_p": 2.2e-07,
+        "welch_df": 0.00322111,
+        "mann_whitney_p": 4.5e-07
+      },
+      "ok": true
+    },
+    {
+      "name": "ties_and_overlap",
+      "n_a": 5,
+      "n_b": 4,
+      "ours": {
+        "welch_t": -0.6882,
+        "welch_df": 5.76,
+        "welch_p": 0.518027,
+        "diff": -0.6,
+        "diff_ci95": [
+          -2.7547,
+          1.5547
+        ],
+        "cohens_d": -0.474,
+        "hedges_g": -0.422,
+        "mann_whitney_p": 0.607236,
+        "rank_biserial": -0.25
+      },
+      "scipy": {
+        "welch_t": -0.6882,
+        "welch_df": 5.76,
+        "welch_p": 0.518027,
+        "mann_whitney_p": 0.607236
+      },
+      "abs_errors": {
+        "welch_t": 4.72e-05,
+        "welch_p": 9e-08,
+        "welch_df": 0.00255404,
+        "mann_whitney_p": 4.6e-07
+      },
+      "ok": true
+    },
+    {
+      "name": "negative_direction",
+      "n_a": 4,
+      "n_b": 5,
+      "ours": {
+        "welch_t": -5.1962,
+        "welch_df": 6.05,
+        "welch_p": 0.001975,
+        "diff": -6.0,
+        "diff_ci95": [
+          -8.8201,
+          -3.1799
+        ],
+        "cohens_d": -3.55,
+        "hedges_g": -3.155,
+        "mann_whitney_p": 0.019964,
+        "rank_biserial": -1.0
+      },
+      "scipy": {
+        "welch_t": -5.1962,
+        "welch_df": 6.05,
+        "welch_p": 0.001975,
+        "mann_whitney_p": 0.019964
+      },
+      "abs_errors": {
+        "welch_t": 4.758e-05,
+        "welch_p": 2.2e-07,
+        "welch_df": 0.00275591,
+        "mann_whitney_p": 4.5e-07
+      },
+      "ok": true
+    }
+  ],
+  "t_critical": [
+    {
+      "df": 1,
+      "ours": 12.706205,
+      "scipy": 12.706205,
+      "abs_error": 0.0,
+      "ok": true
+    },
+    {
+      "df": 2,
+      "ours": 4.302653,
+      "scipy": 4.302653,
+      "abs_error": 0.0,
+      "ok": true
+    },
+    {
+      "df": 5,
+      "ours": 2.570582,
+      "scipy": 2.570582,
+      "abs_error": 0.0,
+      "ok": true
+    },
+    {
+      "df": 10,
+      "ours": 2.228139,
+      "scipy": 2.228139,
+      "abs_error": 0.0,
+      "ok": true
+    },
+    {
+      "df": 10.5,
+      "ours": 2.21384,
+      "scipy": 2.21384,
+      "abs_error": 0.0,
+      "ok": true
+    },
+    {
+      "df": 30.5,
+      "ours": 2.040869,
+      "scipy": 2.040869,
+      "abs_error": 0.0,
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "max_abs_error": {
+    "welch_t": 4.9359e-05,
+    "welch_p": 2.74e-07,
+    "welch_df": 0.003221109,
+    "mann_whitney_p": 4.56e-07,
+    "t_critical": 0.0
+  }
+}

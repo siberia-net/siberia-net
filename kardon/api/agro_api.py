@@ -565,10 +565,15 @@ def model_info() -> dict[str, object]:
             'architecture': raw.get('architecture'),
             'classes': len(raw.get('classes', [])),
             'train_images': raw.get('train_images'),
+            'val_images': raw.get('val_images'),
             'test_images': raw.get('test_images'),
             'test_accuracy': raw.get('test_accuracy'),
             'test_macro_f1': raw.get('test_macro_f1'),
             'gpu_peak_mb': raw.get('gpu_peak_mb'),
+            'manifest': raw.get('manifest'),
+            'manifest_version': raw.get('manifest_version'),
+            'manifest_digest': raw.get('manifest_digest'),
+            'split': raw.get('split'),
         }
     calibration: dict[str, object] | None = None
     calibration_path = directory / 'calibration.json'
@@ -580,11 +585,24 @@ def model_info() -> dict[str, object]:
     available = (directory / 'model.onnx').exists() and metrics is not None
     dataset = str((metrics or {}).get('dataset') or '')
     is_field_model = 'plantdoc' in current.lower() or 'plantdoc' in dataset.lower()
-    if is_field_model:
+    is_clean = 'clean' in current.lower() or (metrics or {}).get('manifest') == 'plantdoc-clean'
+    if is_clean:
+        accuracy = (metrics or {}).get('test_accuracy')
+        macro_f1 = (metrics or {}).get('test_macro_f1')
+        count = (metrics or {}).get('test_images')
+        acc_text = f"{round(float(accuracy) * 100, 1)}%" if isinstance(accuracy, (int, float)) else '—'
+        f1_text = f"{round(float(macro_f1) * 100, 1)}%" if isinstance(macro_f1, (int, float)) else '—'
         note = (
-            'Полевая модель обучена на полевых фотографиях PlantDoc (27 классов). '
-            'На официальном тесте accuracy около 0,59–0,61 — это черновой помощник, '
-            'а не автоматический диагноз; похожие болезни различаются ненадёжно, нужна проверка специалиста.'
+            f'Полевая модель обучена на очищенном PlantDoc (27 классов; дубликаты и конфликтные метки '
+            f'исключены, сплиты без пересечения групп). На независимом тесте {count or "—"} фото: '
+            f'accuracy {acc_text}, macro-F1 {f1_text}. Это черновой помощник, а не диагноз: '
+            'похожие болезни различаются ненадёжно, проверка специалиста обязательна.'
+        )
+    elif is_field_model:
+        note = (
+            'Историческая полевая модель PlantDoc v2 (официальный сплит с дубликатами test↔train). '
+            'Метрики на официальном тесте около 0,59–0,61 несопоставимы с очищенным протоколом; '
+            'оставлена для сравнения, не выбирайте её для новой работы.'
         )
     else:
         note = (

@@ -601,12 +601,27 @@ def build_biolab_pdf(detail: dict[str, Any]) -> bytes:
     _kv(pdf, "Культура", study.get("crop") or "—")
     _kv(pdf, "Гипотеза / вопрос", study.get("hypothesis") or "—")
     _kv(pdf, "Условия измерения", study.get("conditions") or "—")
+    design = study.get("design") or {}
+    design_labels = detail.get("design_labels") or {}
+    for key, value in design.items():
+        _kv(pdf, f"Дизайн · {design_labels.get(key, key)}", value)
+    calibration_summary = detail.get("calibration_summary") or {}
+    if calibration_summary:
+        _kv(
+            pdf,
+            "Контроль калибровки",
+            f"{calibration_summary.get('status', '—')}: {calibration_summary.get('calibrated_photos', 0)} из "
+            f"{calibration_summary.get('total_photos', 0)} снимков; px/см: "
+            f"{', '.join(str(v) for v in calibration_summary.get('values_px_per_cm') or []) or '—'}",
+        )
     _kv(pdf, "Заметки", study.get("notes") or "—")
     method = detail.get("method") or {}
-    _kv(pdf, "Данные", f"групп: {len(groups)} · наблюдений: {len(observations)} · калибровка px/см: {'есть' if detail.get('calibrated') else 'нет'}")
+    units_total = sum(int(group.get("units") or 0) for group in groups)
+    _kv(pdf, "Данные", f"групп: {len(groups)} · растений: {units_total} · снимков: {len(observations)}")
     if method:
         _kv(pdf, "Версия метода", f"{method.get('algorithm_version', '—')} · статистика {method.get('stats_version', '—')}")
         _kv(pdf, "Единица сравнения", method.get("independent_unit") or "—")
+    _kv(pdf, "Протокол", "kardon.biolab-protocol/1 (JSON доступен в карточке исследования)")
     _section(pdf, "2. Группы и средние значения")
     if groups:
         rows = []
@@ -640,26 +655,34 @@ def build_biolab_pdf(detail: dict[str, Any]) -> bytes:
         rows = []
         for comp in sorted(available, key=lambda c: float(c.get("p_holm") or c.get("p_value") or 1))[:24]:
             mann = comp.get("mann_whitney") or {}
+            ci_low, ci_high = comp.get("diff_ci95_low"), comp.get("diff_ci95_high")
+            diff_text = (
+                f"{comp.get('diff')} [{ci_low}; {ci_high}]"
+                if ci_low is not None and ci_high is not None
+                else str(comp.get("diff"))
+            )
             rows.append([
                 f"{comp.get('group_a_name')} ↔ {comp.get('group_b_name')}",
                 str(comp.get("label")),
                 f"{comp.get('n_a')} / {comp.get('n_b')}",
-                str(comp.get("diff")),
+                diff_text,
                 str(comp.get("p_value")),
                 str(comp.get("p_holm") if comp.get("p_holm") is not None else "—"),
                 str(comp.get("cohens_d")),
+                str(comp.get("hedges_g", "—")),
                 str(mann.get("p_value") if mann.get("available") else "—"),
             ])
         _table(
             pdf,
-            ["Группы", "Признак", "n A/B", "Разность", "p Welch", "p Холм", "d Коэна", "p MW"],
+            ["Группы", "Признак", "n A/B", "Разность [95% ДИ]", "p Welch", "p Холм", "d", "g", "p MW"],
             rows,
-            [29, 40, 14, 20, 19, 19, 18, 18],
-            font_size=7.0,
+            [26, 33, 11, 32, 17, 17, 13, 13, 15],
+            font_size=6.6,
         )
         _body(
             pdf,
             "n — число независимых растений (повторные снимки с одной меткой усреднены). "
+            "95% ДИ разности — по t-критическому Уэлча; g Хеджеса — поправка d Коэна на малую выборку. "
             "p Холм — поправка на множественные сравнения внутри признака. "
             "Различия наблюдательные и не доказывают причинный эффект.",
             size=7.5,
@@ -687,8 +710,9 @@ def build_biolab_pdf(detail: dict[str, Any]) -> bytes:
         "пиксели листовой маски, форма по рамке и периметру. Фон оценивается по краям кадра; "
         "на сложном фоне и без калибровки результаты ориентировочные. "
         f"Метод: {method.get('algorithm_version', 'biolab-pixels-1')}, "
-        f"статистика: {method.get('stats_version', 'biolab-stats-2')}. "
-        "Повторные снимки одного растения объединяются; p-value скорректированы поправкой Холма.",
+        f"статистика: {method.get('stats_version', 'biolab-stats-3')}. "
+        "Повторные снимки одного растения объединяются; p-value скорректированы поправкой Холма. "
+        "Выводы не доказывают причинный эффект.",
         size=8,
     )
     _limitations(pdf, detail.get("limitations") or [])

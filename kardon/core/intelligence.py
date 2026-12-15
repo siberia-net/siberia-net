@@ -209,6 +209,34 @@ def evidence_for_observation(
         reasons.append("Результат модели ещё не подтверждён специалистом.")
         if obs.get("needs_review"):
             reasons.append("Модель сама отметила результат как требующий проверки.")
+    from kardon.core import evidence_core
+
+    model_id = str(obs.get("model") or "")
+    assessment = evidence_core.assess_prediction(
+        model_id=model_id or None,
+        confidence=confidence_value,
+        raw_confidence=(payload.get("raw_confidence") if isinstance(payload.get("raw_confidence"), (int, float)) else None),
+        quality=quality,
+        field_context=bool(obs.get("field_id")),
+        provenance={
+            "sha256": obs.get("image_sha256") or "",
+            "source": obs.get("source") or "",
+            "created_at": obs.get("created_at") or "",
+        },
+        history=detail.get("history") or [],
+        review={
+            "status": status,
+            "reviewer": obs.get("reviewer") or "",
+            "reviewed_at": obs.get("reviewed_at") or "",
+            "note": detail.get("review_note") or obs.get("review_note") or "",
+            "corrected": {
+                "crop": obs.get("corrected_crop") or "",
+                "disease": obs.get("corrected_disease") or "",
+            }
+            if status == "corrected"
+            else None,
+        },
+    )
     return {
         "state": code,
         "label": label,
@@ -240,6 +268,7 @@ def evidence_for_observation(
             "corrected_crop": obs.get("corrected_crop") or "",
             "corrected_disease": obs.get("corrected_disease") or "",
         },
+        "assessment": assessment,
     }
 
 

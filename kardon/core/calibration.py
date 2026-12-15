@@ -157,12 +157,13 @@ def guidance(confidence: float, *, calibrated: bool = False,
             "Модель уверенно выделила этот класс среди известных ей. "
             "На полевых фотографиях возможны ошибки между похожими болезнями, поэтому проверка специалиста обязательна."
         )
-        needs_review = False
+        needs_review = True
     result: dict[str, Any] = {
         "band": band,
         "title": title,
         "summary": summary,
         "needs_review": needs_review,
+        "specialist_review_required": True,
         "reliable": band == "high",
         "thresholds": {"low": LOW_CONFIDENCE, "high": HIGH_CONFIDENCE},
     }
@@ -175,6 +176,21 @@ def guidance(confidence: float, *, calibrated: bool = False,
             result["field_accuracy"] = test.get("accuracy")
         if test.get("ece_after") is not None:
             result["ece_after"] = test.get("ece_after")
+        for row in test.get("band_accuracy") or []:
+            if isinstance(row, dict) and row.get("band") == band:
+                result["empirical"] = {
+                    "accuracy": row.get("accuracy"),
+                    "images": row.get("images"),
+                    "coverage": row.get("coverage"),
+                    "errors": row.get("errors"),
+                    "source": "independent_test",
+                }
+                if row.get("accuracy") is not None and row.get("images"):
+                    result["summary"] = (
+                        f"{summary} На независимом тесте в этой полосе уверенности точность "
+                        f"{round(float(row['accuracy']) * 100)}% ({row['images']} фото)."
+                    )
+                break
     else:
         result["calibrated"] = False
     return result
