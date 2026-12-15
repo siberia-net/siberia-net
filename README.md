@@ -9,6 +9,22 @@ KARDON — гражданский офлайн-инструмент: диагн�
 полей, BioLab (цифровое фенотипирование), экономика обследований, отчёты и локальный ML.
 Проект не содержит управления БПЛА, роевой логики, телеметрии и трекинга людей/транспорта.
 
+## Скачать
+
+**Основной рекомендуемый вариант — полный офлайн-установщик:**
+[**KARDON_2.0.0_x64-full-setup.exe**](https://github.com/siberia-net/siberia-net/releases/download/v2.0.0/KARDON_2.0.0_x64-full-setup.exe)
+(891,38 МиБ, Windows 10/11 x64).
+
+- **SHA-256:** `0F4643E801EC98D43F5A00AAF7CA6CF5118720F513E9ADED674CD8FFAF2F5CB7`
+  ([файл контрольной суммы](https://github.com/siberia-net/siberia-net/releases/download/v2.0.0/KARDON_2.0.0_x64-full-setup.exe.sha256))
+- [Манифест комплекта моделей](https://github.com/siberia-net/siberia-net/releases/download/v2.0.0/KARDON-2.0.0-models-manifest.json)
+  (533,8 МБ, 8 компонентов, SHA-256 и лицензии)
+- [Страница релиза v2.0.0](https://github.com/siberia-net/siberia-net/releases/tag/v2.0.0) и
+  [release notes](docs/releases/KARDON-Agro-2.0.0.md)
+
+**Важно:** Authenticode-подпись отсутствует; Windows может показать стандартное
+предупреждение о неизвестном издателе — отключать защиту не требуется и не рекомендуется.
+
 ## Что входит в поставку 2.0.0
 
 Полный офлайн-установщик **`KARDON_2.0.0_x64-full-setup.exe`** (Windows 10/11 x64):
@@ -54,9 +70,10 @@ Visual Studio Build Tools, ручная загрузка весов или ск�
 
 ## Установка и запуск
 
-1. Скачайте `KARDON_2.0.0_x64-full-setup.exe` и установите (подпись Authenticode не
-   создана — это честно указано в release notes; отключать защиту Windows не требуется,
-   но система может показать стандартное предупреждение о неизвестном издателе).
+1. Скачайте [KARDON_2.0.0_x64-full-setup.exe](https://github.com/siberia-net/siberia-net/releases/download/v2.0.0/KARDON_2.0.0_x64-full-setup.exe)
+   и установите (подпись Authenticode не создана — это честно указано в release notes;
+   отключать защиту Windows не требуется, но система может показать стандартное
+   предупреждение о неизвестном издателе).
 2. Запустите KARDON. При первом запуске появится экран **«KARDON готов к работе»** —
    нажмите «Начать работу».
 3. Создайте поле или откройте демонстрационный профиль (кнопка «Открыть демо-материалы»
