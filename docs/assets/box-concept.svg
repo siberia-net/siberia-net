@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" role="img" aria-label="Концепт KARDON BOX: Start, Pro, Enterprise. Физическое устройство не изготовлено.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101211"/><stop offset="1" stop-color="#0a0b0a"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#303632"/><stop offset="1" stop-color="#181c1a"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="20%" r="70%"><stop offset="0" stop-color="#e3b25a" stop-opacity=".16"/><stop offset="1" stop-color="#e3b25a" stop-opacity="0"/></radialGradient>
+    <style>
+      .t{font-family:'Golos Text','Segoe UI',sans-serif;fill:#ebe5d9}.m{font-family:'Cascadia Mono',monospace;fill:#868176;font-size:12px;letter-spacing:.08em}.s{fill:#b4aea2;font-size:13px}.a{fill:#e3b25a}.g{fill:#8fb07a}.l{fill:#90a9ba}
+      .box{fill:url(#metal);stroke:rgba(235,229,217,.22);stroke-width:1.5}
+    </style>
+  </defs>
+  <rect width="1200" height="480" fill="url(#bg)"/>
+  <rect width="1200" height="480" fill="url(#glow)"/>
+  <text x="48" y="48" class="m">KARDON BOX · КОНЦЕПТ АППАРАТНОЙ ЛИНЕЙКИ · НЕ ИЗГОТОВЛЕНО</text>
+  <text x="48" y="86" class="t" font-size="30" font-weight="700">Одна система. Всё хозяйство. Локально.</text>
+  <!-- Start -->
+  <g transform="translate(48 138)">
+    <rect class="box" x="0" y="0" width="140" height="86" rx="8"/>
+    <circle cx="20" cy="20" r="4" fill="#8fb07a"/><text x="34" y="24" class="m">START</text>
+    <rect x="18" y="46" width="100" height="5" rx="2" fill="rgba(235,229,217,.12)"/>
+    <text x="0" y="124" class="t" font-size="18" font-weight="700">BOX Start</text>
+    <text x="0" y="148" class="s">N100/N150 · 16 ГБ · 512 ГБ NVMe</text>
+    <text x="0" y="170" class="m">ориентир 35–55 тыс. ₽</text>
+    <text x="0" y="194" class="s">Небольшое хозяйство · SQLite</text>
+  </g>
+  <!-- Pro -->
+  <g transform="translate(260 112)">
+    <rect class="box" x="0" y="0" width="250" height="112" rx="10"/>
+    <circle cx="24" cy="24" r="5" fill="#e3b25a"/><text x="40" y="29" class="m">KARDON BOX · PRO</text>
+    <rect x="24" y="50" width="90" height="34" rx="4" fill="rgba(10,11,10,.55)" stroke="rgba(235,229,217,.18)"/>
+    <rect x="132" y="50" width="90" height="34" rx="4" fill="rgba(10,11,10,.55)" stroke="rgba(235,229,217,.18)"/>
+    <text x="38" y="71" class="m">DATA</text><text x="146" y="71" class="m">BACKUP</text>
+    <rect x="24" y="94" width="198" height="4" rx="2" fill="rgba(235,229,217,.14)"/>
+    <text x="0" y="150" class="t" font-size="20" font-weight="700">BOX Pro</text>
+    <text x="0" y="174" class="s">Ryzen 7 8845HS/8745HS · 32 ГБ DDR5 · 1 ТБ NVMe + резервная копия</text>
+    <text x="0" y="196" class="m">ориентир 80–115 тыс. ₽ · PostgreSQL</text>
+    <text x="0" y="220" class="s">Среднее предприятие · 5–30 рабочих мест</text>
+  </g>
+  <!-- Enterprise -->
+  <g transform="translate(620 92)">
+    <rect class="box" x="0" y="0" width="250" height="152" rx="10"/>
+    <circle cx="24" cy="24" r="5" fill="#90a9ba"/><text x="40" y="29" class="m">KARDON BOX · ENTERPRISE</text>
+    <g fill="rgba(10,11,10,.55)" stroke="rgba(235,229,217,.18)">
+      <rect x="24" y="48" width="200" height="24" rx="3"/><rect x="24" y="78" width="200" height="24" rx="3"/><rect x="24" y="108" width="200" height="24" rx="3"/>
+    </g>
+    <g fill="#8fb07a"><circle cx="38" cy="60" r="3"/><circle cx="38" cy="90" r="3"/><circle cx="38" cy="120" r="3"/></g>
+    <text x="54" y="64" class="m">NODE 01 · DATA</text><text x="54" y="94" class="m">NODE 02 · MIRROR</text><text x="54" y="124" class="m">BACKUP · NAS</text>
+    <text x="0" y="186" class="t" font-size="20" font-weight="700">BOX Enterprise</text>
+    <text x="0" y="210" class="s">x86-сервер · 64–128 ГБ ECC · NVMe RAID1/10 · ИБП · внешнее хранилище</text>
+    <text x="0" y="232" class="m">бюджетный ориентир от 250–500 тыс. ₽ · по КП</text>
+    <text x="0" y="256" class="s">Крупное хозяйство/холдинг · PostgreSQL · регламент копий</text>
+  </g>
+  <text x="48" y="442" class="s">Только локальное хранение, аналитика, OCR, память и информационный обмен.</text>
+  <text x="48" y="462" class="m">БЕЗ УПРАВЛЕНИЯ ПОЛЁТАМИ, ДВИГАТЕЛЯМИ И ИСПОЛНИТЕЛЬНЫМИ МЕХАНИЗМАМИ · ЦЕНЫ — ОРИЕНТИРЫ, ТРЕБУЮТ ПРОВЕРКИ</text>
+</svg>

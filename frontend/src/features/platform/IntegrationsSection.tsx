@@ -3,12 +3,14 @@ import { friendlyError, formatDate } from "../../lib/format";
 import { pl } from "../../lib/platformApi";
 import { Notice, PageHeader } from "../shared";
 import { FieldLabel, useLoad, type PlatformCtx } from "./common";
+import { AdaptersPanel, OneCProfilesPanel } from "./GenesisPanels";
 
-type Tab = "postgres" | "1c" | "format";
+type Tab = "postgres" | "1c" | "format" | "profiles" | "adapters";
 
 export function IntegrationsSection({ ctx }: { ctx: PlatformCtx }) {
-  const [tab, setTab] = useState<Tab>(ctx.tab === "1c" ? "1c" : ctx.tab === "format" ? "format" : "postgres");
-  useEffect(() => { if (ctx.tab === "1c" || ctx.tab === "format" || ctx.tab === "postgres") setTab(ctx.tab); }, [ctx.tab]);
+  const initial: Tab = ctx.tab === "1c" ? "1c" : ctx.tab === "format" ? "format" : ctx.tab === "profiles" ? "profiles" : ctx.tab === "adapters" ? "adapters" : "postgres";
+  const [tab, setTab] = useState<Tab>(initial);
+  useEffect(() => { if (["1c", "format", "postgres", "profiles", "adapters"].includes(ctx.tab)) setTab(ctx.tab as Tab); }, [ctx.tab]);
   return (
     <div className="pf-view">
       <PageHeader
@@ -19,10 +21,14 @@ export function IntegrationsSection({ ctx }: { ctx: PlatformCtx }) {
       <div className="pf-tabs" role="tablist" aria-label="Интеграции">
         <button type="button" role="tab" aria-selected={tab === "postgres"} className={tab === "postgres" ? "is-active" : ""} onClick={() => setTab("postgres")}>PostgreSQL</button>
         <button type="button" role="tab" aria-selected={tab === "1c"} className={tab === "1c" ? "is-active" : ""} onClick={() => setTab("1c")}>1С и обмен</button>
+        <button type="button" role="tab" aria-selected={tab === "profiles"} className={tab === "profiles" ? "is-active" : ""} onClick={() => setTab("profiles")}>Профили 1С</button>
+        <button type="button" role="tab" aria-selected={tab === "adapters"} className={tab === "adapters" ? "is-active" : ""} onClick={() => setTab("adapters")}>Адаптеры</button>
         <button type="button" role="tab" aria-selected={tab === "format"} className={tab === "format" ? "is-active" : ""} onClick={() => setTab("format")}>Открытые форматы</button>
       </div>
       {tab === "postgres" ? <PostgresPanel ctx={ctx} /> : null}
       {tab === "1c" ? <OneCPanel ctx={ctx} /> : null}
+      {tab === "profiles" ? <OneCProfilesPanel ctx={ctx} /> : null}
+      {tab === "adapters" ? <AdaptersPanel ctx={ctx} /> : null}
       {tab === "format" ? <FormatPanel ctx={ctx} /> : null}
     </div>
   );

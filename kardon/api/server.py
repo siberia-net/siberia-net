@@ -221,6 +221,37 @@ async def lan_guard(request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def corporate_guard(request, call_next):
+    path = request.url.path
+    if (
+        path.startswith("/api/platform")
+        and not path.startswith("/api/platform/auth/")
+        and path not in ("/api/platform/boot",)
+    ):
+        try:
+            from kardon.core import platform as _pf
+
+            enabled = bool(_pf.load_config().get("corporate_auth", False))
+        except Exception:  # noqa: BLE001
+            enabled = False
+        if enabled:
+            from kardon.core import platform_users as _users
+
+            token = request.headers.get("authorization", "")
+            if token.lower().startswith("bearer "):
+                token = token[7:].strip()
+            token = token or request.cookies.get("kardon_session", "")
+            try:
+                session = _users.authorize(request.method, path, token)
+            except PermissionError as exc:
+                return JSONResponse({"detail": str(exc), "code": "forbidden"}, status_code=403)
+            if not session:
+                return JSONResponse({"detail": "Требуется вход в корпоративном режиме.", "code": "unauthorized"}, status_code=401)
+            request.state.user = session["user"]
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],

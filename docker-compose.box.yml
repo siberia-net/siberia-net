@@ -1,0 +1,54 @@
+# KARDON BOX — необязательное развёртывание информационных сервисов.
+# Docker не требуется для Desktop и обычного запуска BOX на Windows.
+# Перед использованием задайте KARDON_PG_PASSWORD и при необходимости порт.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${KARDON_PG_DB:-kardon}
+      POSTGRES_USER: ${KARDON_PG_USER:-kardon}
+      POSTGRES_PASSWORD: ${KARDON_PG_PASSWORD:-change-me-before-use}
+    volumes:
+      - kardon_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [kardon]
+
+  kardon-box:
+    build:
+      context: .
+      dockerfile: Dockerfile.box
+    restart: unless-stopped
+    environment:
+      KARDON_BOX: "1"
+      KARDON_DATA_DIR: /data
+      KARDON_RESULTS_DB: /data/results.db
+      KARDON_MODELS_DIR: /app/models
+      KARDON_NATIVE_DIR: /app/native
+      KARDON_DEVICE: cpu
+    ports:
+      - "${KARDON_BOX_PORT:-8780}:8780"
+    volumes:
+      - kardon_data:/data
+      - ./backups:/data/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8780/api/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    networks: [kardon]
+
+volumes:
+  kardon_data:
+  kardon_pgdata:
+
+networks:
+  kardon:

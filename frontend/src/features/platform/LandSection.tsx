@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { friendlyError, formatDate } from "../../lib/format";
-import { MEMORY_KIND_LABELS, pl, type Field, type MemoryEntry, type Observation, type Parcel, type ProductionRecord, type PlatformDocument } from "../../lib/platformApi";
+import { MEMORY_KIND_LABELS, pl, type ContextEvent, type Field, type MemoryEntry, type Observation, type Parcel, type ProductionRecord, type PlatformDocument } from "../../lib/platformApi";
 import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
 import { FieldLabel, KindPill, Rub, useLoad, type PlatformCtx } from "./common";
+import { ContextTimeline, LandGenesisPanel } from "./GenesisPanels";
 
-type FieldDetail = Field & { observations: Observation[]; memory: MemoryEntry[]; documents: PlatformDocument[]; production: ProductionRecord[]; parcel?: Parcel };
+type FieldDetail = Field & { observations: Observation[]; memory: MemoryEntry[]; documents: PlatformDocument[]; production: ProductionRecord[]; parcel?: Parcel; timeline?: ContextEvent[] };
 type ParcelDetail = Parcel & { documents: PlatformDocument[]; memory: MemoryEntry[]; observations: Observation[]; fields: Field[]; total_cost: number };
 
 const COST_LABELS: Record<string, string> = {
@@ -193,6 +194,7 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                   <div className="pf-panel-head"><h2>Производственные записи поля</h2></div>
                   {field.production.length ? <table className="pf-table"><thead><tr><th>Дата</th><th>Запись</th><th>Объём</th><th className="is-num">Стоимость</th></tr></thead><tbody>{field.production.slice(0, 12).map((r) => <tr key={r.id}><td>{formatDate(r.record_date)}</td><td>{r.title}</td><td>{r.quantity ? `${r.quantity} ${r.unit}` : "—"}</td><td className="is-num">{r.value_rub ? `${Number(r.value_rub).toLocaleString("ru-RU")} ₽` : "—"}</td></tr>)}</tbody></table> : <p className="pf-muted">Производственных записей по полю нет.</p>}
                 </section>
+                <ContextTimeline timeline={field.timeline} ctx={ctx} title="Хронология поля" />
               </>
             ) : null
           ) : parcelLoad.loading && !parcel ? <LoadingBlock label="Открываем участок…" /> : parcel ? (
@@ -205,6 +207,7 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                 <p>{parcel.description}</p>
                 <p className="pf-muted">История: {parcel.history_notes || "—"}</p>
               </section>
+              <LandGenesisPanel parcel={parcel} ctx={ctx} onChanged={() => { parcelLoad.reload(); ctx.bump(); }} />
 
               {parcel.status === "candidate" ? (
                 <>

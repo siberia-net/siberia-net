@@ -86,6 +86,29 @@ API: `/api/platform/integrations/1c`, `/config`, `/test`, `/stand/seed`, `/expor
 - `GET /api/platform/box/status`, `POST /api/platform/box/backup`
 - Отчёты PDF: `/api/platform/reports/enterprise.pdf`, `/field/{id}.pdf`, `/parcel/{id}.pdf`, `/equipment/{id}.pdf`.
 
+## 6a. Архив предприятия KARDON Farm Archive 1.0
+
+`GET /api/platform/export/bundle?enterprise_id=...` возвращает ZIP:
+
+```text
+manifest.json          schema kardon.farm-archive/1.0, версия, предприятие, files{sha256,bytes}
+open-farm.json         данные предприятия (schema kardon.open-farm/1.0)
+documents/<id>/<file>  оригиналы документов предприятия
+observations/<id>.*    изображения наблюдений
+README.txt             краткое описание формата
+```
+
+Архив читается стандартными ZIP/JSON инструментами без KARDON. `manifest.json` содержит контрольные суммы SHA-256.
+
+## 6b. Резервная копия BOX 1.0
+
+`POST /api/platform/box/backup` создаёт ZIP: файлы каталога данных (без старых копий/кэша), `platform-backup.json` (таблицы `platform_*`) и `manifest.json` (`schema kardon.backup/1`, SHA-256 файлов). Проверка — `POST /api/platform/box/backups/verify`, восстановление — `POST /api/platform/box/backups/restore` только в новое предприятие (id переназначаются; рабочая база не перезаписывается).
+
+## 6c. Адаптеры и пользователи
+
+- Контракт адаптеров — `docs/ADAPTERS.md`; API `/api/platform/adapters*`. Только информационный импорт, без управления устройствами.
+- Корпоративный вход опционален (`/api/platform/auth/*`, `/api/platform/users*`): роли `owner`, `admin`, `agronomist`, `engineer`, `economist`, `observer`; пароли scrypt; сессии — случайный токен с SHA-256 и сроком 12 часов. В автономном desktop-режиме вход выключен.
+
 ## 7. Использованные исследования открытых подходов
 
 Изучены farmOS (сущности area/asset/log, открытые схемы), AgGateway ADAPT (обмен сельхозданными), FIWARE Smart Data Models (унифицированные модели), OGC SensorThings API (исторические измерения), STAC (метаданные снимков), GeoJSON, PostgreSQL/PostGIS. В первой версии применены простые документированные JSON/CSV/GeoJSON-форматы и общие сущности без добавления тяжёлых платформ; PostGIS не требуется.

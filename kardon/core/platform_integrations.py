@@ -40,6 +40,11 @@ PLATFORM_TABLES = [
     "platform_demo_ops",
     "platform_notifications",
     "platform_table_imports",
+    "platform_users",
+    "platform_sessions",
+    "platform_system_events",
+    "platform_exchange_profiles",
+    "platform_import_jobs",
 ]
 
 ONE_C_ENTITIES: dict[str, dict[str, str]] = {
@@ -207,8 +212,10 @@ def postgres_switch(target: str) -> dict[str, Any]:
     return {"ok": True, "mode": pf.active_mode(), "status": postgres_status()}
 
 
-def postgres_migrate() -> dict[str, Any]:
-    """Copy platform tables from SQLite into the configured PostgreSQL (additive, no overwrite)."""
+def postgres_migrate(preview: bool = False) -> dict[str, Any]:
+    """Preview or copy platform tables SQLite -> PostgreSQL additively without overwriting existing rows."""
+    import shutil
+    import sqlite3
     from kardon.core import storage
 
     cfg = pf.load_config()
@@ -222,11 +229,10 @@ def postgres_migrate() -> dict[str, Any]:
     sqlite_path = Path(storage.DEFAULT_DB)
     if not sqlite_path.is_file():
         raise ValueError("Файл SQLite не найден.")
-    import sqlite3
-
     src = sqlite3.connect(str(sqlite_path))
     src.row_factory = sqlite3.Row
     counts: dict[str, int] = {}
+    conflicts: dict[str, int] = {}
     try:
         conn = _pg_connect(fields, timeout=8)
         try:
@@ -234,33 +240,65 @@ def postgres_migrate() -> dict[str, Any]:
                 for statement in pf.SCHEMA_STATEMENTS + pf.INDEXES:
                     cur.execute(statement)
             conn.commit()
+            pf._migrate_columns(conn, "postgres")
             for table in PLATFORM_TABLES:
                 try:
                     rows = src.execute(f"SELECT * FROM {table}").fetchall()
                 except sqlite3.OperationalError:
                     continue
-                if not rows:
+                columns = [col for col in (list(rows[0].keys()) if rows else []) if col not in {"profile", "economics_json", "import_job_id"} or True]
+                if rows and "id" in columns:
+                    columns = [col for col in columns if col in _pg_table_columns(conn, table)]
+                with conn.cursor() as cur:
+                    cur.execute(f"SELECT id FROM {table}")
+                    existing_ids = {str(r[0]) for r in cur.fetchall()} if table in _platform_tables(conn, "postgres") else set()
+                if not rows or "id" not in columns:
                     counts[table] = 0
-                    continue
-                columns = list(rows[0].keys())
-                if "id" not in columns:
+                    conflicts[table] = 0
                     continue
                 placeholders = ", ".join(["%s"] * len(columns))
                 cols_sql = ", ".join(columns)
-                updates = ", ".join(f"{col}=EXCLUDED.{col}" for col in columns if col != "id")
-                sql = f"INSERT INTO {table} ({cols_sql}) VALUES ({placeholders}) ON CONFLICT (id) DO UPDATE SET {updates}"
+                sql = f"INSERT INTO {table} ({cols_sql}) VALUES ({placeholders}) ON CONFLICT (id) DO NOTHING"
                 copied = 0
+                skipped = 0
                 with conn.cursor() as cur:
                     for row in rows:
-                        cur.execute(sql, [row[col] for col in columns])
+                        if str(row["id"]) in existing_ids:
+                            skipped += 1
+                            continue
+                        if not preview:
+                            cur.execute(sql, [row[col] for col in columns])
                         copied += 1
                 counts[table] = copied
-            conn.commit()
+                conflicts[table] = skipped
+            if not preview:
+                conn.commit()
         finally:
             conn.close()
     finally:
         src.close()
-    return {"ok": True, "tables": counts, "total": sum(counts.values()), "note": "Перенос выполнен аддитивно: существующие строки PostgreSQL с тем же id обновлены данными SQLite; обратная операция не выполняется автоматически."}
+    if preview:
+        return {"ok": True, "preview": True, "tables": counts, "conflicts": conflicts, "total": sum(counts.values()), "skipped": sum(conflicts.values()), "backup": "", "note": "Предпросмотр переноса: новые строки будут добавлены, существующие с тем же id не перезаписываются."}
+    backup_target = pf.data_dir() / "backups"
+    backup_target.mkdir(parents=True, exist_ok=True)
+    backup_name = f"KARDON-SQLite-before-pg-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}.db"
+    safety = backup_target / backup_name
+    shutil.copy2(sqlite_path, safety)
+    return {"ok": True, "preview": False, "tables": counts, "conflicts": conflicts, "total": sum(counts.values()), "skipped": sum(conflicts.values()), "backup": str(safety), "backup_name": backup_name, "note": "Перенос выполнен аддитивно без перезаписи существующих строк; исходная SQLite сохранена в резервной копии."}
+
+
+def _platform_tables(conn: Any, mode: str) -> set[str]:
+    if mode == "postgres":
+        with conn.cursor() as cur:
+            cur.execute("SELECT tablename FROM pg_tables WHERE schemaname='public'")
+            return {str(row[0]) for row in cur.fetchall()}
+    return set()
+
+
+def _pg_table_columns(conn: Any, table: str) -> set[str]:
+    with conn.cursor() as cur:
+        cur.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=%s", (table,))
+        return {str(row[0]) for row in cur.fetchall()}
 
 
 def postgres_backup() -> dict[str, Any]:
@@ -431,10 +469,81 @@ def _serialize_rows(entity: str, rows: list[dict[str, Any]], format: str) -> tup
     return json.dumps({"schema": "kardon.1c-exchange/1.0", "entity": entity, "rows": rows}, ensure_ascii=False, indent=2).encode("utf-8"), "application/json; charset=utf-8", f"kardon-{entity}.json"
 
 
-def export_1c(enterprise_id: str, entity: str, *, format: str = "json", confirm: bool = False, actor: str = "") -> dict[str, Any]:
+def _profile_public(row: dict[str, Any]) -> dict[str, Any]:
+    item = dict(row)
+    item["mapping"] = pf._json(item.pop("mapping_json", None), {})
+    item["filters"] = pf._json(item.pop("filters_json", None), {})
+    return item
+
+
+def list_exchange_profiles(enterprise_id: str) -> list[dict[str, Any]]:
+    with pf.get_db() as (db, mode):
+        rows = pf._q(db, "SELECT * FROM platform_exchange_profiles WHERE enterprise_id = ? OR enterprise_id = '' ORDER BY name", (enterprise_id,))
+    return [_profile_public(row) for row in rows]
+
+
+def save_exchange_profile(enterprise_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    name = str(payload.get("name") or "").strip()
+    if not name:
+        raise ValueError("Укажите название профиля обмена.")
+    entity = str(payload.get("entity") or "equipment")
+    if entity not in ONE_C_ENTITIES:
+        raise ValueError("Неизвестная сущность профиля обмена.")
+    direction = str(payload.get("direction") or "import")
+    if direction not in {"import", "export"}:
+        raise ValueError("Направление профиля: import или export.")
+    mapping = payload.get("mapping") if isinstance(payload.get("mapping"), dict) else {}
+    clean_mapping = {str(k): str(v) for k, v in mapping.items() if str(k).strip() and str(v).strip()}
+    filters = payload.get("filters") if isinstance(payload.get("filters"), dict) else {}
+    profile_id = str(payload.get("id") or "") or pf._new_id("xpr")
+    now = _now()
+    with pf.get_db() as (db, mode):
+        existing = pf._q(db, "SELECT id FROM platform_exchange_profiles WHERE id = ? AND enterprise_id = ?", (profile_id, enterprise_id))
+        if existing:
+            pf._x(db, "UPDATE platform_exchange_profiles SET name=?, direction=?, entity=?, mode=?, format=?, mapping_json=?, filters_json=?, updated_at=? WHERE id=?", (name[:160], direction, entity, str(payload.get("mode") or "stand")[:40], str(payload.get("format") or "json")[:20], pf._dump(clean_mapping), pf._dump(filters), now, profile_id))
+        else:
+            pf._x(db, "INSERT INTO platform_exchange_profiles (id, enterprise_id, name, direction, entity, mode, format, mapping_json, filters_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (profile_id, enterprise_id, name[:160], direction, entity, str(payload.get("mode") or "stand")[:40], str(payload.get("format") or "json")[:20], pf._dump(clean_mapping), pf._dump(filters), now))
+        row = pf._q(db, "SELECT * FROM platform_exchange_profiles WHERE id = ?", (profile_id,))[0]
+    return _profile_public(row)
+
+
+def delete_exchange_profile(profile_id: str, enterprise_id: str) -> dict[str, Any]:
+    with pf.get_db() as (db, mode):
+        pf._x(db, "DELETE FROM platform_exchange_profiles WHERE id = ? AND enterprise_id = ?", (profile_id, enterprise_id))
+    return {"ok": True}
+
+
+def export_1c(enterprise_id: str, entity: str, *, format: str = "json", confirm: bool = False, actor: str = "", selected_ids: list[str] | None = None, profile_id: str = "") -> dict[str, Any]:
     if entity not in ONE_C_ENTITIES:
         raise ValueError("Неподдерживаемая сущность 1С.")
     rows = _export_rows(enterprise_id, entity)
+    mapping: dict[str, str] = {}
+    profile_name = ""
+    if profile_id:
+        profile = next((p for p in list_exchange_profiles(enterprise_id) if p["id"] == profile_id), None)
+        if not profile:
+            raise LookupError("Профиль обмена не найден.")
+        if profile["entity"] != entity:
+            raise ValueError("Профиль обмена относится к другой сущности.")
+        mapping = profile.get("mapping") or {}
+        profile_name = str(profile.get("name") or "")
+    if selected_ids:
+        selected = {str(item) for item in selected_ids}
+        rows = [row for row in rows if str(row.get("external_id") or "") in selected]
+    if mapping:
+        mapped_rows = []
+        for row in rows:
+            out: dict[str, Any] = {row.get(k): None for k in []}
+            for target, source in mapping.items():
+                if target in row:
+                    out[source] = row[target]
+            for key, value in row.items():
+                if key not in mapping:
+                    out.setdefault(key, value)
+            if "external_id" in row:
+                out["external_id"] = row["external_id"]
+            mapped_rows.append(out)
+        rows = mapped_rows
     content, media_type, filename = _serialize_rows(entity, rows, format if not confirm or format else "json")
     payload_hash = pf.sha256_bytes(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode("utf-8"))
     config = _one_c_config()
@@ -442,7 +551,7 @@ def export_1c(enterprise_id: str, entity: str, *, format: str = "json", confirm:
     with pf.get_db() as (db, mode):
         if not confirm:
             pf._x(db, "INSERT INTO platform_exchange_journal (id, enterprise_id, direction, entity, format, mode, status, rows, message, payload_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (journal_id, enterprise_id, "export", entity, format, config["mode"], "preview", len(rows), "Предпросмотр выгрузки в 1С; требуется подтверждение.", payload_hash, _now()))
-            return {"preview": True, "entity": entity, "format": format, "rows": rows[:100], "rows_total": len(rows), "content": content.decode("utf-8", errors="replace")[:20000], "media_type": media_type, "filename": filename, "hash": payload_hash, "journal_id": journal_id, "mode": config["mode"], "note": "Подтвердите выгрузку вручную; повторная отправка с тем же hash отслеживается в журнале."}
+            return {"preview": True, "entity": entity, "format": format, "rows": rows[:100], "rows_total": len(rows), "selected_ids": selected_ids or [], "profile_id": profile_id, "profile_name": profile_name, "mapping": mapping, "content": content.decode("utf-8", errors="replace")[:20000], "media_type": media_type, "filename": filename, "hash": payload_hash, "journal_id": journal_id, "mode": config["mode"], "note": "Подтвердите выгрузку вручную; повторная отправка с тем же hash отслеживается в журнале."}
         if not config["enabled"] and config["mode"] != "stand":
             raise ValueError("Интеграция с 1С отключена в настройках.")
         if config["mode"] == "stand":
@@ -491,11 +600,15 @@ ALIASES: dict[str, dict[str, list[str]]] = {
 }
 
 
-def _normalize_row(entity: str, raw: dict[str, Any]) -> dict[str, Any]:
+def _normalize_row(entity: str, raw: dict[str, Any], profile_mapping: dict[str, str] | None = None) -> dict[str, Any]:
     mapping = ALIASES.get(entity, {})
     out: dict[str, Any] = {}
     for target, names in mapping.items():
-        for name in names:
+        candidates: list[str] = []
+        if profile_mapping and profile_mapping.get(target):
+            candidates.append(str(profile_mapping[target]))
+        candidates.extend(names)
+        for name in candidates:
             if name in raw and raw[name] not in (None, ""):
                 out[target] = raw[name]
                 break
@@ -551,27 +664,50 @@ def _is_duplicate(db: Any, enterprise_id: str, entity: str, normalized: dict[str
     return False
 
 
-def preview_1c_import(enterprise_id: str, entity: str) -> dict[str, Any]:
+def preview_1c_import(enterprise_id: str, entity: str, *, profile_id: str = "") -> dict[str, Any]:
     if entity not in ONE_C_ENTITIES:
         raise ValueError("Неподдерживаемая сущность 1С.")
+    mapping: dict[str, str] = {}
+    if profile_id:
+        profile = next((p for p in list_exchange_profiles(enterprise_id) if p["id"] == profile_id), None)
+        if not profile:
+            raise LookupError("Профиль обмена не найден.")
+        if profile["entity"] != entity:
+            raise ValueError("Профиль обмена относится к другой сущности.")
+        mapping = profile.get("mapping") or {}
     source, raw_rows = _fetch_1c_source(enterprise_id, entity)
     with pf.get_db() as (db, mode):
         preview_rows = []
         new_count = 0
         dup_count = 0
+        invalid_count = 0
         for raw in raw_rows:
-            normalized = _normalize_row(entity, raw)
+            normalized = _normalize_row(entity, raw, mapping)
             duplicate = _is_duplicate(db, enterprise_id, entity, normalized)
-            if duplicate:
+            issues: list[str] = []
+            if entity == "equipment" and not normalized.get("name"):
+                issues.append("Не указано наименование оборудования")
+            if entity in {"production_records", "expenses"} and not normalized.get("title"):
+                issues.append("Не указано название записи")
+            if entity == "maintenance" and not (normalized.get("equipment_external_id") or normalized.get("equipment_name")):
+                issues.append("Не указано оборудование для обслуживания")
+            if entity == "documents" and not normalized.get("title"):
+                issues.append("Не указано название документа")
+            if entity == "directories" and not (normalized.get("name") and normalized.get("type")):
+                issues.append("Не указаны тип и наименование справочника")
+            status = "invalid" if issues else ("duplicate" if duplicate else "new")
+            if status == "duplicate":
                 dup_count += 1
-            else:
+            elif status == "new":
                 new_count += 1
-            preview_rows.append({"source": raw, "normalized": normalized, "status": "duplicate" if duplicate else "new"})
+            else:
+                invalid_count += 1
+            preview_rows.append({"source": raw, "normalized": normalized, "status": status, "issues": issues})
         preview_id = pf._new_id("imp")
-        pf._x(db, "INSERT INTO platform_table_imports (id, enterprise_id, entity, filename, rows, status, mapping_json, preview_json, source_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (preview_id, enterprise_id, entity, f"1C:{source}", len(preview_rows), "preview", pf._dump({"source": source}), pf._dump(preview_rows), pf.sha256_bytes(pf._dump(raw_rows).encode("utf-8")), _now()))
+        pf._x(db, "INSERT INTO platform_table_imports (id, enterprise_id, entity, filename, rows, status, mapping_json, preview_json, source_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (preview_id, enterprise_id, entity, f"1C:{source}", len(preview_rows), "preview", pf._dump({"source": source, "mapping": mapping, "profile_id": profile_id}), pf._dump(preview_rows), pf.sha256_bytes(pf._dump(raw_rows).encode("utf-8")), _now()))
         journal_id = pf._new_id("exj")
-        pf._x(db, "INSERT INTO platform_exchange_journal (id, enterprise_id, direction, entity, format, mode, status, rows, message, payload_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (journal_id, enterprise_id, "import", entity, "json", source, "preview", len(preview_rows), f"Предпросмотр импорта из 1С ({source}); новых: {new_count}, дублей: {dup_count}.", pf.sha256_bytes(pf._dump(raw_rows).encode("utf-8")), _now()))
-    return {"preview_id": preview_id, "entity": entity, "source": source, "rows_total": len(preview_rows), "new": new_count, "duplicates": dup_count, "rows": preview_rows, "journal_id": journal_id, "note": "Импорт только добавляет новые записи после ручного подтверждения; дубли по external_id не перезаписываются.", "stand_warning": "Источник: учебный стенд 1С (имитация)." if source == "stand" else "Источник: настроенный OData 1С."}
+        pf._x(db, "INSERT INTO platform_exchange_journal (id, enterprise_id, direction, entity, format, mode, status, rows, message, payload_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (journal_id, enterprise_id, "import", entity, "json", source, "preview", len(preview_rows), f"Предпросмотр импорта из 1С ({source}); новых: {new_count}, дублей: {dup_count}, требуют исправления: {invalid_count}.", pf.sha256_bytes(pf._dump(raw_rows).encode("utf-8")), _now()))
+    return {"preview_id": preview_id, "entity": entity, "source": source, "rows_total": len(preview_rows), "new": new_count, "duplicates": dup_count, "invalid": invalid_count, "mapping": mapping, "profile_id": profile_id, "rows": preview_rows, "journal_id": journal_id, "note": "Импорт только добавляет новые записи после ручного подтверждения; дубли по external_id не перезаписываются.", "stand_warning": "Источник: учебный стенд 1С (имитация)." if source == "stand" else "Источник: настроенный OData 1С."}
 
 
 def confirm_1c_import(enterprise_id: str, preview_id: str, *, actor: str = "") -> dict[str, Any]:
@@ -579,7 +715,7 @@ def confirm_1c_import(enterprise_id: str, preview_id: str, *, actor: str = "") -
         rows = pf._q(db, "SELECT * FROM platform_table_imports WHERE id = ? AND enterprise_id = ?", (preview_id, enterprise_id))
         if not rows:
             raise LookupError("Предпросмотр импорта не найден.")
-        if rows[0]["status"] != "preview":
+        if rows[0]["status"] not in {"preview", "partial"}:
             raise ValueError("Этот импорт уже подтверждён или недоступен.")
         entity = str(rows[0]["entity"])
         preview_rows = pf._json(rows[0].get("preview_json"), [])
@@ -588,7 +724,7 @@ def confirm_1c_import(enterprise_id: str, preview_id: str, *, actor: str = "") -
     skipped = 0
     errors: list[str] = []
     for item in preview_rows:
-        if item.get("status") == "duplicate":
+        if item.get("status") in {"duplicate", "invalid"}:
             skipped += 1
             continue
         normalized = item.get("normalized") or {}
@@ -641,8 +777,9 @@ def confirm_1c_import(enterprise_id: str, preview_id: str, *, actor: str = "") -
             errors.append(str(exc)[:180])
             skipped += 1
     with pf.get_db() as (db, mode):
-        pf._x(db, "UPDATE platform_table_imports SET status='applied' WHERE id=?", (preview_id,))
+        next_status = "partial" if errors else "applied"
+        pf._x(db, "UPDATE platform_table_imports SET status=? WHERE id=?", (next_status, preview_id))
         journal_id = pf._new_id("exj")
         message = f"Импорт из 1С подтверждён: создано {created}, пропущено {skipped}." + (f" Ошибки: {errors[:2]}" if errors else "")
-        pf._x(db, "INSERT INTO platform_exchange_journal (id, enterprise_id, direction, entity, format, mode, status, rows, message, payload_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (journal_id, enterprise_id, "import", entity, "json", "confirmed", "applied", created, message, source_hash, _now()))
-    return {"ok": not errors, "created": created, "skipped": skipped, "errors": errors, "journal_id": journal_id, "message": message, "actor": actor}
+        pf._x(db, "INSERT INTO platform_exchange_journal (id, enterprise_id, direction, entity, format, mode, status, rows, message, payload_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (journal_id, enterprise_id, "import", entity, "json", "confirmed", "partial" if errors else "exported", created, message, source_hash, _now()))
+    return {"ok": not errors, "created": created, "skipped": skipped, "errors": errors, "retryable": bool(errors), "status": "partial" if errors else "applied", "journal_id": journal_id, "message": message, "actor": actor}

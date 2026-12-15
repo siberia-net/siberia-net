@@ -177,8 +177,10 @@ function AddRecordForm({ ctx, department, fields, kinds, onDone }: { ctx: Platfo
 }
 
 export function ProductionSection({ ctx }: { ctx: PlatformCtx }) {
-  const [tab, setTab] = useState<"crop" | "livestock" | "poultry">((ctx.tab as any) || "crop");
-  useEffect(() => { if (ctx.tab === "crop" || ctx.tab === "livestock" || ctx.tab === "poultry") setTab(ctx.tab); }, [ctx.tab]);
+  const profile = ctx.enterprise?.profile || "mixed";
+  const allowedTabs = profile === "crop" ? ["crop"] : profile === "livestock" ? ["livestock"] : profile === "poultry" ? ["poultry"] : ["crop", "livestock", "poultry"];
+  const [tab, setTab] = useState<"crop" | "livestock" | "poultry">((allowedTabs.includes(ctx.tab) ? ctx.tab : allowedTabs[0]) as "crop" | "livestock" | "poultry");
+  useEffect(() => { if (allowedTabs.includes(ctx.tab)) setTab(ctx.tab as "crop" | "livestock" | "poultry"); else if (!allowedTabs.includes(tab)) setTab(allowedTabs[0] as "crop" | "livestock" | "poultry"); }, [ctx.tab, profile]);
   const overviewLoad = useLoad(() => pl.overview(ctx.enterpriseId), [ctx.enterpriseId, ctx.version]);
   const departments = overviewLoad.data?.departments || [];
   const fields = overviewLoad.data?.fields || [];
@@ -206,9 +208,10 @@ export function ProductionSection({ ctx }: { ctx: PlatformCtx }) {
         description="Производственные записи, наблюдения, диагностика растений и экономика в одном месте. Животноводство и птицеводство используют агрегированные учебные данные; ветеринарные модели и управление физическими процессами не подключены."
       />
       <div className="pf-tabs" role="tablist" aria-label="Направления производства">
-        <button type="button" role="tab" aria-selected={tab === "crop"} className={tab === "crop" ? "is-active" : ""} onClick={() => setTab("crop")}>Растениеводство</button>
-        <button type="button" role="tab" aria-selected={tab === "livestock"} className={tab === "livestock" ? "is-active" : ""} onClick={() => setTab("livestock")}>Животноводство</button>
-        <button type="button" role="tab" aria-selected={tab === "poultry"} className={tab === "poultry" ? "is-active" : ""} onClick={() => setTab("poultry")}>Птицеводство</button>
+        {allowedTabs.includes("crop") ? <button type="button" role="tab" aria-selected={tab === "crop"} className={tab === "crop" ? "is-active" : ""} onClick={() => setTab("crop")}>Растениеводство</button> : null}
+        {allowedTabs.includes("livestock") ? <button type="button" role="tab" aria-selected={tab === "livestock"} className={tab === "livestock" ? "is-active" : ""} onClick={() => setTab("livestock")}>Животноводство</button> : null}
+        {allowedTabs.includes("poultry") ? <button type="button" role="tab" aria-selected={tab === "poultry"} className={tab === "poultry" ? "is-active" : ""} onClick={() => setTab("poultry")}>Птицеводство</button> : null}
+        <span className="pf-muted pf-tab-note">профиль: {profile === "crop" ? "растениеводство" : profile === "livestock" ? "животноводство" : profile === "poultry" ? "птицеводство" : "смешанное / учебное"}</span>
       </div>
       {overviewLoad.error ? <Notice tone="error">{overviewLoad.error}</Notice> : null}
       {overviewLoad.loading && !overviewLoad.data ? <LoadingBlock label="Загружаем производственные данные…" /> : null}

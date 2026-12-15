@@ -126,3 +126,23 @@
 | P-011 | Сокращение поставки: исключены YOLOS/fire-модели, старые экраны; модели 29,1 МБ, установщик 452 385 529 байт | P0 | VERIFIED | установка 2107 файлов, старая установка v1.5.2 не изменена |
 | P-012 | Документация для защиты, сценарий, конкуренты, бизнес-модель, скриншоты | P1 | VERIFIED | DEFENSE_GUIDE, DEMO_SCRIPT_3.0, FORMATS, BOX, COMPETITORS, v300-*.webp |
 | P-013 | Публикация GitHub Release 3.0.0-rc.1 | P2 | BLOCKED | требуется отдельное разрешение владельца |
+
+## KARDON 3.0.0-rc.2 Genesis Edition
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| G-001 | Реальная проверка PostgreSQL 16.2 и миграция SQLite→PostgreSQL с предпросмотром/копией | P0 | VERIFIED | изолированный PG 16.2: 124 строки, повтор 0/124 конфликта, FTS, backup/verify/restore, возврат SQLite |
+| G-002 | Knowledge Core: контекстная хронология, глобальный поиск, фильтры, передача опыта PDF, дубликаты | P0 | VERIFIED | tests/test_genesis_api.py, Playwright, frozen sidecar |
+| G-003 | Пакетный импорт/ZIP, SHA-256, журнал и отмена пакета | P0 | VERIFIED | tests + frozen sidecar |
+| G-004 | Полный экспорт хозяйства KARDON Farm Archive 1.0 (JSON+документы+изображения+manifest) | P0 | VERIFIED | tests, frozen sidecar |
+| G-005 | BOX: журнал, расписание, verify/restore в новое предприятие, готовность/диск, Docker Compose (не проверялся) | P0/P1 | VERIFIED (код) | tests, frozen sidecar; Docker без среды — BLOCKED |
+| G-006 | Пользователи/роли опционально, scrypt, сессии, middleware | P1 | VERIFIED | tests, frozen sidecar (401 без токена, 200 с токеном) |
+| G-007 | 1С: профили, маппинг, валидация, повтор частичного импорта, выборочная выгрузка | P1 | VERIFIED (стенд) | pytest, frozen sidecar; реальная 1С не подключалась |
+| G-008 | Адаптеры (встроенные + JSON-контракт) | P1 | VERIFIED | tests, Playwright, frozen sidecar |
+| G-009 | Профили хозяйств и 6 демо-сценариев; удаление учебных данных | P1 | VERIFIED | tests, Playwright, frozen sidecar |
+| G-010 | Экономика участков: ₽/га, маржа, окупаемость, чувствительность, сравнение | P1 | VERIFIED | tests, Playwright, frozen sidecar |
+| G-011 | Восстановление визуальных наработок v2.0.1 (LivingField, CommandPalette, GeoMap, TerrainViewer) | P0 | VERIFIED | tsc/Vite, Playwright: canvas LivingField, Leaflet, 3D PLY, 0 ошибок консоли |
+| G-012 | Концепция физического BOX Start/Pro/Enterprise + SVG + цены-ориентиры | P1 | VERIFIED (док.) | docs/BOX_CONCEPT.md, docs/assets/box-concept.svg, BOX UI |
+| G-013 | Документация Genesis: TECH_QA, PILOT_GUIDE, ADAPTERS, RESEARCH_JOURNAL, DEV_INFRA, DEMO/DEFENSE/FORMATS/COMPETITORS | P1 | VERIFIED | файлы созданы/обновлены |
+| G-014 | Установщик 3.0.0-rc.2 и проверка frozen sidecar/чистой установки | P0 | VERIFIED | 452 750 819 байт, SHA-256 A6337556…809D; 2118 файлов; удаление код 0; v1.5.2 не изменена |
+| G-015 | Публикация GitHub Release 3.0.0-rc.2 | P2 | BLOCKED | требуется отдельное разрешение владельца |

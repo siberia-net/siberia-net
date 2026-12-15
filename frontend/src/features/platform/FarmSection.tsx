@@ -1,9 +1,12 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { HBarChart, LineChart } from "../../charts/core";
 import { friendlyError } from "../../lib/format";
 import { CATEGORY_LABELS, STATE_LABELS, pl, type Overview, type ProductionRecord } from "../../lib/platformApi";
 import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
 import { FieldLabel, KindPill, Rub, StatePill, useLoad, type PlatformCtx } from "./common";
+import { DemoScenarioBar } from "./GenesisPanels";
+
+const LivingField = lazy(() => import("../../components/LivingField").then((module) => ({ default: module.LivingField })));
 
 function shortDate(value: string): string {
   return (value || "").slice(0, 10);
@@ -18,7 +21,7 @@ function seriesByKind(records: ProductionRecord[], kind: string) {
 }
 
 export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: PlatformCtx; createRequested?: boolean; onCreateDone?: () => void }) {
-  const [form, setForm] = useState({ name: "", region: "", description: "" });
+  const [form, setForm] = useState({ name: "", region: "", description: "", profile: "mixed" });
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -31,7 +34,7 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
     try {
       const created = await pl.createEnterprise(form);
       setMessage(`Хозяйство «${created.name}» создано.`);
-      setForm({ name: "", region: "", description: "" });
+      setForm({ name: "", region: "", description: "", profile: "mixed" });
       await ctx.reloadBoot();
       ctx.setEnterpriseId(created.id);
       onCreateDone?.();
@@ -44,11 +47,15 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
     try { await ctx.openDemo(); reload(); } catch (exc) { setError(friendlyError(exc)); } finally { setBusy(""); }
   };
 
+  const profile = ctx.enterprise?.profile || "mixed";
+  const showCrop = ["mixed", "crop", "education"].includes(profile);
+  const showLivestock = ["mixed", "livestock", "education"].includes(profile);
+  const showPoultry = ["mixed", "poultry", "education"].includes(profile);
   const dynamics = useMemo(() => data?.production_series || [], [data]);
-  const milk = useMemo(() => seriesByKind(dynamics, "livestock_milk"), [dynamics]);
-  const eggs = useMemo(() => seriesByKind(dynamics, "poultry_eggs"), [dynamics]);
-  const gain = useMemo(() => seriesByKind(dynamics, "poultry_gain"), [dynamics]);
-  const harvest = useMemo(() => dynamics.filter((item) => item.kind === "harvest").map((item) => ({ id: item.id, label: item.title.replace(" (учебный объём)", ""), value: item.quantity, color: "chlorophyll" as const })), [dynamics]);
+  const milk = useMemo(() => showLivestock ? seriesByKind(dynamics, "livestock_milk") : [], [dynamics, showLivestock]);
+  const eggs = useMemo(() => showPoultry ? seriesByKind(dynamics, "poultry_eggs") : [], [dynamics, showPoultry]);
+  const gain = useMemo(() => showPoultry ? seriesByKind(dynamics, "poultry_gain") : [], [dynamics, showPoultry]);
+  const harvest = useMemo(() => showCrop ? dynamics.filter((item) => item.kind === "harvest").map((item) => ({ id: item.id, label: item.title.replace(" (учебный объём)", ""), value: item.quantity, color: "chlorophyll" as const })) : [], [dynamics, showCrop]);
 
   if (loading && !data) return <div className="pf-view"><LoadingBlock label="Загружаем состояние хозяйства…" /></div>;
   if (loadError && !data) return <div className="pf-view"><Notice tone="error" action={<button type="button" className="pf-btn" onClick={reload}>Повторить</button>}>{loadError}</Notice></div>;
@@ -80,11 +87,15 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
           </>
         }
       />
+      <div className="pf-farm-scene" aria-hidden="true">
+        <Suspense fallback={null}><LivingField compact /></Suspense>
+      </div>
       {isDemo ? (
         <Notice tone="warn">
           Демонстрационное хозяйство: все поля, показатели, оборудование, документы, наблюдения и записи памяти синтетические и явно помечены. Они не являются данными реального предприятия.
         </Notice>
       ) : null}
+      {isDemo || !data.fields.length ? <DemoScenarioBar ctx={ctx} onDone={reload} /> : null}
       {message ? <Notice tone="ok" onClose={() => setMessage("")}>{message}</Notice> : null}
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
       {createRequested ? (
@@ -94,6 +105,7 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
             <FieldLabel label="Название предприятия"><input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Например, КФХ «Северное»" /></FieldLabel>
             <FieldLabel label="Регион"><input value={form.region} onChange={(event) => setForm({ ...form, region: event.target.value })} placeholder="Регион или район" /></FieldLabel>
             <FieldLabel label="Описание"><input value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Краткое описание хозяйства" /></FieldLabel>
+            <FieldLabel label="Профиль предприятия"><select value={form.profile} onChange={(event) => setForm({ ...form, profile: event.target.value })}><option value="mixed">Смешанное хозяйство</option><option value="crop">Растениеводческое</option><option value="livestock">Животноводческое</option><option value="poultry">Птицеводческое</option><option value="education">Научно-образовательное</option></select></FieldLabel>
           </div>
           <div className="pf-actions">
             <button type="button" className="pf-btn is-primary" disabled={busy === "create"} onClick={() => void createEnterprise()}>{busy === "create" ? "Создаём…" : "Создать хозяйство"}</button>

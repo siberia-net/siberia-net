@@ -3,15 +3,19 @@ import { friendlyError, formatDate } from "../../lib/format";
 import { MEMORY_CATEGORY_LABELS, MEMORY_KIND_LABELS, pl, type MemoryEntry, type PlatformDocument } from "../../lib/platformApi";
 import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
 import { FieldLabel, KindPill, useLoad, type PlatformCtx } from "./common";
+import { BatchImportPanel, HandoverPanel } from "./GenesisPanels";
 
-type Tab = "entries" | "documents" | "import";
+type Tab = "entries" | "documents" | "import" | "handover";
 
 export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
-  const [tab, setTab] = useState<Tab>(ctx.tab === "documents" ? "documents" : ctx.tab === "import" ? "import" : "entries");
+  const [tab, setTab] = useState<Tab>(ctx.tab === "documents" ? "documents" : ctx.tab === "import" ? "import" : ctx.tab === "handover" ? "handover" : "entries");
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("active");
+  const [author, setAuthor] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [selectedId, setSelectedId] = useState(ctx.tab === "entries" ? ctx.item : "");
   const [detail, setDetail] = useState<MemoryEntry | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -20,14 +24,14 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ title: "", body: "", kind: "observation", category: "field", author: "", observed_at: new Date().toISOString().slice(0, 10), tags: "", entity_type: "", entity_id: "" });
   const overviewLoad = useLoad(() => pl.overview(ctx.enterpriseId), [ctx.enterpriseId, ctx.version]);
-  const memoryLoad = useLoad(() => pl.memory({ enterprise_id: ctx.enterpriseId, query, kind, category, status }), [ctx.enterpriseId, query, kind, category, status, ctx.version]);
+  const memoryLoad = useLoad(() => pl.memory({ enterprise_id: ctx.enterpriseId, query, kind, category, status, author, date_from: dateFrom, date_to: dateTo }), [ctx.enterpriseId, query, kind, category, status, author, dateFrom, dateTo, ctx.version]);
   const entries = memoryLoad.data?.items || [];
   const fields = overviewLoad.data?.fields || [];
   const parcels = overviewLoad.data?.parcels || [];
   const equipment = overviewLoad.data?.equipment || [];
   const departments = overviewLoad.data?.departments || [];
 
-  useEffect(() => { if (ctx.tab === "documents" || ctx.tab === "import") setTab(ctx.tab); else if (ctx.tab === "entries" || !ctx.tab) setTab("entries"); }, [ctx.tab]);
+  useEffect(() => { if (ctx.tab === "documents" || ctx.tab === "import" || ctx.tab === "handover") setTab(ctx.tab); else if (ctx.tab === "entries" || !ctx.tab) setTab("entries"); }, [ctx.tab]);
   useEffect(() => { if (!selectedId && entries[0]) setSelectedId(entries[0].id); }, [entries, selectedId]);
   useEffect(() => {
     if (!selectedId || tab !== "entries") { setDetail(null); return; }
@@ -81,7 +85,16 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
         <button type="button" role="tab" aria-selected={tab === "entries"} className={tab === "entries" ? "is-active" : ""} onClick={() => setTab("entries")}>Знания и опыт</button>
         <button type="button" role="tab" aria-selected={tab === "documents"} className={tab === "documents" ? "is-active" : ""} onClick={() => setTab("documents")}>Документы и OCR</button>
         <button type="button" role="tab" aria-selected={tab === "import"} className={tab === "import" ? "is-active" : ""} onClick={() => setTab("import")}>Импорт истории</button>
+        <button type="button" role="tab" aria-selected={tab === "handover"} className={tab === "handover" ? "is-active" : ""} onClick={() => setTab("handover")}>Передача опыта</button>
       </div>
+      {tab === "entries" ? (
+        <div className="pf-filter-bar">
+          <label className="pf-field"><span>Автор</span><input value={author} onChange={(event) => setAuthor(event.target.value)} placeholder="агроном, инженер…" /></label>
+          <label className="pf-field"><span>Дата от</span><input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
+          <label className="pf-field"><span>Дата до</span><input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
+          <button type="button" className="pf-btn is-ghost is-small" onClick={() => { setAuthor(""); setDateFrom(""); setDateTo(""); setQuery(""); setKind(""); setCategory(""); }}>Сбросить фильтры</button>
+        </div>
+      ) : null}
 
       {tab === "entries" ? (
         <>
@@ -172,7 +185,8 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
       ) : null}
 
       {tab === "documents" ? <DocumentsPanel ctx={ctx} /> : null}
-      {tab === "import" ? <ImportPanel ctx={ctx} onImported={() => ctx.bump()} /> : null}
+      {tab === "import" ? <><ImportPanel ctx={ctx} onImported={() => ctx.bump()} /><BatchImportPanel ctx={ctx} onDone={() => ctx.bump()} /></> : null}
+      {tab === "handover" ? <HandoverPanel ctx={ctx} /> : null}
     </div>
   );
 }

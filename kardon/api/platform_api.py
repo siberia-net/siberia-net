@@ -10,7 +10,10 @@ from fastapi import APIRouter, Body, File, Form, HTTPException, Query, UploadFil
 from fastapi.responses import FileResponse, Response
 
 from kardon.core import platform as pf
+from kardon.core import platform_adapters as adapters
+from kardon.core import platform_genesis as gen
 from kardon.core import platform_integrations as integ
+from kardon.core import platform_users as users
 
 router = APIRouter(prefix="/api/platform", tags=["platform"])
 
@@ -38,18 +41,30 @@ def boot() -> dict[str, Any]:
     enterprises = pf.list_enterprises()
     default = pf.ensure_default_enterprise()
     demo = next((item for item in enterprises if item.get("is_demo")), None)
+    try:
+        gen.maybe_run_scheduled_backup()
+    except Exception:  # noqa: BLE001
+        pass
     return {
         "enterprises": enterprises,
         "default_enterprise_id": default["id"],
         "demo_enterprise_id": demo["id"] if demo else "",
         "backend": pf.active_mode(),
         "box_mode": pf.load_config().get("box_mode", False),
+        "profiles": {key: pf.profile_info(key) for key in pf.ENTERPRISE_PROFILES},
+        "demo_scenarios": gen.demo_scenarios()["items"],
+        "auth": users.auth_status(),
     }
 
 
 @router.post("/enterprises")
 def create_enterprise(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
     return _wrap(lambda: pf.create_enterprise(body))
+
+
+@router.patch("/enterprises/{enterprise_id}")
+def update_enterprise(enterprise_id: str, body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: pf.update_enterprise(enterprise_id, body))
 
 
 @router.get("/overview")
@@ -78,6 +93,7 @@ def field_detail(field_id: str) -> dict[str, Any]:
         item = pf.get_field(field_id)
         if not item:
             raise LookupError("Поле не найдено.")
+        item["timeline"] = gen.object_context("field", field_id)["timeline"][:80]
         return item
     return _wrap(run)
 
@@ -123,6 +139,7 @@ def equipment_detail(equipment_id: str) -> dict[str, Any]:
         item = pf.get_equipment(equipment_id)
         if not item:
             raise LookupError("Оборудование не найдено.")
+        item["timeline"] = gen.object_context("equipment", equipment_id)["timeline"][:80]
         return item
     return _wrap(run)
 
@@ -205,9 +222,13 @@ def memory_list(
     status: str = Query(default="active"),
     entity_type: str = Query(default=""),
     entity_id: str = Query(default=""),
+    author: str = Query(default=""),
+    date_from: str = Query(default=""),
+    date_to: str = Query(default=""),
+    has_document: bool = Query(default=False),
     limit: int = Query(default=100, ge=1, le=500),
 ) -> dict[str, Any]:
-    return _wrap(lambda: pf.list_memory(enterprise_id, query=query, kind=kind, category=category, status=status, entity_type=entity_type, entity_id=entity_id, limit=limit))
+    return _wrap(lambda: pf.list_memory(enterprise_id, query=query, kind=kind, category=category, status=status, entity_type=entity_type, entity_id=entity_id, author=author, date_from=date_from, date_to=date_to, has_document=has_document, limit=limit))
 
 
 @router.post("/memory")
@@ -418,14 +439,25 @@ def demo_asset(path: str) -> FileResponse:
     return _wrap(run)
 
 
+@router.get("/demo/scenarios")
+def demo_scenarios() -> dict[str, Any]:
+    return _wrap(gen.demo_scenarios)
+
+
 @router.post("/demo/seed")
 def demo_seed(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
-    return _wrap(lambda: pf.seed_demo(force=bool(body.get("force", False))))
+    scenario = str(body.get("scenario") or "mixed")
+    return _wrap(lambda: gen.seed_demo_scenario(scenario, force=bool(body.get("force", False))))
 
 
 @router.post("/demo/reset")
 def demo_reset() -> dict[str, Any]:
     return _wrap(pf.reset_demo)
+
+
+@router.post("/demo/remove")
+def demo_remove() -> dict[str, Any]:
+    return _wrap(gen.remove_demo_data)
 
 
 @router.post("/import/table/preview")
@@ -504,8 +536,8 @@ def pg_switch(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, An
 
 
 @router.post("/integrations/postgres/migrate")
-def pg_migrate() -> dict[str, Any]:
-    return _wrap(integ.postgres_migrate)
+def pg_migrate(preview: bool = Query(default=False)) -> dict[str, Any]:
+    return _wrap(lambda: integ.postgres_migrate(preview=preview))
 
 
 @router.post("/integrations/postgres/backup")
@@ -515,7 +547,23 @@ def pg_backup() -> dict[str, Any]:
 
 @router.get("/integrations/1c")
 def one_c_status(enterprise_id: str = Query(...)) -> dict[str, Any]:
-    return _wrap(lambda: integ.one_c_status(enterprise_id))
+    def run():
+        data = integ.one_c_status(enterprise_id)
+        data["profiles"] = integ.list_exchange_profiles(enterprise_id)
+        data["field_aliases"] = integ.ALIASES
+        return data
+    return _wrap(run)
+
+
+@router.post("/integrations/1c/profiles")
+def one_c_profile_save(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    enterprise_id = str(body.get("enterprise_id") or "")
+    return _wrap(lambda: integ.save_exchange_profile(enterprise_id, body))
+
+
+@router.delete("/integrations/1c/profiles/{profile_id}")
+def one_c_profile_delete(profile_id: str, enterprise_id: str = Query(...)) -> dict[str, Any]:
+    return _wrap(lambda: integ.delete_exchange_profile(profile_id, enterprise_id))
 
 
 @router.post("/integrations/1c/config")
@@ -534,13 +582,14 @@ def one_c_stand_seed(body: dict[str, Any] = Body(default_factory=dict)) -> dict[
 
 
 @router.get("/integrations/1c/export")
-def one_c_export(enterprise_id: str = Query(...), entity: str = Query(...), format: str = Query(default="json"), confirm: bool = Query(default=False)) -> dict[str, Any]:
-    return _wrap(lambda: integ.export_1c(enterprise_id, entity, format=format, confirm=confirm))
+def one_c_export(enterprise_id: str = Query(...), entity: str = Query(...), format: str = Query(default="json"), confirm: bool = Query(default=False), profile_id: str = Query(default=""), selected_ids: str = Query(default="")) -> dict[str, Any]:
+    ids = [item.strip() for item in selected_ids.split(",") if item.strip()]
+    return _wrap(lambda: integ.export_1c(enterprise_id, entity, format=format, confirm=confirm, profile_id=profile_id, selected_ids=ids or None))
 
 
 @router.post("/integrations/1c/import/preview")
 def one_c_import_preview(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
-    return _wrap(lambda: integ.preview_1c_import(str(body.get("enterprise_id") or ""), str(body.get("entity") or "equipment")))
+    return _wrap(lambda: integ.preview_1c_import(str(body.get("enterprise_id") or ""), str(body.get("entity") or "equipment"), profile_id=str(body.get("profile_id") or "")))
 
 
 @router.post("/integrations/1c/import/confirm")
@@ -563,5 +612,175 @@ def box_status() -> dict[str, Any]:
 
 
 @router.post("/box/backup")
-def box_backup() -> dict[str, Any]:
-    return _wrap(pf.backup_data)
+def box_backup(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    def run():
+        result = pf.backup_data(note=str(body.get("note") or ""))
+        gen.log_event(str(body.get("enterprise_id") or ""), "box", "info", "Создана резервная копия", result["name"], str(body.get("actor") or ""))
+        return result
+    return _wrap(run)
+
+
+@router.get("/box/events")
+def box_events(enterprise_id: str = Query(default=""), limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
+    return _wrap(lambda: gen.list_events(enterprise_id, limit))
+
+
+@router.post("/box/schedule")
+def box_schedule(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: gen.set_backup_schedule(body))
+
+
+@router.post("/box/backups/verify")
+def box_backup_verify(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: gen.verify_backup(str(body.get("name") or "")))
+
+
+@router.post("/box/backups/restore")
+def box_backup_restore(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: gen.restore_backup_new_enterprise(str(body.get("name") or ""), str(body.get("new_name") or ""), str(body.get("source_enterprise_id") or ""), str(body.get("actor") or "")))
+
+
+@router.get("/search")
+def global_search(enterprise_id: str = Query(...), query: str = Query(...), limit: int = Query(default=40, ge=1, le=100)) -> dict[str, Any]:
+    return _wrap(lambda: gen.global_search(enterprise_id, query, limit))
+
+
+@router.get("/knowledge/context/{entity_type}/{entity_id}")
+def knowledge_context(entity_type: str, entity_id: str) -> dict[str, Any]:
+    return _wrap(lambda: gen.object_context(entity_type, entity_id))
+
+
+@router.get("/knowledge/handover")
+def knowledge_handover(enterprise_id: str = Query(...), department_id: str = Query(default=""), title: str = Query(default="")) -> dict[str, Any]:
+    return _wrap(lambda: gen.onboarding_pack(enterprise_id, department_id, title))
+
+
+@router.get("/knowledge/handover.pdf")
+def knowledge_handover_pdf(enterprise_id: str = Query(...), department_id: str = Query(default=""), title: str = Query(default="")) -> Response:
+    return _wrap(lambda: Response(content=gen.onboarding_pack_pdf(enterprise_id, department_id, title), media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="kardon-handover.pdf"'}))
+
+
+@router.get("/knowledge/duplicates")
+def knowledge_duplicates(enterprise_id: str = Query(...)) -> dict[str, Any]:
+    return _wrap(lambda: gen.duplicate_candidates(enterprise_id))
+
+
+@router.get("/land/economics/{parcel_id}")
+def land_economics(parcel_id: str) -> dict[str, Any]:
+    return _wrap(lambda: gen.parcel_economics(parcel_id))
+
+
+@router.get("/land/economics")
+def land_economics_compare(enterprise_id: str = Query(...), ids: str = Query(default="")) -> dict[str, Any]:
+    parcel_ids = [item.strip() for item in ids.split(",") if item.strip()]
+    return _wrap(lambda: gen.compare_parcels(enterprise_id, parcel_ids or None))
+
+
+@router.get("/export/bundle")
+def export_bundle(enterprise_id: str = Query(...)) -> Response:
+    def run():
+        content, filename = gen.export_bundle(enterprise_id)
+        return Response(content=content, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+    return _wrap(run)
+
+
+@router.post("/import/batch/preview")
+async def import_batch_preview(
+    files: list[UploadFile] = File(...),
+    enterprise_id: str = Form(...),
+    mode: str = Form(default="documents"),
+    ocr: bool = Form(default=True),
+) -> dict[str, Any]:
+    payload = [(file.filename or "file", await file.read()) for file in files]
+    return _wrap(lambda: gen.batch_import_preview(enterprise_id, payload, mode=mode, ocr=ocr))
+
+
+@router.post("/import/batch/confirm")
+async def import_batch_confirm(
+    files: list[UploadFile] = File(...),
+    enterprise_id: str = Form(...),
+    mode: str = Form(default="documents"),
+    ocr: bool = Form(default=True),
+    actor: str = Form(default=""),
+) -> dict[str, Any]:
+    payload = [(file.filename or "file", await file.read()) for file in files]
+    return _wrap(lambda: gen.batch_import_confirm(enterprise_id, payload, mode=mode, ocr=ocr, actor=actor))
+
+
+@router.get("/import/jobs")
+def import_jobs(enterprise_id: str = Query(...), limit: int = Query(default=50, ge=1, le=200)) -> dict[str, Any]:
+    return _wrap(lambda: {"items": gen.list_import_jobs(enterprise_id, limit)})
+
+
+@router.post("/import/jobs/{job_id}/cancel")
+def import_job_cancel(job_id: str, body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: gen.cancel_import_job(job_id, str(body.get("enterprise_id") or ""), str(body.get("actor") or "")))
+
+
+@router.get("/adapters")
+def adapters_list() -> dict[str, Any]:
+    return _wrap(adapters.list_adapters)
+
+
+@router.post("/adapters/register")
+def adapters_register(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: adapters.register_adapter(body))
+
+
+@router.delete("/adapters/{adapter_id}")
+def adapters_delete(adapter_id: str) -> dict[str, Any]:
+    return _wrap(lambda: adapters.delete_adapter(adapter_id))
+
+
+@router.post("/adapters/{adapter_id}/preview")
+async def adapters_preview(adapter_id: str, file: UploadFile = File(...), enterprise_id: str = Form(...)) -> dict[str, Any]:
+    content = await file.read()
+    return _wrap(lambda: adapters.preview_adapter(enterprise_id, adapter_id, file.filename or "table.csv", content))
+
+
+@router.post("/adapters/{adapter_id}/apply")
+async def adapters_apply(adapter_id: str, file: UploadFile = File(...), enterprise_id: str = Form(...), mapping: str = Form(default="{}"), actor: str = Form(default="")) -> dict[str, Any]:
+    content = await file.read()
+    mapping_parsed = json.loads(mapping or "{}")
+    return _wrap(lambda: adapters.apply_adapter(enterprise_id, adapter_id, file.filename or "table.csv", content, mapping_parsed if isinstance(mapping_parsed, dict) else {}, actor))
+
+
+@router.get("/auth/status")
+def auth_status(enterprise_id: str = Query(default="")) -> dict[str, Any]:
+    return _wrap(lambda: users.auth_status(enterprise_id))
+
+
+@router.post("/auth/mode")
+def auth_mode(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: users.set_corporate_auth(bool(body.get("enabled")), str(body.get("actor") or "")))
+
+
+@router.post("/auth/login")
+def auth_login(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: users.login(str(body.get("enterprise_id") or ""), str(body.get("username") or ""), str(body.get("password") or "")))
+
+
+@router.post("/auth/logout")
+def auth_logout(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: users.logout(str(body.get("token") or "")))
+
+
+@router.get("/users")
+def users_list(enterprise_id: str = Query(...)) -> dict[str, Any]:
+    return _wrap(lambda: {"items": users.list_users(enterprise_id), "roles": {key: value["label"] for key, value in users.ROLES.items()}})
+
+
+@router.post("/users")
+def users_create(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    enterprise_id = str(body.get("enterprise_id") or "")
+    return _wrap(lambda: users.create_user(enterprise_id, body, str(body.get("actor") or "")))
+
+
+@router.patch("/users/{user_id}")
+def users_update(user_id: str, body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    return _wrap(lambda: users.update_user(user_id, body, str(body.get("actor") or "")))
+
+
+@router.delete("/users/{user_id}")
+def users_delete(user_id: str, actor: str = Query(default="")) -> dict[str, Any]:
+    return _wrap(lambda: users.delete_user(user_id, actor))

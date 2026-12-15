@@ -287,3 +287,81 @@
   .pf-panel { padding: 0.75rem; }
   .pf-btn { min-height: 2rem; font-size: 0.76rem; padding: 0 0.6rem; }
 }
+
+/* ---- Genesis extensions: сохраняем визуальную систему Living Matter ---- */
+.pf-search-trigger {
+  display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 220px; height: 2rem; padding: 0 var(--sp-3);
+  border: 1px solid var(--line); border-radius: var(--r-2); background: rgba(235,229,217,.035); color: var(--bone-2);
+  font: inherit; font-size: var(--fs-200); cursor: pointer; transition: border-color .2s ease, background .2s ease, color .2s ease;
+}
+.pf-search-trigger:hover { border-color: var(--line-3); color: var(--bone); background: var(--pollen-soft); }
+.pf-search-trigger kbd { margin-left: auto; font: 0.68rem var(--mono); color: var(--bone-3); border: 1px solid var(--line); padding: 1px 5px; border-radius: var(--r-1); }
+.pf-farm-scene { position: relative; height: 200px; margin-bottom: var(--sp-4); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: radial-gradient(ellipse at 30% 20%, rgba(143,176,122,.14), transparent 60%), var(--ink-2); }
+.pf-farm-scene::after { content: "LIVING FIELD · локальная модель хозяйства"; position: absolute; left: var(--sp-4); bottom: var(--sp-3); z-index: 2; font: 0.66rem var(--mono); letter-spacing: .12em; color: var(--bone-3); pointer-events: none; }
+.pf-demo-scenarios { border-color: rgba(227,178,90,.22); }
+.pf-scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); }
+.pf-scenario-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: var(--sp-3); text-align: left; color: var(--bone); background: linear-gradient(145deg, rgba(235,229,217,.035), transparent 70%), var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-2); cursor: pointer; transition: transform .2s ease, border-color .2s ease, background .2s ease; }
+.pf-scenario-card:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(227,178,90,.45); background: linear-gradient(145deg, var(--pollen-soft), transparent 75%), var(--ink-3); }
+.pf-scenario-card.is-active { border-color: var(--pollen); box-shadow: inset 0 0 0 1px rgba(227,178,90,.25); }
+.pf-scenario-card b { font-size: var(--fs-200); line-height: 1.25; }
+.pf-scenario-card small { color: var(--bone-3); font-size: 0.72rem; line-height: 1.35; }
+.pf-timeline { list-style: none; margin: 0; padding: 0 0 0 var(--sp-4); border-left: 1px solid var(--line-2); display: grid; gap: var(--sp-3); }
+.pf-timeline-item { display: grid; grid-template-columns: 86px auto minmax(0,1fr) auto; gap: var(--sp-2); align-items: start; position: relative; }
+.pf-timeline-item::before { content: ""; position: absolute; left: calc(-1 * var(--sp-4) - 3px); top: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--pollen); box-shadow: 0 0 0 3px var(--ink); }
+.pf-timeline-item.is-document::before { background: var(--steel); }
+.pf-timeline-item.is-observation::before { background: var(--chlorophyll); }
+.pf-timeline-item.is-incident::before { background: var(--clay); }
+.pf-timeline-date { color: var(--bone-3); font-size: .7rem; padding-top: 2px; }
+.pf-timeline-item b { display: block; font-size: var(--fs-200); }
+.pf-timeline-item small { display: block; color: var(--bone-3); font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78ch; }
+.pf-filter-bar { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; padding: var(--sp-3); margin-bottom: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-2); background: rgba(235,229,217,.022); }
+.pf-filter-bar .pf-field { min-width: 140px; flex: 1; }
+.pf-tab-note { margin-left: auto; align-self: center; }
+.pf-handover { display: grid; gap: var(--sp-4); }
+.pf-handover-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--sp-4); margin-top: var(--sp-4); }
+.pf-handover-grid > div { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.pf-handover-grid h3 { font-size: var(--fs-200); margin: 0 0 var(--sp-2); color: var(--bone); }
+.pf-handover-grid ul { margin: 0; padding-left: var(--sp-4); display: grid; gap: 6px; color: var(--bone-2); font-size: var(--fs-200); }
+.pf-handover-grid li small { display: block; color: var(--bone-3); }
+.pf-land-visuals { display: grid; gap: var(--sp-4); }
+.pf-land-visual-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: var(--sp-4); }
+.pf-map-frame, .pf-terrain-frame { height: 420px; border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; background: var(--ink-2); position: relative; }
+.pf-map-frame .geo-map, .pf-terrain-frame .terrain-viewer { width: 100%; height: 100%; min-height: 420px; }
+.pf-map-fallback { height: 100%; display: grid; place-items: center; padding: var(--sp-5); color: var(--bone-3); text-align: center; font-size: var(--fs-200); }
+.pf-econ-form { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.pf-econ-summary { margin-top: var(--sp-4); }
+.pf-econ-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: var(--sp-5); margin-top: var(--sp-4); }
+.pf-econ-grid h3 { font-size: var(--fs-200); margin: 0 0 var(--sp-3); }
+.pf-bar-row { display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(60px, 2fr) auto; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); font-size: .76rem; color: var(--bone-2); }
+.pf-bar-row b { font-weight: 500; color: var(--bone-3); white-space: nowrap; }
+.pf-bar-track { height: 6px; background: var(--ink-4); border-radius: var(--r-1); overflow: hidden; }
+.pf-bar-track i { display: block; height: 100%; background: linear-gradient(90deg, var(--chlorophyll), var(--pollen)); border-radius: inherit; }
+.pf-warning-line { color: var(--bone-3); font-size: .74rem; margin: var(--sp-2) 0 0; }
+.pf-positive { color: var(--chlorophyll) !important; }
+.pf-negative { color: var(--clay) !important; }
+.pf-compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3); }
+.pf-compare-card { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-2); background: linear-gradient(150deg, rgba(235,229,217,.03), transparent 70%), var(--ink-2); }
+.pf-compare-card.is-active { border-color: rgba(227,178,90,.45); }
+.pf-compare-card b { display: block; font-size: var(--fs-200); }
+.pf-compare-card small { display: block; color: var(--bone-3); font-size: .72rem; margin-bottom: var(--sp-3); }
+.pf-compare-card dl { display: grid; gap: 5px; margin: 0; font-size: .76rem; }
+.pf-compare-card dl div { display: flex; justify-content: space-between; gap: var(--sp-2); border-top: 1px solid var(--line); padding-top: 4px; }
+.pf-compare-card dt { color: var(--bone-3); }
+.pf-compare-card dd { margin: 0; color: var(--bone); }
+.pf-login-card { width: min(440px, calc(100vw - 32px)); margin: auto; }
+.pf-adapters, .pf-users, .pf-box-ops { display: grid; gap: var(--sp-4); }
+.pf-box-concept { margin: 0 0 var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; background: var(--ink-2); }
+.pf-box-concept img { display: block; width: 100%; height: auto; }
+.pf-box-concept figcaption { padding: var(--sp-2) var(--sp-4); color: var(--bone-3); font-size: var(--fs-100); border-top: 1px solid var(--line); }
+.pf-check { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--bone-2); font-size: var(--fs-200); }
+@media (max-width: 900px) {
+  .pf-land-visual-grid, .pf-econ-grid, .pf-handover-grid { grid-template-columns: 1fr; }
+  .pf-map-frame, .pf-terrain-frame, .pf-map-frame .geo-map, .pf-terrain-frame .terrain-viewer { height: 340px; min-height: 340px; }
+  .pf-search-trigger { min-width: 0; }
+  .pf-search-trigger span { display: none; }
+  .pf-timeline-item { grid-template-columns: auto minmax(0,1fr); }
+  .pf-timeline-date { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-scenario-card, .pf-search-trigger { transition: none; }
+}

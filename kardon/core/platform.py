@@ -115,6 +115,24 @@ SCHEMA_STATEMENTS = [
         id TEXT PRIMARY KEY, enterprise_id TEXT NOT NULL, entity TEXT NOT NULL, filename TEXT NOT NULL DEFAULT '',
         rows INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'preview', mapping_json TEXT NOT NULL DEFAULT '{}',
         preview_json TEXT NOT NULL DEFAULT '[]', source_hash TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS platform_users (
+        id TEXT PRIMARY KEY, enterprise_id TEXT NOT NULL, username TEXT NOT NULL, display_name TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL DEFAULT 'observer', password_hash TEXT NOT NULL DEFAULT '', salt TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, last_login TEXT NOT NULL DEFAULT '')""",
+    """CREATE TABLE IF NOT EXISTS platform_sessions (
+        id TEXT PRIMARY KEY, user_id TEXT NOT NULL, token_hash TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS platform_system_events (
+        id TEXT PRIMARY KEY, enterprise_id TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT 'system',
+        level TEXT NOT NULL DEFAULT 'info', title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
+        actor TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS platform_exchange_profiles (
+        id TEXT PRIMARY KEY, enterprise_id TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, direction TEXT NOT NULL DEFAULT 'import',
+        entity TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'stand', format TEXT NOT NULL DEFAULT 'json',
+        mapping_json TEXT NOT NULL DEFAULT '{}', filters_json TEXT NOT NULL DEFAULT '{}', updated_at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS platform_import_jobs (
+        id TEXT PRIMARY KEY, enterprise_id TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'documents',
+        filename TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'applied', report_json TEXT NOT NULL DEFAULT '{}',
+        created_ids_json TEXT NOT NULL DEFAULT '[]', created_by TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""",
 ]
 
 INDEXES = [
@@ -129,6 +147,9 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_pml_entry ON platform_memory_links(entry_id)",
     "CREATE INDEX IF NOT EXISTS idx_pdoc_ent ON platform_documents(enterprise_id)",
     "CREATE INDEX IF NOT EXISTS idx_pmaint_equip ON platform_maintenance(equipment_id, date)",
+    "CREATE INDEX IF NOT EXISTS idx_pevents_ent ON platform_system_events(enterprise_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_pusers_ent ON platform_users(enterprise_id, username)",
+    "CREATE INDEX IF NOT EXISTS idx_pjobs_ent ON platform_import_jobs(enterprise_id, created_at)",
 ]
 
 EQUIPMENT_CATEGORIES: dict[str, str] = {
@@ -169,6 +190,19 @@ MEMORY_CATEGORIES: dict[str, str] = {
     "documents": "Документы",
     "general": "Общее",
 }
+
+ENTERPRISE_PROFILES: dict[str, dict[str, Any]] = {
+    "mixed": {"label": "Смешанное хозяйство", "departments": ["crop", "livestock", "poultry", "other"], "sections": ["farm", "equipment", "land", "production", "memory", "integrations"], "description": "Растениеводство, животноводство, птицеводство и служба техники."},
+    "crop": {"label": "Растениеводческое хозяйство", "departments": ["crop", "other"], "sections": ["farm", "equipment", "land", "production", "memory", "integrations"], "description": "Поля, участки, техника, растениеводство и склад/обслуживание."},
+    "livestock": {"label": "Животноводческое хозяйство", "departments": ["livestock", "other"], "sections": ["farm", "equipment", "production", "memory", "integrations"], "description": "Ферма, кормление, оборудование и производственные показатели."},
+    "poultry": {"label": "Птицеводческое хозяйство", "departments": ["poultry", "other"], "sections": ["farm", "equipment", "production", "memory", "integrations"], "description": "Птичники, клеточные линии, корма и агрегированные показатели."},
+    "education": {"label": "Научно-образовательное хозяйство", "departments": ["crop", "livestock", "poultry", "other"], "sections": ["farm", "equipment", "land", "production", "memory", "integrations"], "description": "Учебное предприятие с лабораторными и демонстрационными материалами."},
+}
+
+
+def profile_info(profile: str) -> dict[str, Any]:
+    key = profile if profile in ENTERPRISE_PROFILES else "mixed"
+    return {"id": key, **ENTERPRISE_PROFILES[key]}
 
 # Health rules operate on imported diagnostic measurements; they are threshold
 # rules over available data, not a certified condition monitor or an invented
@@ -297,6 +331,31 @@ def _row_dict(row: Any) -> dict[str, Any]:
     return dict(row)
 
 
+MIGRATION_COLUMNS = [
+    ("platform_enterprises", "profile", "TEXT NOT NULL DEFAULT 'mixed'"),
+    ("platform_land_parcels", "economics_json", "TEXT NOT NULL DEFAULT '{}'"),
+    ("platform_documents", "import_job_id", "TEXT NOT NULL DEFAULT ''"),
+    ("platform_production_records", "import_job_id", "TEXT NOT NULL DEFAULT ''"),
+]
+
+
+def _migrate_columns(conn: Any, mode: str) -> None:
+    """Additive column migrations for databases created by earlier 3.0 builds."""
+    if mode == "postgres":
+        with conn.cursor() as cur:
+            for table, column, ddl in MIGRATION_COLUMNS:
+                cur.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {ddl}")
+        conn.commit()
+        return
+    for table, column, ddl in MIGRATION_COLUMNS:
+        try:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc).lower():
+                raise
+    conn.commit()
+
+
 def _prepare(conn, mode: str, key: str) -> None:
     if (mode, key) in _SCHEMA_READY:
         return
@@ -308,6 +367,7 @@ def _prepare(conn, mode: str, key: str) -> None:
     else:
         conn.executescript(";\n".join(SCHEMA_STATEMENTS + INDEXES))
         conn.commit()
+    _migrate_columns(conn, mode)
     _SCHEMA_READY.add((mode, key))
 
 
@@ -427,12 +487,13 @@ def ensure_default_enterprise() -> dict[str, Any]:
             "description": "Рабочее пространство предприятия. Добавьте подразделения, поля и оборудование или откройте демонстрационное хозяйство.",
             "region": "",
             "is_demo": 0,
+            "profile": "mixed",
             "created_at": now_iso(),
         }
         _x(
             db,
-            "INSERT INTO platform_enterprises (id, name, description, region, is_demo, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (enterprise["id"], enterprise["name"], enterprise["description"], enterprise["region"], 0, enterprise["created_at"]),
+            "INSERT INTO platform_enterprises (id, name, description, region, is_demo, profile, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (enterprise["id"], enterprise["name"], enterprise["description"], enterprise["region"], 0, "mixed", enterprise["created_at"]),
         )
         return enterprise
 
@@ -454,21 +515,40 @@ def create_enterprise(payload: dict[str, Any]) -> dict[str, Any]:
     name = str(payload.get("name") or "").strip()
     if not name:
         raise ValueError("Укажите название предприятия.")
+    profile = str(payload.get("profile") or "mixed")
+    if profile not in ENTERPRISE_PROFILES:
+        profile = "mixed"
     enterprise = {
         "id": _new_id("ent"),
         "name": name[:160],
         "description": str(payload.get("description") or "")[:2000],
         "region": str(payload.get("region") or "")[:160],
         "is_demo": 0,
+        "profile": profile,
         "created_at": now_iso(),
     }
     with get_db() as (db, mode):
         _x(
             db,
-            "INSERT INTO platform_enterprises (id, name, description, region, is_demo, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (enterprise["id"], enterprise["name"], enterprise["description"], enterprise["region"], 0, enterprise["created_at"]),
+            "INSERT INTO platform_enterprises (id, name, description, region, is_demo, profile, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (enterprise["id"], enterprise["name"], enterprise["description"], enterprise["region"], 0, profile, enterprise["created_at"]),
         )
     return enterprise
+
+
+def update_enterprise(enterprise_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    with get_db() as (db, mode):
+        current = _require_enterprise(db, enterprise_id)
+        name = str(payload.get("name") if payload.get("name") is not None else current.get("name")).strip()
+        if not name:
+            raise ValueError("Укажите название предприятия.")
+        profile = str(payload.get("profile") if payload.get("profile") is not None else current.get("profile") or "mixed")
+        if profile not in ENTERPRISE_PROFILES:
+            raise ValueError("Неизвестный профиль предприятия.")
+        description = str(payload.get("description") if payload.get("description") is not None else current.get("description") or "")[:2000]
+        region = str(payload.get("region") if payload.get("region") is not None else current.get("region") or "")[:160]
+        _x(db, "UPDATE platform_enterprises SET name=?, description=?, region=?, profile=? WHERE id=?", (name[:160], description, region, profile, enterprise_id))
+        return _require_enterprise(db, enterprise_id)
 
 
 def _require_enterprise(db: Any, enterprise_id: str) -> dict[str, Any]:
@@ -517,8 +597,8 @@ def create_department(enterprise_id: str, payload: dict[str, Any]) -> dict[str, 
 
 def _public_parcel(row: dict[str, Any]) -> dict[str, Any]:
     item = dict(row)
-    for key, out in (("soil_json", "soil"), ("climate_json", "climate"), ("geo_json", "geo"), ("cost_json", "cost_assumptions"), ("known_json", "known"), ("missing_json", "missing"), ("assets_json", "assets")):
-        item[out] = _json(item.pop(key, None), {} if out in ("soil", "climate", "geo", "cost_assumptions") else [])
+    for key, out in (("soil_json", "soil"), ("climate_json", "climate"), ("geo_json", "geo"), ("cost_json", "cost_assumptions"), ("economics_json", "economics"), ("known_json", "known"), ("missing_json", "missing"), ("assets_json", "assets")):
+        item[out] = _json(item.pop(key, None), {} if out in ("soil", "climate", "geo", "cost_assumptions", "economics") else [])
     item["is_demo"] = bool(item.get("is_demo"))
     item["total_cost"] = _sum_costs(item.get("cost_assumptions") or {})
     return item
@@ -568,6 +648,7 @@ def create_parcel(enterprise_id: str, payload: dict[str, Any]) -> dict[str, Any]
         "climate_json": _dump(payload.get("climate") or {}),
         "geo_json": _dump(payload.get("geo") or {}),
         "cost_json": _dump(payload.get("cost_assumptions") or {}),
+        "economics_json": _dump(payload.get("economics") or {}),
         "known_json": _dump(payload.get("known") or []),
         "missing_json": _dump(payload.get("missing") or []),
         "assets_json": _dump(payload.get("assets") or []),
@@ -578,8 +659,8 @@ def create_parcel(enterprise_id: str, payload: dict[str, Any]) -> dict[str, Any]
         _require_enterprise(db, enterprise_id)
         _x(
             db,
-            "INSERT INTO platform_land_parcels (id, enterprise_id, name, area_ha, status, purpose, description, history_notes, soil_json, climate_json, geo_json, cost_json, known_json, missing_json, assets_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (parcel["id"], enterprise_id, parcel["name"], parcel["area_ha"], parcel["status"], parcel["purpose"], parcel["description"], parcel["history_notes"], parcel["soil_json"], parcel["climate_json"], parcel["geo_json"], parcel["cost_json"], parcel["known_json"], parcel["missing_json"], parcel["assets_json"], now, now),
+            "INSERT INTO platform_land_parcels (id, enterprise_id, name, area_ha, status, purpose, description, history_notes, soil_json, climate_json, geo_json, cost_json, economics_json, known_json, missing_json, assets_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (parcel["id"], enterprise_id, parcel["name"], parcel["area_ha"], parcel["status"], parcel["purpose"], parcel["description"], parcel["history_notes"], parcel["soil_json"], parcel["climate_json"], parcel["geo_json"], parcel["cost_json"], parcel["economics_json"], parcel["known_json"], parcel["missing_json"], parcel["assets_json"], now, now),
         )
         return _public_parcel(parcel)
 
@@ -601,14 +682,15 @@ def update_parcel(parcel_id: str, payload: dict[str, Any]) -> dict[str, Any]:
             "climate": payload.get("climate") if payload.get("climate") is not None else current["climate"],
             "geo": payload.get("geo") if payload.get("geo") is not None else current["geo"],
             "cost_assumptions": payload.get("cost_assumptions") if payload.get("cost_assumptions") is not None else current["cost_assumptions"],
+            "economics": payload.get("economics") if payload.get("economics") is not None else current.get("economics") or {},
             "known": payload.get("known") if payload.get("known") is not None else current["known"],
             "missing": payload.get("missing") if payload.get("missing") is not None else current["missing"],
             "assets": payload.get("assets") if payload.get("assets") is not None else current["assets"],
         }
         _x(
             db,
-            "UPDATE platform_land_parcels SET name=?, area_ha=?, status=?, purpose=?, description=?, history_notes=?, soil_json=?, climate_json=?, geo_json=?, cost_json=?, known_json=?, missing_json=?, assets_json=?, updated_at=? WHERE id=?",
-            (merged["name"][:160], merged["area_ha"], merged["status"], merged["purpose"][:300], merged["description"][:3000], merged["history_notes"][:4000], _dump(merged["soil"]), _dump(merged["climate"]), _dump(merged["geo"]), _dump(merged["cost_assumptions"]), _dump(merged["known"]), _dump(merged["missing"]), _dump(merged["assets"]), now_iso(), parcel_id),
+            "UPDATE platform_land_parcels SET name=?, area_ha=?, status=?, purpose=?, description=?, history_notes=?, soil_json=?, climate_json=?, geo_json=?, cost_json=?, economics_json=?, known_json=?, missing_json=?, assets_json=?, updated_at=? WHERE id=?",
+            (merged["name"][:160], merged["area_ha"], merged["status"], merged["purpose"][:300], merged["description"][:3000], merged["history_notes"][:4000], _dump(merged["soil"]), _dump(merged["climate"]), _dump(merged["geo"]), _dump(merged["cost_assumptions"]), _dump(merged["economics"]), _dump(merged["known"]), _dump(merged["missing"]), _dump(merged["assets"]), now_iso(), parcel_id),
         )
         return _public_parcel(_parcel_raw(db, parcel_id) or row)
 
@@ -1247,7 +1329,7 @@ def _memory_for_entity(db: Any, entity_type: str, entity_id: str) -> list[dict[s
     return [_memory_row(db, row) for row in rows]
 
 
-def list_memory(enterprise_id: str, *, query: str = "", kind: str = "", category: str = "", status: str = "active", entity_type: str = "", entity_id: str = "", limit: int = 100) -> dict[str, Any]:
+def list_memory(enterprise_id: str, *, query: str = "", kind: str = "", category: str = "", status: str = "active", entity_type: str = "", entity_id: str = "", author: str = "", date_from: str = "", date_to: str = "", has_document: bool = False, limit: int = 100) -> dict[str, Any]:
     with get_db() as (db, mode):
         _ensure_memory_fts(db, mode)
         where = ["e.enterprise_id = ?"]
@@ -1261,9 +1343,23 @@ def list_memory(enterprise_id: str, *, query: str = "", kind: str = "", category
         if category:
             where.append("e.category = ?")
             params.append(category)
+        if author.strip():
+            where.append("LOWER(e.author) LIKE ?")
+            params.append(f"%{author.strip().lower()}%")
+        if date_from.strip():
+            where.append("e.observed_at >= ?")
+            params.append(date_from.strip())
+        if date_to.strip():
+            where.append("e.observed_at <= ?")
+            params.append(date_to.strip())
+        if has_document:
+            where.append("COALESCE(e.source_document_id, '') != ''")
         if entity_type and entity_id:
             where.append("EXISTS (SELECT 1 FROM platform_memory_links l WHERE l.entry_id = e.id AND l.entity_type = ? AND l.entity_id = ?)")
             params.extend([entity_type, entity_id])
+        if entity_type and not entity_id:
+            where.append("EXISTS (SELECT 1 FROM platform_memory_links l WHERE l.entry_id = e.id AND l.entity_type = ?)")
+            params.append(entity_type)
         search_hit = False
         if query.strip():
             q = query.strip()
@@ -1287,16 +1383,17 @@ def list_memory(enterprise_id: str, *, query: str = "", kind: str = "", category
                     like = f"%{q.lower()}%"
                     params.extend([like, like, like])
             else:
-                where.append("(e.title ILIKE ? OR e.body ILIKE ? OR e.tags ILIKE ?)")
+                where.append("(to_tsvector('russian', COALESCE(e.title,'') || ' ' || COALESCE(e.body,'') || ' ' || COALESCE(e.tags,'')) @@ plainto_tsquery('russian', ?) OR e.title ILIKE ? OR e.body ILIKE ? OR e.tags ILIKE ?)")
                 like = f"%{q}%"
-                params.extend([like, like, like])
+                params.extend([q, like, like, like])
+                search_hit = True
         sql = "SELECT e.* FROM platform_memory_entries e WHERE " + " AND ".join(where) + " ORDER BY e.observed_at DESC, e.created_at DESC LIMIT ?"
         params.append(max(1, min(500, limit)))
         rows = _q(db, sql, params)
         items = [_memory_row(db, row) for row in rows]
         for item in items:
             item["links"] = _memory_links(db, item["id"])
-        return {"items": items, "total": len(items), "mode": "fts+links" if search_hit else "filter", "backend": mode}
+        return {"items": items, "total": len(items), "mode": ("fts" if mode == "sqlite" else "postgres-fts") + "+links" if search_hit else "filter", "backend": mode}
 
 
 def get_memory(entry_id: str) -> dict[str, Any] | None:
@@ -1306,7 +1403,7 @@ def get_memory(entry_id: str) -> dict[str, Any] | None:
             return None
         item = _memory_row(db, rows[0])
         item["links"] = _memory_links(db, entry_id)
-        item["history"] = _q(db, "SELECT * FROM platform_memory_history WHERE entry_id = ? ORDER BY changed_at DESC", (entry_id,))
+        item["history"] = _q(db, "SELECT * FROM platform_memory_history WHERE entry_id = ? ORDER BY changed_at DESC, CASE action WHEN 'updated' THEN 0 WHEN 'created' THEN 1 ELSE 2 END, id DESC", (entry_id,))
         for row in item["history"]:
             row["snapshot"] = _json(row.get("snapshot_json"), {})
         doc_id = str(item.get("source_document_id") or "")
@@ -1464,6 +1561,7 @@ def get_document(doc_id: str) -> dict[str, Any] | None:
 
 def add_document(enterprise_id: str, payload: dict[str, Any], file_path: Path | None = None, *, actor: str = "") -> dict[str, Any]:
     title = str(payload.get("title") or (file_path.name if file_path else "Документ")).strip()
+    import_job_id = str(payload.get("import_job_id") or "")[:80]
     text = str(payload.get("ocr_text") or "").strip()
     item = {
         "id": _new_id("pdoc"),
@@ -1479,14 +1577,15 @@ def add_document(enterprise_id: str, payload: dict[str, Any], file_path: Path | 
         "status": str(payload.get("status") or ("recognized" if text else "new"))[:40],
         "linked_json": _dump(payload.get("linked") or []),
         "material_id": str(payload.get("material_id") or "")[:120],
+        "import_job_id": import_job_id,
         "created_at": now_iso(),
     }
     with get_db() as (db, mode):
         _require_enterprise(db, enterprise_id)
         _x(
             db,
-            "INSERT INTO platform_documents (id, enterprise_id, title, filename, file_path, sha256, source, doc_date, ocr_text, engine, status, linked_json, material_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (item["id"], enterprise_id, item["title"], item["filename"], item["file_path"], item["sha256"], item["source"], item["doc_date"], item["ocr_text"], item["engine"], item["status"], item["linked_json"], item["material_id"], item["created_at"]),
+            "INSERT INTO platform_documents (id, enterprise_id, title, filename, file_path, sha256, source, doc_date, ocr_text, engine, status, linked_json, material_id, import_job_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (item["id"], enterprise_id, item["title"], item["filename"], item["file_path"], item["sha256"], item["source"], item["doc_date"], item["ocr_text"], item["engine"], item["status"], item["linked_json"], item["material_id"], item["import_job_id"], item["created_at"]),
         )
         return {**item, "linked": payload.get("linked") or []}
 
@@ -1566,14 +1665,15 @@ def create_production_record(enterprise_id: str, payload: dict[str, Any]) -> dic
         "responsible": str(payload.get("responsible") or "")[:160],
         "external_id": str(payload.get("external_id") or "")[:160],
         "meta_json": _dump(payload.get("meta") or {}),
+        "import_job_id": str(payload.get("import_job_id") or "")[:80],
         "created_at": now_iso(),
     }
     with get_db() as (db, mode):
         _require_enterprise(db, enterprise_id)
         _x(
             db,
-            "INSERT INTO platform_production_records (id, enterprise_id, department_id, field_id, kind, title, record_date, quantity, unit, value_rub, description, source, responsible, external_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (item["id"], enterprise_id, item["department_id"], item["field_id"], item["kind"], item["title"], item["record_date"], item["quantity"], item["unit"], item["value_rub"], item["description"], item["source"], item["responsible"], item["external_id"], item["meta_json"], item["created_at"]),
+            "INSERT INTO platform_production_records (id, enterprise_id, department_id, field_id, kind, title, record_date, quantity, unit, value_rub, description, source, responsible, external_id, meta_json, import_job_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (item["id"], enterprise_id, item["department_id"], item["field_id"], item["kind"], item["title"], item["record_date"], item["quantity"], item["unit"], item["value_rub"], item["description"], item["source"], item["responsible"], item["external_id"], item["meta_json"], item["import_job_id"], item["created_at"]),
         )
         return {**item, "meta": payload.get("meta") or {}}
 
@@ -1903,6 +2003,25 @@ def box_status() -> dict[str, Any]:
             continue
     backups_dir = data_dir() / "backups"
     backups = sorted([p.name for p in backups_dir.glob("*") if p.is_file()], reverse=True)[:10] if backups_dir.exists() else []
+    last_backup = None
+    if backups:
+        try:
+            bp = backups_dir / backups[0]
+            last_backup = {"name": bp.name, "bytes": bp.stat().st_size, "modified_at": datetime.fromtimestamp(bp.stat().st_mtime, UTC).isoformat(timespec="seconds")}
+        except OSError:
+            last_backup = None
+    disk_free = disk_total = 0
+    try:
+        usage = shutil.disk_usage(data_dir())
+        disk_free, disk_total = int(usage.free), int(usage.total)
+    except OSError:
+        pass
+    events: list[dict[str, Any]] = []
+    try:
+        with get_db() as (db, m):
+            events = _q(db, "SELECT * FROM platform_system_events ORDER BY created_at DESC LIMIT 20")
+    except Exception:  # noqa: BLE001
+        pass
     ocr_ok = False
     try:
         from kardon.core import documents as docs_mod
@@ -1911,41 +2030,64 @@ def box_status() -> dict[str, Any]:
     except Exception:  # noqa: BLE001
         pass
     one_c_cfg = cfg.get("one_c") or {}
+    schedule = cfg.get("backup_schedule") or {"enabled": False, "interval_hours": 24, "keep": 10}
+    ready = bool(db_ok and models_ok and pack["ok"] and ocr_ok and disk_free > 500 * 1024 * 1024)
     return {
         "edition": "box" if os.environ.get("KARDON_BOX") == "1" else "desktop-software-box",
         "version": __version__,
         "concept_note": "Программная редакция KARDON BOX. Физическое устройство — концепт; используется то же ядро KARDON.",
+        "readiness": {"ready": ready, "summary": "Система готова к работе" if ready else "Требуется внимание: проверьте сервисы и свободное место"},
         "services": [
             {"id": "backend", "label": "Backend KARDON", "ok": True, "detail": f"FastAPI {__version__}"},
             {"id": "database", "label": "База данных", "ok": db_ok, "detail": db_detail},
             {"id": "models", "label": "Локальные модели растений", "ok": models_ok, "detail": f"{active_model or '—'} · {models_count} моделей"},
             {"id": "model_pack", "label": "Комплект моделей", "ok": bool(pack["ok"]), "detail": f"{pack['components']} компонентов · {round(pack['bytes'] / 1048576, 1)} МБ"},
             {"id": "ocr", "label": "OCR документов", "ok": bool(ocr_ok), "detail": "RapidOCR / PP-OCRv5 Cyrillic" if ocr_ok else "недоступен"},
+            {"id": "disk", "label": "Дисковое пространство", "ok": disk_free > 500 * 1024 * 1024, "detail": f"свободно {round(disk_free / 1073741824, 1)} из {round(disk_total / 1073741824, 1)} ГБ"},
             {"id": "integrations", "label": "Интеграции", "ok": True, "detail": f"1С: {'настроена' if one_c_cfg.get('enabled') else 'учебный стенд / не подключена'}"},
         ],
-        "storage": {"data_dir": str(data_dir()), "bytes": data_total, "media_dir": str(media_dir())},
+        "storage": {"data_dir": str(data_dir()), "bytes": data_total, "media_dir": str(media_dir()), "disk_free_bytes": disk_free, "disk_total_bytes": disk_total},
         "counts": counts,
         "backups": backups,
+        "last_backup": last_backup,
+        "backup_schedule": schedule,
+        "events": events,
         "backend": mode,
         "pack": pack,
+        "limits": {"single_file_mb": 60, "postgres_optional": True},
     }
 
 
-def backup_data() -> dict[str, Any]:
+def backup_data(note: str = "") -> dict[str, Any]:
+    from kardon.version import __version__
+
     target_dir = data_dir() / "backups"
     target_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     target = target_dir / f"KARDON-BOX-{stamp}.zip"
+    files: dict[str, dict[str, Any]] = {}
+    table_dump: dict[str, Any] = {"schema": "kardon.platform-backup/1", "created_at": now_iso(), "tables": {}}
+    with get_db() as (db, mode):
+        for table in [s.split("EXISTS ")[1].split(" ")[0] for s in SCHEMA_STATEMENTS if s.startswith("CREATE TABLE IF NOT EXISTS platform_")]:
+            try:
+                table_dump["tables"][table] = _q(db, f"SELECT * FROM {table}")
+            except Exception:  # noqa: BLE001
+                table_dump["tables"][table] = []
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in data_dir().rglob("*"):
             if not path.is_file() or target == path:
                 continue
-            if any(part in {"backups", "cache", "uploads", "thumbs"} for part in path.parts):
+            if any(part in {"backups", "cache", "thumbs"} for part in path.parts):
                 continue
-            if path.stat().st_size > 100 * 1024 * 1024:
+            if path.stat().st_size > 200 * 1024 * 1024:
                 continue
-            archive.write(path, path.relative_to(data_dir()))
-    return {"name": target.name, "path": str(target), "bytes": target.stat().st_size, "created_at": now_iso()}
+            rel = path.relative_to(data_dir()).as_posix()
+            archive.write(path, rel)
+            files[rel] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
+        archive.writestr("platform-backup.json", json.dumps(table_dump, ensure_ascii=False, indent=2))
+        manifest = {"schema": "kardon.backup/1", "version": __version__, "created_at": now_iso(), "note": note[:300], "files": files, "platform_backup": "platform-backup.json"}
+        archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+    return {"name": target.name, "path": str(target), "bytes": target.stat().st_size, "sha256": sha256_file(target), "created_at": now_iso(), "files": len(files), "platform_tables": len(table_dump["tables"])}
 
 
 # --------------------------------------------------------- open format I/O
@@ -1985,9 +2127,10 @@ def export_geojson(enterprise_id: str) -> dict[str, Any]:
     return {"type": "FeatureCollection", "schema": "kardon.geojson/1.0", "features": features}
 
 
-def import_equipment_rows(enterprise_id: str, rows: list[dict[str, Any]], *, source: str = "import") -> dict[str, Any]:
+def import_equipment_rows(enterprise_id: str, rows: list[dict[str, Any]], *, source: str = "import", job_id: str = "") -> dict[str, Any]:
     created = 0
     skipped = 0
+    created_ids: list[str] = []
     with get_db() as (db, mode):
         _require_enterprise(db, enterprise_id)
         existing = {str(row.get("external_id") or "") for row in _q(db, "SELECT external_id FROM platform_equipment WHERE enterprise_id = ?", (enterprise_id,)) if row.get("external_id")}
@@ -2015,10 +2158,15 @@ def import_equipment_rows(enterprise_id: str, rows: list[dict[str, Any]], *, sou
         if not payload["name"]:
             skipped += 1
             continue
-        create_equipment(enterprise_id, payload)
+        meta = dict(payload.get("meta") or {})
+        if job_id:
+            meta["import_job_id"] = job_id
+            payload["meta"] = meta
+        item = create_equipment(enterprise_id, payload)
+        created_ids.append(str(item["id"]))
         existing.add(external_id)
         created += 1
-    return {"created": created, "skipped": skipped, "total": len(rows)}
+    return {"created": created, "skipped": skipped, "total": len(rows), "created_ids": created_ids}
 
 
 def parse_tabular(filename: str, content: bytes, entity: str = "equipment") -> tuple[list[str], list[dict[str, Any]]]:
@@ -2092,7 +2240,7 @@ def preview_table_import(enterprise_id: str, entity: str, filename: str, content
     }
 
 
-def confirm_table_import(enterprise_id: str, entity: str, filename: str, content: bytes, mapping: dict[str, str]) -> dict[str, Any]:
+def confirm_table_import(enterprise_id: str, entity: str, filename: str, content: bytes, mapping: dict[str, str], *, job_id: str = "") -> dict[str, Any]:
     _, rows = parse_tabular(filename, content, entity)
     mapped: list[dict[str, Any]] = []
     for row in rows:
@@ -2103,10 +2251,12 @@ def confirm_table_import(enterprise_id: str, entity: str, filename: str, content
         if item:
             mapped.append(item)
     result: dict[str, Any] = {"entity": entity, "rows": len(mapped)}
+    job_id = job_id or _new_id("impj")
     if entity == "equipment":
-        result |= import_equipment_rows(enterprise_id, mapped, source="historical-import")
+        result |= import_equipment_rows(enterprise_id, mapped, source="historical-import", job_id=job_id)
     elif entity in {"production", "expense"}:
         created = 0
+        created_ids: list[str] = []
         for item in mapped:
             if entity == "expense":
                 item["kind"] = "expense"
@@ -2129,14 +2279,19 @@ def confirm_table_import(enterprise_id: str, entity: str, filename: str, content
                 "responsible": item.get("responsible", ""),
                 "external_id": item.get("external_id", ""),
                 "meta": item.get("meta") or {},
+                "import_job_id": job_id,
             }
-            create_production_record(enterprise_id, payload)
+            record = create_production_record(enterprise_id, payload)
+            created_ids.append(str(record["id"]))
             created += 1
         result["created"] = created
+        result["created_ids"] = created_ids
     else:
         raise ValueError("Поддерживаются entity: equipment, production, expense.")
     with get_db() as (db, mode):
         _x(db, "INSERT INTO platform_exchange_journal (id, enterprise_id, direction, entity, format, mode, status, rows, message, payload_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (_new_id("exj"), enterprise_id, "import", entity, "table", "historical", "applied", len(mapped), f"Импортировано из {filename}", sha256_bytes(content), now_iso()))
+        _x(db, "INSERT INTO platform_import_jobs (id, enterprise_id, kind, filename, status, report_json, created_ids_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (job_id, enterprise_id, entity, filename[:240], "applied", _dump({"rows": len(mapped), "created": result.get("created", 0), "skipped": result.get("skipped", 0)}), _dump(result.get("created_ids") or []), now_iso()))
+    result["job_id"] = job_id
     return result
 
 
@@ -2285,19 +2440,23 @@ def _purge_demo(db: Any, mode: str) -> None:
         for eq in equip_ids:
             for table in ("platform_metrics", "platform_incidents", "platform_state_history", "platform_maintenance", "platform_demo_ops"):
                 _x(db, f"DELETE FROM {table} WHERE equipment_id = ?", (eq,))
-        for table in ("platform_observations", "platform_production_records", "platform_memory_entries", "platform_documents", "platform_notifications", "platform_table_imports", "platform_exchange_journal"):
+        user_ids = [r["id"] for r in _q(db, "SELECT id FROM platform_users WHERE enterprise_id = ?", (eid,))]
+        for uid in user_ids:
+            _x(db, "DELETE FROM platform_sessions WHERE user_id = ?", (uid,))
+        for table in ("platform_observations", "platform_production_records", "platform_memory_entries", "platform_documents", "platform_notifications", "platform_table_imports", "platform_exchange_journal", "platform_system_events", "platform_exchange_profiles", "platform_import_jobs", "platform_users"):
             _x(db, f"DELETE FROM {table} WHERE enterprise_id = ?", (eid,))
+        for entry_id in entry_ids:
+            if mode == "sqlite":
+                try:
+                    db.execute("DELETE FROM platform_memory_fts WHERE entry_id = ?", (entry_id,))
+                except sqlite3.OperationalError:
+                    pass
         _x(db, "DELETE FROM platform_1c_stand WHERE enterprise_id = ?", (eid,))
         _x(db, "DELETE FROM platform_equipment WHERE enterprise_id = ?", (eid,))
         _x(db, "DELETE FROM platform_fields WHERE enterprise_id = ?", (eid,))
         _x(db, "DELETE FROM platform_land_parcels WHERE enterprise_id = ?", (eid,))
         _x(db, "DELETE FROM platform_departments WHERE enterprise_id = ?", (eid,))
         _x(db, "DELETE FROM platform_enterprises WHERE id = ?", (eid,))
-    if mode == "sqlite":
-        try:
-            db.execute("DELETE FROM platform_memory_fts")
-        except sqlite3.OperationalError:
-            pass
 
 
 def reset_demo() -> dict[str, Any]:
@@ -2322,10 +2481,11 @@ def seed_demo(*, force: bool = True) -> dict[str, Any]:
             "name": "Учебное хозяйство KARDON (демо)",
             "description": "Единое учебное предприятие KARDON 3.0: растениеводство, животноводство, птицеводство, оборудование, земля, корпоративная память и интеграции. Все данные синтетические и явно помечены.",
             "region": "Учебный регион · демонстрационные данные",
+            "profile": "mixed",
         }
     )
     with get_db() as (db, mode):
-        _x(db, "UPDATE platform_enterprises SET is_demo = 1 WHERE id = ?", (enterprise["id"],))
+        _x(db, "UPDATE platform_enterprises SET is_demo = 1, profile = 'mixed' WHERE id = ?", (enterprise["id"],))
     eid = enterprise["id"]
     crop = create_department(eid, {"name": "Растениеводство «Северное»", "kind": "crop", "head": "Учебный агроном (демо)", "notes": "4 поля, учебные данные"})
     livestock = create_department(eid, {"name": "Молочно-товарная ферма №1", "kind": "livestock", "head": "Учебный зоотехник (демо)", "notes": "Агрегированные учебные показатели"})

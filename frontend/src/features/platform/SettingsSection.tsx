@@ -3,8 +3,9 @@ import { friendlyError } from "../../lib/format";
 import { pl, type BoxStatus, type PlantModelInfo } from "../../lib/platformApi";
 import { Notice, PageHeader } from "../shared";
 import { useLoad, type PlatformCtx } from "./common";
+import { BoxOpsPanel, UsersPanel } from "./GenesisPanels";
 
-type Tab = "enterprise" | "models" | "box" | "about";
+type Tab = "enterprise" | "models" | "users" | "box" | "about";
 
 export function BoxPanel({ ctx }: { ctx: PlatformCtx }) {
   const statusLoad = useLoad<BoxStatus>(() => pl.boxStatus(), [ctx.version]);
@@ -40,6 +41,10 @@ export function BoxPanel({ ctx }: { ctx: PlatformCtx }) {
           <div className="pf-actions"><button type="button" className="pf-btn is-primary" disabled={busy === "backup"} onClick={() => void backup()}>{busy === "backup" ? "Архивируем…" : "Создать резервную копию"}</button><button type="button" className="pf-btn" onClick={() => statusLoad.reload()}>Обновить статус</button></div>
         </div>
       </div>
+      <figure className="pf-box-concept">
+        <img src="/box-concept.svg" alt="Концепт аппаратной линейки KARDON BOX: Start, Pro, Enterprise. Физическое устройство не изготовлено." loading="lazy" />
+        <figcaption>Концепт будущей аппаратной линейки. Физические устройства не изготовлены; сейчас доступна программная редакция BOX. Подробнее — docs/BOX_CONCEPT.md.</figcaption>
+      </figure>
       <div className="pf-grid-2">
         <section className="pf-panel">
           <div className="pf-panel-head"><h2>Накопленные данные</h2><span className="pf-muted">{Math.round(data.storage.bytes / 1048576 * 10) / 10} МБ в каталоге данных</span></div>
@@ -64,9 +69,9 @@ export function BoxPanel({ ctx }: { ctx: PlatformCtx }) {
 }
 
 export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initialTab?: string }) {
-  const [tab, setTab] = useState<Tab>(initialTab === "box" || ctx.section === "box" ? "box" : initialTab === "models" ? "models" : initialTab === "about" ? "about" : "enterprise");
-  useEffect(() => { if (ctx.section === "box") setTab("box"); else if (initialTab === "models" || initialTab === "about" || initialTab === "enterprise" || initialTab === "box") setTab(initialTab); }, [initialTab, ctx.section]);
-  const [form, setForm] = useState({ name: "", region: "", description: "" });
+  const [tab, setTab] = useState<Tab>(initialTab === "box" || ctx.section === "box" ? "box" : initialTab === "models" ? "models" : initialTab === "users" ? "users" : initialTab === "about" ? "about" : "enterprise");
+  useEffect(() => { if (ctx.section === "box") setTab("box"); else if (initialTab === "models" || initialTab === "users" || initialTab === "about" || initialTab === "enterprise" || initialTab === "box") setTab(initialTab); }, [initialTab, ctx.section]);
+  const [form, setForm] = useState({ name: "", region: "", description: "", profile: "mixed" });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -76,7 +81,7 @@ export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initial
   const create = async () => {
     if (!form.name.trim()) { setError("Укажите название хозяйства."); return; }
     setBusy("create"); setError("");
-    try { const created = await pl.createEnterprise(form); setForm({ name: "", region: "", description: "" }); await ctx.reloadBoot(); ctx.setEnterpriseId(created.id); setNotice(`Хозяйство «${created.name}» создано и выбрано текущим.`); }
+    try { const created = await pl.createEnterprise(form); setForm({ name: "", region: "", description: "", profile: "mixed" }); await ctx.reloadBoot(); ctx.setEnterpriseId(created.id); setNotice(`Хозяйство «${created.name}» создано и выбрано текущим.`); }
     catch (exc) { setError(friendlyError(exc)); } finally { setBusy(""); }
   };
   const resetDemo = async () => {
@@ -98,6 +103,7 @@ export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initial
       <div className="pf-tabs" role="tablist" aria-label="Настройки">
         <button type="button" role="tab" aria-selected={tab === "enterprise"} className={tab === "enterprise" ? "is-active" : ""} onClick={() => setTab("enterprise")}>Хозяйства</button>
         <button type="button" role="tab" aria-selected={tab === "models"} className={tab === "models" ? "is-active" : ""} onClick={() => setTab("models")}>Модели растений</button>
+        <button type="button" role="tab" aria-selected={tab === "users"} className={tab === "users" ? "is-active" : ""} onClick={() => setTab("users")}>Пользователи</button>
         <button type="button" role="tab" aria-selected={tab === "box"} className={tab === "box" ? "is-active" : ""} onClick={() => setTab("box")}>KARDON BOX</button>
         <button type="button" role="tab" aria-selected={tab === "about"} className={tab === "about" ? "is-active" : ""} onClick={() => setTab("about")}>О системе</button>
       </div>
@@ -119,6 +125,7 @@ export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initial
             <div className="pf-form-grid">
               <label className="pf-field"><span>Название</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Название предприятия" /></label>
               <label className="pf-field"><span>Регион</span><input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} /></label>
+              <label className="pf-field"><span>Профиль</span><select value={form.profile} onChange={(e) => setForm({ ...form, profile: e.target.value })}><option value="mixed">Смешанное хозяйство</option><option value="crop">Растениеводческое</option><option value="livestock">Животноводческое</option><option value="poultry">Птицеводческое</option><option value="education">Научно-образовательное</option></select></label>
             </div>
             <label className="pf-field"><span>Описание</span><input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
             <div className="pf-actions"><button type="button" className="pf-btn is-primary" disabled={busy === "create"} onClick={() => void create()}>{busy === "create" ? "Создаём…" : "Создать хозяйство"}</button></div>
@@ -141,7 +148,8 @@ export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initial
           ) : <p className="pf-muted">Загружаем сведения о моделях…</p>}
         </section>
       ) : null}
-      {tab === "box" ? <BoxPanel ctx={ctx} /> : null}
+      {tab === "users" ? <UsersPanel ctx={ctx} /> : null}
+      {tab === "box" ? <><BoxPanel ctx={ctx} /><BoxOpsPanel ctx={ctx} /></> : null}
       {tab === "about" ? (
         <section className="pf-panel">
           <h2>KARDON 3.0 — открытая локальная операционная платформа для сельскохозяйственного предприятия</h2>

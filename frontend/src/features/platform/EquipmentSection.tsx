@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { LineChart } from "../../charts/core";
 import { friendlyError, formatDate } from "../../lib/format";
-import { CATEGORY_LABELS, STATE_LABELS, pl, type Equipment, type HealthDetail, type DemoOperation } from "../../lib/platformApi";
+import { CATEGORY_LABELS, STATE_LABELS, pl, type ContextEvent, type Equipment, type HealthDetail, type DemoOperation } from "../../lib/platformApi";
 import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
 import { FieldLabel, StatePill, useLoad, type PlatformCtx } from "./common";
+import { ContextTimeline } from "./GenesisPanels";
 
 type EquipmentListItem = Equipment & { health_reasons?: string[] };
 
@@ -149,7 +150,7 @@ export function EquipmentSection({ ctx }: { ctx: PlatformCtx }) {
   const list = listLoad.data?.items || [];
   const effectiveId = selectedId || list[0]?.id || "";
   useEffect(() => { if (!selectedId && list[0]?.id) setSelectedId(list[0].id); }, [list, selectedId]);
-  const detailLoad = useLoad<Equipment>(() => effectiveId ? pl.equipmentDetail(effectiveId) : Promise.resolve({} as Equipment), [effectiveId, ctx.version]);
+  const detailLoad = useLoad<Equipment & { timeline?: ContextEvent[] }>(() => effectiveId ? pl.equipmentDetail(effectiveId) : Promise.resolve({} as Equipment & { timeline?: ContextEvent[] }), [effectiveId, ctx.version]);
   const detail = detailLoad.data && detailLoad.data.id ? detailLoad.data : null;
   const safetyEquipment = list.find((item) => item.id === (list.find((x) => x.category === "agri_drone")?.id || effectiveId)) || list[0];
   const reloadAll = () => { listLoad.reload(); detailLoad.reload(); ctx.bump(); if (activeTab === "safety") listLoad.reload(); };
@@ -345,6 +346,7 @@ export function EquipmentSection({ ctx }: { ctx: PlatformCtx }) {
                     {(detail.memory || []).length ? <ul className="pf-list">{detail.memory?.map((entry) => <li key={entry.id}><span className="pf-dot" /><b>{entry.title}</b><small>{entry.observed_at} · {entry.kind_label} · {entry.author}</small></li>)}</ul> : <p className="pf-muted">Записей памяти об этом оборудовании пока нет.</p>}
                   </section>
                 </div>
+                <ContextTimeline timeline={detail.timeline} ctx={ctx} title="Хронология оборудования" />
               </>
             ) : null}
           </div>

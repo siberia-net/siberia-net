@@ -1,9 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { getHealth, getSetupState } from "../lib/api";
-import { pl, type BootInfo } from "../lib/platformApi";
+import { pl, type BootInfo, type SearchHit } from "../lib/platformApi";
 import { FirstRunSetup } from "./FirstRunSetup";
+import { CommandPalette, type PaletteAction } from "./CommandPalette";
 import { Icon, LoadingBlock, Notice, type IconName } from "../features/shared";
 import type { PlatformCtx, PlatformSectionId } from "../features/platform/common";
+import { LoginGate } from "../features/platform/GenesisPanels";
 
 const FarmSection = lazy(() => import("../features/platform/FarmSection").then((module) => ({ default: module.FarmSection })));
 const EquipmentSection = lazy(() => import("../features/platform/EquipmentSection").then((module) => ({ default: module.EquipmentSection })));
@@ -78,6 +80,10 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   const [setupOpen, setSetupOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [busyDemo, setBusyDemo] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteHits, setPaletteHits] = useState<SearchHit[]>([]);
+  const sessionToken = typeof window !== "undefined" ? window.localStorage.getItem("kardon:session") || "" : "";
 
   const reloadBoot = useCallback(async () => {
     try {
@@ -107,6 +113,29 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!paletteOpen) { setPaletteQuery(""); setPaletteHits([]); return; }
+    const query = paletteQuery.trim();
+    if (!query || !enterpriseId) { setPaletteHits([]); return; }
+    const timer = window.setTimeout(() => {
+      pl.globalSearch(enterpriseId, query)
+        .then((res) => setPaletteHits(res.items))
+        .catch(() => setPaletteHits([]));
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [paletteOpen, paletteQuery, enterpriseId]);
 
   useEffect(() => {
     const meta = NAV.find((item) => item.id === route.section);
@@ -176,6 +205,28 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   if (bootError && !boot) {
     return <main className="k2-shell pf-app"><div className="pf-boot"><Notice tone="error" action={<button type="button" className="pf-btn" onClick={() => void reloadBoot()}>Повторить</button>}>{bootError}</Notice></div></main>;
   }
+  if (boot?.auth?.enabled && !sessionToken) {
+    return <main className="k2-shell pf-app"><LoginGate boot={boot} onReady={async () => { await reloadBoot(); setBumpCount((value) => value + 1); }} /></main>;
+  }
+
+  const profileKey = ctx.enterprise?.profile || "mixed";
+  const allowedSections = new Set<string>(boot?.profiles?.[profileKey]?.sections || NAV.map((item) => item.id));
+  const visibleNav = NAV.filter((item) => allowedSections.has(item.id));
+  const paletteActions: PaletteAction[] = paletteQuery.trim()
+    ? paletteHits.map((hit) => ({
+        id: `${hit.type}-${hit.id}`,
+        label: hit.title,
+        group: hit.type_label,
+        hint: hit.subtitle,
+        run: () => go(hit.section as PlatformSectionId, { tab: hit.tab, item: hit.item }),
+      }))
+    : [
+        ...visibleNav.map((item) => ({ id: `nav-${item.id}`, label: item.label, group: "Раздел", hint: "перейти", run: () => go(item.id) })),
+        { id: "nav-settings", label: "Настройки", group: "Раздел", run: () => go("settings") },
+        { id: "nav-box", label: "KARDON BOX", group: "Раздел", run: () => go("box") },
+        { id: "new-memory", label: "Новая запись памяти", group: "Действие", run: () => go("memory", { tab: "entries", item: "" }) },
+        ...(ctx.enterprise?.is_demo ? [{ id: "remove-demo", label: "Скрыть учебные данные", group: "Демо", run: () => { void pl.removeDemo().then(() => reloadBoot()); } }] : [{ id: "open-demo", label: "Открыть демо-хозяйство", group: "Демо", run: () => { void openDemo(); } }]),
+      ];
 
   return (
     <main className="k2-shell pf-app" id="workspace-main">
@@ -198,7 +249,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         </div>
 
         <nav className="pf-nav">
-          {NAV.map((item) => (
+          {visibleNav.map((item) => (
             <button key={item.id} type="button" className={`pf-nav-item${route.section === item.id ? " is-active" : ""}`} aria-current={route.section === item.id ? "page" : undefined} onClick={() => go(item.id)}>
               <Icon name={item.icon} size={18} /><span>{item.label}</span>
             </button>
@@ -227,7 +278,11 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
             {ctx.enterprise?.is_demo ? <em className="pf-demo-tag">учебные данные · изолированный демо-проект</em> : null}
           </div>
           <div className="pf-topbar-actions">
+            <button type="button" className="pf-search-trigger" onClick={() => setPaletteOpen(true)} title="Глобальный поиск по KARDON">
+              <Icon name="search" size={15} /><span>Найти поле, документ, запись…</span><kbd>Ctrl K</kbd>
+            </button>
             {ctx.enterprise?.is_demo ? null : <button type="button" className="pf-btn is-small" disabled={busyDemo} onClick={() => void openDemo()}>{busyDemo ? "Готовим…" : "Демо-хозяйство"}</button>}
+            {boot?.auth?.enabled ? <button type="button" className="pf-btn is-small is-ghost" onClick={() => { window.localStorage.removeItem("kardon:session"); window.location.reload(); }}>Выйти</button> : null}
             <span className="pf-topbar-version mono">v{version}</span>
           </div>
         </header>
@@ -249,6 +304,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         </div>
       </div>
 
+      <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} onQuery={(value) => setPaletteQuery(value)} />
       {setupOpen ? <FirstRunSetup force onClose={() => setSetupOpen(false)} onOpenDemos={() => { setSetupOpen(false); void openDemo(); }} /> : null}
     </main>
   );

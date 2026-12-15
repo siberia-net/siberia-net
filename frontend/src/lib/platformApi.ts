@@ -1,10 +1,18 @@
-import { request } from "./api";
+import { request as apiRequest } from "./api";
+
+async function request<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = window.localStorage.getItem("kardon:session") || "";
+  const headers = new Headers(init.headers || {});
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return apiRequest<T>(path, { ...init, headers });
+}
 
 export type Enterprise = {
   id: string;
   name: string;
   description: string;
   region: string;
+  profile?: string;
   is_demo: number | boolean;
   created_at: string;
 };
@@ -14,6 +22,9 @@ export type BootInfo = {
   demo_enterprise_id: string;
   backend: string;
   box_mode: boolean;
+  profiles?: Record<string, { id: string; label: string; description: string; departments: string[]; sections: string[] }>;
+  demo_scenarios?: Array<{ id: string; label: string; profile: string; description: string }>;
+  auth?: { enabled: boolean; users_count: number; roles: Record<string, string> };
 };
 export type Department = { id: string; name: string; kind: string; head: string; notes: string };
 export type Field = {
@@ -42,6 +53,8 @@ export type Parcel = {
   climate: Record<string, unknown>;
   geo: Record<string, unknown>;
   cost_assumptions: Record<string, unknown>;
+  economics?: Record<string, unknown>;
+  created_at?: string;
   known: string[];
   missing: string[];
   assets: string[];
@@ -262,19 +275,71 @@ export function qs(params: Record<string, string | number | boolean | undefined>
 export const pl = {
   boot: () => request<BootInfo>("/api/platform/boot"),
   createEnterprise: (body: Record<string, unknown>) => request<Enterprise>("/api/platform/enterprises", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  updateEnterprise: (id: string, body: Record<string, unknown>) => request<Enterprise>(`/api/platform/enterprises/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   overview: (enterpriseId: string) => request<Overview>(`/api/platform/overview${qs({ enterprise_id: enterpriseId })}`),
-  seedDemo: () => request<{ enterprise_id: string; synthetic: boolean; seeded?: boolean }>("/api/platform/demo/seed", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }),
+  seedDemo: (scenario = "mixed", force = true) => request<{ enterprise_id: string; synthetic?: boolean; seeded?: boolean; scenario?: string }>("/api/platform/demo/seed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario, force }) }),
   resetDemo: () => request<{ enterprise_id: string }>("/api/platform/demo/reset", { method: "POST" }),
+  removeDemo: () => request<{ ok: boolean; removed: number }>("/api/platform/demo/remove", { method: "POST" }),
+  demoScenarios: () => request<{ items: Array<{ id: string; label: string; profile: string; description: string }>; default: string }>("/api/platform/demo/scenarios"),
   createDepartment: (enterpriseId: string, body: Record<string, unknown>) => request(`/api/platform/departments${qs({ enterprise_id: enterpriseId })}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   fields: (enterpriseId: string) => request<{ items: Field[] }>(`/api/platform/fields${qs({ enterprise_id: enterpriseId })}`),
-  fieldDetail: (id: string) => request<Field & { observations: Observation[]; memory: MemoryEntry[]; documents: PlatformDocument[]; production: ProductionRecord[]; parcel?: Parcel }>(`/api/platform/fields/${encodeURIComponent(id)}`),
+  fieldDetail: (id: string) => request<Field & { observations: Observation[]; memory: MemoryEntry[]; documents: PlatformDocument[]; production: ProductionRecord[]; parcel?: Parcel; timeline?: ContextEvent[] }>(`/api/platform/fields/${encodeURIComponent(id)}`),
   createField: (enterpriseId: string, body: Record<string, unknown>) => request(`/api/platform/fields${qs({ enterprise_id: enterpriseId })}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   parcels: (enterpriseId: string) => request<{ items: Parcel[] }>(`/api/platform/parcels${qs({ enterprise_id: enterpriseId })}`),
+  globalSearch: (enterpriseId: string, query: string) => request<{ items: SearchHit[]; total: number; groups: Record<string, number> }>(`/api/platform/search${qs({ enterprise_id: enterpriseId, query })}`),
+  context: (entityType: string, entityId: string) => request<{ timeline: ContextEvent[]; counts: Record<string, number>; total: number }>(`/api/platform/knowledge/context/${entityType}/${encodeURIComponent(entityId)}`),
+  handover: (enterpriseId: string, departmentId = "") => request<Record<string, any>>(`/api/platform/knowledge/handover${qs({ enterprise_id: enterpriseId, department_id: departmentId })}`),
+  handoverPdfUrl: (enterpriseId: string, departmentId = "") => `/api/platform/knowledge/handover.pdf${qs({ enterprise_id: enterpriseId, department_id: departmentId })}`,
+  duplicates: (enterpriseId: string) => request<{ items: Array<Record<string, any>>; count: number }>(`/api/platform/knowledge/duplicates${qs({ enterprise_id: enterpriseId })}`),
+  landEconomics: (parcelId: string) => request<Record<string, any>>(`/api/platform/land/economics/${encodeURIComponent(parcelId)}`),
+  landEconomicsCompare: (enterpriseId: string) => request<Record<string, any>>(`/api/platform/land/economics${qs({ enterprise_id: enterpriseId })}`),
+  exportBundleUrl: (enterpriseId: string) => `/api/platform/export/bundle${qs({ enterprise_id: enterpriseId })}`,
+  batchPreview: (enterpriseId: string, files: File[], mode: string, ocr: boolean) => {
+    const form = new FormData();
+    for (const file of files) form.append("files", file);
+    form.append("enterprise_id", enterpriseId);
+    form.append("mode", mode);
+    form.append("ocr", String(ocr));
+    return request<Record<string, any>>("/api/platform/import/batch/preview", { method: "POST", body: form });
+  },
+  batchConfirm: (enterpriseId: string, files: File[], mode: string, ocr: boolean) => {
+    const form = new FormData();
+    for (const file of files) form.append("files", file);
+    form.append("enterprise_id", enterpriseId);
+    form.append("mode", mode);
+    form.append("ocr", String(ocr));
+    return request<Record<string, any>>("/api/platform/import/batch/confirm", { method: "POST", body: form });
+  },
+  importJobs: (enterpriseId: string) => request<{ items: Array<Record<string, any>> }>(`/api/platform/import/jobs${qs({ enterprise_id: enterpriseId })}`),
+  cancelImportJob: (enterpriseId: string, jobId: string) => request<Record<string, any>>(`/api/platform/import/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enterprise_id: enterpriseId }) }),
+  adapters: () => request<{ items: Array<Record<string, any>>; contract: Record<string, any>; boundary: string }>("/api/platform/adapters"),
+  registerAdapter: (body: Record<string, unknown>) => request<Record<string, any>>("/api/platform/adapters/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteAdapter: (id: string) => request<Record<string, any>>(`/api/platform/adapters/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  previewAdapter: (id: string, enterpriseId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("enterprise_id", enterpriseId);
+    return request<Record<string, any>>(`/api/platform/adapters/${encodeURIComponent(id)}/preview`, { method: "POST", body: form });
+  },
+  applyAdapter: (id: string, enterpriseId: string, file: File, mapping: Record<string, string>) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("enterprise_id", enterpriseId);
+    form.append("mapping", JSON.stringify(mapping || {}));
+    return request<Record<string, any>>(`/api/platform/adapters/${encodeURIComponent(id)}/apply`, { method: "POST", body: form });
+  },
+  authLogin: (enterpriseId: string, username: string, password: string) => request<Record<string, any>>("/api/platform/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enterprise_id: enterpriseId, username, password }) }),
+  authLogout: (token: string) => request<Record<string, any>>("/api/platform/auth/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) }),
+  authMode: (enabled: boolean) => request<Record<string, any>>("/api/platform/auth/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }) }),
+  users: (enterpriseId: string) => request<{ items: Array<Record<string, any>>; roles: Record<string, string> }>(`/api/platform/users${qs({ enterprise_id: enterpriseId })}`),
+  createUser: (body: Record<string, unknown>) => request<Record<string, any>>("/api/platform/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  updateUser: (id: string, body: Record<string, unknown>) => request<Record<string, any>>(`/api/platform/users/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteUser: (id: string) => request<Record<string, any>>(`/api/platform/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
   parcelDetail: (id: string) => request<Parcel & { documents: PlatformDocument[]; memory: MemoryEntry[]; observations: Observation[]; fields: Field[]; total_cost: number }>(`/api/platform/parcels/${encodeURIComponent(id)}`),
   createParcel: (enterpriseId: string, body: Record<string, unknown>) => request<Parcel>(`/api/platform/parcels${qs({ enterprise_id: enterpriseId })}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   updateParcel: (id: string, body: Record<string, unknown>) => request<Parcel>(`/api/platform/parcels/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   equipment: (enterpriseId: string, category = "") => request<{ items: Equipment[]; categories: Record<string, string>; states: Record<string, string> }>(`/api/platform/equipment${qs({ enterprise_id: enterpriseId, category })}`),
-  equipmentDetail: (id: string) => request<Equipment>(`/api/platform/equipment/${encodeURIComponent(id)}`),
+  equipmentDetail: (id: string) => request<Equipment & { timeline?: ContextEvent[] }>(`/api/platform/equipment/${encodeURIComponent(id)}`),
   createEquipment: (enterpriseId: string, body: Record<string, unknown>) => request<Equipment>(`/api/platform/equipment${qs({ enterprise_id: enterpriseId })}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   updateEquipment: (id: string, body: Record<string, unknown>) => request<Equipment>(`/api/platform/equipment/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   addMaintenance: (id: string, body: Record<string, unknown>) => request(`/api/platform/equipment/${encodeURIComponent(id)}/maintenance`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
@@ -346,16 +411,25 @@ export const pl = {
   pgTest: (body: Record<string, unknown>) => request<{ ok: boolean; error?: string; version?: string; detail?: string }>("/api/platform/integrations/postgres/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   pgSave: (body: Record<string, unknown>) => request<Record<string, any>>("/api/platform/integrations/postgres/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   pgSwitch: (mode: string) => request<Record<string, any>>("/api/platform/integrations/postgres/switch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode }) }),
-  pgMigrate: () => request<Record<string, any>>("/api/platform/integrations/postgres/migrate", { method: "POST" }),
+  pgMigrate: (preview = false) => request<Record<string, any>>(`/api/platform/integrations/postgres/migrate${qs({ preview })}`, { method: "POST" }),
   pgBackup: () => request<Record<string, any>>("/api/platform/integrations/postgres/backup", { method: "POST" }),
   oneCStatus: (enterpriseId: string) => request<Record<string, any>>(`/api/platform/integrations/1c${qs({ enterprise_id: enterpriseId })}`),
   oneCConfig: (body: Record<string, unknown>) => request<Record<string, any>>("/api/platform/integrations/1c/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   oneCTest: (enterpriseId: string) => request<{ ok: boolean; detail: string }>("/api/platform/integrations/1c/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enterprise_id: enterpriseId }) }),
   oneCStandSeed: (enterpriseId: string) => request<{ ok: boolean; rows: number; note: string }>("/api/platform/integrations/1c/stand/seed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enterprise_id: enterpriseId }) }),
-  oneCExport: (enterpriseId: string, entity: string, format: string, confirm: boolean) => request<Record<string, any>>(`/api/platform/integrations/1c/export${qs({ enterprise_id: enterpriseId, entity, format, confirm })}`),
-  oneCImportPreview: (enterpriseId: string, entity: string) => request<Record<string, any>>("/api/platform/integrations/1c/import/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enterprise_id: enterpriseId, entity }) }),
+  oneCExport: (enterpriseId: string, entity: string, format: string, confirm: boolean, profileId = "", selectedIds = "") => request<Record<string, any>>(`/api/platform/integrations/1c/export${qs({ enterprise_id: enterpriseId, entity, format, confirm, profile_id: profileId, selected_ids: selectedIds })}`),
+  oneCImportPreview: (enterpriseId: string, entity: string, profileId = "") => request<Record<string, any>>("/api/platform/integrations/1c/import/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enterprise_id: enterpriseId, entity, profile_id: profileId }) }),
   oneCImportConfirm: (enterpriseId: string, previewId: string) => request<Record<string, any>>("/api/platform/integrations/1c/import/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enterprise_id: enterpriseId, preview_id: previewId }) }),
+  oneCProfileSave: (body: Record<string, unknown>) => request<Record<string, any>>("/api/platform/integrations/1c/profiles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  oneCProfileDelete: (id: string, enterpriseId: string) => request<Record<string, any>>(`/api/platform/integrations/1c/profiles/${encodeURIComponent(id)}${qs({ enterprise_id: enterpriseId })}`, { method: "DELETE" }),
   journal: (enterpriseId: string) => request<{ items: Array<Record<string, any>> }>(`/api/platform/integrations/journal${qs({ enterprise_id: enterpriseId })}`),
   boxStatus: () => request<BoxStatus>("/api/platform/box/status"),
-  boxBackup: () => request<{ name: string; bytes: number; path: string }>("/api/platform/box/backup", { method: "POST" }),
+  boxBackup: (note = "") => request<{ name: string; bytes: number; path: string; sha256?: string }>("/api/platform/box/backup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note }) }),
+  boxEvents: (enterpriseId = "") => request<{ items: Array<Record<string, any>> }>(`/api/platform/box/events${qs({ enterprise_id: enterpriseId })}`),
+  boxSchedule: (body: Record<string, unknown>) => request<Record<string, any>>("/api/platform/box/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  boxVerify: (name: string) => request<Record<string, any>>("/api/platform/box/backups/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }),
+  boxRestore: (name: string, newName: string) => request<Record<string, any>>("/api/platform/box/backups/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, new_name: newName }) }),
 };
+
+export type SearchHit = { type: string; type_label: string; id: string; title: string; subtitle: string; date: string; section: string; tab: string; item: string };
+export type ContextEvent = { date: string; kind: string; kind_label: string; title: string; detail: string; source_id: string; route?: { section: string; tab: string; item: string } };

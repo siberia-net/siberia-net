@@ -1,5 +1,20 @@
 # CHANGELOG KARDON
 
+## 3.0.0-rc.2 — 2026-12-16 · Genesis Edition (локальный кандидат, не опубликован)
+
+- **Артефакт:** `KARDON_3.0.0-rc.2_x64-full-setup.exe` — **452 750 819 байт (431,78 МиБ)**, SHA-256 `A63375566F2A4A2C042E0335AF0C1C34D9C186AC883B315FB0B3B1DC6B42809D`; установщики 2.0.0/2.0.1/3.0.0-rc.1 сохранены; GitHub Release не публиковался. Authenticode/updater-ключ отсутствуют.
+- **PostgreSQL реально проверен:** изолированный PostgreSQL 16.2 без установки в систему — схема, все основные сущности, русский FTS, миграция SQLite→PostgreSQL с предпросмотром/копией SQLite и без перезаписи, backup/verify/restore, возврат на SQLite.
+- **Knowledge Core:** контекстная хронология field/equipment/parcel/department (`/knowledge/context`, timeline в карточках), фильтры памяти по автору/датам/источнику, глобальный поиск `/search` и `Ctrl+K`, передача опыта `/knowledge/handover` + PDF, дубликаты SHA-256/Jaccard без автоудаления.
+- **Пакетный импорт:** `/import/batch/preview|confirm`, ZIP/несколько файлов, отчёт, журнал `/import/jobs`, отмена пакета без удаления исходников; адаптеры `/adapters*` (встроенные + JSON-контракт).
+- **Профили и сценарии:** поле `profile` у предприятия, скрытие ненужных разделов/показателей, 6 демо-сценариев на общих материалах, удаление учебных данных `/demo/remove`; исправлен сброс демо, не затрагивающий FTS реальных предприятий.
+- **Экономика земли:** `economics_json`, `/land/economics`, сравнение и чувствительность ±20% в интерфейсе участка.
+- **Пользователи и роли (опционально):** `platform_users/platform_sessions/platform_system_events`, scrypt, токены, middleware `corporate_guard`, роли owner/admin/agronomist/engineer/economist/observer.
+- **1С:** профили обмена `/integrations/1c/profiles`, маппинг, валидация строк, частичный повтор, выгрузка выбранных записей.
+- **BOX:** `platform_import_jobs`, журнал событий, расписание копий, verify/restore в новое предприятие, `export/bundle` (KARDON Farm Archive 1.0), готовность/диск; Docker Compose/Dockerfile (не проверялись без Docker); концепция Start/Pro/Enterprise + SVG.
+- **Визуал:** восстановлены и адаптированы из v2.0.1 LivingField, CommandPalette, GeoMap/Leaflet, TerrainViewer (PLY), исходники MapWorkbench/LocalImagery/TerrainPanel; восстановлен пакет leaflet/@types/leaflet; сохранена тёмная минеральная дизайн-система и адаптивность.
+- **Проверки:** pytest **222 passed** (+3 `tests/test_genesis_api.py`), ruff/tsc чисто; реальный PostgreSQL-пробник; Playwright 0 ошибок консоли, mobile −10 px; frozen sidecar финального установщика прошёл Genesis-сценарии, диагностику «Томат», XLSX, 1С стенд, BOX/restore/bundle; чистая установка 2118 файлов, 384 404 185 байт, удаление код 0; v1.5.2 не изменена.
+- **Документация:** `TECH_QA`, `PILOT_GUIDE`, `BOX_CONCEPT`, `ADAPTERS`, `RESEARCH_JOURNAL`, `DEV_INFRA`, `DEFENSE_GUIDE`/`DEMO_SCRIPT_3.0`/`FORMATS`/`BOX`/`COMPETITORS` обновлены; `docs/releases/KARDON-3.0.0-rc.2.md`.
+
 ## 3.0.0-rc.1 — 2026-12-15 · KARDON Platform (локальный кандидат, не опубликован)
 
 Переход к открытой локальной операционной платформе сельскохозяйственного предприятия.
