@@ -3,7 +3,7 @@ from __future__ import annotations
 import secrets
 
 from shapely.geometry import Polygon
-
+from research.security.fuse import SafetyFuse
 from kardon.core.schemas import Command, DRONE_STATUSES, DroneState
 from research.security.anomaly import AnomalyDetector
 from research.security.audit import AuditLog
@@ -36,6 +36,14 @@ class SwarmEngine:
         self.detector = AnomalyDetector(max_speed=speed)
         self.audit = AuditLog()
         self.trust = trust or TrustManager()
+        self.fuse = SafetyFuse(
+            trust=self.trust,
+            auth=self.auth,
+            anomaly=self.detector,
+            consensus=None,     
+            audit=self.audit,
+            ttl_ticks=10,
+        )
 
     def start_mission(self, polygon_coords: list[tuple[float, float]], step: float = 0.01) -> int:
         waypoints = generate_grid(polygon_coords, step)
@@ -48,6 +56,20 @@ class SwarmEngine:
         return len(waypoints)
 
     def send_command(self, cmd: Command, action: str = 'goto') -> bool:
+        ok_fuse, fuse_reason = self.fuse.validate_command(cmd, self.tick)
+        if not ok_fuse:
+            self.audit.record(
+                self.tick,
+                'command_rejected',
+                {
+                    'drone_id': cmd.drone_id,
+                    'tick': cmd.tick,
+                    'reason': fuse_reason,
+                    'action': action,
+                },
+            )
+            return False
+
         for d in self.drones:
             if d.drone_id == cmd.drone_id:
                 if not self.trust.can_execute(cmd.drone_id, action):
@@ -100,6 +122,7 @@ class SwarmEngine:
             raise KeyError(f'unknown drone_id: {drone_id}')
 
         self.trust.reset_drone(drone_id)
+        self.fuse.reset(drone_id, self.tick)
         if drone.status == 'compromised':
             drone.status = 'active'
             self.detector._last_state[drone_id] = drone.get_state(self.tick)
@@ -132,24 +155,21 @@ class SwarmEngine:
         self.tick += 1
         prev_statuses = [d.status for d in self.drones]
         states = []
+        
         for drone in self.drones:
             state = drone.move(self.tick)
-            if drone.status != 'compromised' and self.detector.check(state):
-                drone.status = 'compromised'
-                score = self.trust.penalize(drone.drone_id, 'gps_jump')
-                state = drone.get_state(self.tick)
-                self.audit.record(
-                    self.tick,
-                    'anomaly_detected',
-                    {
-                        'drone_id': drone.drone_id,
-                        'reason': 'gps_jump',
-                        'trust_score': score,
-                        'trust_level': self.trust.get_level(drone.drone_id),
-                    },
-                )
-            elif drone.status in ('active', 'charging'):
-                self.trust.reward_clean_tick(drone.drone_id)
+            if drone.status != 'compromised':
+                alive = self.fuse.check_state(state)
+                if not alive:
+                    drone.status = 'compromised'
+                    prev_route = list(drone.route)
+                    drone.route = []
+                    if prev_route:
+                        self.pending_waypoints.extend(prev_route)
+                    state = drone.get_state(self.tick)
+                else:
+                    self.trust.reward_clean_tick(drone.drone_id)
+                    self.fuse.heartbeat(drone.drone_id, self.tick)
             states.append(state)
 
         status_changed = any(prev != d.status for prev, d in zip(prev_statuses, self.drones))
