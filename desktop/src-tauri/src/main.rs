@@ -413,18 +413,22 @@ fn run_setup(app: &mut tauri::App) -> Result<(), String> {
     } else {
         exe_dir.clone()
     };
-    let bundled_models = resource_dir
-        .join("kardon-server")
-        .join("_internal")
-        .join("models");
-    let models_dir = if portable {
-        exe_dir.join("models")
-    } else if exe_dir.join("models").exists() {
+    // Tauri stores resources either under <resource_dir>/resources or directly
+    // under <resource_dir>/kardon-server. In portable mode use an explicit
+    // exe_dir/models only when it exists; otherwise fall back to the models
+    // bundled inside the sidecar (installed portable launch).
+    let bundled_models = [
+        resource_dir.join("resources").join("kardon-server").join("_internal").join("models"),
+        resource_dir.join("kardon-server").join("_internal").join("models"),
+    ]
+    .into_iter()
+    .find(|path| path.is_dir());
+    let models_dir = if exe_dir.join("models").exists() {
         exe_dir.join("models")
     } else if resource_dir.join("models").exists() {
         resource_dir.join("models")
-    } else if bundled_models.exists() {
-        bundled_models
+    } else if let Some(bundled) = bundled_models {
+        bundled
     } else if cfg!(debug_assertions) && repo.join("models").exists() {
         repo.join("models")
     } else {

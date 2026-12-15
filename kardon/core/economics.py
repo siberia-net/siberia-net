@@ -57,6 +57,26 @@ LIMITATIONS = [
     "Записи обслуживания техники в KARDON не привязаны к конкретному полю и показаны как измеренный контекст хозяйства.",
 ]
 
+SENSITIVITY_METRICS = {
+    "survey_cost": "Стоимость обследований поля, ₽",
+    "cost_per_ha": "Стоимость обследований на гектар, ₽/га",
+    "prevented_base": "Предотвратимые потери, базовый сценарий, ₽",
+    "net_benefit": "Условная выгода: предотвратимые потери минус стоимость обследований, ₽",
+}
+
+SENSITIVITY_AXES = {
+    "labor_rate_rub_h": "Ставка труда, ₽/ч",
+    "field_hours_per_survey": "Полевые часы на обследование, ч",
+    "travel_hours_per_survey": "Дорога на обследование, ч",
+    "travel_cost_rub_per_survey": "Транспорт на обследование, ₽",
+    "kardon_processing_hours_per_survey": "Обработка в KARDON, ч/обследование",
+    "kardon_cost_rub_per_field": "Стоимость KARDON на поле, ₽",
+    "market_price_rub_t": "Цена продукции, ₽/т",
+    "expected_yield_t_ha": "Ожидаемая урожайность, т/га",
+    "loss_pct_base": "Потери без мониторинга — базово, %",
+    "response_effectiveness_pct": "Доля предотвращаемых потерь, %",
+}
+
 
 def _load_store() -> dict[str, Any]:
     try:
@@ -148,17 +168,28 @@ def _surveys_for_field(field: dict[str, Any], observations: list[dict[str, Any]]
     return len(days)
 
 
-def calculate_field(field: dict[str, Any], *, field_id: str | None = None) -> dict[str, Any]:
-    fid = str(field.get("field_id") or field_id or "")
-    area = max(0.0, float(field.get("area_ha") or 0))
+def _context(field: dict[str, Any], fid: str) -> dict[str, Any]:
     observations = agro_store.list_observations(1000, fid or None)
+    surveys = _surveys_for_field(field, observations)
+    service = _service_totals()
+    assumptions = get_assumptions(fid or None)
+    return {
+        "observations": observations,
+        "surveys": surveys,
+        "service": service,
+        "assumptions": assumptions,
+    }
+
+
+def _compute(field: dict[str, Any], fid: str, assumptions: dict[str, float], context: dict[str, Any]) -> dict[str, Any]:
+    observations = context["observations"]
+    surveys = context["surveys"]
+    service = context["service"]
+    area = max(0.0, float(field.get("area_ha") or 0))
     confirmed = [o for o in observations if o.get("review_status") in ("confirmed", "corrected")]
     pending = [o for o in observations if o.get("review_status") in ("pending", "deferred", "needs_survey")]
     corrected = [o for o in observations if o.get("review_status") == "corrected"]
     rejected = [o for o in observations if o.get("review_status") == "rejected"]
-    surveys = _surveys_for_field(field, observations)
-    service = _service_totals()
-    assumptions = get_assumptions(fid or None)
 
     labor_rate = assumptions["labor_rate_rub_h"]
     field_hours = assumptions["field_hours_per_survey"]
@@ -169,7 +200,9 @@ def calculate_field(field: dict[str, Any], *, field_id: str | None = None) -> di
     kardon_cost = assumptions["kardon_cost_rub_per_field"]
     planned = assumptions["planned_cost_rub"]
 
-    survey_labor = (field_hours + travel_hours) * labor_rate * surveys
+    field_labor = field_hours * labor_rate * surveys
+    travel_labor = travel_hours * labor_rate * surveys
+    survey_labor = field_labor + travel_labor
     survey_travel = travel_cost * surveys
     processing_labor = kardon_hours * labor_rate * surveys
     manual_processing_cost = manual_hours * labor_rate * surveys
@@ -236,6 +269,8 @@ def calculate_field(field: dict[str, Any], *, field_id: str | None = None) -> di
         "assumption_labels": ASSUMPTION_LABELS,
         "assumptions_meta": assumptions_meta,
         "survey_cost": {
+            "field_labor_rub": round(field_labor, 2),
+            "travel_labor_rub": round(travel_labor, 2),
             "labor_rub": round(survey_labor, 2),
             "travel_rub": round(survey_travel, 2),
             "processing_rub": round(processing_labor, 2),
@@ -271,11 +306,103 @@ def calculate_field(field: dict[str, Any], *, field_id: str | None = None) -> di
     }
 
 
+def calculate_field(field: dict[str, Any], *, field_id: str | None = None) -> dict[str, Any]:
+    fid = str(field.get("field_id") or field_id or "")
+    context = _context(field, fid)
+    return _compute(field, fid, context["assumptions"], context)
+
+
 def field_economics(field_id: str) -> dict[str, Any] | None:
     field = agro_store.get_field(field_id)
     if field is None:
         return None
     return calculate_field(field, field_id=field_id)
+
+
+def _sensitivity_range(key: str, base: float) -> tuple[float, float]:
+    if key in {"loss_pct_conservative", "loss_pct_base", "loss_pct_optimistic"}:
+        low = max(0.0, base * 0.2)
+        high = min(100.0, max(base * 3.0, 5.0))
+        return low, high
+    if key == "response_effectiveness_pct":
+        return max(0.0, base * 0.4), min(100.0, max(base * 1.6, 20.0))
+    if key == "kardon_cost_rub_per_field":
+        return 0.0, max(base * 2.0, 20000.0)
+    if key == "travel_cost_rub_per_survey":
+        return 0.0, max(base * 2.0, 1600.0)
+    if base <= 0:
+        return 0.0, 1.0
+    return base * 0.5, base * 1.5
+
+
+def sensitivity(
+    field_id: str,
+    *,
+    x_key: str,
+    y_key: str,
+    metric: str = "survey_cost",
+    steps: int = 13,
+) -> dict[str, Any] | None:
+    """Two-factor sensitivity grid computed by the same economics formulas."""
+    if x_key not in SENSITIVITY_AXES or y_key not in SENSITIVITY_AXES:
+        raise ValueError("Неизвестный параметр чувствительности.")
+    if metric not in SENSITIVITY_METRICS:
+        raise ValueError("Неизвестный показатель чувствительности.")
+    if x_key == y_key:
+        raise ValueError("Выберите два разных параметра.")
+    field = agro_store.get_field(field_id)
+    if field is None:
+        return None
+    fid = str(field.get("field_id") or field_id)
+    context = _context(field, fid)
+    base_assumptions = context["assumptions"]
+    steps = max(5, min(25, int(steps)))
+    x_low, x_high = _sensitivity_range(x_key, base_assumptions[x_key])
+    y_low, y_high = _sensitivity_range(y_key, base_assumptions[y_key])
+
+    def linspace(low: float, high: float, count: int) -> list[float]:
+        if count <= 1 or high == low:
+            return [round(low, 4)] * count
+        return [round(low + (high - low) * index / (count - 1), 4) for index in range(count)]
+
+    x_values = linspace(x_low, x_high, steps)
+    y_values = linspace(y_low, y_high, steps)
+    grid: list[list[float]] = []
+    for y_value in y_values:
+        row: list[float] = []
+        for x_value in x_values:
+            assumptions = {**base_assumptions, x_key: x_value, y_key: y_value}
+            computed = _compute(field, fid, assumptions, context)
+            if metric == "survey_cost":
+                value = computed["survey_cost"]["total_rub"]
+            elif metric == "cost_per_ha":
+                value = computed["survey_cost"]["per_ha_rub"] or 0.0
+            elif metric == "prevented_base":
+                base = next(item for item in computed["loss_scenarios"] if item["id"] == "base")
+                value = base["prevented_loss_rub"]
+            else:
+                base = next(item for item in computed["loss_scenarios"] if item["id"] == "base")
+                value = base["prevented_loss_rub"] - computed["survey_cost"]["total_rub"]
+            row.append(round(float(value), 2))
+        grid.append(row)
+    flat = [cell for row in grid for cell in row]
+    return {
+        "field_id": fid,
+        "x": {"key": x_key, "label": SENSITIVITY_AXES[x_key], "values": x_values},
+        "y": {"key": y_key, "label": SENSITIVITY_AXES[y_key], "values": y_values},
+        "metric": {"key": metric, "label": SENSITIVITY_METRICS[metric], "values": grid},
+        "min": min(flat) if flat else 0.0,
+        "max": max(flat) if flat else 0.0,
+        "base": {
+            "x": base_assumptions[x_key],
+            "y": base_assumptions[y_key],
+        },
+        "note": (
+            "Сетка рассчитана существующим экономическим ядром при прочих неизменных допущениях. "
+            "Это сценарный расчёт, а не измерение и не гарантия эффекта."
+        ),
+        "limitations": LIMITATIONS,
+    }
 
 
 def farm_economics() -> dict[str, Any]:

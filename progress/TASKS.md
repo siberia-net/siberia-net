@@ -72,3 +72,24 @@
 | C-011 | Публикация GitHub Release 2.0.0-rc.3 | P1 | BLOCKED | требуется разрешение владельца |
 | C-012 | Реальная валидация агрономами и собственные полевые фото | P0 | BLOCKED | нет данных/доступа |
 | C-013 | Authenticode-сертификат и ключ updater | P1 | BLOCKED | нет сертификата/ключа |
+
+## KARDON 2.0.0 FINAL
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| F-001 | Полный комплект моделей и манифест `release-manifest.json` | P0 | VERIFIED | `model_pack.verify` ok: 8 компонентов, 533,8 МБ, 0 mismatch |
+| F-002 | Full Offline Installer (sidecar + WebView2 Offline + модели) | P0 | VERIFIED | `KARDON_2.0.0_x64-full-setup.exe`, чистая установка/запуск/удаление |
+| F-003 | Первый запуск «KARDON готов к работе» | P0 | VERIFIED | Playwright + установленный sidecar: `mode=ready`, все checks ok |
+| F-004 | Полевая EfficientNet-B0 PlantDoc Clean | P0 | VERIFIED | val macro-F1 0.7079; тест 0.7032 / 0.6834; T=0.9166; pytest |
+| F-005 | PlantVillage Clean (dHash≤8, group-disjoint, переобучение) | P0 | VERIFIED | 44 732 фото, split 28 963/6 820/8 949, 0 пересечений; 0.9921 / 0.9890 |
+| F-006 | KARDON Charts + 3D-чувствительность + 3D-PCA | P1 | VERIFIED | tsc/knip, Playwright 24/24, 0 console errors, скриншоты |
+| F-007 | Экономика: водопад, структура, сценарии, чувствительность, поля | P1 | VERIFIED | `/sensitivity` API + Playwright + PDF графики |
+| F-008 | BioLab: ДИ, распределения, forest, корреляции, PCA, маски | P1 | VERIFIED | pytest, SciPy-сверка, overlay PNG, Playwright |
+| F-009 | ML-аналитика (risk–coverage, reliability, confusion, per-class) | P1 | VERIFIED | API `/api/agro/model`, Playwright, калибровка |
+| F-010 | Динамика полей и обзор с демо-профилем | P1 | VERIFIED | Playwright, скриншоты |
+| F-011 | PDF-графики в светлой теме | P1 | VERIFIED | PDF экономики/BioLab содержат графики; pytest PDF |
+| F-012 | Исправление портативного выбора каталога моделей (Rust) | P0 | VERIFIED | установленный запуск portable: модели найдены, health ok |
+| F-013 | Обновление rc.3 → 2.0.0 без потери данных | P0 | VERIFIED | маркерное поле и setup.json сохранены после установки 2.0.0 |
+| F-014 | Публикация GitHub Release 2.0.0 | P1 | BLOCKED | требуется разрешение владельца |
+| F-015 | Authenticode и приватный ключ updater | P1 | BLOCKED | нет сертификата/ключа |
+| F-016 | Полевая валидация агрономами и собственные данные хозяйства | P0 | BLOCKED | нет доступа/данных |

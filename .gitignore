@@ -29,6 +29,7 @@ venv/
 *.mov
 models/*
 !models/registry.json
+!models/release-manifest.json
 !models/README.md
 !models/model_cards/
 !models/model_cards/**

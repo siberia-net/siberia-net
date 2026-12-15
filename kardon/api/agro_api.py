@@ -574,6 +574,12 @@ def model_info() -> dict[str, object]:
             'manifest_version': raw.get('manifest_version'),
             'manifest_digest': raw.get('manifest_digest'),
             'split': raw.get('split'),
+            'best_val_macro_f1': raw.get('best_val_macro_f1'),
+            'epochs': raw.get('epochs'),
+            'class_names': raw.get('classes', []),
+            'per_class': raw.get('per_class') or {},
+            'confusion': raw.get('confusion') or [],
+            'history': raw.get('history') or [],
         }
     calibration: dict[str, object] | None = None
     calibration_path = directory / 'calibration.json'

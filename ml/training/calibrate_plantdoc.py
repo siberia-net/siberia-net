@@ -209,6 +209,35 @@ def risk_coverage(probabilities: np.ndarray, labels: np.ndarray,
     return rows
 
 
+def reliability_bins(
+    probabilities: np.ndarray,
+    labels: np.ndarray,
+    n_bins: int = 10,
+) -> list[dict[str, Any]]:
+    confidence = probabilities.max(axis=1)
+    correct = probabilities.argmax(axis=1) == labels
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    rows: list[dict[str, Any]] = []
+    for index in range(n_bins):
+        low, high = float(edges[index]), float(edges[index + 1])
+        if index == n_bins - 1:
+            mask = (confidence >= low) & (confidence <= high)
+        else:
+            mask = (confidence >= low) & (confidence < high)
+        count = int(mask.sum())
+        accuracy = round(float(correct[mask].mean()), 4) if count else None
+        mean_conf = round(float(confidence[mask].mean()), 4) if count else None
+        rows.append({
+            'low': round(low, 2),
+            'high': round(high, 2),
+            'count': count,
+            'accuracy': accuracy,
+            'confidence': mean_conf,
+            'gap': round(accuracy - mean_conf, 4) if accuracy is not None and mean_conf is not None else None,
+        })
+    return rows
+
+
 def band_accuracy(probabilities: np.ndarray, labels: np.ndarray) -> list[dict[str, Any]]:
     confidence = probabilities.max(axis=1)
     correct = probabilities.argmax(axis=1) == labels
@@ -284,6 +313,7 @@ def main() -> int:
             'test_images': len(test_labels),
             'selective': cal_test['selective'],
             'risk_coverage': risk_coverage(cal_probs, test_labels),
+            'reliability': reliability_bins(cal_probs, test_labels),
             'band_accuracy': band_accuracy(cal_probs, test_labels),
             'errors': int((cal_probs.argmax(axis=1) != test_labels).sum()),
         },

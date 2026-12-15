@@ -2,6 +2,33 @@
 
 Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
 
+
+## 2026-12-15 · KARDON 2.0.0 FINAL: Full Offline Installer, EfficientNet-B0, PlantVillage Clean, KARDON Charts
+
+- Собрана финальная локальная сборка 2.0.0: `KARDON_2.0.0_x64-full-setup.exe`
+  (934683158 байт / 891.38 МиБ, SHA-256 `0F4643E801EC98D43F5A00AAF7CA6CF5118720F513E9ADED674CD8FFAF2F5CB7`),
+  WebView2 Offline Installer, sidecar со всей средой и комплект моделей 533,8 МБ
+  (`models/release-manifest.json`, 8 компонентов: EfficientNet-B0 PlantDoc Clean,
+  PlantVillage Clean, RexNet wildfire, ViT fire/smoke, RetinaNet, YOLOS-tiny,
+  PP-OCRv5 Cyrillic + RapidOCR). GitHub Release не публиковался.
+- ML: `plantdoc-efficientnet-b0-clean` — val macro-F1 0.7079, тест accuracy 0.7032
+  (95% ДИ 0.6618–0.7415), macro-F1 0.6834, T=0.9166; PlantVillage Clean — 44 732 фото
+  (28 963/6 820/8 949, 0 пересечений групп), accuracy 0.9921, macro-F1 0.9890, T=0.5494.
+  Исторические модели и leaky-метрики сохранены отдельно; STATE_SCHEMA = 3.
+- KARDON Charts: собственные SVG-графики (`frontend/src/charts/core.tsx`) с подсказками,
+  анимацией, экспортом SVG/PNG/CSV; lazy 3D (`plots3d.tsx`, three/R3F) — поверхность
+  чувствительности экономики и 3D-PCA; экономика (водопад/структура/сценарии/
+  чувствительность/сравнение полей), BioLab (динамика с ДИ, распределения, forest,
+  корреляции, PCA, маски-морфометрия), ML-аналитика, динамика полей, обзор, PDF-графики.
+- Первый запуск: `bundle_readiness` + экран «KARDON готов к работе». Исправлен Rust
+  выбор models_dir в портативном установленном режиме.
+- Проверки: pytest 213 passed, ruff/vulture/knip/tsc чисто,
+  Playwright 25/25, sidecar smoke (старт
+  1.65 с, RSS 113.6 МБ), чистая установка/запуск
+  без окружений/удаление, обновление rc.3→2.0.0 с сохранением данных; основная
+  установка v1.5.2 не тронута. Документация: ML_EVALUATION, ARCHITECTURE, ALGORITHMS,
+  DEVELOPMENT, PERFORMANCE, TEAM_CONTRIBUTION, OSS_DECISIONS, DEMO_SCRIPT, USER_GUIDE,
+  README, CHANGELOG, THIRD_PARTY, release notes 2.0.0.
 ## 2026-12-15 · KARDON 2.0.0-rc.2: калибровка ML, статистика BioLab, динамика поля, перенос проекта
 
 - ML: исправлен ONNX-препроцессинг (aspect-preserving Resize+Crop как в torchvision);

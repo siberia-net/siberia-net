@@ -1,0 +1,1013 @@
+{
+  "model": "plantvillage-mobilenetv3-clean",
+  "dataset": "plantvillage-clean",
+  "manifest_digest": "40af9cd8213955033c85bb61be009504dcb22803b992388b77182507fb7efdf1",
+  "license": "CC-BY-4.0",
+  "protocol": "Temperature Scaling fitted on validation only (group-disjoint plantvillage-clean@clean-groups-dhash8-2026-12-15); evaluated on independent test",
+  "val_images": 6820,
+  "test_images": 8949,
+  "temperature": 0.5494,
+  "accuracy_ci95": [
+    0.99,
+    0.9937
+  ],
+  "validation": {
+    "raw": {
+      "accuracy": 0.9935,
+      "nll": 0.0869,
+      "brier": 0.0187,
+      "mean_confidence": 0.9304,
+      "ece": {
+        "ece": 0.0631,
+        "bins": [
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "images": 7,
+            "confidence": 0.2621,
+            "accuracy": 0.7143
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "images": 16,
+            "confidence": 0.3494,
+            "accuracy": 0.9375
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "images": 28,
+            "confidence": 0.4657,
+            "accuracy": 0.7143
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "images": 57,
+            "confidence": 0.5479,
+            "accuracy": 0.807
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "images": 72,
+            "confidence": 0.652,
+            "accuracy": 0.8889
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "images": 162,
+            "confidence": 0.7579,
+            "accuracy": 0.9753
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "images": 745,
+            "confidence": 0.8648,
+            "accuracy": 0.9919
+          },
+          {
+            "low": 0.9,
+            "high": 1.0,
+            "images": 5733,
+            "confidence": 0.9558,
+            "accuracy": 0.9993
+          }
+        ]
+      },
+      "selective": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.9925,
+          "accepted": 6769,
+          "accuracy": 0.9951,
+          "abstained": 51
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.9881,
+          "accepted": 6739,
+          "accuracy": 0.9961,
+          "abstained": 81
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9842,
+          "accepted": 6712,
+          "accuracy": 0.9967,
+          "abstained": 108
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9736,
+          "accepted": 6640,
+          "accuracy": 0.9979,
+          "abstained": 180
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.9499,
+          "accepted": 6478,
+          "accuracy": 0.9985,
+          "abstained": 342
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.8406,
+          "accepted": 5733,
+          "accuracy": 0.9993,
+          "abstained": 1087
+        }
+      ]
+    },
+    "calibrated": {
+      "accuracy": 0.9935,
+      "nll": 0.025,
+      "brier": 0.011,
+      "mean_confidence": 0.9936,
+      "ece": {
+        "ece": 0.0018,
+        "bins": [
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "images": 6,
+            "confidence": 0.4765,
+            "accuracy": 0.6667
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "images": 20,
+            "confidence": 0.5564,
+            "accuracy": 0.75
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "images": 20,
+            "confidence": 0.6539,
+            "accuracy": 0.7
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "images": 19,
+            "confidence": 0.757,
+            "accuracy": 0.6316
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "images": 44,
+            "confidence": 0.8526,
+            "accuracy": 0.8182
+          },
+          {
+            "low": 0.9,
+            "high": 1.0,
+            "images": 6711,
+            "confidence": 0.998,
+            "accuracy": 0.9976
+          }
+        ]
+      },
+      "selective": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.9991,
+          "accepted": 6814,
+          "accuracy": 0.9938,
+          "abstained": 6
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.9979,
+          "accepted": 6806,
+          "accuracy": 0.9941,
+          "abstained": 14
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9962,
+          "accepted": 6794,
+          "accuracy": 0.9946,
+          "abstained": 26
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9933,
+          "accepted": 6774,
+          "accuracy": 0.9954,
+          "abstained": 46
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.9905,
+          "accepted": 6755,
+          "accuracy": 0.9964,
+          "abstained": 65
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.984,
+          "accepted": 6711,
+          "accuracy": 0.9976,
+          "abstained": 109
+        }
+      ]
+    }
+  },
+  "test": {
+    "raw": {
+      "accuracy": 0.9921,
+      "nll": 0.0884,
+      "brier": 0.0197,
+      "mean_confidence": 0.9287,
+      "ece": {
+        "ece": 0.0633,
+        "bins": [
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "images": 4,
+            "confidence": 0.1657,
+            "accuracy": 0.25
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "images": 9,
+            "confidence": 0.2474,
+            "accuracy": 0.7778
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "images": 21,
+            "confidence": 0.333,
+            "accuracy": 0.619
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "images": 45,
+            "confidence": 0.4567,
+            "accuracy": 0.6444
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "images": 65,
+            "confidence": 0.5541,
+            "accuracy": 0.8
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "images": 126,
+            "confidence": 0.6564,
+            "accuracy": 0.9127
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "images": 232,
+            "confidence": 0.7575,
+            "accuracy": 0.9655
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "images": 960,
+            "confidence": 0.8645,
+            "accuracy": 0.9917
+          },
+          {
+            "low": 0.9,
+            "high": 1.0,
+            "images": 7487,
+            "confidence": 0.9558,
+            "accuracy": 0.9997
+          }
+        ]
+      },
+      "selective": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.9912,
+          "accepted": 8870,
+          "accuracy": 0.9953,
+          "abstained": 79
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.9879,
+          "accepted": 8841,
+          "accuracy": 0.9963,
+          "abstained": 108
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9839,
+          "accepted": 8805,
+          "accuracy": 0.9967,
+          "abstained": 144
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9698,
+          "accepted": 8679,
+          "accuracy": 0.9979,
+          "abstained": 270
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.9439,
+          "accepted": 8447,
+          "accuracy": 0.9988,
+          "abstained": 502
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.8366,
+          "accepted": 7487,
+          "accuracy": 0.9997,
+          "abstained": 1462
+        }
+      ]
+    },
+    "calibrated": {
+      "accuracy": 0.9921,
+      "nll": 0.0242,
+      "brier": 0.012,
+      "mean_confidence": 0.9926,
+      "ece": {
+        "ece": 0.0013,
+        "bins": [
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "images": 1,
+            "confidence": 0.225,
+            "accuracy": 0.0
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "images": 5,
+            "confidence": 0.3586,
+            "accuracy": 0.6
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "images": 7,
+            "confidence": 0.458,
+            "accuracy": 0.5714
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "images": 25,
+            "confidence": 0.5581,
+            "accuracy": 0.52
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "images": 25,
+            "confidence": 0.6485,
+            "accuracy": 0.44
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "images": 44,
+            "confidence": 0.7534,
+            "accuracy": 0.7727
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "images": 65,
+            "confidence": 0.8559,
+            "accuracy": 0.8615
+          },
+          {
+            "low": 0.9,
+            "high": 1.0,
+            "images": 8777,
+            "confidence": 0.9979,
+            "accuracy": 0.9977
+          }
+        ]
+      },
+      "selective": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.9985,
+          "accepted": 8936,
+          "accuracy": 0.9927,
+          "abstained": 13
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.9977,
+          "accepted": 8928,
+          "accuracy": 0.9931,
+          "abstained": 21
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9958,
+          "accepted": 8911,
+          "accuracy": 0.9941,
+          "abstained": 38
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.993,
+          "accepted": 8886,
+          "accuracy": 0.9956,
+          "abstained": 63
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.988,
+          "accepted": 8842,
+          "accuracy": 0.9967,
+          "abstained": 107
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.9808,
+          "accepted": 8777,
+          "accuracy": 0.9977,
+          "abstained": 172
+        }
+      ]
+    }
+  },
+  "risk_coverage": [
+    {
+      "coverage": 0.1,
+      "accepted": 895,
+      "accuracy": 1.0,
+      "risk": 0.0
+    },
+    {
+      "coverage": 0.25,
+      "accepted": 2237,
+      "accuracy": 1.0,
+      "risk": 0.0
+    },
+    {
+      "coverage": 0.4999,
+      "accepted": 4474,
+      "accuracy": 1.0,
+      "risk": 0.0
+    },
+    {
+      "coverage": 0.75,
+      "accepted": 6712,
+      "accuracy": 1.0,
+      "risk": 0.0
+    },
+    {
+      "coverage": 0.9,
+      "accepted": 8054,
+      "accuracy": 0.9998,
+      "risk": 0.0002
+    },
+    {
+      "coverage": 1.0,
+      "accepted": 8949,
+      "accuracy": 0.9921,
+      "risk": 0.0079
+    }
+  ],
+  "band_accuracy": [
+    {
+      "band": "low",
+      "low": 0.0,
+      "high": 0.55,
+      "images": 21,
+      "coverage": 0.0023,
+      "accuracy": 0.5714,
+      "errors": 9
+    },
+    {
+      "band": "medium",
+      "low": 0.55,
+      "high": 0.7,
+      "images": 42,
+      "coverage": 0.0047,
+      "accuracy": 0.4524,
+      "errors": 23
+    },
+    {
+      "band": "high",
+      "low": 0.7,
+      "high": 1.0,
+      "images": 8886,
+      "coverage": 0.993,
+      "accuracy": 0.9956,
+      "errors": 39
+    }
+  ],
+  "error_analysis": {
+    "macro_f1": 0.989,
+    "worst_classes": [
+      {
+        "class": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "support": 95,
+        "tp": 87,
+        "fp": 9,
+        "fn": 8,
+        "precision": 0.906,
+        "recall": 0.916,
+        "f1": 0.911
+      },
+      {
+        "class": "Potato___healthy",
+        "support": 25,
+        "tp": 25,
+        "fp": 3,
+        "fn": 0,
+        "precision": 0.893,
+        "recall": 1.0,
+        "f1": 0.943
+      },
+      {
+        "class": "Corn_(maize)___Northern_Leaf_Blight",
+        "support": 183,
+        "tp": 175,
+        "fp": 10,
+        "fn": 8,
+        "precision": 0.946,
+        "recall": 0.956,
+        "f1": 0.951
+      },
+      {
+        "class": "Tomato___Early_blight",
+        "support": 177,
+        "tp": 172,
+        "fp": 6,
+        "fn": 5,
+        "precision": 0.966,
+        "recall": 0.972,
+        "f1": 0.969
+      },
+      {
+        "class": "Tomato___Target_Spot",
+        "support": 235,
+        "tp": 233,
+        "fp": 11,
+        "fn": 2,
+        "precision": 0.955,
+        "recall": 0.991,
+        "f1": 0.973
+      },
+      {
+        "class": "Potato___Late_blight",
+        "support": 168,
+        "tp": 160,
+        "fp": 0,
+        "fn": 8,
+        "precision": 1.0,
+        "recall": 0.952,
+        "f1": 0.976
+      },
+      {
+        "class": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "support": 253,
+        "tp": 244,
+        "fp": 3,
+        "fn": 9,
+        "precision": 0.988,
+        "recall": 0.964,
+        "f1": 0.976
+      },
+      {
+        "class": "Tomato___Late_blight",
+        "support": 352,
+        "tp": 345,
+        "fp": 5,
+        "fn": 7,
+        "precision": 0.986,
+        "recall": 0.98,
+        "f1": 0.983
+      },
+      {
+        "class": "Cherry_(including_sour)___healthy",
+        "support": 118,
+        "tp": 117,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.983,
+        "recall": 0.992,
+        "f1": 0.987
+      },
+      {
+        "class": "Pepper,_bell___Bacterial_spot",
+        "support": 177,
+        "tp": 177,
+        "fp": 4,
+        "fn": 0,
+        "precision": 0.978,
+        "recall": 1.0,
+        "f1": 0.989
+      }
+    ],
+    "top_confusions": [
+      {
+        "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+        "count": 8,
+        "share_of_errors": 0.113
+      },
+      {
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "count": 8,
+        "share_of_errors": 0.113
+      },
+      {
+        "truth": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "predicted": "Tomato___Target_Spot",
+        "count": 8,
+        "share_of_errors": 0.113
+      },
+      {
+        "truth": "Tomato___Late_blight",
+        "predicted": "Tomato___Early_blight",
+        "count": 5,
+        "share_of_errors": 0.07
+      },
+      {
+        "truth": "Potato___Late_blight",
+        "predicted": "Potato___healthy",
+        "count": 3,
+        "share_of_errors": 0.042
+      },
+      {
+        "truth": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+        "predicted": "Tomato___Bacterial_spot",
+        "count": 3,
+        "share_of_errors": 0.042
+      },
+      {
+        "truth": "Potato___Late_blight",
+        "predicted": "Tomato___Late_blight",
+        "count": 2,
+        "share_of_errors": 0.028
+      },
+      {
+        "truth": "Tomato___Early_blight",
+        "predicted": "Tomato___Late_blight",
+        "count": 2,
+        "share_of_errors": 0.028
+      },
+      {
+        "truth": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+        "predicted": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "count": 2,
+        "share_of_errors": 0.028
+      },
+      {
+        "truth": "Potato___Late_blight",
+        "predicted": "Pepper,_bell___Bacterial_spot",
+        "count": 1,
+        "share_of_errors": 0.014
+      }
+    ],
+    "errors": 71
+  },
+  "high_confidence_errors": {
+    "threshold": 0.7,
+    "high_confidence_predictions": 8886,
+    "wrong_among_high": 39,
+    "errors_above_threshold": [
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/10b05173-08e7-4470-a581-a64898a6af88___RS_NLB 3799.JPG",
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "confidence": 0.999
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/8bd5dce4-b65c-456f-95b1-a86ff17f4f94___RS_NLB 3894.JPG",
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "confidence": 0.997
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/0b3a35d8-25af-44ae-beed-398f591d5c1b___RS_NLB 0833.JPG",
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "confidence": 0.995
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/90dd4436-0614-4f6b-ad3b-b8db56ce4de8___RS_NLB  4673.JPG",
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "confidence": 0.994
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Potato___Late_blight/6fea732f-0819-4ba1-922a-8cbb1a94baff___RS_LB 3336.JPG",
+        "truth": "Potato___Late_blight",
+        "predicted": "Tomato___Late_blight",
+        "confidence": 0.99
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Early_blight/fc38942e-e609-41a2-970c-cc1a67b16fe2___RS_Erly.B 7793.JPG",
+        "truth": "Tomato___Early_blight",
+        "predicted": "Tomato___Target_Spot",
+        "confidence": 0.988
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Late_blight/c991e311-e10c-4505-a01a-3ad7c92d3e3b___RS_Late.B 7194.JPG",
+        "truth": "Tomato___Late_blight",
+        "predicted": "Pepper,_bell___healthy",
+        "confidence": 0.985
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/b9a39437-94b7-41e3-b309-080e9a93d5ca___RS_GLSp 4440.JPG",
+        "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+        "confidence": 0.974
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/4baea4d9-8343-4550-838f-86dfb7672591___RS_GLSp 4639 copy.jpg",
+        "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+        "confidence": 0.973
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/629273b6-9eaa-4084-b72b-ac856a9ef899___RS_GLSp 4636.JPG",
+        "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+        "confidence": 0.973
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Spider_mites Two-spotted_spider_mite/4a6a93a5-d51c-4769-8669-12ec54d87ce6___Com.G_SpM_FL 9441.JPG",
+        "truth": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "predicted": "Tomato___Target_Spot",
+        "confidence": 0.966
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/15803dee-8071-49f1-81b6-fd3dedbc1c58___RS_NLB 4020 copy.jpg",
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "confidence": 0.958
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Target_Spot/2761adc9-bf8f-4362-87a6-7619ecf0dbbe___Com.G_TgS_FL 9681.JPG",
+        "truth": "Tomato___Target_Spot",
+        "predicted": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "confidence": 0.953
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Leaf_Mold/d31448f3-312d-4f30-bb39-c1045b1df616___Crnl_L.Mold 6807.JPG",
+        "truth": "Tomato___Leaf_Mold",
+        "predicted": "Tomato___Late_blight",
+        "confidence": 0.949
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/f25476a1-6701-4519-a20e-075643e5359e___RS_NLB 0815.JPG",
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "confidence": 0.946
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/ec76caa7-e1a4-440e-9b4c-3ee355aac33b___RS_GLSp 4479.JPG",
+        "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+        "confidence": 0.945
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Late_blight/ee90e57e-7289-4dcd-af6f-a585d97628b7___RS_Late.B 7040.JPG",
+        "truth": "Tomato___Late_blight",
+        "predicted": "Tomato___Early_blight",
+        "confidence": 0.942
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/376463e7-2d06-4f1c-a89d-48f2210031ed___RS_NLB 3971.JPG",
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "confidence": 0.941
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Early_blight/0621aab4-b9fd-4012-b0a6-ba72e63cd87d___RS_Erly.B 8220.JPG",
+        "truth": "Tomato___Early_blight",
+        "predicted": "Tomato___Late_blight",
+        "confidence": 0.939
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Early_blight/f4d4fe0b-d711-4a2c-b331-213787eda9b0___RS_Erly.B 6665.JPG",
+        "truth": "Tomato___Early_blight",
+        "predicted": "Tomato___Late_blight",
+        "confidence": 0.936
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/8a55bbbe-6393-4ba5-b2b6-94fcc8a2c41d___YLCV_GCREC 5373.JPG",
+        "truth": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+        "predicted": "Tomato___Bacterial_spot",
+        "confidence": 0.9
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Apple___healthy/89699048-94c3-4389-9a86-13e73dfd23c6___RS_HL 7257.JPG",
+        "truth": "Apple___healthy",
+        "predicted": "Cherry_(including_sour)___healthy",
+        "confidence": 0.884
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/95b2bcb7-56f0-47e0-82d1-7328e6863de9___RS_NLB 0787.JPG",
+        "truth": "Corn_(maize)___Northern_Leaf_Blight",
+        "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "confidence": 0.877
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/26308383-47d1-4bff-b79a-adebe7aeddc3___UF.GRC_YLCV_Lab 08535.JPG",
+        "truth": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+        "predicted": "Tomato___Bacterial_spot",
+        "confidence": 0.871
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Early_blight/06d0298e-18e5-4bf5-8d33-8feef6600f15___RS_Erly.B 7573.JPG",
+        "truth": "Tomato___Early_blight",
+        "predicted": "Tomato___Bacterial_spot",
+        "confidence": 0.842
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Leaf_Mold/f8e698ff-5f4d-4735-ae53-1daf38c49d46___Crnl_L.Mold 6536.JPG",
+        "truth": "Tomato___Leaf_Mold",
+        "predicted": "Tomato___Target_Spot",
+        "confidence": 0.831
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Spider_mites Two-spotted_spider_mite/7cbb0e2a-7b29-4f9d-9a1d-65e9f25a14fb___Com.G_SpM_FL 9548.JPG",
+        "truth": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "predicted": "Tomato___Target_Spot",
+        "confidence": 0.828
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/1963f452-92a8-4043-a10b-2ffc24d88201___YLCV_GCREC 5374.JPG",
+        "truth": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+        "predicted": "Tomato___Bacterial_spot",
+        "confidence": 0.823
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/357866f9-d9f0-49a4-862e-6bfb2cb830c8___RS_GLSp 4291.JPG",
+        "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+        "confidence": 0.809
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Spider_mites Two-spotted_spider_mite/d9d22025-cee6-4963-ac70-bfa8a7af30a2___Com.G_SpM_FL 1624.JPG",
+        "truth": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "predicted": "Tomato___Target_Spot",
+        "confidence": 0.796
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Spider_mites Two-spotted_spider_mite/0792af40-147c-400a-84e6-a0eeb25ac381___Com.G_SpM_FL 9381.JPG",
+        "truth": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "predicted": "Tomato___Target_Spot",
+        "confidence": 0.795
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Bacterial_spot/ffabbe39-4939-414b-af91-825f80fa4d4a___UF.GRC_BS_Lab Leaf 0870.JPG",
+        "truth": "Tomato___Bacterial_spot",
+        "predicted": "Tomato___Early_blight",
+        "confidence": 0.781
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Soybean___healthy/035ee9fa-8b12-44c9-a160-35b61d65e99a___RS_HL 7363.JPG",
+        "truth": "Soybean___healthy",
+        "predicted": "Pepper,_bell___healthy",
+        "confidence": 0.765
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Potato___Late_blight/755c96cf-1bfa-4d35-9ad2-c04dba9f64c8___RS_LB 3262.JPG",
+        "truth": "Potato___Late_blight",
+        "predicted": "Pepper,_bell___Bacterial_spot",
+        "confidence": 0.741
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/13901a18-a9bf-48d7-a1a7-c6afd7d6bf87___YLCV_NREC 0130.JPG",
+        "truth": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+        "predicted": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "confidence": 0.741
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Orange___Haunglongbing_(Citrus_greening)/9f7009cf-1d61-481b-8290-da0b14ce3f22___CREC_HLB 7600.JPG",
+        "truth": "Orange___Haunglongbing_(Citrus_greening)",
+        "predicted": "Tomato___Leaf_Mold",
+        "confidence": 0.73
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Target_Spot/502048b3-912d-4930-9dba-e2b6de5399ee___Com.G_TgS_FL 7868.JPG",
+        "truth": "Tomato___Target_Spot",
+        "predicted": "Pepper,_bell___Bacterial_spot",
+        "confidence": 0.718
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Tomato___Spider_mites Two-spotted_spider_mite/f83250d9-6b08-4a6c-b135-8d80cc4f258e___Com.G_SpM_FL 1170.JPG",
+        "truth": "Tomato___Spider_mites Two-spotted_spider_mite",
+        "predicted": "Tomato___Target_Spot",
+        "confidence": 0.716
+      },
+      {
+        "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/c4bd1ca9-533e-4a74-a4d1-8d633ac76438___RS_GLSp 4318.JPG",
+        "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+        "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+        "confidence": 0.714
+      }
+    ]
+  },
+  "top_errors_by_confidence": [
+    {
+      "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/10b05173-08e7-4470-a581-a64898a6af88___RS_NLB 3799.JPG",
+      "truth": "Corn_(maize)___Northern_Leaf_Blight",
+      "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "confidence": 0.999
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/8bd5dce4-b65c-456f-95b1-a86ff17f4f94___RS_NLB 3894.JPG",
+      "truth": "Corn_(maize)___Northern_Leaf_Blight",
+      "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "confidence": 0.997
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/0b3a35d8-25af-44ae-beed-398f591d5c1b___RS_NLB 0833.JPG",
+      "truth": "Corn_(maize)___Northern_Leaf_Blight",
+      "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "confidence": 0.995
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/90dd4436-0614-4f6b-ad3b-b8db56ce4de8___RS_NLB  4673.JPG",
+      "truth": "Corn_(maize)___Northern_Leaf_Blight",
+      "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "confidence": 0.994
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Potato___Late_blight/6fea732f-0819-4ba1-922a-8cbb1a94baff___RS_LB 3336.JPG",
+      "truth": "Potato___Late_blight",
+      "predicted": "Tomato___Late_blight",
+      "confidence": 0.99
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Tomato___Early_blight/fc38942e-e609-41a2-970c-cc1a67b16fe2___RS_Erly.B 7793.JPG",
+      "truth": "Tomato___Early_blight",
+      "predicted": "Tomato___Target_Spot",
+      "confidence": 0.988
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Tomato___Late_blight/c991e311-e10c-4505-a01a-3ad7c92d3e3b___RS_Late.B 7194.JPG",
+      "truth": "Tomato___Late_blight",
+      "predicted": "Pepper,_bell___healthy",
+      "confidence": 0.985
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/b9a39437-94b7-41e3-b309-080e9a93d5ca___RS_GLSp 4440.JPG",
+      "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+      "confidence": 0.974
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/4baea4d9-8343-4550-838f-86dfb7672591___RS_GLSp 4639 copy.jpg",
+      "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+      "confidence": 0.973
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot/629273b6-9eaa-4084-b72b-ac856a9ef899___RS_GLSp 4636.JPG",
+      "truth": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "predicted": "Corn_(maize)___Northern_Leaf_Blight",
+      "confidence": 0.973
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Tomato___Spider_mites Two-spotted_spider_mite/4a6a93a5-d51c-4769-8669-12ec54d87ce6___Com.G_SpM_FL 9441.JPG",
+      "truth": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "predicted": "Tomato___Target_Spot",
+      "confidence": 0.966
+    },
+    {
+      "file": "data/agro/plantvillage/raw/color/Corn_(maize)___Northern_Leaf_Blight/15803dee-8071-49f1-81b6-fd3dedbc1c58___RS_NLB 4020 copy.jpg",
+      "truth": "Corn_(maize)___Northern_Leaf_Blight",
+      "predicted": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "confidence": 0.958
+    }
+  ],
+  "duplicates": {
+    "test_images": 8949,
+    "exact_duplicates_with_train_or_val": 0,
+    "files": [],
+    "groups_crossing_splits": 0,
+    "manifest_digest": "40af9cd8213955033c85bb61be009504dcb22803b992388b77182507fb7efdf1",
+    "hamming_threshold": null
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getDemoPreview } from "../lib/api";
-import { friendlyError, formatDate, pluralRu } from "../lib/format";
+import { friendlyError, formatDate, formatRub, pluralRu } from "../lib/format";
 import {
   EmptyState,
   EvidenceBadge,
@@ -11,12 +11,14 @@ import {
   PriorityBadge,
   type GoFn,
 } from "./shared";
-import { getOverview, type OverviewData } from "./workApi";
+import { HBarChart } from "../charts/core";
+import { getFarmEconomics, getOverview, type FarmEconomics, type OverviewData } from "./workApi";
 
 export function Overview({ go }: { go: GoFn }) {
   const [data, setData] = useState<OverviewData | null>(null);
   const [error, setError] = useState("");
   const [demoBusy, setDemoBusy] = useState(false);
+  const [farm, setFarm] = useState<FarmEconomics | null>(null);
 
   const load = () => {
     setError("");
@@ -40,6 +42,9 @@ export function Overview({ go }: { go: GoFn }) {
 
   useEffect(() => {
     load();
+    getFarmEconomics()
+      .then(setFarm)
+      .catch(() => undefined);
   }, []);
 
   if (error) {
@@ -62,18 +67,20 @@ export function Overview({ go }: { go: GoFn }) {
   }
 
   const { counts, organization, fields, demo, attention, recent_observations: observations, recent_reports: reports, tasks } = data;
-  const hasWork = counts.real_fields > 0 || counts.projects > 0 || counts.observations > 0;
+  const hasWork = counts.real_fields > 0 || counts.observations > 0 || counts.projects - counts.demo_projects > 0;
   const pendingWord = pluralRu(counts.pending_review, "наблюдение", "наблюдения", "наблюдений");
 
   return (
     <div className="k2-view">
       <PageHeader
         meta={organization.name || "Рабочее пространство"}
-        title={hasWork ? "Обзор хозяйства" : "Начните с первого поля"}
+        title={hasWork ? "Обзор хозяйства" : demo.length ? "Демонстрационный профиль KARDON" : "Начните с первого поля"}
         description={
           hasWork
             ? `${counts.real_fields || counts.fields} ${pluralRu(counts.real_fields || counts.fields, "поле", "поля", "полей")} · ${counts.area_ha} га · ${counts.pending_review} ${pendingWord} ${counts.pending_review === 1 ? "ждёт" : "ждут"} решения`
-            : "KARDON помогает агроному пройти путь от снимка до подтверждённого наблюдения и понятного отчёта — без облака и ручной настройки серверов."
+            : demo.length
+              ? "Учебные данные уже готовы: поле, наблюдения, съёмки, экономика, BioLab и отчёты. Они явно помечены как демонстрационные и не смешиваются с вашими реальными полями."
+              : "KARDON помогает агроному пройти путь от снимка до подтверждённого наблюдения и понятного отчёта — без облака и ручной настройки серверов."
         }
         actions={
           <>
@@ -88,6 +95,38 @@ export function Overview({ go }: { go: GoFn }) {
       />
 
       {!hasWork ? (
+        <>
+        {demo.length ? (
+          <section className="k2-block k2-demo-hero" aria-labelledby="demo-hero-title">
+            <div className="k2-block-head">
+              <div>
+                <h2 id="demo-hero-title">Демонстрационный профиль готов к просмотру</h2>
+                <p>
+                  В профиле уже есть демонстрационное поле, наблюдения, съёмки, экономика, BioLab и отчёты. Это учебные данные KARDON, а не
+                  результаты хозяйства; они явно помечены и не смешиваются с вашими полями.
+                </p>
+              </div>
+            </div>
+            <div className="k2-link-row">
+              {demo.slice(0, 3).map((card) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  className="k2-btn is-primary is-small"
+                  onClick={() => go("fields", card.field_id ? { field: card.field_id } : { project: card.project_id })}
+                >
+                  Открыть: {card.name}
+                </button>
+              ))}
+              <button type="button" className="k2-btn is-ghost is-small" onClick={() => go("biolab")}>
+                Демо-BioLab
+              </button>
+              <button type="button" className="k2-btn is-ghost is-small" onClick={() => go("reports")}>
+                Отчёты
+              </button>
+            </div>
+          </section>
+        ) : null}
         <section className="k2-first-steps" aria-labelledby="first-steps-title">
           <h2 id="first-steps-title">Три шага до первого результата</h2>
           <ol>
@@ -127,6 +166,7 @@ export function Overview({ go }: { go: GoFn }) {
             </button>
           </div>
         </section>
+        </>
       ) : (
         <>
           {counts.pending_review === 0 && counts.observations === 0 && counts.real_fields > 0 ? (
@@ -241,6 +281,74 @@ export function Overview({ go }: { go: GoFn }) {
             </section>
           </div>
 
+          <section className="k2-block" aria-labelledby="overview-analytics-title">
+            <div className="k2-block-head">
+              <div>
+                <h2 id="overview-analytics-title">Состояние работы</h2>
+                <p>Подтверждённые наблюдения, очередь проверки и экономика при текущих допущениях — без лишних цифр.</p>
+              </div>
+              <button type="button" className="k2-link" onClick={() => go("tasks")}>Очередь проверки</button>
+            </div>
+            <div className="kc-chart-grid">
+              <HBarChart
+                title="Наблюдения растений"
+                subtitle="Подтверждено специалистом и ожидает проверки"
+                rows={[
+                  { id: "confirmed", label: "Подтверждено", value: counts.confirmed, color: "chlorophyll" },
+                  { id: "pending", label: "Ждёт проверки", value: counts.pending_review, color: "pollen" },
+                ]}
+                formatValue={(value) => String(Math.round(value))}
+                unit="Записей"
+                name="kardon-overview-observations"
+                animateKey={`${counts.confirmed}-${counts.pending_review}`}
+                footnote="Подтверждённые и исправленные записи отделены от предположений модели; очередь проверки включает кадры и наблюдения."
+              />
+              {counts.pending_review > 0 ? (
+                <HBarChart
+                  title="Очередь по приоритету"
+                  subtitle="Что требует внимания в первую очередь"
+                  rows={[
+                    { id: "high", label: "Высокий", value: data.queue_counts.high, color: "clay" },
+                    { id: "medium", label: "Средний", value: data.queue_counts.medium, color: "pollen" },
+                    { id: "low", label: "Низкий", value: data.queue_counts.low, color: "steel" },
+                  ]}
+                  formatValue={(value) => String(Math.round(value))}
+                  unit="Элементов"
+                  name="kardon-overview-queue"
+                  animateKey={counts.pending_review}
+                  footnote="Приоритет объясняется факторами в очереди проверки: давность, уверенность модели, качество кадра и задачи."
+                />
+              ) : (
+                <div className="k2-empty-inline">Очередь проверки пуста — все сохранённые наблюдения обработаны. Новые непроверенные результаты появятся здесь.</div>
+              )}
+            </div>
+            {farm && farm.fields.length > 0 ? (
+              <div className="k2-econ-overview">
+                <div className="k2-block-head">
+                  <div>
+                    <h2>Экономика при текущих допущениях</h2>
+                    <p>Расчёт по редактируемым допущениям, не бухгалтерский факт и не гарантия окупаемости.</p>
+                  </div>
+                  {farm.fields[0] ? (
+                    <button
+                      type="button"
+                      className="k2-link"
+                      onClick={() => go("fields", { field: farm.fields[0].field.field_id })}
+                    >
+                      Открыть экономику поля
+                    </button>
+                  ) : null}
+                </div>
+                <dl className="k2-facts is-four">
+                  <div><dt>Площадь полей</dt><dd>{farm.totals.area_ha} га</dd></div>
+                  <div><dt>Расчётная стоимость обследований</dt><dd>{formatRub(farm.totals.survey_cost_rub)}</dd></div>
+                  <div><dt>Стоимость на гектар</dt><dd>{farm.totals.cost_per_ha_rub != null ? formatRub(farm.totals.cost_per_ha_rub) : "—"}</dd></div>
+                  <div><dt>Экономия времени</dt><dd>{farm.totals.saved_hours} ч · {formatRub(farm.totals.saved_rub)}</dd></div>
+                </dl>
+              </div>
+            ) : null}
+          </section>
+
           <div className="k2-overview-grid is-even">
             <section className="k2-block" aria-labelledby="recent-obs-title">
               <div className="k2-block-head">
@@ -318,7 +426,7 @@ export function Overview({ go }: { go: GoFn }) {
         </>
       )}
 
-      {demo.length ? (
+      {demo.length && hasWork ? (
         <section className="k2-demo-strip" aria-labelledby="demo-title">
           <div>
             <h2 id="demo-title">Демонстрационные материалы</h2>

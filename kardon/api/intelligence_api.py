@@ -18,6 +18,7 @@ from kardon.core import documents
 from kardon.core import fts
 from kardon.core import hybrid_search
 from kardon.core import model_manager
+from kardon.core import model_pack
 from kardon.core import model_registry
 from kardon.core import onboarding
 from kardon.core import report_templates
@@ -388,13 +389,48 @@ class SetupCompleteIn(BaseModel):
     skipped: bool = False
 
 
+@router.get("/models/release")
+def models_release(verify: bool = Query(default=True)) -> dict:
+    manifest = model_pack.load_manifest(MODELS)
+    result = model_pack.verify_pack(MODELS, verify_hashes=verify)
+    result["manifest_data"] = manifest
+    return result
+
+
 @router.get("/setup/state")
 def setup_state() -> dict:
     catalog = model_registry.catalog(MODELS, data_dir=DATA)
     state = onboarding.read_state(DATA)
     counts = catalog["counts"]
     missing = max(0, int(counts["tracked"]) - int(counts["present"]))
-    return {**state, "counts": counts, "missing": missing, "needs_setup": missing > 0 and not state["completed"]}
+    has_pack = model_pack.manifest_path(MODELS).is_file()
+    if has_pack:
+        bundle = onboarding.bundle_readiness(DATA, MODELS)
+        if bundle["ready"]:
+            return {
+                **state,
+                "counts": counts,
+                "missing": missing,
+                "needs_setup": not state["completed"],
+                "mode": "ready",
+                "bundle": bundle,
+            }
+        return {
+            **state,
+            "counts": counts,
+            "missing": missing,
+            "needs_setup": (missing > 0 or counts.get("mismatch", 0) > 0) and not state["completed"],
+            "mode": "wizard",
+            "bundle": bundle,
+        }
+    return {
+        **state,
+        "counts": counts,
+        "missing": missing,
+        "needs_setup": missing > 0 and not state["completed"],
+        "mode": "wizard",
+        "bundle": None,
+    }
 
 
 @router.post("/setup/complete")

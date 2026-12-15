@@ -168,6 +168,206 @@ def _signature(pdf) -> None:
     _body(pdf, "Специалист / ответственный за выводы", size=8, color=MUTED)
 
 
+CHART_COLORS = [
+    (86, 122, 82),
+    (194, 142, 56),
+    (70, 100, 122),
+    (171, 76, 58),
+    (117, 84, 143),
+    (47, 117, 102),
+]
+
+
+def _chart_bar_rows(
+    pdf,
+    title: str,
+    subtitle: str,
+    rows: list[tuple[str, float]],
+    unit: str,
+    color: tuple[int, int, int] = (86, 122, 82),
+) -> None:
+    """Light-theme horizontal bar chart drawn with vector PDF primitives."""
+    if not rows:
+        return
+    if pdf.get_y() > 235:
+        pdf.add_page()
+    pdf.set_font("Sans", "B", size=9)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 6, title, new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Sans", size=7.2)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 4.5, subtitle, new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(1.5)
+    label_w, bar_max, value_w = 58.0, 86.0, 28.0
+    x0 = pdf.l_margin
+    max_value = max(abs(value) for _, value in rows) or 1.0
+    row_h = 6.8
+    pdf.set_draw_color(*LINE)
+    pdf.line(x0, pdf.get_y(), x0 + label_w + bar_max + value_w, pdf.get_y())
+    for label, value in rows:
+        y = pdf.get_y() + 1.0
+        pdf.set_xy(x0, y)
+        pdf.set_font("Sans", size=7.2)
+        pdf.set_text_color(*INK)
+        pdf.cell(label_w - 2, row_h - 1.5, label[:38], align="R")
+        bar_x = x0 + label_w
+        bar_w = max(0.8, (abs(value) / max_value) * bar_max)
+        pdf.set_fill_color(235, 232, 224)
+        pdf.rect(bar_x, y + 0.7, bar_max, row_h - 2.6, "F")
+        pdf.set_fill_color(*color)
+        pdf.rect(bar_x, y + 0.7, bar_w, row_h - 2.6, "F")
+        pdf.set_xy(bar_x + bar_max + 2, y)
+        pdf.set_font("Sans", "B", size=7.2)
+        pdf.set_text_color(*INK)
+        pdf.cell(value_w, row_h - 1.5, value_text(value, unit))
+        pdf.set_y(pdf.get_y() + row_h)
+    pdf.set_draw_color(*LINE)
+    pdf.line(x0, pdf.get_y(), x0 + label_w + bar_max + value_w, pdf.get_y())
+    pdf.ln(2)
+
+
+def value_text(value: float, unit: str) -> str:
+    text = f"{value:,.0f}".replace(",", " ")
+    return f"{text} {unit}".strip()
+
+
+def _chart_scenarios(pdf, scenarios: list[dict[str, Any]]) -> None:
+    if not scenarios:
+        return
+    if pdf.get_y() > 225:
+        pdf.add_page()
+    pdf.set_font("Sans", "B", size=9)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 6, "Сценарии: потенциальные и предотвратимые потери, ₽", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Sans", size=7.2)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 4.5, "Светлая тема экспорта · источник: экономическое ядро KARDON; сценарный расчёт по допущениям", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(1.5)
+    x0 = pdf.l_margin
+    label_w, bar_max, value_w = 34.0, 112.0, 30.0
+    max_value = max(
+        max(float(s.get("potential_loss_rub") or 0), float(s.get("prevented_loss_rub") or 0)) for s in scenarios
+    ) or 1.0
+    y = pdf.get_y()
+    for index, scenario in enumerate(scenarios):
+        pdf.set_xy(x0, y)
+        pdf.set_font("Sans", size=7.2)
+        pdf.set_text_color(*INK)
+        pdf.cell(label_w - 2, 6, str(scenario.get("label") or "")[:22], align="R")
+        potential = float(scenario.get("potential_loss_rub") or 0)
+        prevented = float(scenario.get("prevented_loss_rub") or 0)
+        pdf.set_fill_color(*CHART_COLORS[3])
+        pdf.rect(x0 + label_w, y + 0.5, max(0.8, potential / max_value * bar_max), 2.3, "F")
+        pdf.set_fill_color(*CHART_COLORS[0])
+        pdf.rect(x0 + label_w, y + 3.1, max(0.8, prevented / max_value * bar_max), 2.3, "F")
+        pdf.set_xy(x0 + label_w + bar_max + 2, y + 1.2)
+        pdf.set_font("Sans", size=6.8)
+        pdf.set_text_color(*INK)
+        pdf.cell(value_w, 4, value_text(potential, "₽"))
+        y += 7.2
+    pdf.set_y(y)
+    pdf.set_draw_color(*LINE)
+    pdf.line(x0, pdf.get_y(), x0 + label_w + bar_max + value_w, pdf.get_y())
+    legend_y = pdf.get_y() + 2
+    pdf.set_fill_color(*CHART_COLORS[3])
+    pdf.rect(x0, legend_y + 1, 4, 2.2, "F")
+    pdf.set_xy(x0 + 5.5, legend_y)
+    pdf.set_font("Sans", size=6.8)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(30, 4, "Потенциальные")
+    pdf.set_fill_color(*CHART_COLORS[0])
+    pdf.rect(x0 + 42, legend_y + 1, 4, 2.2, "F")
+    pdf.set_xy(x0 + 47.5, legend_y)
+    pdf.cell(30, 4, "Предотвратимые")
+    pdf.set_y(legend_y + 5)
+    pdf.ln(1.5)
+
+
+def _chart_biolab_dynamics(pdf, dynamics: list[dict[str, Any]], trait: str = "damage_pct") -> None:
+    series: list[tuple[str, list[tuple[int, float]]]] = []
+    days: set[int] = set()
+    values: list[float] = []
+    for entry in dynamics:
+        points: list[tuple[int, float]] = []
+        for point in entry.get("points") or []:
+            value = (point.get("means") or {}).get(trait)
+            if isinstance(value, (int, float)):
+                points.append((int(point.get("day_index") or 0), float(value)))
+                days.add(int(point.get("day_index") or 0))
+                values.append(float(value))
+        if points:
+            series.append((str(entry.get("group_name") or "—"), points))
+    if not series or len(days) < 1:
+        return
+    if pdf.get_y() > 205:
+        pdf.add_page()
+    pdf.set_font("Sans", "B", size=9)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 6, "Динамика повреждений по дням, %", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Sans", size=7.2)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 4.5, "Средние по независимым растениям · светло-серая тема экспорта", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(1)
+    x0 = pdf.l_margin + 9
+    top = pdf.get_y() + 2
+    plot_w, plot_h = 112.0, 46.0
+    y_max = max(values or [1.0]) * 1.15 or 1.0
+    day_list = sorted(days)
+    d_min, d_max = day_list[0], day_list[-1]
+    def px(day: int) -> float:
+        if d_max == d_min:
+            return x0 + plot_w / 2
+        return x0 + (day - d_min) / (d_max - d_min) * plot_w
+    def py(value: float) -> float:
+        return top + (1 - value / y_max) * plot_h
+    pdf.set_draw_color(*LINE)
+    for tick in (0.0, 0.25, 0.5, 0.75, 1.0):
+        y = py(y_max * tick)
+        pdf.line(x0, y, x0 + plot_w, y)
+        pdf.set_font("Sans", size=6.2)
+        pdf.set_text_color(*MUTED)
+        pdf.set_xy(x0 - 9, y - 1.6)
+        pdf.cell(8, 3.5, f"{y_max * tick:.1f}", align="R")
+    pdf.set_text_color(*INK)
+    for day in day_list:
+        pdf.set_xy(px(day) - 6, top + plot_h + 1.5)
+        pdf.set_font("Sans", size=6.2)
+        pdf.cell(12, 3.5, f"д {day}", align="C")
+    pdf.set_draw_color(*LINE)
+    pdf.line(x0, top + plot_h, x0 + plot_w, top + plot_h)
+    pdf.line(x0, top, x0, top + plot_h)
+    for index, (name, points) in enumerate(series):
+        color = CHART_COLORS[index % len(CHART_COLORS)]
+        pdf.set_draw_color(*color)
+        pdf.set_fill_color(*color)
+        pdf.set_line_width(0.7)
+        ordered = sorted(points)
+        for (day_a, value_a), (day_b, value_b) in zip(ordered, ordered[1:]):
+            pdf.line(px(day_a), py(value_a), px(day_b), py(value_b))
+        for day, value in ordered:
+            pdf.circle(px(day), py(value), 1.0, "F")
+        legend_x = x0 + plot_w + 6
+        legend_y = top + index * 5.2
+        pdf.rect(legend_x, legend_y + 1.1, 3.4, 2.0, "F")
+        pdf.set_xy(legend_x + 4.8, legend_y)
+        pdf.set_font("Sans", size=6.6)
+        pdf.set_text_color(*INK)
+        pdf.cell(34, 4, name[:24])
+    pdf.set_line_width(0.2)
+    pdf.set_y(top + plot_h + 9)
+    pdf.set_font("Sans", size=6.8)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(
+        0,
+        4,
+        "Источник: BioLab, средние по растениям; повторные снимки одного растения усреднены. "
+        "Наблюдательные данные, не причинный эффект.",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+    pdf.ln(1)
+
+
 def _pct(value: object) -> str:
     if not isinstance(value, (int, float)):
         return "—"
@@ -458,6 +658,20 @@ def build_economics_pdf(econ: dict[str, Any], org: dict[str, Any] | None = None)
     )
     _kv(pdf, "Базовый ручной сценарий", f"{_money((econ.get('baseline') or {}).get('total_rub'))} · {(econ.get('baseline') or {}).get('per_ha_rub')} ₽/га")
     _kv(pdf, "Экономия времени (оценка)", f"{efficiency.get('saved_hours', 0)} ч за период · {_money(efficiency.get('saved_rub'))}")
+    _chart_bar_rows(
+        pdf,
+        "Структура стоимости обследований, ₽",
+        "Светлая тема экспорта · статьи рассчитаны по допущениям пользователя",
+        [
+            ("Полевые часы", float(survey.get("field_labor_rub") or survey.get("labor_rub") or 0)),
+            ("Дорога (время)", float(survey.get("travel_labor_rub") or 0)),
+            ("Транспорт", float(survey.get("travel_rub") or 0)),
+            ("Обработка в KARDON", float(survey.get("processing_rub") or 0)),
+            ("Стоимость KARDON", float(survey.get("kardon_rub") or 0)),
+            ("Итого", float(survey.get("total_rub") or 0)),
+        ],
+        "₽",
+    )
 
     _section(pdf, "3. План и факт")
     if plan.get("available"):
@@ -486,6 +700,7 @@ def build_economics_pdf(econ: dict[str, Any], org: dict[str, Any] | None = None)
         rows,
         [28, 22, 42, 48, 38],
     )
+    _chart_scenarios(pdf, econ.get("loss_scenarios") or [])
 
     _section(pdf, "5. Допущения (редактируемые)")
     labels = econ.get("assumption_labels") or {}
@@ -703,6 +918,7 @@ def build_biolab_pdf(detail: dict[str, Any]) -> bytes:
             ), size=8)
     else:
         _body(pdf, "Временные точки не добавлены.", color=MUTED)
+    _chart_biolab_dynamics(pdf, dynamics)
     _section(pdf, "5. Метод и ограничения")
     _body(
         pdf,

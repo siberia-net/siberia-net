@@ -117,5 +117,68 @@
       "metrics": "models/agro/plantdoc-mobilenetv3-clean/metrics.json"
     },
     "notes": "Default field model after fixing exact and perceptual duplicate leakage. Accuracy on the larger independent clean test is lower than legacy v2 official-test accuracy; test sets are not identical and legacy metrics are not comparable. Temperature Scaling improves NLL slightly but test ECE is essentially flat (0.0453→0.0475); reported honestly. Even at confidence >=0.70, 29 of 201 predictions are wrong."
+  },
+  {
+    "id": "exp-20261215T082152Z-6",
+    "created_at": "2026-12-15T08:21:52+00:00",
+    "manifest": "plantvillage-clean@clean-groups-dhash8-2026-12-15",
+    "model_id": "plantvillage-mobilenetv3",
+    "status": "active_lab_model",
+    "metrics": {
+      "test_accuracy": 0.9921,
+      "test_macro_f1": 0.989,
+      "best_val_macro_f1": 0.99203,
+      "train_images": 28963,
+      "val_images": 6820,
+      "test_images": 8949,
+      "temperature": 0.5494,
+      "test_nll_raw": 0.0884,
+      "test_nll_calibrated": 0.0242,
+      "test_ece_raw": 0.0633,
+      "test_ece_calibrated": 0.0013,
+      "errors": 71
+    },
+    "artifacts": {
+      "manifest": "ml/datasets/plantvillage-clean.json",
+      "calibration": "ml/training/results/plantvillage-mobilenetv3-clean-calibration.json",
+      "historical": "ml/training/results/plantvillage-mobilenetv3.json"
+    },
+    "notes": "Retrained MobileNetV3-Small (ImageNet init) on clean group-disjoint PlantVillage split with balanced sampling; 5 epochs, selected by val macro-F1. Historical model preserved in models/agro/plantvillage-mobilenetv3-historical and ml/training/results/plantvillage-mobilenetv3.json."
+  },
+  {
+    "id": "exp-20261215T082637Z-7",
+    "created_at": "2026-12-15T08:26:37+00:00",
+    "manifest": "plantdoc-clean@clean-groups-dhash8-2026-12-15",
+    "model_id": "plantdoc-efficientnet-b0-clean",
+    "status": "active_field_model",
+    "metrics": {
+      "best_val_macro_f1": 0.70786,
+      "test_accuracy": 0.7032,
+      "test_accuracy_ci95": [
+        0.6618,
+        0.7415
+      ],
+      "test_macro_f1": 0.6834,
+      "temperature": 0.9166,
+      "test_nll_raw": 0.9479,
+      "test_nll_calibrated": 0.9371,
+      "test_brier_raw": 0.4069,
+      "test_brier_calibrated": 0.4053,
+      "test_ece_raw": 0.0354,
+      "test_ece_calibrated": 0.0405,
+      "errors": 149,
+      "epochs": 12,
+      "gpu_peak_mb": 1461.8,
+      "baseline_mobilenetv3_clean": {
+        "val_macro_f1": 0.5683530103401452,
+        "test_accuracy": 0.5816733067729084,
+        "test_macro_f1": 0.5509590973277557
+      }
+    },
+    "artifacts": {
+      "manifest": "ml/datasets/plantdoc-clean.json",
+      "calibration": "ml/training/results/plantdoc-efficientnet-b0-clean-calibration.json"
+    },
+    "notes": "EfficientNet-B0 (ImageNet-1K init), same clean split and recipe as MobileNetV3-Small baseline; selected by validation macro-F1 0.7079 (epoch 10). Test 502 images used developmentally (previously seen); report separately from fresh independent evaluation."
   }
 ]

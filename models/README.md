@@ -47,3 +47,26 @@ YOLOS и DPT экспортируются скриптами `export_yolos_onnx.
 
 Карточки моделей: `model_cards/<architecture>.md`. Результаты сравнения —
 `benchmarks/results/` и `benchmarks/README.md`.
+
+
+## Комплект поставки KARDON 2.0.0
+
+`models/release-manifest.json` — единый манифест полного офлайн-комплекта
+(схема `kardon.model-pack/1`, собирается `tools/build_model_pack.py`):
+8 компонентов, 533,8 МБ, SHA-256 каждого файла, лицензии и происхождение.
+
+| Компонент | Назначение | Размер (ONNX + JSON) | Лицензия |
+|---|---|---:|---|
+| `plantdoc-efficientnet-b0-clean` | полевая диагностика листьев, 27 классов (по умолчанию) | 16,2 МБ + JSON | PlantDoc CC-BY-4.0; веса обучены KARDON |
+| `plantvillage-mobilenetv3` | лабораторная альтернатива, 38 классов (clean-протокол) | 6,2 МБ + JSON | PlantVillage CC-BY-SA-3.0 |
+| `pyronear/rexnet1_0x` | бинарный wildfire на кадре | 14,1 МБ | Apache-2.0 |
+| `shawnmichael/vit-base-fire-smoke-detection-v6` | 4 класса огня/дыма | 343,3 МБ | Apache-2.0 |
+| `kardon/fire-smoke-retinanet` | учебные рамки огня/дыма | 145,7 МБ | BSD-3-Clause + D-Fire CC0 |
+| `hustvl/yolos-tiny` | гражданские объекты (без трекинга) | 26,1 МБ | Apache-2.0 |
+| `ocr/pp-ocrv5-cyrillic` | распознавание кириллицы | 8,1 МБ + словари | Apache-2.0 |
+| `rapidocr/pp-ocrv4-dict` | детектор строк OCR (внутри пакета) | встроено | Apache-2.0 |
+
+Итого 533,8 МБ весов/словарей. Исторические `plantdoc-mobilenetv3-v2`,
+`plantdoc-mobilenetv3-clean` (MobileNetV3-Small) и
+`plantvillage-mobilenetv3-historical` остаются локально для сравнения и в поставку
+не входят. Проверка: `python tools/build_model_pack.py --verify models`.

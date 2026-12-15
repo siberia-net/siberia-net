@@ -1,0 +1,455 @@
+/* KARDON Charts — общая визуальная система графиков. */
+
+.kc-figure {
+  margin: 0;
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.kc-fig-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.kc-fig-head.is-tools-only {
+  justify-content: flex-end;
+  margin-bottom: -0.35rem;
+}
+
+.kc-fig-head > div:first-child {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.kc-fig-head b {
+  color: var(--bone);
+  font-size: var(--fs-200);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.kc-fig-head span {
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+  line-height: 1.4;
+}
+
+.kc-export {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.kc-export-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--bone-3);
+  padding: 0.2rem 0.38rem;
+  border-radius: var(--r-1);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+
+.kc-export-btn:hover:not(:disabled),
+.kc-export-btn:focus-visible {
+  color: var(--pollen);
+  border-color: var(--pollen);
+  outline: none;
+}
+
+.kc-export-btn:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+.kc-canvas-wrap {
+  min-width: 0;
+  width: 100%;
+}
+
+.kc-plot-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.kc-plot-wrap > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin-bottom: 0.35rem;
+  color: var(--bone-2);
+  font-size: var(--fs-100);
+}
+
+.kc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kc-legend i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.kc-axis-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.35rem;
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+}
+
+.kc-tooltip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  display: grid;
+  gap: 0.28rem;
+  min-width: 8.5rem;
+  max-width: 16rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: rgba(16, 18, 17, 0.96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  color: var(--bone-2);
+  font-size: var(--fs-100);
+  line-height: 1.35;
+}
+
+.kc-tooltip b {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.kc-tooltip em {
+  color: var(--bone-3);
+  font-style: normal;
+}
+
+.kc-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kc-tip-row i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.kc-tip-row span {
+  flex: 1;
+  min-width: 0;
+}
+
+.kc-tip-row strong {
+  color: var(--bone);
+  font-family: var(--mono);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.kc-footnote {
+  margin: 0;
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+  line-height: 1.5;
+}
+
+.kc-empty {
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-2);
+  color: var(--bone-3);
+  font-size: var(--fs-200);
+}
+
+.kc-heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  color: var(--bone-3);
+  font-family: var(--mono);
+  font-size: 0.65rem;
+}
+
+.kc-heat-legend i {
+  width: 7rem;
+  height: 0.4rem;
+  border-radius: 99px;
+}
+
+.kc-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.kc-stat-chip {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.45rem;
+  align-items: baseline;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: transparent;
+  padding: 0.45rem 0.55rem;
+  color: var(--bone-2);
+  font-size: var(--fs-100);
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+
+.kc-stat-chip:hover,
+.kc-stat-chip.is-active {
+  border-color: var(--line-3);
+  background: rgba(235, 229, 217, 0.035);
+}
+
+.kc-stat-chip i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+}
+
+.kc-stat-chip b {
+  grid-column: 2;
+  color: var(--bone);
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 0.7rem;
+}
+
+.kc-stat-chip em {
+  grid-column: 2;
+  color: var(--bone-3);
+  font-style: normal;
+  font-size: 0.65rem;
+}
+
+.kc-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1.25rem 1.75rem;
+}
+
+.kc-chart-grid.is-wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+}
+
+.kc-split-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.kc-split-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--bone-3);
+  padding: 0.28rem 0.55rem;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.kc-split-toggle button.is-active {
+  background: var(--pollen-soft);
+  color: var(--pollen);
+}
+
+.kc-plot3d {
+  position: relative;
+  width: 100%;
+  height: 340px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(143, 176, 122, 0.08), transparent 65%),
+    rgba(16, 18, 17, 0.55);
+  touch-action: none;
+  cursor: grab;
+}
+
+.kc-plot3d:active {
+  cursor: grabbing;
+}
+
+.kc-plot3d canvas {
+  display: block;
+}
+
+.kc-plot3d-hint {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.5rem;
+  right: 0.6rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  pointer-events: none;
+  color: var(--bone-3);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+}
+
+.kc-plot3d-hint button {
+  pointer-events: auto;
+  border: 1px solid var(--line-2);
+  background: rgba(16, 18, 17, 0.8);
+  color: var(--bone-2);
+  border-radius: var(--r-1);
+  padding: 0.15rem 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  cursor: pointer;
+}
+
+.kc-plot3d-hint button:hover {
+  color: var(--pollen);
+  border-color: var(--pollen);
+}
+
+.kc-plot3d-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+}
+
+.kc-plot3d-legend i {
+  display: inline-block;
+  width: 1.6rem;
+  height: 0.35rem;
+  border-radius: 99px;
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+
+.kc-plot3d-legend b {
+  color: var(--bone);
+  font-weight: 500;
+}
+
+.kc-scroll-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.k2-demo-hero {
+  border-color: rgba(227, 178, 90, 0.28);
+}
+
+.k2-model-analytics .k2-rc-chart svg {
+  width: 100%;
+  height: auto;
+}
+
+.k2-analytics-single {
+  display: grid;
+  gap: 1rem;
+}
+
+.k2-morph-grid .compare {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  min-height: 240px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--ink-2);
+}
+
+.k2-morph-grid .compare-media img {
+  object-fit: contain;
+  background: var(--ink-2);
+}
+
+.k2-plot3d-axes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.45rem;
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+}
+
+.k2-plot3d-axes b {
+  color: var(--pollen);
+  font-family: var(--mono);
+  font-weight: 500;
+  margin-right: 0.25rem;
+}
+
+.k2-econ-overview {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.k2-morph-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .k2-morph-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .kc-fig-head {
+    gap: 0.4rem;
+  }
+  .kc-plot3d {
+    height: 280px;
+  }
+  .kc-export-btn {
+    padding: 0.22rem 0.36rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-export-btn,
+  .kc-stat-chip {
+    transition: none;
+  }
+}

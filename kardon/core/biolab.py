@@ -200,6 +200,42 @@ def _round(value: float | None, digits: int = 4) -> float | None:
     return round(float(value), digits)
 
 
+def _leaf_masks(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Pixel masks shared by measurement and overlay visualization."""
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    brightness = (r + g + b) / 3.0
+    exg = 2.0 * g - r - b
+    green = (exg > 18.0) & (g > 35.0) & (g > r * 0.98) & (g > b * 1.02)
+    yellow = (
+        (r > 100.0) & (g > 75.0) & (b < 0.82 * g)
+        & (r >= 0.92 * g) & (r < g * 1.35) & ~green
+    )
+    brown = (
+        (r > 55.0) & (r > g * 1.12) & (g > b * 0.82) & (b < g * 1.08)
+        & (brightness < 215.0) & ~green & ~yellow
+    )
+    border = max(2, min(arr.shape[0], arr.shape[1]) // 20)
+    border_pixels = np.concatenate(
+        [
+            arr[:border].reshape(-1, 3),
+            arr[-border:].reshape(-1, 3),
+            arr[:, :border].reshape(-1, 3),
+            arr[:, -border:].reshape(-1, 3),
+        ],
+        axis=0,
+    )
+    bg = np.median(border_pixels, axis=0)
+    bg_distance = np.sqrt(((arr - bg) ** 2).sum(axis=2))
+    foreground = bg_distance > 30.0
+    leaf = (green | yellow | brown) & foreground
+    if not leaf.any():
+        leaf = green
+    green_mask = green & leaf
+    yellow_mask = yellow & leaf & ~green
+    brown_mask = brown & leaf & ~green & ~yellow
+    return green_mask, yellow_mask, brown_mask, leaf, bg
+
+
 def analyze_image_bytes(
     data: bytes, *, calibration_px_per_cm: float | None = None
 ) -> dict[str, Any]:
@@ -229,40 +265,8 @@ def analyze_image_bytes(
     gray = 0.299 * r + 0.587 * g + 0.114 * b
     contrast = float(gray.std())
 
-    exg = 2.0 * g - r - b
-    green = (exg > 18.0) & (g > 35.0) & (g > r * 0.98) & (g > b * 1.02)
-    yellow = (
-        (r > 100.0) & (g > 75.0) & (b < 0.82 * g)
-        & (r >= 0.92 * g) & (r < g * 1.35) & ~green
-    )
-    brown = (
-        (r > 55.0) & (r > g * 1.12) & (g > b * 0.82) & (b < g * 1.08)
-        & (brightness < 215.0) & ~green & ~yellow
-    )
-
-    # Uniform-background subtraction: estimate the border colour and ignore
-    # pixels close to it. This is deliberately simple and documented in UI.
-    border = max(2, min(work.size) // 20)
-    border_pixels = np.concatenate(
-        [
-            arr[:border].reshape(-1, 3),
-            arr[-border:].reshape(-1, 3),
-            arr[:, :border].reshape(-1, 3),
-            arr[:, -border:].reshape(-1, 3),
-        ],
-        axis=0,
-    )
-    bg = np.median(border_pixels, axis=0)
-    bg_distance = np.sqrt(((arr - bg) ** 2).sum(axis=2))
-    foreground = bg_distance > 30.0
-    leaf = (green | yellow | brown) & foreground
-    if not leaf.any():
-        leaf = green
-
+    green_mask, yellow_mask, brown_mask, leaf, bg = _leaf_masks(arr)
     leaf_count = int(leaf.sum())
-    green_mask = green & leaf
-    yellow_mask = yellow & leaf & ~green
-    brown_mask = brown & leaf & ~green & ~yellow
     green_count = int(green_mask.sum())
     yellow_count = int(yellow_mask.sum())
     brown_count = int(brown_mask.sum())
@@ -629,6 +633,48 @@ def get_observation(observation_id: str) -> dict[str, Any] | None:
     return _row_to_observation(row) if row else None
 
 
+def overlay_png(observation_id: str) -> bytes | None:
+    """Render the actually computed colour masks and leaf contour as PNG."""
+    path = observation_file(observation_id)
+    if path is None:
+        return None
+    try:
+        with Image.open(path) as opened:
+            opened.load()
+            image = opened.convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        return None
+    orig_w, orig_h = image.size
+    scale = min(1.0, ANALYSIS_MAX_SIDE / max(orig_w, orig_h))
+    work = image.resize(
+        (max(1, round(orig_w * scale)), max(1, round(orig_h * scale))),
+        Image.Resampling.LANCZOS,
+    ) if scale < 1 else image
+    arr = np.asarray(work, dtype=np.float32)
+    green_mask, yellow_mask, brown_mask, leaf, _bg = _leaf_masks(arr)
+    out = arr.copy()
+    for mask, color in (
+        (green_mask, (143.0, 176.0, 122.0)),
+        (yellow_mask, (227.0, 178.0, 90.0)),
+        (brown_mask, (208.0, 103.0, 74.0)),
+    ):
+        if mask.any():
+            out[mask] = out[mask] * 0.42 + np.array(color, dtype=np.float32) * 0.58
+    up = np.zeros_like(leaf)
+    down = np.zeros_like(leaf)
+    left = np.zeros_like(leaf)
+    right = np.zeros_like(leaf)
+    up[1:] = leaf[:-1]
+    down[:-1] = leaf[1:]
+    left[:, 1:] = leaf[:, :-1]
+    right[:, :-1] = leaf[:, 1:]
+    boundary = leaf & ~(up & down & left & right)
+    out[boundary] = np.array([235.0, 229.0, 217.0], dtype=np.float32)
+    buffer = io.BytesIO()
+    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), mode="RGB").save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue()
+
+
 def observation_file(observation_id: str) -> Path | None:
     db = _db()
     try:
@@ -930,6 +976,7 @@ def _group_stats(observations: list[dict[str, Any]]) -> dict[str, Any]:
             "min": round(min(values), 4),
             "max": round(max(values), 4),
             "cv_pct": round(sd / mean * 100.0, 2) if mean else None,
+            "unit_values": collapsed["unit_means"],
         }
     return result
 
@@ -942,6 +989,138 @@ LIMITATIONS = [
     "Сравнение групп — Welch t-тест и критерий Манна–Уитни; p-value скорректированы поправкой Холма внутри каждого признака, но не доказывают причинный эффект.",
     "Нормальность распределений не проверяется на малых выборках; при n < 3 выводы особенно неустойчивы.",
 ]
+
+
+def _visual_analytics(observations: list[dict[str, Any]], groups: list[dict[str, Any]]) -> dict[str, Any]:
+    """Descriptive correlations and PCA over plant-level study means.
+
+    Repeated photos of the same plant are averaged first.  Correlations and
+    PCA describe only the observed sample; they are not causal evidence.
+    """
+    group_names = {str(group["id"]): str(group.get("name") or "") for group in groups}
+    traits = [trait for trait in COMPARE_TRAITS if trait in TRAIT_LABELS]
+    buckets: dict[tuple[str, str], dict[str, list[float]]] = {}
+    for obs in observations:
+        label = str(obs.get("plant_label") or obs.get("id") or "").strip() or str(obs.get("id"))
+        unit = (str(obs.get("group_id") or ""), label)
+        entry = buckets.setdefault(unit, {})
+        for trait in traits:
+            value = (obs.get("metrics") or {}).get(trait)
+            if isinstance(value, (int, float)) and math.isfinite(float(value)):
+                entry.setdefault(trait, []).append(float(value))
+    units: list[dict[str, Any]] = []
+    for (group_id, label), values in sorted(buckets.items()):
+        unit_values = {trait: _mean(items) for trait, items in values.items() if items}
+        units.append(
+            {
+                "group_id": group_id,
+                "group_name": group_names.get(group_id, ""),
+                "plant_label": label,
+                "values": unit_values,
+            }
+        )
+    n_units = len(units)
+
+    def pearson(left: list[float], right: list[float]) -> float | None:
+        if len(left) != len(right) or len(left) < 3:
+            return None
+        n = len(left)
+        mean_l = sum(left) / n
+        mean_r = sum(right) / n
+        cov = sum((a - mean_l) * (b - mean_r) for a, b in zip(left, right))
+        var_l = sum((a - mean_l) ** 2 for a in left)
+        var_r = sum((b - mean_r) ** 2 for b in right)
+        if var_l <= 0 or var_r <= 0:
+            return None
+        return round(cov / math.sqrt(var_l * var_r), 4)
+
+    corr_matrix: list[list[float | None]] = []
+    corr_counts: list[list[int]] = []
+    for left_trait in traits:
+        row: list[float | None] = []
+        counts: list[int] = []
+        for right_trait in traits:
+            pairs = [
+                (unit["values"][left_trait], unit["values"][right_trait])
+                for unit in units
+                if left_trait in unit["values"] and right_trait in unit["values"]
+            ]
+            counts.append(len(pairs))
+            if left_trait == right_trait:
+                row.append(1.0 if len(pairs) >= 1 else None)
+            else:
+                row.append(pearson([p[0] for p in pairs], [p[1] for p in pairs]))
+        corr_matrix.append(row)
+        corr_counts.append(counts)
+    correlations = {
+        "traits": [{"key": trait, "label": TRAIT_LABELS.get(trait, trait)} for trait in traits],
+        "matrix": corr_matrix,
+        "counts": corr_counts,
+        "n_units": n_units,
+        "min_pair_n": min((count for row in corr_counts for count in row), default=0),
+        "note": (
+            "Корреляции Пирсона по средним значениям растения за исследование; "
+            "n — число независимых растений с обоими признаками. Корреляция не является причинной связью."
+        ),
+    }
+
+    # PCA on complete cases across sufficiently covered traits.
+    coverage = {
+        trait: sum(1 for unit in units if trait in unit["values"])
+        for trait in traits
+    }
+    eligible = [trait for trait in traits if n_units and coverage[trait] >= max(3, int(math.ceil(n_units * 0.5)))]
+    complete_units = [unit for unit in units if all(trait in unit["values"] for trait in eligible)]
+    pca: dict[str, Any] = {
+        "available": False,
+        "reason": "Недостаточно полных наблюдений для PCA (нужно минимум 4 растения и 2 признака).",
+        "n_units": len(complete_units),
+        "traits": eligible,
+        "note": "PCA — описательная проекция стандартизованных признаков; не доказательство групп или причинности.",
+    }
+    if len(eligible) >= 2 and len(complete_units) >= 4:
+        matrix = np.array(
+            [[unit["values"][trait] for trait in eligible] for unit in complete_units],
+            dtype=float,
+        )
+        mean = matrix.mean(axis=0)
+        std = matrix.std(axis=0)
+        std[std == 0] = 1.0
+        standardized = (matrix - mean) / std
+        u, singular, vt = np.linalg.svd(standardized, full_matrices=False)
+        scores = u * singular
+        explained = (singular**2) / max(float(np.sum(singular**2)), 1e-12)
+        coordinates = []
+        for index, unit in enumerate(complete_units):
+            coordinates.append(
+                {
+                    "group_id": unit["group_id"],
+                    "group_name": unit["group_name"],
+                    "plant_label": unit["plant_label"],
+                    "pc": [round(float(scores[index, axis]), 4) for axis in range(min(3, scores.shape[1]))],
+                }
+            )
+        loadings = [
+            {
+                "trait": trait,
+                "label": TRAIT_LABELS.get(trait, trait),
+                "pc": [round(float(vt[axis, idx]), 4) for axis in range(min(3, vt.shape[0]))],
+            }
+            for idx, trait in enumerate(eligible)
+        ]
+        pca = {
+            "available": True,
+            "n_units": len(complete_units),
+            "traits": eligible,
+            "explained": [round(float(value), 4) for value in explained[:3]],
+            "coordinates": coordinates,
+            "loadings": loadings,
+            "note": (
+                "PCA по стандартизованным средним растения; оси — наибольшие направления дисперсии. "
+                "Малые выборки и пропуски сильно влияют на проекцию; это описательный, не причинный анализ."
+            ),
+        }
+    return {"correlations": correlations, "pca": pca}
 
 
 def get_study(study_id: str) -> dict[str, Any] | None:
@@ -1084,8 +1263,16 @@ def get_study(study_id: str) -> dict[str, Any] | None:
                 if collapsed["values"]:
                     # Plant-level mean first; repeated photos of one plant do
                     # not overweight that plant in the group trajectory.
-                    point["means"][trait] = round(_mean(collapsed["values"]), 4)
+                    mean_value = _mean(collapsed["values"])
+                    point["means"][trait] = round(mean_value, 4)
                     point.setdefault("units", {})[trait] = collapsed["units"]
+                    if len(collapsed["values"]) >= 2:
+                        sd_value = _sd(collapsed["values"])
+                        margin = _t_critical(len(collapsed["values"]) - 1) * sd_value / math.sqrt(len(collapsed["values"]))
+                        point.setdefault("ci", {})[trait] = [
+                            round(mean_value - margin, 4),
+                            round(mean_value + margin, 4),
+                        ]
             points.append(point)
         dynamics.append({"group_id": group["id"], "group_name": group["name"], "points": points})
     reanalysis_history = [
@@ -1093,6 +1280,7 @@ def get_study(study_id: str) -> dict[str, Any] | None:
         for obs in observations
         for entry in obs.get("measurement_history", [])
     ]
+    analytics = _visual_analytics(observations, groups)
     study_payload = dict(study)
     study_payload["design"] = _study_design(study)
     study_payload.pop("conditions_json", None)
@@ -1142,6 +1330,8 @@ def get_study(study_id: str) -> dict[str, Any] | None:
         "observations": observations,
         "comparisons": comparisons,
         "dynamics": dynamics,
+        "correlations": analytics["correlations"],
+        "pca": analytics["pca"],
         "calibrated": calibrated_any,
         "calibration_summary": calibration_summary,
         "design_labels": DESIGN_LABELS,

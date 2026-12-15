@@ -191,3 +191,47 @@ Backend — один процесс FastAPI; интерфейс — статич
   clean-модель один раз (`STATE_SCHEMA = 2` в `kardon/agro/models.py`).
 - **Demo/отчётность:** экономика, отчёты и проектный экспорт не изменили формат;
   добавлены поля оценки в JSON ответа наблюдения, но старые ключи сохранены.
+
+
+## 10. KARDON 2.0.0: самодостаточная поставка и визуальная аналитика
+
+- **Полный комплект моделей:** источник истины — `models/release-manifest.json`
+  (схема `kardon.model-pack/1`, 8 компонентов, 533,8 МБ, SHA-256 и лицензии).
+  Сборщик/проверка: `tools/build_model_pack.py` (`--manifest`, `--stage`, `--verify`),
+  код: `kardon/core/model_pack.py` (`REQUIRED_COMPONENTS`, `verify_pack`). В поставку
+  входят полевая EfficientNet-B0 `plantdoc-efficientnet-b0-clean`, лабораторная
+  `plantvillage-mobilenetv3`, wildfire RexNet, ViT fire/smoke, RetinaNet-рамки,
+  YOLOS-tiny и OCR (PP-OCRv5 Cyrillic + RapidOCR). Веса не дублируются: sidecar
+  получает один staging-каталог `models/`.
+- **Первый запуск:** `kardon/core/onboarding.py::bundle_readiness` проверяет комплект
+  моделей, OnnxRuntime, базу, каталоги данных и нативное ядро; `/api/setup/state`
+  возвращает `mode="ready"` и `bundle.checks`, а `FirstRunSetup.tsx` показывает простой
+  экран «KARDON готов к работе» (технические подробности — в раскрывающемся блоке и в
+  «Настройках → Модели»). Мастер загрузки остаётся для сборочного/исходного режима без
+  комплекта. Обзор комплекта: `GET /api/models/release`.
+- **KARDON Charts:** `frontend/src/charts/core.tsx` — компактная система SVG-графиков
+  (Line с 95% ДИ, GroupedBar, HBar, Waterfall, Heatmap, Distribution box/violin,
+  Forest, Scatter, Reliability) с интерактивными подсказками, адаптивностью,
+  экспортом SVG/PNG (светлая тема экспорта)/CSV; `plots3d.tsx` — 3D-поверхность
+  экономической чувствительности и 3D-PCA на существующих `three`/`@react-three/fiber`
+  (lazy, `frameloop="demand"`, освобождение геометрии/текстур при закрытии).
+  Стили — `frontend/src/charts/charts.css`.
+- **Экономика:** `kardon/core/economics.py::sensitivity` считает сетку тем же
+  `_compute`, что и основной расчёт; API
+  `GET /api/intelligence/economics/{field_id}/sensitivity?x=&y=&metric=&steps=`.
+  В `EconomicsPanel.tsx`: водопад стоимости, структура затрат, ручной сценарий,
+  план/факт, сценарии потерь, 2D/3D-чувствительность, сравнение полей.
+- **BioLab:** `get_study` дополнительно отдаёт `unit_values` по признакам, `ci` по дням,
+  `correlations` (Пирсон, n пар) и `pca` (2D/3D, explained variance, loadings);
+  `GET /api/biolab/observations/{id}/overlay` рендерит реально вычисленные маски
+  ExG/хлороз/некроз и контур для слайдера «оригинал/маска».
+- **ML-аналитика:** `/api/agro/model` отдаёт `class_names`, `per_class`, `confusion`,
+  а `calibration.json` — `reliability`, `risk_coverage`, `selective`, `band_accuracy`.
+  В `Analysis.tsx` полный аналитический блок вынесен в отдельную секцию
+  «Научная аналитика модели» (не перегружает рабочую карточку диагноза).
+- **Отчёты:** `kardon/reports/intelligence.py` добавляет векторные графики в светлой
+  теме PDF (структура стоимости, сценарии потерь, динамика BioLab) с осями, единицами
+  и источником.
+- **Демо:** `tools/seed_demo_rc3.py` создаёт отдельный демонстрационный профиль;
+  на обзоре демо-материалы показываются первоочередной карточкой и не смешиваются с
+  реальными полями.

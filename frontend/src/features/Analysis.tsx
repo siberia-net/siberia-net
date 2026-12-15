@@ -8,6 +8,7 @@ import {
   type Passport,
 } from "../lib/api";
 import { friendlyError, formatDate, OBJECT_CLASS_RU, percent } from "../lib/format";
+import { GroupedBarChart, HeatmapChart, ReliabilityChart } from "../charts/core";
 import { BatchAnalysis } from "./BatchAnalysis";
 import { FrameAnalyzer } from "./FrameAnalyzer";
 import { QueueDetail } from "./QueueDetail";
@@ -200,6 +201,14 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
 
   const fieldName = fields.find((card) => card.field_id === targetField)?.name || "Без привязки к полю";
   const activeModel = modelInfo?.items?.find((item) => item.id === modelInfo.model);
+  const perClass = modelInfo?.metrics?.per_class || {};
+  const worstClasses = Object.entries(perClass)
+    .sort((left, right) => left[1].f1 - right[1].f1)
+    .slice(0, 8);
+  const confusion = modelInfo?.metrics?.confusion || [];
+  const classNames = modelInfo?.metrics?.class_names || [];
+  const reliability = modelInfo?.calibration?.test?.reliability || [];
+  const highBand = modelInfo?.calibration?.test?.band_accuracy?.find((band) => band.band === "high");
   const assessment = observation?.evidence?.assessment;
 
   return (
@@ -326,43 +335,122 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
                   ; ECE {Math.round(Number(modelInfo.calibration.test.ece_before || 0) * 100)}% → {Math.round(Number(modelInfo.calibration.test.ece_after || 0) * 100)}%.
                 </p>
               ) : null}
+              {highBand && highBand.accuracy != null ? (
+                <p className="k2-fine">
+                  <b>Простое резюме:</b> при уверенности модели ≥ 70% верно {Math.round((highBand.accuracy as number) * 100)}% прогнозов
+                  ({highBand.images - highBand.errors} из {highBand.images}); ошибок — {highBand.errors}. Это правило интерфейса, а не гарантия:
+                  проверка специалистом нужна всегда.
+                </p>
+              ) : null}
               {activeModel?.metrics?.license ? <p className="k2-fine">Лицензия: {activeModel.metrics.license}</p> : null}
             </Disclosure>
           ) : null}
-          {modelInfo?.calibration?.test?.risk_coverage?.length ? (
+          <div className="k2-link-row">
+            <button type="button" className="k2-btn is-ghost is-small" onClick={() => go("tasks")}>Очередь проверки</button>
+          </div>
+        </aside>
+      </div>
+
+      {modelInfo ? (
+        <section className="k2-block k2-model-analytics" aria-labelledby="model-analytics-title">
+          <div className="k2-block-head">
+            <div>
+              <h2 id="model-analytics-title">Научная аналитика модели</h2>
+              <p>
+                Эмпирические метрики на независимом очищенном тесте: риск–покрытие, надёжность калибровки, ошибки по классам.
+                Это расширенный раздел для специалиста; для рабочего решения достаточно резюме выше. Проверка специалистом обязательна в любом случае.
+              </p>
+            </div>
+          </div>
+          {modelInfo?.calibration?.test?.risk_coverage?.length || reliability.length ? (
+            <div className="kc-chart-grid">
+                        {modelInfo?.calibration?.test?.risk_coverage?.length ? (
             <RiskCoverageChart rows={modelInfo.calibration.test.risk_coverage} />
           ) : null}
-          {modelInfo?.calibration?.test?.risk_coverage?.length ? (
-            <Disclosure summary="Таблица покрытия и риска">
-              <p className="k2-fine">
-                Доля кадров, которые модель обрабатывает при данном уровне риска ошибки на независимом тесте. Это не гарантия для вашего поля;
-                проверка специалистом обязательна в любом случае.
-              </p>
-              <div className="k2-table-wrap">
-                <table className="k2-table">
-                  <thead>
-                    <tr>
-                      <th>Принято кадров</th>
-                      <th className="is-num">Покрытие</th>
-                      <th className="is-num">Точность принятых</th>
-                      <th className="is-num">Риск ошибки</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(modelInfo.calibration.test.risk_coverage || []).map((row) => (
-                      <tr key={row.coverage}>
-                        <td className="is-num">{row.accepted}</td>
-                        <td className="is-num">{Math.round(row.coverage * 100)}%</td>
-                        <td className="is-num">{row.accuracy != null ? `${Math.round(row.accuracy * 100)}%` : "—"}</td>
-                        <td className="is-num">{row.risk != null ? `${Math.round(row.risk * 100)}%` : "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Disclosure>
+
+                            {reliability.length ? (
+                <ReliabilityChart
+                  bins={reliability}
+                  title="Диаграмма надёжности калибровки"
+                  subtitle="Наблюдаемая точность против уверенности модели на независимом тесте; пунктир — идеальная калибровка"
+                  name="kardon-model-reliability"
+                  footnote="Столбцы на фоне — число кадров в интервале уверенности. Точки показывают фактическую точность; идеальная калибровка лежит на диагонали."
+                />
+              ) : null}
+
+            </div>
           ) : null}
-          {modelInfo?.calibration?.test?.selective?.length ? (
+          {modelInfo?.calibration?.test?.selective?.length || worstClasses.length || confusion.length ? (
+            <Disclosure summary="Подробные таблицы, ошибки по классам и матрица ошибок">
+                            {worstClasses.length ? (
+                <GroupedBarChart
+                  title="Худшие классы по F1"
+                  subtitle="Precision и recall для 8 наиболее сложных классов на независимом тесте"
+                  categories={worstClasses.map(([name]) => name)}
+                  series={[
+                    { id: "precision", name: "Precision", color: "steel", values: worstClasses.map(([, item]) => item.precision) },
+                    { id: "recall", name: "Recall", color: "pollen", values: worstClasses.map(([, item]) => item.recall) },
+                  ]}
+                  formatY={(value) => `${Math.round(value * 100)}%`}
+                  unit="Доля, %"
+                  height={280}
+                  name="kardon-model-worst-classes"
+                  animateKey={modelInfo?.model}
+                  footnote="Похожие болезни листьев различаются ненадёжно; низкий recall класса означает пропущенные случаи. Полная таблица — ниже."
+                />
+              ) : null}
+
+                            {perClass && Object.keys(perClass).length ? (
+                <Disclosure summary="Per-class precision, recall и F1">
+                  <div className="kc-scroll-wrap">
+                    <table className="k2-table">
+                      <thead>
+                        <tr>
+                          <th>Класс</th>
+                          <th className="is-num">Объектов</th>
+                          <th className="is-num">Precision</th>
+                          <th className="is-num">Recall</th>
+                          <th className="is-num">F1</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(perClass)
+                          .sort((left, right) => left[1].f1 - right[1].f1)
+                          .map(([name, item]) => (
+                            <tr key={name}>
+                              <td>{name}</td>
+                              <td className="is-num">{item.total}</td>
+                              <td className="is-num">{Math.round(item.precision * 100)}%</td>
+                              <td className="is-num">{Math.round(item.recall * 100)}%</td>
+                              <td className="is-num"><b>{Math.round(item.f1 * 100)}%</b></td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Disclosure>
+              ) : null}
+
+                            {confusion.length && classNames.length ? (
+                <Disclosure summary="Матрица ошибок (27 × 27)">
+                  <HeatmapChart
+                    title="Матрица ошибок"
+                    subtitle={`Строки — истинный класс, столбцы — предсказанный; тест: ${modelInfo?.calibration?.test?.test_images ?? "—"} фото`}
+                    xLabels={classNames}
+                    yLabels={classNames}
+                    matrix={confusion}
+                    xTitle="Предсказанный класс"
+                    yTitle="Истинный класс"
+                    formatValue={(value) => String(Math.round(value))}
+                    showValues={false}
+                    name="kardon-model-confusion"
+                    animateKey={modelInfo?.model}
+                    footnote="Диагональ — верные ответы; вне диагонали — путаница между классами. Ячейки без ошибок могут быть пустыми."
+                  />
+                </Disclosure>
+              ) : null}
+
+                        {modelInfo?.calibration?.test?.selective?.length ? (
             <Disclosure summary="Порог уверенности и empirical-точность">
               <div className="k2-table-wrap">
                 <table className="k2-table">
@@ -412,11 +500,42 @@ function LeafDiagnosis({ go, initialFieldId }: { go: GoFn; initialFieldId?: stri
               ) : null}
             </Disclosure>
           ) : null}
-          <div className="k2-link-row">
-            <button type="button" className="k2-btn is-ghost is-small" onClick={() => go("tasks")}>Очередь проверки</button>
-          </div>
-        </aside>
-      </div>
+
+                        {modelInfo?.calibration?.test?.risk_coverage?.length ? (
+            <Disclosure summary="Таблица покрытия и риска">
+              <p className="k2-fine">
+                Доля кадров, которые модель обрабатывает при данном уровне риска ошибки на независимом тесте. Это не гарантия для вашего поля;
+                проверка специалистом обязательна в любом случае.
+              </p>
+              <div className="k2-table-wrap">
+                <table className="k2-table">
+                  <thead>
+                    <tr>
+                      <th>Принято кадров</th>
+                      <th className="is-num">Покрытие</th>
+                      <th className="is-num">Точность принятых</th>
+                      <th className="is-num">Риск ошибки</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(modelInfo.calibration.test.risk_coverage || []).map((row) => (
+                      <tr key={row.coverage}>
+                        <td className="is-num">{row.accepted}</td>
+                        <td className="is-num">{Math.round(row.coverage * 100)}%</td>
+                        <td className="is-num">{row.accuracy != null ? `${Math.round(row.accuracy * 100)}%` : "—"}</td>
+                        <td className="is-num">{row.risk != null ? `${Math.round(row.risk * 100)}%` : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Disclosure>
+          ) : null}
+
+            </Disclosure>
+          ) : null}
+        </section>
+      ) : null}
 
       {diagnosis && observation ? (
         <section className="k2-block k2-result-block" aria-live="polite">

@@ -107,6 +107,15 @@ def test_biolab_statistics_plant_level_and_reanalysis() -> None:
     assert detail["groups"][0]["repeated_plants"] == 1
     stat = detail["groups"][0]["traits"]["damage_pct"]
     assert stat["ci95_low"] is not None and stat["ci95_high"] >= stat["ci95_low"]
+    assert "unit_values" in stat and len(stat["unit_values"]) == 2
+    assert detail["correlations"]["n_units"] == 4
+    assert detail["correlations"]["matrix"][0][0] == 1.0
+    assert detail["pca"]["available"] is True
+    assert len(detail["pca"]["explained"]) >= 2
+    assert detail["dynamics"][0]["points"][0]["ci"]["damage_pct"][1] >= detail["dynamics"][0]["points"][0]["ci"]["damage_pct"][0]
+    observation_id = detail["observations"][0]["id"]
+    overlay = client.get(f"/api/biolab/observations/{observation_id}/overlay")
+    assert overlay.status_code == 200 and overlay.content.startswith(b"\x89PNG")
     assert detail["calibration_summary"]["status"] == "none"
     protocol = client.get(f"/api/biolab/studies/{study_id}/protocol.json")
     assert protocol.status_code == 200
@@ -190,14 +199,14 @@ def test_field_timeline_for_vegetation_series(tmp_path: Path) -> None:
 
 
 def test_agro_model_uses_field_model_and_calibration() -> None:
-    model_dir = ROOT / "models" / "agro" / "plantdoc-mobilenetv3-clean"
+    model_dir = ROOT / "models" / "agro" / "plantdoc-efficientnet-b0-clean"
     if not (model_dir / "model.onnx").exists():
         return
-    selected = client.post("/api/agro/models/select", json={"model": "plantdoc-mobilenetv3-clean"})
+    selected = client.post("/api/agro/models/select", json={"model": "plantdoc-efficientnet-b0-clean"})
     assert selected.status_code == 200
     info = client.get("/api/agro/model").json()
     assert info["available"] is True
-    assert info["model"] == "plantdoc-mobilenetv3-clean"
+    assert info["model"] == "plantdoc-efficientnet-b0-clean"
     assert info["calibration"]["temperature"] > 0
     assert info["calibration"]["test"]["accuracy"] > 0.55
     assert info["calibration"]["test"]["risk_coverage"]
@@ -216,7 +225,7 @@ def test_agro_model_uses_field_model_and_calibration() -> None:
     assert diagnosis["guidance"]["specialist_review_required"] is True
     assert diagnosis["guidance"]["needs_review"] is True
     assert diagnosis["calibration"]["temperature"] > 0
-    evidence_payload = client.get("/api/intelligence/evidence/model/plantdoc-mobilenetv3-clean")
+    evidence_payload = client.get("/api/intelligence/evidence/model/plantdoc-efficientnet-b0-clean")
     assert evidence_payload.status_code == 200
     body = evidence_payload.json()
     assert body["domain"]["clean_protocol"] is True
@@ -226,7 +235,7 @@ def test_agro_model_uses_field_model_and_calibration() -> None:
     assessment = observation["evidence"]["assessment"]
     assert assessment["specialist_review_required"] is True
     assert assessment["confidence"]["calibrated"] is True
-    assert assessment["provenance"]["model_id"] == "plantdoc-mobilenetv3-clean"
+    assert assessment["provenance"]["model_id"] == "plantdoc-efficientnet-b0-clean"
     assert assessment["applicability"]["domain"]["kind"] == "field_leaf"
     assert assessment["review"]["history_entries"] >= 0
 
@@ -295,7 +304,7 @@ def test_clean_plantdoc_manifest_is_group_disjoint() -> None:
     assert {"train", "val", "test"}.issubset(assigned_splits)
 
     assessment = evidence_core.assess_prediction(
-        model_id="plantdoc-mobilenetv3-clean",
+        model_id="plantdoc-efficientnet-b0-clean",
         confidence=0.9,
         quality={"status": "soft", "usable": True, "advice": "Кадр размыт."},
         field_context=True,
@@ -304,6 +313,82 @@ def test_clean_plantdoc_manifest_is_group_disjoint() -> None:
     assert assessment["specialist_review_required"] is True
     assert assessment["applicability"]["status"] == "limited"
     assert any("Качество" in reason or "размыт" in reason for reason in assessment["applicability"]["reasons"])
+
+
+def test_economics_sensitivity_grid_and_clean_plantvillage_protocol() -> None:
+    import json
+
+    field = client.post("/api/agro/fields", json={"name": "Sensitivity field", "area_ha": 10}).json()
+    field_id = field.get("field_id") or (field.get("field") or {}).get("field_id")
+    assert field_id
+    grid = client.get(
+        f"/api/intelligence/economics/{field_id}/sensitivity",
+        params={"x": "travel_cost_rub_per_survey", "y": "field_hours_per_survey", "metric": "survey_cost", "steps": 5},
+    )
+    assert grid.status_code == 200
+    payload = grid.json()
+    assert len(payload["x"]["values"]) == 5 and len(payload["metric"]["values"]) == 5
+    assert all(len(row) == 5 for row in payload["metric"]["values"])
+    assert payload["min"] <= payload["max"]
+    bad = client.get(
+        f"/api/intelligence/economics/{field_id}/sensitivity",
+        params={"x": "travel_cost_rub_per_survey", "y": "travel_cost_rub_per_survey"},
+    )
+    assert bad.status_code == 422
+
+    manifest_path = ROOT / "ml" / "datasets" / "plantvillage-clean.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert manifest["name"] == "plantvillage-clean"
+        assert manifest["images"] == sum(manifest["splits"].values())
+        assert manifest["splits"] == {"train": 28963, "val": 6820, "test": 8949}
+        assert manifest["audit"]["deduplication"]["label_conflict_groups"] == 1025
+        assert manifest["audit"]["split"]["cross_split_duplicate_groups"] == 0
+        groups: dict[str, set[str]] = {}
+        classes: dict[str, set[str]] = {}
+        for item in manifest["files"]:
+            groups.setdefault(item["group"], set()).add(item["split"])
+            classes.setdefault(item["group"], set()).add(item["class"])
+        assert all(len(values) == 1 for values in groups.values())
+        assert all(len(values) == 1 for values in classes.values())
+        model_metrics = ROOT / "models" / "agro" / "plantvillage-mobilenetv3" / "metrics.json"
+        if model_metrics.exists():
+            metrics = json.loads(model_metrics.read_text(encoding="utf-8"))
+            assert metrics["manifest"] == "plantvillage-clean"
+            assert metrics["test_accuracy"] > 0.95
+            calibration = json.loads((model_metrics.parent / "calibration.json").read_text(encoding="utf-8"))
+            assert calibration["temperature"] > 0
+            assert calibration["test"]["reliability"]
+
+
+def test_model_pack_manifest_verifies_and_detects_tampering(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from kardon.core import model_pack
+
+    components = [
+        {
+            "id": "demo/component",
+            "title": "Demo",
+            "kind": "agro",
+            "role": "test",
+            "version": "1.0",
+            "runtime": "onnxruntime",
+            "license": "MIT",
+            "provenance": "unit test",
+            "features": ["demo"],
+            "files": ["demo/model.onnx", "demo/config.json"],
+        }
+    ]
+    monkeypatch.setattr(model_pack, "REQUIRED_COMPONENTS", components)
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "model.onnx").write_bytes(b"demo-model-bytes")
+    (tmp_path / "demo" / "config.json").write_text('{"ok": true}', encoding="utf-8")
+    manifest = model_pack.build_manifest(tmp_path)
+    (tmp_path / model_pack.MANIFEST_NAME).write_text(__import__("json").dumps(manifest), encoding="utf-8")
+    assert model_pack.verify_pack(tmp_path, use_cache=False)["ok"] is True
+    (tmp_path / "demo" / "model.onnx").write_bytes(b"tampered")
+    broken = model_pack.verify_pack(tmp_path, use_cache=False)
+    assert broken["ok"] is False
+    assert broken["mismatches"]
 
 
 def test_dataset_manifest_detects_duplicates_and_verifies(tmp_path: Path) -> None:

@@ -57,7 +57,7 @@ def test_field_patch_review_history_and_queue() -> None:
     assert card.json()["evidence"]["state"] in {"model_assumption", "insufficient_data", "stale"}
     assert card.json()["image_url"].endswith(f"/observations/{observation_id}/image")
 
-    queue = client.get("/api/intelligence/queue").json()
+    queue = client.get(f"/api/intelligence/queue?field_id={field_id}&limit=300").json()
     item = next(row for row in queue["items"] if row.get("observation_id") == observation_id)
     assert item["priority"]["factors"]
     assert item["priority"]["explanation"]

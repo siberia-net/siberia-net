@@ -290,6 +290,8 @@ export type EconomicsData = {
   assumptions: Record<string, number>;
   assumption_labels: Record<string, string>;
   survey_cost: {
+    field_labor_rub?: number;
+    travel_labor_rub?: number;
     labor_rub: number;
     travel_rub: number;
     processing_rub: number;
@@ -320,6 +322,35 @@ export type EconomicsData = {
     available: boolean;
   };
   loss_scenarios: EconomicsScenario[];
+  limitations: string[];
+};
+
+export type EconomicsSensitivity = {
+  field_id: string;
+  x: { key: string; label: string; values: number[] };
+  y: { key: string; label: string; values: number[] };
+  metric: { key: string; label: string; values: number[][] };
+  min: number;
+  max: number;
+  base: { x: number; y: number };
+  note: string;
+  limitations: string[];
+};
+
+export type FarmEconomics = {
+  fields: EconomicsData[];
+  totals: {
+    fields: number;
+    area_ha: number;
+    survey_cost_rub: number;
+    baseline_cost_rub: number;
+    cost_per_ha_rub: number | null;
+    saved_hours: number;
+    saved_rub: number;
+    service_cost_rub: number;
+  };
+  loss_scenarios: Array<{ id: string; label: string; potential_loss_rub: number; prevented_loss_rub: number }>;
+  assumptions: Record<string, number>;
   limitations: string[];
 };
 
@@ -442,6 +473,7 @@ type BiolabTraitStat = {
   min: number;
   max: number;
   cv_pct: number | null;
+  unit_values?: Record<string, number>;
 };
 
 export type BiolabObservation = {
@@ -481,6 +513,27 @@ type BiolabGroup = {
   repeated_plants?: number;
   replicates?: Array<{ plant_label: string; photos: number }>;
   traits: Record<string, BiolabTraitStat>;
+};
+
+type BiolabAnalytics = {
+  correlations: {
+    traits: Array<{ key: string; label: string }>;
+    matrix: Array<Array<number | null>>;
+    counts: number[][];
+    n_units: number;
+    min_pair_n: number;
+    note: string;
+  };
+  pca: {
+    available: boolean;
+    reason?: string;
+    n_units: number;
+    traits: string[];
+    explained?: number[];
+    coordinates?: Array<{ group_id: string; group_name: string; plant_label: string; pc: number[] }>;
+    loadings?: Array<{ trait: string; label: string; pc: number[] }>;
+    note: string;
+  };
 };
 
 type BiolabComparison = {
@@ -548,8 +601,12 @@ export type BiolabStudy = {
       n: number;
       n_plants?: number;
       means: Record<string, number>;
+      units?: Record<string, number>;
+      ci?: Record<string, [number, number]>;
     }>;
   }>;
+  correlations?: BiolabAnalytics["correlations"];
+  pca?: BiolabAnalytics["pca"];
   calibrated: boolean;
   calibration_summary?: {
     total_photos: number;
@@ -667,6 +724,25 @@ export function getAnalysisEvidence(analysisId: string): Promise<{ analysis_id: 
 
 export function getEconomics(fieldId: string): Promise<EconomicsData> {
   return request<EconomicsData>(`/api/intelligence/economics/${encodeURIComponent(fieldId)}`);
+}
+
+export function getEconomicsSensitivity(
+  fieldId: string,
+  params: { x: string; y: string; metric: string; steps?: number },
+): Promise<EconomicsSensitivity> {
+  const query = new URLSearchParams({
+    x: params.x,
+    y: params.y,
+    metric: params.metric,
+    steps: String(params.steps ?? 13),
+  });
+  return request<EconomicsSensitivity>(
+    `/api/intelligence/economics/${encodeURIComponent(fieldId)}/sensitivity?${query.toString()}`,
+  );
+}
+
+export function getFarmEconomics(): Promise<FarmEconomics> {
+  return request<FarmEconomics>("/api/intelligence/economics");
 }
 
 export function saveEconomicsAssumptions(fieldId: string, values: Record<string, number>): Promise<EconomicsData> {

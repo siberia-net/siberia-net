@@ -100,3 +100,23 @@
   не подключались; обзор и проверка лицензий — `docs/research/PLANT_VISION_RC3.md`.
 - **Единый UI:** Leaflet, three.js, R3F, GSAP, React, Golos Text, IBM Plex Mono
   сохраняются; CSS legacy-страниц `agro/analyzer/console/documents` удалён.
+
+
+## KARDON 2.0.0 — дополнения к лицензиям
+
+- **EfficientNet-B0** (torchvision, BSD-3-Clause; ImageNet-1K pretrained weights) —
+  архитектура и инициализация полевой модели `plantdoc-efficientnet-b0-clean`;
+  обучение на PlantDoc (CC-BY-4.0), веса — результат обучения команды, входят в
+  `models/release-manifest.json` с лицензией и происхождением.
+- **PlantVillage Clean:** `mohanty/PlantVillage` (CC-BY-SA-3.0); модель
+  `plantvillage-mobilenetv3` переобучена на очищенном split; изображения в Git не
+  входят, только манифест `ml/datasets/plantvillage-clean.json`.
+- **RapidOCR / PP-OCRv5 Cyrillic:** Apache-2.0; встроенные модели
+  `rapidocr_onnxruntime` и `models/ocr/cyrillic_rec.onnx` входят в комплект.
+- **WebView2 Offline Installer:** официальный установщик Microsoft Edge WebView2
+  для Windows, встраивается Tauri/NSIS при сборке.
+- **Графики:** собственный код KARDON Charts (`frontend/src/charts/`), без ECharts,
+  uPlot, deck.gl и иных новых библиотек; 3D использует уже включённые three.js (MIT)
+  и @react-three/fiber (MIT). Шрифты Golos Text (OFL) и IBM Plex Mono (OFL) —
+  локально, без внешних CDN.
+- **Новые зависимости 2.0.0:** нет (ни Python, ни npm).

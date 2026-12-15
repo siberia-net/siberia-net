@@ -206,3 +206,45 @@ PlantVillage, и PlantDoc v2 вместе с `calibration.json`. Состоян�
   `@types/d3-contour`; `npx knip` и `npx tsc --noEmit` должны быть чистыми.
 - **Версия:** 2.0.0-rc.3 синхронизирована в `kardon/version.py`, `pyproject.toml`,
   `frontend/package.json`, `desktop/package.json`, `tauri.conf.json`, `Cargo.toml/lock`.
+
+
+## KARDON 2.0.0: команды финальной сборки и проверки
+
+```powershell
+# Комплект моделей: манифест, staging для sidecar, проверка
+.venv\Scripts\python.exe tools\build_model_pack.py --manifest --models models
+.venv\Scripts\python.exe tools\build_model_pack.py --verify models
+
+# Полная сборка: frontend -> static -> sidecar (PyInstaller + модели) -> Tauri NSIS
+# (WebView2 Offline Installer встраивается; старые установщики сохраняются)
+pwsh -File build.ps1
+# Результат: desktop/src-tauri/target/release/bundle/nsis/KARDON_2.0.0_x64-full-setup.exe
+# (+ KARDON_2.0.0_x64-setup.exe)
+
+# Проверки
+.venv\Scripts\python.exe -m pytest -q
+C:\Users\Sultan\.local\bin\ruff.exe check kardon tests tools
+cd frontend; npx tsc --noEmit; npx --yes knip --no-progress; npm run build
+```
+
+- **Полевая модель:** `models/agro/plantdoc-efficientnet-b0-clean` (FIELD_MODEL в
+  `kardon/agro/models.py`, STATE_SCHEMA = 3; старые профили мигрируют один раз).
+  Обучение: `finetune_plantdoc.py --arch efficientnet_b0 --imagenet --manifest
+  ml/datasets/plantdoc-clean.json --cache-root data/agro/plantdoc/clean_cache
+  --out models/agro/plantdoc-efficientnet-b0-clean --epochs 12 --batch 32 --workers 4
+  --lr 2e-4 --seed 42`; калибровка: `calibrate_plantdoc.py --model-dir ... --manifest
+  ml/datasets/plantdoc-clean.json --write-calibration`.
+- **Лабораторная модель:** `prepare_plantvillage_clean.py` →
+  `train_plantvillage_clean.py --out models/agro/plantvillage-mobilenetv3` →
+  `calibrate_plantdoc.py --model-dir models/agro/plantvillage-mobilenetv3 --data
+  data/agro/plantvillage --manifest ml/datasets/plantvillage-clean.json --write-calibration`.
+- **Frontend-карта:** визуализации — `frontend/src/charts/core.tsx`, 3D — `plots3d.tsx`;
+  экономика — `features/EconomicsPanel.tsx`; BioLab — `features/BioLab.tsx` (маски:
+  `kardon/core/biolab.py::overlay_png` и API `/observations/{id}/overlay`);
+  ML-аналитика — `features/Analysis.tsx`; поля — `features/Fields.tsx`; обзор —
+  `features/Overview.tsx`.
+- **Первый запуск:** `kardon/core/onboarding.py::bundle_readiness`; экран готовности —
+  `frontend/src/components/FirstRunSetup.tsx` (`state.mode === "ready"`).
+- **Sidecar:** `desktop/build_sidecar.ps1` вызывает `build_model_pack.py --stage`,
+  передаёт один каталог `models/` в PyInstaller и проверяет комплект после копирования.
+  `desktop/src-tauri/tauri.conf.json`: `webviewInstallMode.type = "offlineInstaller"`.

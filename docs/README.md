@@ -79,3 +79,16 @@
 - `docs/releases/KARDON-Agro-2.0.0-rc.3.md` — артефакт, SHA-256, проверки и ограничения.
 - Обновлены ARCHITECTURE, ALGORITHMS, DEVELOPMENT, PERFORMANCE, DEMO_SCRIPT,
   THIRD_PARTY, OSS_DECISIONS, README и CHANGELOG.
+
+
+## Документация 2.0.0
+
+- `docs/releases/KARDON-Agro-2.0.0.md` — финальный артефакт, SHA-256, комплект
+  моделей, проверки и ограничения.
+- `docs/agro/ML_EVALUATION.md` — PlantDoc Clean (EfficientNet-B0) и PlantVillage Clean:
+  протоколы, метрики, калибровка, selective/risk–coverage, ограничения.
+- `docs/ARCHITECTURE.md`, `docs/ALGORITHMS.md`, `docs/DEVELOPMENT.md` — карта кода,
+  KARDON Charts, 3D, model pack, первый запуск и сборка Full Installer.
+- `docs/PERFORMANCE.md` — измерения backend/моделей/графиков/sidecar/установщика.
+- `docs/TEAM_CONTRIBUTION.md` — собственный вклад и границы заявлений.
+- `docs/DEMO_SCRIPT.md` — пятиминутный сквозной демонстрационный сценарий.

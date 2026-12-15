@@ -181,6 +181,23 @@ def intelligence_save_field_assumptions(field_id: str, body: AssumptionsIn) -> d
     return data
 
 
+@router.get("/economics/{field_id}/sensitivity")
+def intelligence_economics_sensitivity(
+    field_id: str,
+    x: str = Query(..., min_length=1, max_length=60),
+    y: str = Query(..., min_length=1, max_length=60),
+    metric: str = Query(default="survey_cost", max_length=40),
+    steps: int = Query(default=13, ge=5, le=25),
+) -> dict[str, Any]:
+    try:
+        data = economics.sensitivity(field_id, x_key=x, y_key=y, metric=metric, steps=steps)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if data is None:
+        raise HTTPException(status_code=404, detail="Поле не найдено.")
+    return data
+
+
 @router.post("/economics/assumptions")
 def intelligence_save_global_assumptions(body: AssumptionsIn) -> dict[str, Any]:
     economics.save_assumptions(body.values)

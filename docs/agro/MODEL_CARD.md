@@ -92,3 +92,18 @@ PlantDoc — 236 тестовых фото, 27 классов, лицензия 
   --out models\agro\plantvillage-mobilenetv3
 .venv\Scripts\python.exe ml\training\export_onnx.py
 ```
+
+
+## KARDON 2.0.0 — актуальные модели
+
+- **Полевая модель по умолчанию:** `plantdoc-efficientnet-b0-clean`
+  (`models/agro/plantdoc-efficientnet-b0-clean`, EfficientNet-B0, 27 классов).
+  Clean-протокол PlantDoc, тест 502 фото: accuracy 0.7032, macro-F1 0.6834,
+  T=0.9166; метрики и ограничения — `docs/agro/ML_EVALUATION.md`. Старые
+  `plantdoc-mobilenetv3-clean`, `-v2` и `-v1` остаются локальной историей и в
+  поставку 2.0.0 не входят.
+- **Лабораторная модель:** `plantvillage-mobilenetv3` переобучена на очищенном
+  PlantVillage (group-disjoint, 44 732 фото): accuracy 0.9921, macro-F1 0.9890,
+  T=0.5494. Только лабораторные условия; для поля не рекомендуется.
+  Историческая подвыборка 150/60 на класс — в `plantvillage-mobilenetv3-historical/`
+  и `ml/training/results/plantvillage-mobilenetv3.json`.

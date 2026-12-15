@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { friendlyError, formatDate, pluralRu } from "../lib/format";
+import { DistributionChart, ForestPlot, HeatmapChart, LineChart, ScatterChart, type ChartColor } from "../charts/core";
+import { CompareSlider } from "../components/CompareSlider";
 import {
   Disclosure,
   Icon,
@@ -24,7 +26,22 @@ import {
   type BiolabStudySummary,
 } from "./workApi";
 
-const GROUP_COLORS = ["#a9c790", "#e3b25a", "#8fb1c5", "#d98a75", "#c7a6d9", "#9cc7b5"];
+const CHART_COLORS: ChartColor[] = ["chlorophyll", "pollen", "steel", "clay", "violet", "teal"];
+const SHORT_TRAIT_LABELS: Record<string, string> = {
+  damage_pct: "Повреждения",
+  chlorosis_pct: "Хлороз",
+  necrosis_pct: "Некроз",
+  green_pct: "Зелёные",
+  green_index: "Индекс зелёного",
+  visible_plant_area_pct: "Площадь, %",
+  leaf_area_cm2: "Площадь, см²",
+  compactness: "Компактность",
+  aspect_ratio: "Вытянутость",
+  fill_ratio: "Заполнение рамки",
+  brightness: "Яркость",
+  contrast: "Контраст",
+};
+const Scatter3D = lazy(() => import("../charts/plots3d").then((module) => ({ default: module.Scatter3D })));
 
 const COMPARE_TRAITS = [
   "damage_pct",
@@ -63,85 +80,6 @@ function pValue(value: number | undefined): string {
   return value.toLocaleString("ru-RU", { maximumFractionDigits: 3 });
 }
 
-function DynamicsChart({
-  dynamics,
-  trait,
-  label,
-}: {
-  dynamics: BiolabStudy["dynamics"];
-  trait: string;
-  label: string;
-}) {
-  const width = 760;
-  const height = 250;
-  const pad = { left: 52, right: 18, top: 18, bottom: 38 };
-  const days = Array.from(new Set(dynamics.flatMap((series) => series.points.map((point) => point.day_index)))).sort((a, b) => a - b);
-  const values = dynamics.flatMap((series) =>
-    series.points
-      .map((point) => point.means?.[trait])
-      .filter((value): value is number => typeof value === "number" && Number.isFinite(value)),
-  );
-  if (!days.length || !values.length) {
-    return <p className="k2-empty-inline">Нет временных точек для графика. Укажите номер дня при загрузке снимков.</p>;
-  }
-  const maxValue = Math.max(...values, 0.0001);
-  const minValue = Math.min(...values, 0);
-  const span = maxValue - minValue || 1;
-  const yMax = maxValue + span * 0.12;
-  const pointMeta = new Map<string, { plants: number | undefined; photos: number }>();
-  dynamics.forEach((series) => series.points.forEach((point) => pointMeta.set(`${series.group_id}:${point.day_index}`, { plants: point.n_plants, photos: point.n })));
-  const x = (day: number) => {
-    if (days.length === 1) return pad.left + (width - pad.left - pad.right) / 2;
-    const idx = days.indexOf(day);
-    return pad.left + (idx / (days.length - 1)) * (width - pad.left - pad.right);
-  };
-  const y = (value: number) => pad.top + (1 - (value - minValue) / (yMax - minValue || 1)) * (height - pad.top - pad.bottom);
-  const gridValues = [0, 0.25, 0.5, 0.75, 1].map((t) => minValue + (yMax - minValue) * t);
-  const activeSeries = dynamics.filter((series) => series.points.some((point) => typeof point.means?.[trait] === "number"));
-  return (
-    <div className="k2-chart">
-      <div className="k2-chart-legend">
-        {activeSeries.map((series, index) => (
-          <span key={series.group_id}>
-            <i style={{ background: GROUP_COLORS[index % GROUP_COLORS.length] }} />
-            {series.group_name}
-          </span>
-        ))}
-      </div>
-      <svg key={trait} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Динамика: ${label}`}>
-        {gridValues.map((value) => (
-          <g key={value}>
-            <line x1={pad.left} x2={width - pad.right} y1={y(value)} y2={y(value)} className="k2-chart-grid" />
-            <text x={pad.left - 8} y={y(value) + 4} textAnchor="end" className="k2-chart-axis">{value.toFixed(value < 10 ? 1 : 0)}</text>
-          </g>
-        ))}
-        {days.map((day) => (
-          <text key={day} x={x(day)} y={height - 14} textAnchor="middle" className="k2-chart-axis">день {day}</text>
-        ))}
-        {activeSeries.map((series, index) => {
-          const color = GROUP_COLORS[dynamics.findIndex((d) => d.group_id === series.group_id) % GROUP_COLORS.length] || GROUP_COLORS[index % GROUP_COLORS.length];
-          const points = series.points
-            .filter((point) => typeof point.means?.[trait] === "number")
-            .map((point) => ({ day: point.day_index, value: point.means[trait] as number, n: point.n }));
-          const path = points.map((point, i) => `${i === 0 ? "M" : "L"}${x(point.day)},${y(point.value)}`).join(" ");
-          return (
-            <g key={series.group_id}>
-              <path d={path} fill="none" stroke={color} strokeWidth="2.2" pathLength={1} className="k2-chart-line" />
-              {points.map((point) => (
-                <g key={point.day}>
-                  <circle cx={x(point.day)} cy={y(point.value)} r="4" fill="#141815" stroke={color} strokeWidth="2.2">
-                    <title>{`${series.group_name}, день ${point.day}: ${label} ${fmt(point.value, 2)} (растений: ${pointMeta.get(`${series.group_id}:${point.day}`)?.plants ?? "—"}, снимков: ${point.n})`}</title>
-                  </circle>
-                </g>
-              ))}
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
-
 export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
   const [studies, setStudies] = useState<BiolabStudySummary[] | null>(null);
   const [detail, setDetail] = useState<BiolabStudy | null>(null);
@@ -170,6 +108,8 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
   const [chartTrait, setChartTrait] = useState("damage_pct");
   const [compareTrait, setCompareTrait] = useState("damage_pct");
   const [obsBusy, setObsBusy] = useState("");
+  const [pcaView, setPcaView] = useState<"2d" | "3d">("2d");
+  const [morphId, setMorphId] = useState("");
 
   const loadStudies = () => {
     getBiolabStudies()
@@ -191,6 +131,16 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
   useEffect(() => {
     loadStudies();
   }, []);
+
+  useEffect(() => {
+    if (!detail?.observations?.length) {
+      setMorphId("");
+      return;
+    }
+    if (!detail.observations.some((item) => item.id === morphId)) {
+      setMorphId(detail.observations[0].id);
+    }
+  }, [detail, morphId]);
 
   useEffect(() => {
     setDetail(null);
@@ -503,6 +453,67 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
     );
   }
 
+  const dynamicsSeries = detail.dynamics.map((series, index) => ({
+    id: series.group_id,
+    name: series.group_name,
+    color: CHART_COLORS[index % CHART_COLORS.length],
+    points: series.points
+      .filter((point) => typeof point.means?.[chartTrait] === "number")
+      .map((point) => ({
+        x: point.day_index,
+        y: point.means[chartTrait] as number,
+        low: point.ci?.[chartTrait]?.[0] ?? null,
+        high: point.ci?.[chartTrait]?.[1] ?? null,
+        meta: `растений: ${point.n_plants ?? "—"} · снимков: ${point.n}`,
+      })),
+  }));
+  const distributionGroups = detail.groups.map((group, index) => {
+    const stat = group.traits?.[compareTrait];
+    const entries = Object.entries(stat?.unit_values || {});
+    return {
+      id: group.id,
+      name: group.name,
+      color: CHART_COLORS[index % CHART_COLORS.length],
+      values: entries.map(([, value]) => value),
+      labels: entries.map(([label]) => label),
+      ci: stat?.ci95_low != null && stat?.ci95_high != null ? ([stat.ci95_low, stat.ci95_high] as [number, number]) : null,
+    };
+  }).filter((group) => group.values.length > 0);
+  const forestRows = compareList
+    .filter((comp) => comp.available && comp.diff != null && comp.diff_ci95_low != null && comp.diff_ci95_high != null)
+    .map((comp) => ({
+      id: `${comp.group_a}-${comp.group_b}-${comp.trait}`,
+      label: `${comp.group_a_name} ↔ ${comp.group_b_name}`,
+      estimate: comp.diff as number,
+      low: comp.diff_ci95_low as number,
+      high: comp.diff_ci95_high as number,
+      available: true,
+      note: `p Холм ${pValue(comp.p_holm ?? undefined)}`,
+    }));
+  const compareUnit = compareTrait === "leaf_area_cm2" ? "см²" : compareTrait.endsWith("_pct") ? "%" : "";
+  const timelineDays = Array.from(
+    detail.dynamics.reduce((map, series) => {
+      series.points.forEach((point) => {
+        const current = map.get(point.day_index) || {
+          day: point.day_index,
+          date: point.captured_at,
+          photos: 0,
+          plants: 0,
+          groups: new Set<string>(),
+        };
+        current.photos += point.n;
+        current.plants += point.n_plants ?? 0;
+        current.groups.add(series.group_name);
+        if (!current.date && point.captured_at) current.date = point.captured_at;
+        map.set(point.day_index, current);
+      });
+      return map;
+    }, new Map<number, { day: number; date: string; photos: number; plants: number; groups: Set<string> }>()),
+  )
+    .map(([, value]) => value)
+    .sort((a, b) => a.day - b.day);
+  const selectedObs = detail.observations.find((obs) => obs.id === morphId) || detail.observations[0] || null;
+
   return (
     <div className="k2-view">
       <button type="button" className="k2-back" onClick={() => go("biolab")}><Icon name="back" size={16} /> Все исследования</button>
@@ -703,7 +714,38 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
             </select>
           </label>
         </div>
-        <DynamicsChart dynamics={detail.dynamics} trait={chartTrait} label={traitLabels[chartTrait] || chartTrait} />
+        <LineChart
+          series={dynamicsSeries}
+          xLabel="День наблюдения"
+          yLabel={traitLabels[chartTrait] || chartTrait}
+          unit={chartTrait === "leaf_area_cm2" ? "см²" : chartTrait.endsWith("_pct") ? "%" : ""}
+          formatX={(value) => `день ${value}`}
+          formatY={(value) => fmt(value, 2)}
+          name="kardon-biolab-dynamics"
+          animateKey={`${detail.study.id}-${chartTrait}`}
+          title="Кривые динамики по группам"
+          subtitle="Средние по растениям; полоса — 95% ДИ среднего, если он рассчитан"
+          footnote="Повторные снимки одного растения в один день усредняются и не перевешивают группу. Наведите на точку, чтобы увидеть число растений и снимков."
+        />
+        {timelineDays.length ? (
+          <div className="k2-timeline-block">
+            <h3>Хронология измерений</h3>
+            <ol className="k2-timeline-events">
+              <li>
+                <span>{formatDate(detail.study.created_at)}</span>
+                <p>Исследование создано · групп: {detail.groups.length}</p>
+              </li>
+              {timelineDays.map((entry) => (
+                <li key={entry.day}>
+                  <span>{entry.date ? formatDate(entry.date) : `день ${entry.day}`}</span>
+                  <p>
+                    День {entry.day} · снимков: {entry.photos} · растений: {entry.plants} · группы: {Array.from(entry.groups).join(", ")}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
         {detail.observations.some((obs) => obs.quality?.flags?.length) ? (
           <Disclosure summary="Предупреждения по качеству снимков">
             <ul className="k2-limits">
@@ -730,6 +772,29 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
             </select>
           </label>
         </div>
+        {distributionGroups.length ? (
+          <DistributionChart
+            groups={distributionGroups}
+            title="Распределение по независимым растениям"
+            subtitle={`${traitLabels[compareTrait] || compareTrait}: точки, ящик, среднее и 95% ДИ`}
+            unit={compareUnit}
+            formatY={(value) => fmt(value, 2)}
+            name="kardon-biolab-distribution"
+            animateKey={`${detail.study.id}-${compareTrait}`}
+            footnote="Точки — отдельные растения (среднее их снимков); ящик — квартили, ромб — среднее, вертикальная линия — 95% ДИ среднего; облако плотности показывается при n≥8. При малых выборках выводы предварительны."
+          />
+        ) : null}
+        {forestRows.length ? (
+          <ForestPlot
+            rows={forestRows}
+            title="Разность средних и 95% ДИ"
+            subtitle="Оценка эффекта между группами по выбранному признаку"
+            formatX={(value) => fmt(value, 2)}
+            unit={compareUnit}
+            name="kardon-biolab-forest"
+            footnote="Ноль — отсутствие разности; если 95% ДИ пересекает ноль, различие не достигает порога 0,05 с учётом поправки Холма. Наблюдательное сравнение, не причинный эффект."
+          />
+        ) : null}
         {detail.groups.length < 2 ? (
           <p className="k2-empty-inline">Нужны минимум две группы, чтобы сравнить результаты.</p>
         ) : compareList.length === 0 ? (
@@ -844,6 +909,114 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
         ) : null}
       </section>
 
+      {detail.correlations ? (
+        <section className="k2-block">
+          <div className="k2-block-head">
+            <div>
+              <h2>Взаимосвязи и многомерная картина</h2>
+              <p>Корреляции и PCA по средним значениям независимых растений. Это описание выборки, а не доказательство причинности.</p>
+            </div>
+          </div>
+          <div className="kc-chart-grid is-wide">
+            <HeatmapChart
+              title="Корреляционная матрица признаков"
+              subtitle={`Пирсон · независимых растений: ${detail.correlations.n_units} · минимальное n пары: ${detail.correlations.min_pair_n}`}
+              xLabels={detail.correlations.traits.map((trait) => SHORT_TRAIT_LABELS[trait.key] || trait.label)}
+              yLabels={detail.correlations.traits.map((trait) => SHORT_TRAIT_LABELS[trait.key] || trait.label)}
+              matrix={detail.correlations.matrix}
+              cellNotes={detail.correlations.counts.map((row) => row.map((count) => `n = ${count} растений`))}
+              xTitle="Признаки (столбцы)"
+              yTitle="Признаки (строки)"
+              domain={[-1, 1]}
+              colorMode="diverging"
+              formatValue={(value) => value.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}
+              name="kardon-biolab-correlations"
+              animateKey={detail.study.id}
+              footnote={detail.correlations.note}
+            />
+            <div>
+              {detail.pca?.available && detail.pca.coordinates?.length ? (
+                <>
+                  {(detail.pca.coordinates.some((item) => item.pc.length >= 3)) ? (
+                    <div className="k2-link-row" style={{ justifyContent: "flex-end", marginBottom: "0.35rem" }}>
+                      <div className="kc-split-toggle" role="tablist" aria-label="Вид PCA">
+                        <button type="button" className={pcaView === "2d" ? "is-active" : ""} onClick={() => setPcaView("2d")}>2D</button>
+                        <button type="button" className={pcaView === "3d" ? "is-active" : ""} onClick={() => setPcaView("3d")}>3D</button>
+                      </div>
+                    </div>
+                  ) : null}
+                  {pcaView === "3d" ? (
+                    <Suspense fallback={<LoadingBlock label="Загружаем 3D-проекцию…" />}>
+                      <Scatter3D
+                        points={detail.pca.coordinates.map((item) => ({
+                          x: item.pc[0],
+                          y: item.pc[1] ?? 0,
+                          z: item.pc[2] ?? 0,
+                          group: item.group_id,
+                          label: `${item.group_name} · ${item.plant_label}`,
+                        }))}
+                        groups={detail.groups.map((group, index) => ({ id: group.id, name: group.name, color: CHART_COLORS[index % CHART_COLORS.length] }))}
+                        xLabel={`PC1 ${Math.round((detail.pca.explained?.[0] ?? 0) * 100)}%`}
+                        yLabel={`PC2 ${Math.round((detail.pca.explained?.[1] ?? 0) * 100)}%`}
+                        zLabel={`PC3 ${Math.round((detail.pca.explained?.[2] ?? 0) * 100)}%`}
+                      />
+                      <p className="kc-footnote">{detail.pca.note}</p>
+                    </Suspense>
+                  ) : (
+                    <ScatterChart
+                      points={detail.pca.coordinates.map((item) => ({
+                        x: item.pc[0],
+                        y: item.pc[1] ?? 0,
+                        group: item.group_id,
+                        label: `${item.group_name} · ${item.plant_label}`,
+                      }))}
+                      groups={detail.groups.map((group, index) => ({ id: group.id, name: group.name, color: CHART_COLORS[index % CHART_COLORS.length] }))}
+                      xLabel={`PC1 · ${Math.round((detail.pca.explained?.[0] ?? 0) * 100)}%`}
+                      yLabel={`PC2 · ${Math.round((detail.pca.explained?.[1] ?? 0) * 100)}%`}
+                      title="PCA: проекция растений"
+                      subtitle={`Полных наблюдений: ${detail.pca.n_units} · признаков: ${detail.pca.traits.length}`}
+                      formatX={(value) => fmt(value, 2)}
+                      formatY={(value) => fmt(value, 2)}
+                      name="kardon-biolab-pca"
+                      footnote={detail.pca.note}
+                    />
+                  )}
+                  {detail.pca.loadings?.length ? (
+                    <Disclosure summary="Нагрузки признаков на главные компоненты">
+                      <div className="k2-table-wrap">
+                        <table className="k2-table">
+                          <thead>
+                            <tr>
+                              <th>Признак</th>
+                              <th className="is-num">PC1</th>
+                              <th className="is-num">PC2</th>
+                              <th className="is-num">PC3</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {detail.pca.loadings.map((row) => (
+                              <tr key={row.trait}>
+                                <td>{row.label}</td>
+                                <td className="is-num">{fmt(row.pc[0], 2)}</td>
+                                <td className="is-num">{fmt(row.pc[1], 2)}</td>
+                                <td className="is-num">{fmt(row.pc[2], 2)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <p className="k2-fine">Доля объяснённой дисперсии: {(detail.pca.explained || []).map((value) => `${Math.round(value * 100)}%`).join(" · ")}. PCA чувствителен к малым выборкам и пропускам.</p>
+                    </Disclosure>
+                  ) : null}
+                </>
+              ) : (
+                <p className="k2-empty-inline">{detail.pca?.reason || "Недостаточно данных для PCA."}</p>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="k2-block">
         <div className="k2-block-head">
           <div>
@@ -902,6 +1075,51 @@ export function BioLab({ go, studyId }: { go: GoFn; studyId?: string }) {
           </div>
         )}
       </section>
+
+      {selectedObs ? (
+        <section className="k2-block">
+          <div className="k2-block-head">
+            <div>
+              <h2>Морфометрия снимка</h2>
+              <p>Реально вычисленные маски: зелёные ткани, хлороз и некроз, контур листовой маски. Потяните разделитель, чтобы сравнить оригинал и результат.</p>
+            </div>
+            <label className="k2-compact-field">
+              <span>Снимок</span>
+              <select value={selectedObs.id} onChange={(event) => setMorphId(event.target.value)}>
+                {detail.observations.map((obs) => {
+                  const group = detail.groups.find((item) => item.id === obs.group_id);
+                  return <option key={obs.id} value={obs.id}>{group?.name || "—"} · {obs.plant_label || obs.filename} · день {obs.day_index}</option>;
+                })}
+              </select>
+            </label>
+          </div>
+          <div className="k2-morph-grid">
+            <CompareSlider
+              before={selectedObs.image_url}
+              after={`/api/biolab/observations/${selectedObs.id}/overlay`}
+              altBefore={`Оригинал: ${selectedObs.plant_label || selectedObs.filename}`}
+              altAfter={`Маски BioLab: ${selectedObs.plant_label || selectedObs.filename}`}
+              beforeLabel="Оригинал"
+              afterLabel="Маски ExG / хлороз / некроз"
+            />
+            <div>
+              <dl className="k2-facts is-two">
+                <div><dt>Повреждения</dt><dd>{fmt(metric(selectedObs, "damage_pct"), 1)}%</dd></div>
+                <div><dt>Зелёные ткани</dt><dd>{fmt(metric(selectedObs, "green_pct"), 1)}%</dd></div>
+                <div><dt>Хлороз</dt><dd>{fmt(metric(selectedObs, "chlorosis_pct"), 1)}%</dd></div>
+                <div><dt>Некроз</dt><dd>{fmt(metric(selectedObs, "necrosis_pct"), 1)}%</dd></div>
+                <div><dt>Площадь</dt><dd>{metric(selectedObs, "leaf_area_cm2") != null ? `${fmt(metric(selectedObs, "leaf_area_cm2"), 2)} см²` : `${fmt(metric(selectedObs, "visible_plant_area_pct"), 2)}% кадра`}</dd></div>
+                <div><dt>Индекс зелёного</dt><dd>{fmt(metric(selectedObs, "green_index"), 3)}</dd></div>
+                <div><dt>Компактность</dt><dd>{fmt(metric(selectedObs, "compactness"), 3)}</dd></div>
+                <div><dt>Калибровка</dt><dd>{selectedObs.calibration_px_per_cm ? `${selectedObs.calibration_px_per_cm} px/см` : "не задана"}</dd></div>
+              </dl>
+              <p className="k2-fine">
+                Светлые линии — границы листовой маски; зелёный, жёлтый и бурый оттенки — классифицированные пиксели. Маски зависят от освещения, фона и камеры; это видимое изображение, а не физиология растения.
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <Disclosure summary="Метод, воспроизводимость и ограничения BioLab">
         {detail.method ? (

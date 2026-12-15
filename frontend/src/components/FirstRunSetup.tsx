@@ -8,11 +8,12 @@ import {
   startModelDownload,
   type ModelCatalog,
   type ModelJob,
+  type SetupState,
 } from "../lib/api";
 import { errorMessage, formatMb } from "../lib/format";
 import { ContourBand } from "./ContourBand";
 
-type Phase = "loading" | "choose" | "installing" | "verifying" | "done" | "error";
+type Phase = "loading" | "ready" | "choose" | "installing" | "verifying" | "done" | "error";
 
 const ACTIVE_STATES = new Set(["queued", "downloading", "verifying"]);
 
@@ -20,6 +21,7 @@ type Props = { force?: boolean; onClose: () => void };
 
 export function FirstRunSetup({ force = false, onClose }: Props) {
   const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
+  const [setupState, setSetupState] = useState<SetupState | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [kitId, setKitId] = useState("");
   const [jobs, setJobs] = useState<Record<string, ModelJob>>({});
@@ -55,8 +57,16 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
           kits.find((kit) => kit.missing.length) ??
           kits[0];
         setKitId(preferred?.id ?? "");
+        setSetupState(state);
+        if (!force && !state.needs_setup) {
+          closeRef.current();
+          return;
+        }
+        if (state.mode === "ready" && state.bundle?.ready) {
+          setPhase("ready");
+          return;
+        }
         setPhase("choose");
-        if (!force && !state.needs_setup) closeRef.current();
       })
       .catch((exc: unknown) => {
         if (cancelled) return;
@@ -178,10 +188,21 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
     if (phase === "installing") cancelRef.current = true;
   };
 
+  const finishReady = async () => {
+    try {
+      await completeSetup(false);
+      onClose();
+    } catch (exc) {
+      if (mountedRef.current) setError(errorMessage(exc));
+    }
+  };
+
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Escape" || busy) return;
     event.stopPropagation();
-    if (phase === "choose" || phase === "error") {
+    if (phase === "ready") {
+      void finishReady();
+    } else if (phase === "choose" || phase === "error") {
       if (force) onClose();
       else void finish(true);
     } else if (phase === "done") {
@@ -192,27 +213,42 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
   const system = catalog?.system;
   const gpu = system?.gpu ?? catalog?.hardware?.gpu ?? null;
   const ramMb = system?.ram_mb ?? catalog?.hardware?.ram_mb ?? null;
+  const bundle = setupState?.bundle ?? null;
+  const ready = phase === "ready" && bundle;
 
   return (
     <div className="setup-overlay" role="dialog" aria-modal="true" aria-labelledby="setup-title" onKeyDown={onKeyDown}>
       <div className="setup-panel" ref={panelRef} tabIndex={-1}>
         <ContourBand tone="pollen" className="setup-band" seed={23} />
         <header className="setup-head">
-          <div>
-            <span className="setup-eyebrow mono">Первый запуск · KARDON</span>
-            <h1 id="setup-title">Локальные модели для работы без облака</h1>
-            <p>
-              KARDON определит оборудование, предложит подходящий комплект, скачает недостающие файлы и проверит
-              SHA-256. Всё остаётся на этом компьютере.
-            </p>
-          </div>
+          {ready ? (
+            <div>
+              <span className="setup-eyebrow mono">Локальная установка · KARDON {bundle.pack.manifest?.pack_version || "2.0.0"}</span>
+              <h1 id="setup-title">KARDON готов к работе</h1>
+              <p>
+                Локальные модели, база данных и анализ изображений уже установлены и проверены. Настройка не
+                требуется — можно сразу открыть рабочее пространство.
+              </p>
+            </div>
+          ) : (
+            <div>
+              <span className="setup-eyebrow mono">Первый запуск · KARDON</span>
+              <h1 id="setup-title">Локальные модели для работы без облака</h1>
+              <p>
+                KARDON определит оборудование, предложит подходящий комплект, скачает недостающие файлы и проверит
+                SHA-256. Всё остаётся на этом компьютере.
+              </p>
+            </div>
+          )}
           {!busy && (
             <button
               type="button"
               className="setup-close"
               aria-label="Закрыть мастер"
               onClick={() => {
-                if (phase === "choose" || phase === "error") {
+                if (phase === "ready") {
+                  void finishReady();
+                } else if (phase === "choose" || phase === "error") {
                   if (force) onClose();
                   else void finish(true);
                 } else {
@@ -245,7 +281,44 @@ export function FirstRunSetup({ force = false, onClose }: Props) {
           </div>
         )}
 
-        {catalog && phase !== "loading" && phase !== "error" && (
+        {ready && (
+          <div className="setup-body">
+            <div className="setup-ready" role="status">
+              <span className="setup-done-mark" aria-hidden="true" />
+              <ul className="setup-ready-checks">
+                {bundle.checks.map((check) => (
+                  <li key={check.id} className={check.ok ? "is-ok" : check.required ? "is-bad" : "is-warn"}>
+                    <span className="setup-ready-dot" aria-hidden="true" />
+                    <b>{check.label}</b>
+                    <em>{check.detail}</em>
+                  </li>
+                ))}
+              </ul>
+              <p className="setup-ready-system">
+                Режим вычислений: <b>{bundle.system.provider_label}</b>
+                {bundle.system.ram_mb ? <> · ОЗУ {Math.round(bundle.system.ram_mb / 1024)} ГБ</> : null}
+                {bundle.system.gpu ? <> · {bundle.system.gpu.name}</> : null}
+              </p>
+              <details className="setup-ready-details">
+                <summary>Технические подробности</summary>
+                <dl>
+                  <div><dt>Комплект моделей</dt><dd>{bundle.pack.manifest?.components ?? 0} компонентов · {formatMb((bundle.pack.verified_bytes || 0) / (1024 * 1024))}</dd></div>
+                  <div><dt>Провайдеры OnnxRuntime</dt><dd>{bundle.system.provider_details.join(", ") || "CPUExecutionProvider"}</dd></div>
+                  <div><dt>Каталог моделей</dt><dd>{bundle.pack.models_dir || "—"}</dd></div>
+                  <div><dt>Проверено</dt><dd>{bundle.checked_at}</dd></div>
+                </dl>
+              </details>
+              {error ? <p className="workspace-alert" role="alert">{error}</p> : null}
+              <div className="setup-actions">
+                <button type="button" className="btn btn-primary" onClick={() => void finishReady()}>
+                  Начать работу
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {catalog && !ready && phase !== "loading" && phase !== "error" && (
           <div className="setup-body">
             {phase === "done" ? (
               <div className="setup-done" role="status">

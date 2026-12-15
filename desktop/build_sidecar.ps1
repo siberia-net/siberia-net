@@ -7,17 +7,13 @@ if (-not (Test-Path $python)) {
 if (-not $python) { throw "Python is not available" }
 Push-Location $root
 try {
-  $ocrModel = Join-Path $root "models\ocr\cyrillic_rec.onnx"
-  if (-not (Test-Path $ocrModel)) {
-    & $python (Join-Path $root "tools\fetch_ocr_models.py")
-  }
-  $agroData = @()
-  foreach ($modelName in @("plantvillage-mobilenetv3", "plantdoc-mobilenetv3-clean")) {
-    $agroModel = Join-Path $root "models\agro\$modelName"
-    if (Test-Path (Join-Path $agroModel "model.onnx")) {
-      $agroData += @("--add-data", "$agroModel;models/agro/$modelName")
-    }
-  }
+  # Full self-contained model pack: stage manifest + every runtime model file
+  # once.  PyInstaller receives a single models/ directory (no duplicate
+  # copies of weights), and the staged pack is verified before packaging.
+  $stage = Join-Path $root "desktop\build\models-pack"
+  & $python (Join-Path $root "tools\build_model_pack.py") --stage $stage
+  if ($LASTEXITCODE -ne 0) { throw "Model pack staging/verification failed" }
+
   & $python -m PyInstaller --noconfirm --clean --onedir --name kardon-server `
     --paths $root `
     --collect-all onnxruntime `
@@ -45,12 +41,11 @@ try {
     --add-data "$root\static;static" `
     --add-data "$root\research;research" `
     --add-data "$root\plugins;plugins" `
-    --add-data "$root\models\registry.json;models" `
-    --add-data "$root\models\ocr;models/ocr" `
-    @agroData `
+    --add-data "$stage;models" `
     --add-data "$root\native\bin;native/bin" `
     --distpath "$root\desktop\dist" --workpath "$root\desktop\build" --specpath "$root\desktop" `
     "$root\desktop\sidecar_entry.py"
+  if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }
 } finally {
   Pop-Location
 }
@@ -60,8 +55,13 @@ New-Item -ItemType Directory -Force -Path $target | Out-Null
 if (Test-Path (Join-Path $target "kardon-server")) { Remove-Item -Recurse -Force (Join-Path $target "kardon-server") }
 Copy-Item -Recurse -Force $source (Join-Path $target "kardon-server")
 
-# Проверяем, что в sidecar попали все собранные ассеты. Иначе UI откроется
-# пустым, если static менялся во время работы PyInstaller.
+# Verify the copied sidecar contains the complete model pack.
+$sidecarModels = Join-Path $target "kardon-server\_internal\models"
+& $python (Join-Path $root "tools\build_model_pack.py") --verify $sidecarModels
+if ($LASTEXITCODE -ne 0) { throw "Sidecar model pack verification failed" }
+
+# Проверяем, что в sidecar попали актуальные ассеты. Иногда UI пересобран
+# позже, если static менялся во время работы PyInstaller.
 $assetsSource = Get-ChildItem (Join-Path $root "static\assets") -File -ErrorAction SilentlyContinue
 $bundledDir = Join-Path $source "_internal\static\assets"
 if (-not (Test-Path $bundledDir)) { $bundledDir = Join-Path $source "static\assets" }
@@ -81,7 +81,7 @@ if (-not (Test-Path $pluginBundled)) { $pluginBundled = Join-Path $source "plugi
 if (-not (Test-Path $pluginBundled)) {
   throw "Sidecar is missing the plugins directory"
 }
-# Видео не обрабатывается: ffmpeg-библиотека OpenCV только увеличивает установщик.
+# Видео-заглушка OpenCV (ffmpeg) весит десятки мегабайт и не нужна для анализа отдельных снимков.
 Get-ChildItem (Join-Path $target "kardon-server") -Recurse -Filter "opencv_videoio_ffmpeg*.dll" -ErrorAction SilentlyContinue |
   Remove-Item -Force -ErrorAction SilentlyContinue
-Write-Output "Sidecar copied to $target\kardon-server ($($bundled.Count) assets, plugins present)"
+Write-Output "Sidecar copied to $target\kardon-server ($($bundled.Count) assets, full model pack verified, plugins present)"

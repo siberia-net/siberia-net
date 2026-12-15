@@ -1,6 +1,7 @@
 #!/usr/bin/env pwsh
-# Сборка KARDON одной командой: интерфейс → sidecar → установщик.
-# Требования: Python .venv, Node.js 20+, Rust (cargo).
+# Сборка KARDON 2.0: full-комплект (frontend + sidecar + модели) -> установщик NSIS.
+# Требования: Python .venv, Node.js 20+, Rust (cargo). Сеть нужна только
+# сборочной машине (Tauri загружает WebView2 Offline Installer для встраивания).
 # Запуск:  pwsh -File build.ps1
 
 $ErrorActionPreference = 'Stop'
@@ -16,7 +17,7 @@ function Fail([string]$text) {
 
 $python = Join-Path $Root '.venv\Scripts\python.exe'
 if (-not (Test-Path $python)) {
-    Fail 'Нет .venv. Сначала: powershell -ExecutionPolicy Bypass -File tools\setup.ps1'
+    Fail 'Нет .venv. Запустите: powershell -ExecutionPolicy Bypass -File tools\setup.ps1'
 }
 if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
     Fail 'Не найден npm. Установите Node.js 20+ (https://nodejs.org).'
@@ -38,15 +39,18 @@ try {
 
 Remove-Item -Recurse -Force 'static\assets' -ErrorAction SilentlyContinue
 Copy-Item -Recurse -Force 'frontend\dist\*' 'static\'
-Write-Host '   интерфейс скопирован в static\'
+Write-Host '   Интерфейс скопирован в static\'
 
-Step 'Sidecar: Python → exe'
+Step 'Sidecar: Python -> exe + full model pack'
 & pwsh -NoProfile -File 'desktop\build_sidecar.ps1'
-if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail 'сборка sidecar' }
+if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail 'Сборка sidecar' }
 
-Step 'Установщик: Tauri + NSIS'
-Get-ChildItem 'desktop\src-tauri\target\release\bundle\nsis\KARDON_*_x64-setup.exe' `
-    -ErrorAction SilentlyContinue | Remove-Item -Force
+Step 'Установщик: Tauri + NSIS (WebView2 Offline Installer)'
+# Сохраняем установщики предыдущих версий: не удаляем старые артефакты.
+$oldInstallers = Get-ChildItem 'desktop\src-tauri\target\release\bundle\nsis' -Filter 'KARDON_*setup*.exe' -ErrorAction SilentlyContinue
+if ($oldInstallers) {
+    Write-Host "   Сохранены предыдущие установщики: $($oldInstallers.Count)" -ForegroundColor DarkGray
+}
 Push-Location desktop
 try {
     if (-not (Test-Path 'node_modules')) {
@@ -57,21 +61,30 @@ try {
     $tauriExit = $LASTEXITCODE
 } finally { Pop-Location }
 
-$installer = Get-ChildItem 'desktop\src-tauri\target\release\bundle\nsis\KARDON_*_x64-setup.exe' `
-    -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $installer) { Fail "tauri build не создал установщик (код $tauriExit)" }
+$version = (& $python -c "import sys; sys.path.insert(0, r'$Root'); from kardon.version import __version__; print(__version__)").Trim()
+$installer = Join-Path $Root "desktop\src-tauri\target\release\bundle\nsis\KARDON_${version}_x64-setup.exe"
+if (-not (Test-Path $installer)) {
+    $installer = Get-ChildItem 'desktop\src-tauri\target\release\bundle\nsis\KARDON_*_x64-setup.exe' `
+        -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($installer) { $installer = $installer.FullName }
+}
+if (-not $installer -or -not (Test-Path $installer)) { Fail "tauri build не создал установщик (код $tauriExit)" }
 if ($tauriExit -ne 0) {
-    Write-Host '   подпись обновления не создана (нет приватного ключа) — установщик собран' -ForegroundColor Yellow
+    Write-Host '   Сборка завершилась с предупреждением (нет приватного ключа updater) - установщик собран' -ForegroundColor Yellow
 }
 
-$size = (Get-Item $installer.FullName).Length
-$hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash
+# Основной пользовательский артефакт — KARDON 2.0.0 x64 full-setup.
+$fullInstaller = Join-Path (Split-Path -Parent $installer) "KARDON_${version}_x64-full-setup.exe"
+Copy-Item -Force $installer $fullInstaller
+
+$size = (Get-Item $fullInstaller).Length
+$hash = (Get-FileHash $fullInstaller -Algorithm SHA256).Hash
 
 Write-Host ''
 Write-Host 'Готово.' -ForegroundColor Green
-Write-Host "Установщик: $($installer.FullName)"
-Write-Host ("Размер:     {0:N0} байт ({1:N2} МиБ)" -f $size, ($size / 1MB))
-Write-Host "SHA-256:    $hash"
+Write-Host "Установщик Full: $fullInstaller"
+Write-Host ("Размер:          {0:N0} байт ({1:N2} МиБ)" -f $size, ($size / 1MB))
+Write-Host "SHA-256:         $hash"
 Write-Host ''
-Write-Host 'Проверить:  .\START.bat'
+Write-Host 'Проверка:  .\START.bat'
 Write-Host 'Запуск без установки: desktop\src-tauri\target\release\kardon-desktop.exe'

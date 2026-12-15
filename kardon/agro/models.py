@@ -9,9 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODELS_ROOT = ROOT / 'models' / 'agro'
 DEFAULT_MODEL = 'plantvillage-mobilenetv3'
-FIELD_MODEL = 'plantdoc-mobilenetv3-clean'
-LEGACY_FIELD_MODELS = {'plantdoc-mobilenetv3', 'plantdoc-mobilenetv3-v2'}
-STATE_SCHEMA = 2
+FIELD_MODEL = 'plantdoc-efficientnet-b0-clean'
+LEGACY_FIELD_MODELS = {'plantdoc-mobilenetv3', 'plantdoc-mobilenetv3-v2', 'plantdoc-mobilenetv3-clean'}
+STATE_SCHEMA = 3
 
 
 def state_file() -> Path:

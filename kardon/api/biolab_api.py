@@ -156,6 +156,18 @@ def observation_image(observation_id: str) -> FileResponse:
     return FileResponse(path)
 
 
+@router.get("/observations/{observation_id}/overlay")
+def observation_overlay(observation_id: str) -> Response:
+    content = biolab.overlay_png(observation_id)
+    if content is None:
+        raise HTTPException(status_code=404, detail="Снимок не найден.")
+    return Response(
+        content=content,
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=300"},
+    )
+
+
 @router.delete("/observations/{observation_id}")
 def delete_observation(observation_id: str) -> dict[str, object]:
     if not biolab.delete_observation(observation_id):

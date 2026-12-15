@@ -1,0 +1,215 @@
+{
+  "schema": "kardon.model-pack/1",
+  "pack_version": "2.0.0",
+  "generated_at": "2026-12-15T08:37:29Z",
+  "total_bytes": 559750956,
+  "components": [
+    {
+      "id": "plantdoc-efficientnet-b0-clean",
+      "title": "Полевая диагностика болезней листьев (PlantDoc Clean)",
+      "kind": "agro",
+      "role": "primary_field",
+      "version": "efficientnet-b0@clean-groups-dhash8-2026-12-15",
+      "runtime": "onnxruntime",
+      "license": "CC-BY-4.0 (PlantDoc dataset)",
+      "provenance": "EfficientNet-B0 (ImageNet-1K initialization), trained by the KARDON team on PlantDoc after SHA-256 + dHash<=8 deduplication and a group-disjoint 1619/377/502 split; selected by validation macro-F1 0.7079 (epoch 10); test accuracy 0.7032, macro-F1 0.6834, temperature T=0.9166. The clean test was used previously during model development; treat the test as a developmental estimate.",
+      "features": [
+        "agro.diagnose",
+        "agro.batch",
+        "agro.evidence"
+      ],
+      "files": [
+        {
+          "path": "agro/plantdoc-efficientnet-b0-clean/model.onnx",
+          "bytes": 16158546,
+          "sha256": "549106824a6dd4940c63274b3d1045c2a2362fee391e096e42e4fe7566960a91"
+        },
+        {
+          "path": "agro/plantdoc-efficientnet-b0-clean/classes.json",
+          "bytes": 671,
+          "sha256": "6ff008f739d46b79ea638fcf2ffbc6ad7b5af8251237343f68ad73170b66103b"
+        },
+        {
+          "path": "agro/plantdoc-efficientnet-b0-clean/metrics.json",
+          "bytes": 16300,
+          "sha256": "170aa81df90b42a7409658622e4762780e95b3bda283a002e80db34f6c44fd77"
+        },
+        {
+          "path": "agro/plantdoc-efficientnet-b0-clean/calibration.json",
+          "bytes": 4789,
+          "sha256": "3f64b8305eb4e2110a716aff094f69d38e6afcb38e8da655664024cbf9ff7d4d"
+        }
+      ]
+    },
+    {
+      "id": "plantvillage-mobilenetv3",
+      "title": "Лабораторная альтернатива (PlantVillage Clean)",
+      "kind": "agro",
+      "role": "lab_alternative",
+      "version": "clean-groups-dhash8-2026-12-15",
+      "runtime": "onnxruntime",
+      "license": "CC-BY-SA-3.0 (PlantVillage dataset)",
+      "provenance": "MobileNetV3-Small (ImageNet init) retrained by the KARDON team on the clean group-disjoint PlantVillage split (28 963 / 6 820 / 8 949; dHash<=8 duplicates and label conflicts excluded); test accuracy 0.9921, macro-F1 0.9890, temperature T=0.5494. Laboratory conditions only, not recommended for field photos.",
+      "features": [
+        "agro.diagnose.lab"
+      ],
+      "files": [
+        {
+          "path": "agro/plantvillage-mobilenetv3/model.onnx",
+          "bytes": 6236849,
+          "sha256": "a106369c98c6d2eb7731bdc21f4120779bfaeecc99effe953628ef128727c27a"
+        },
+        {
+          "path": "agro/plantvillage-mobilenetv3/classes.json",
+          "bytes": 1215,
+          "sha256": "f8988b3e341acb2e461ea8dd1caf9d3492a925405a32bcc57a79113237842aa4"
+        },
+        {
+          "path": "agro/plantvillage-mobilenetv3/metrics.json",
+          "bytes": 25073,
+          "sha256": "56d16066253f57ad40ba0ac633468e98df2ac362e19fd7c9373a5b95ecae64e7"
+        },
+        {
+          "path": "agro/plantvillage-mobilenetv3/calibration.json",
+          "bytes": 4757,
+          "sha256": "91cd99845550dc841d95ef7b3c6aa86994e9f79daf208aa5a6640fb8745264c0"
+        }
+      ]
+    },
+    {
+      "id": "pyronear/rexnet1_0x",
+      "title": "Признаки wildfire на кадре (PyroVision RexNet 1.0x)",
+      "kind": "fire_smoke",
+      "role": "binary_wildfire",
+      "version": "983c33f0b1aa",
+      "runtime": "onnxruntime",
+      "license": "Apache-2.0",
+      "provenance": "PyroVision OpenFire, huggingface.co/pyronear/rexnet1_0x, revision 983c33f0b1aacde134e934e91550e6bd8651b31c.",
+      "features": [
+        "frame.analyze"
+      ],
+      "files": [
+        {
+          "path": "pyro_rexnet1_0x.onnx",
+          "bytes": 14102483,
+          "sha256": "6c1e38fdb8d2dea16a53eeb789d5e503992b2d04a9c1338f895ddd7b697750a9"
+        }
+      ]
+    },
+    {
+      "id": "shawnmichael/vit-base-fire-smoke-detection-v6",
+      "title": "4-классовый анализ огня и дыма (ViT-B/16)",
+      "kind": "fire_smoke",
+      "role": "four_class_fire_smoke",
+      "version": "v6",
+      "runtime": "onnxruntime",
+      "license": "Apache-2.0",
+      "provenance": "huggingface.co/shawnmichael/vit-base-fire-smoke-detection-v6, revision 4e402d7a35c0d45e0f873a8bb1dc7e105f13e621; calibration T=1.7.",
+      "features": [
+        "frame.analyze"
+      ],
+      "files": [
+        {
+          "path": "vit_fire_smoke.onnx",
+          "bytes": 343312836,
+          "sha256": "953d91859af487bc514788746e5d88d65f929596bff49091f82211439639c61a"
+        }
+      ]
+    },
+    {
+      "id": "kardon/fire-smoke-retinanet",
+      "title": "Учебные рамки огня и дыма (RetinaNet)",
+      "kind": "fire_smoke",
+      "role": "localization",
+      "version": "dfire-2026-11",
+      "runtime": "onnxruntime",
+      "license": "BSD-3-Clause (torchvision) + CC0 (D-Fire data)",
+      "provenance": "Trained by the KARDON team on D-Fire; auxiliary localization only, does not change the frame classifier conclusion.",
+      "features": [
+        "frame.analyze"
+      ],
+      "files": [
+        {
+          "path": "fire_smoke_retinanet.onnx",
+          "bytes": 145734953,
+          "sha256": "99224fe26ec6f104b131e0a5ca658253c37f5522f447de22b2986666fc8070d0"
+        }
+      ]
+    },
+    {
+      "id": "hustvl/yolos-tiny",
+      "title": "Гражданские объекты на кадре (YOLOS-tiny)",
+      "kind": "objects",
+      "role": "civil_objects",
+      "version": "coco",
+      "runtime": "onnxruntime",
+      "license": "Apache-2.0",
+      "provenance": "hustvl/yolos-tiny (COCO), ONNX export; only civil classes (person/vehicle) are surfaced; no tracking.",
+      "features": [
+        "frame.objects"
+      ],
+      "files": [
+        {
+          "path": "yolos_tiny.onnx",
+          "bytes": 26065869,
+          "sha256": "7d48c854f29bc2f86a7133faa3a595b903ee7de36629a14981efa45eeb677071"
+        },
+        {
+          "path": "yolos_tiny.json",
+          "bytes": 397,
+          "sha256": "674d079292f6eedf2f04bcb8d57ac542f20d28e83235cea8cb1e4bd14fdd0eb4"
+        }
+      ]
+    },
+    {
+      "id": "ocr/pp-ocrv5-cyrillic",
+      "title": "OCR-распознавание кириллицы (PP-OCRv5 mobile rec)",
+      "kind": "ocr",
+      "role": "cyrillic_recognition",
+      "version": "itext-cyrillic-6bd97dac",
+      "runtime": "onnxruntime",
+      "license": "Apache-2.0",
+      "provenance": "itextresearch/itext-cyrillic_PP-OCRv5_mobile_rec_infer, revision 6bd97dac004612721af9698264cca9b3b9ef1e31.",
+      "features": [
+        "documents.ocr"
+      ],
+      "files": [
+        {
+          "path": "ocr/cyrillic_rec.onnx",
+          "bytes": 8074890,
+          "sha256": "1b248a527759307854fa8badab0dbe3c0dab7296322fe30579e0b92c50a0a41b"
+        },
+        {
+          "path": "ocr/cyrillic_rec.yml",
+          "bytes": 6991,
+          "sha256": "5c76cc91fa98410178a09f498db10050d0ec1634a660053d3005ab7be581f501"
+        },
+        {
+          "path": "ocr/cyrillic_keys.txt",
+          "bytes": 3629,
+          "sha256": "7d11c609c93740f805e560c553ad2b8ebb42323a1c6473d1eab7707d7da07dde"
+        },
+        {
+          "path": "ocr/manifest.json",
+          "bytes": 708,
+          "sha256": "dcdb5fc854fd242b13323125cffda6b8e2dce2308160f0012254b3e37bffa871"
+        }
+      ]
+    },
+    {
+      "id": "rapidocr/pp-ocrv4-dict",
+      "title": "Детектор строк и словарь OCR (RapidOCR)",
+      "kind": "ocr",
+      "role": "text_detection",
+      "version": "rapidocr_onnxruntime-builtin",
+      "runtime": "rapidocr",
+      "license": "Apache-2.0",
+      "provenance": "Models bundled with the rapidocr_onnxruntime package (ch_PP-OCRv4 det/rec/cls).",
+      "features": [
+        "documents.ocr"
+      ],
+      "files": [],
+      "runtime_check": "rapidocr"
+    }
+  ]
+}

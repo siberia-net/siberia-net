@@ -311,14 +311,47 @@ def perceptual_groups(
             hashes.append(int(str(item.get("dhash") or ""), 16))
         except ValueError:
             hashes.append(-1)
-    for left in range(n):
-        h_left = hashes[left]
-        if h_left < 0:
-            continue
-        for right in range(left + 1, n):
-            h_right = hashes[right]
-            if h_right >= 0 and (h_left ^ h_right).bit_count() <= threshold:
-                union(left, right)
+    if n > 1200:
+        # Vectorised candidate search for large datasets (e.g. PlantVillage
+        # 54k images).  Exact SHA-256 links were already added above; here we
+        # compare every pair once with unsigned 64-bit XOR + popcount.
+        try:
+            import numpy as np
+
+            valid = [index for index, value in enumerate(hashes) if value >= 0]
+            if valid:
+                values = np.array([hashes[index] for index in valid], dtype=np.uint64)
+                total = len(valid)
+                chunk = 128
+                for start in range(0, total, chunk):
+                    end = min(start + chunk, total)
+                    block = values[start:end, None] ^ values[None, start:]
+                    close = np.bitwise_count(block) <= threshold
+                    for row in range(end - start):
+                        global_row = start + row
+                        columns = np.flatnonzero(close[row, row + 1:]) + global_row + 1
+                        if columns.size:
+                            left_index = valid[global_row]
+                            for column in columns.tolist():
+                                union(left_index, valid[int(column)])
+        except ImportError:
+            for left in range(n):
+                h_left = hashes[left]
+                if h_left < 0:
+                    continue
+                for right in range(left + 1, n):
+                    h_right = hashes[right]
+                    if h_right >= 0 and (h_left ^ h_right).bit_count() <= threshold:
+                        union(left, right)
+    else:
+        for left in range(n):
+            h_left = hashes[left]
+            if h_left < 0:
+                continue
+            for right in range(left + 1, n):
+                h_right = hashes[right]
+                if h_right >= 0 and (h_left ^ h_right).bit_count() <= threshold:
+                    union(left, right)
     components: dict[int, list[int]] = defaultdict(list)
     for index in range(n):
         components[find(index)].append(index)
@@ -332,6 +365,7 @@ def duplicate_audit(
     *,
     threshold: int = DEFAULT_HAMMING_THRESHOLD,
     thresholds: tuple[int, ...] = (0, 2, 4, 6, 8, 10, 12),
+    include_sensitivity: bool = True,
 ) -> dict[str, Any]:
     """Summarise exact and perceptual duplicate groups and label conflicts."""
     groups = perceptual_groups(files, threshold=threshold)
@@ -358,9 +392,12 @@ def duplicate_audit(
         if label_conflict:
             conflict_groups.append(row)
     sensitivity: dict[str, int] = {}
-    for value in thresholds:
-        candidate = groups if value == threshold else perceptual_groups(files, threshold=value)
-        sensitivity[str(value)] = sum(len(group) - 1 for group in candidate)
+    if include_sensitivity:
+        for value in thresholds:
+            candidate = groups if value == threshold else perceptual_groups(files, threshold=value)
+            sensitivity[str(value)] = sum(len(group) - 1 for group in candidate)
+    else:
+        sensitivity[str(threshold)] = sum(len(group) - 1 for group in groups)
     exact = sum(len(group) - 1 for group in groups if len({files[i].get("sha256") for i in group}) == 1)
     multi = [row for row in group_rows if row["size"] > 1]
     return {

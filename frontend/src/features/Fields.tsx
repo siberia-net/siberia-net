@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { createAgroField, getProject, type Project } from "../lib/api";
 import { createProject } from "../lib/api";
 import { friendlyError, formatDate, pluralRu } from "../lib/format";
+import { GroupedBarChart, LineChart } from "../charts/core";
 import { EconomicsPanel } from "./EconomicsPanel";
 import { SeriesFrames } from "./Frames";
 import { QueueDetail } from "./QueueDetail";
 import {
+  Disclosure,
   EmptyState,
   EvidenceBadge,
   Icon,
@@ -504,6 +506,31 @@ function FieldDetailView({
   const isDemo = detail.is_demo;
   const stats = detail.stats;
   const lastConfirmed = detail.latest_confirmed;
+  const timelineSeries = detail.timeline?.series || [];
+  const surveyDate = (value: number) =>
+    new Date(value).toLocaleDateString("ru-RU", { day: "2-digit", month: "short" });
+  const seriesPoints = (key: string) =>
+    timelineSeries.flatMap((item, index) => {
+      const value = item.means?.[key];
+      if (typeof value !== "number" || !Number.isFinite(value)) return [];
+      const parsed = Date.parse(item.date || "");
+      const x = Number.isFinite(parsed) ? parsed : index;
+      const change = item.change_from_previous;
+      const meta = `${item.name} · кадров: ${item.frames}${change && !change.comparable ? ` · ${change.warnings.join("; ")}` : change?.comparable ? " · условия сопоставимы" : ""}`;
+      return [{ x, y: value, meta }];
+    });
+  const observationDays = Array.from(
+    (detail.timeline?.observations || []).reduce((map, item) => {
+      const key = item.date || "без даты";
+      const current = map.get(key) || { confirmed: 0, pending: 0 };
+      if (item.confirmed) current.confirmed += 1;
+      else current.pending += 1;
+      map.set(key, current);
+      return map;
+    }, new Map<string, { confirmed: number; pending: number }>()),
+  )
+    .sort((left, right) => left[0].localeCompare(right[0]))
+    .slice(-8);
 
   const toggleTask = async (taskId: string, current: string) => {
     setTaskBusy(taskId);
@@ -699,6 +726,57 @@ function FieldDetailView({
                 </div>
                 <a className="k2-btn is-ghost is-small" href={detail.reports.timeline_csv}>CSV динамики</a>
               </div>
+              {observationDays.length >= 2 ? (
+                <GroupedBarChart
+                  title="Наблюдения по датам"
+                  subtitle="Подтверждённые записи и предположения, ожидающие проверки"
+                  categories={observationDays.map(([date]) => (date === "без даты" ? date : formatDate(date)))}
+                  series={[
+                    { id: "confirmed", name: "Подтверждено", color: "chlorophyll", values: observationDays.map(([, value]) => value.confirmed) },
+                    { id: "pending", name: "Ждёт проверки", color: "pollen", values: observationDays.map(([, value]) => value.pending) },
+                  ]}
+                  formatY={(value) => String(Math.round(value))}
+                  unit="Наблюдений"
+                  height={230}
+                  name="kardon-field-observations-timeline"
+                  animateKey={field.field_id}
+                  footnote="Учитываются только зафиксированные наблюдения растений. Изменения состояния фиксируются по подтверждённым записям."
+                />
+              ) : null}
+              {timelineSeries.length ? (
+                <div className="kc-chart-grid">
+                  <LineChart
+                    title="Доля растительности по съёмкам"
+                    subtitle="Средние RGB-показатели кадров съёмки"
+                    series={[
+                      { id: "vegetation_fraction", name: "Доля растительности", color: "chlorophyll", points: seriesPoints("vegetation_fraction") },
+                      { id: "low_vigor_fraction", name: "Низкая жизненность", color: "clay", points: seriesPoints("low_vigor_fraction") },
+                    ]}
+                    formatX={surveyDate}
+                    formatY={(value) => `${Math.round(value * 100)}%`}
+                    yDomain={[0, 1]}
+                    unit="Доля кадра, %"
+                    name="kardon-field-vegetation-timeline"
+                    animateKey={field.field_id}
+                    footnote="RGB-индексы — не NDVI. Сравнивать съёмки можно только при близких условиях освещения, камеры и ракурса; предупреждения показаны в подсказке."
+                  />
+                  <LineChart
+                    title="RGB-индексы растительности"
+                    subtitle="ExG, VARI и GLI — средние по кадрам съёмки"
+                    series={[
+                      { id: "exg_mean", name: "ExG", color: "chlorophyll", points: seriesPoints("exg_mean") },
+                      { id: "vari_mean", name: "VARI", color: "pollen", points: seriesPoints("vari_mean") },
+                      { id: "gli_mean", name: "GLI", color: "steel", points: seriesPoints("gli_mean") },
+                    ]}
+                    formatX={surveyDate}
+                    formatY={(value) => value.toFixed(3)}
+                    yLabel="Индекс"
+                    name="kardon-field-rgb-indices"
+                    animateKey={field.field_id}
+                    footnote="Индексы основаны на RGB-каналах обычной камеры; они не заменяют мультиспектральные измерения и не являются диагнозом."
+                  />
+                </div>
+              ) : null}
               {detail.timeline.confirmed_changes.length ? (
                 <div className="k2-timeline-block">
                   <h3>Подтверждённые изменения</h3>
@@ -715,6 +793,7 @@ function FieldDetailView({
                 <p className="k2-fine">Подтверждённых наблюдений пока нет — динамику состояния по ним не строим.</p>
               ) : null}
               {detail.timeline.series.length ? (
+                <Disclosure summary="Таблица съёмок и условий">
                 <div className="k2-table-wrap">
                   <table className="k2-table">
                     <thead>
@@ -764,6 +843,7 @@ function FieldDetailView({
                     </tbody>
                   </table>
                 </div>
+                </Disclosure>
               ) : detail.timeline.observations.length ? (
                 <p className="k2-fine">Съёмок в режиме «Растительность» пока нет — сравнение RGB-индексов появится после первой такой съёмки.</p>
               ) : null}

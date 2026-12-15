@@ -20,7 +20,14 @@ from PIL import Image
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
-from torchvision.models import efficientnet_b0, mobilenet_v3_large, mobilenet_v3_small
+from torchvision.models import (
+    EfficientNet_B0_Weights,
+    MobileNet_V3_Large_Weights,
+    MobileNet_V3_Small_Weights,
+    efficientnet_b0,
+    mobilenet_v3_large,
+    mobilenet_v3_small,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -71,17 +78,17 @@ def collect_manifest(root: Path, manifest: dict, split: str, classes: list[str])
     return samples
 
 
-def build_model(arch: str, n_classes: int) -> tuple[nn.Module, str]:
+def build_model(arch: str, n_classes: int, pretrained: bool = False) -> tuple[nn.Module, str]:
     if arch == 'mobilenet_v3_small':
-        model = mobilenet_v3_small(weights=None)
+        model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.IMAGENET1K_V1 if pretrained else None)
         model.classifier[3] = nn.Linear(model.classifier[3].in_features, n_classes)
         return model, 'classifier.3'
     if arch == 'mobilenet_v3_large':
-        model = mobilenet_v3_large(weights=None)
+        model = mobilenet_v3_large(weights=MobileNet_V3_Large_Weights.IMAGENET1K_V1 if pretrained else None)
         model.classifier[3] = nn.Linear(model.classifier[3].in_features, n_classes)
         return model, 'classifier.3'
     if arch == 'efficientnet_b0':
-        model = efficientnet_b0(weights=None)
+        model = efficientnet_b0(weights=EfficientNet_B0_Weights.IMAGENET1K_V1 if pretrained else None)
         model.classifier[1] = nn.Linear(model.classifier[1].in_features, n_classes)
         return model, 'classifier.1'
     raise SystemExit(f'Unknown architecture: {arch}')
@@ -140,6 +147,7 @@ def main() -> int:
     parser.add_argument('--label-smoothing', type=float, default=0.05)
     parser.add_argument('--strong-aug', action='store_true', help='stronger field-style augmentation')
     parser.add_argument('--balanced', action='store_true', help='class-balanced sampling')
+    parser.add_argument('--imagenet', action='store_true', help='initialize from ImageNet weights instead of PlantVillage checkpoint')
     args = parser.parse_args()
 
     random.seed(args.seed)
@@ -276,9 +284,11 @@ def main() -> int:
         num_workers=0,
     )
 
-    model, head_key = build_model(args.arch, len(classes))
+    model, head_key = build_model(args.arch, len(classes), pretrained=args.imagenet)
     init_used = ''
-    if args.init.exists() and args.arch == 'mobilenet_v3_small':
+    if args.imagenet:
+        init_used = f'{args.arch} ImageNet-1K'
+    elif args.init.exists() and args.arch == 'mobilenet_v3_small':
         payload = torch.load(args.init, map_location='cpu')
         state = {
             key: value

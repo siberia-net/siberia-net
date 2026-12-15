@@ -63,7 +63,7 @@ def _subprocess_startup(label: str) -> dict:
 def _leaf_latency(samples: int = 20) -> dict:
     from kardon.agro.vision import AgroVisionModel
 
-    model_dir = ROOT / "models" / "agro" / "plantdoc-mobilenetv3-clean"
+    model_dir = ROOT / "models" / "agro" / "plantdoc-efficientnet-b0-clean"
     if not (model_dir / "model.onnx").exists():
         return {"available": False}
     test_root = ROOT / "data" / "agro" / "plantdoc" / "PlantDoc-Dataset-master" / "test"

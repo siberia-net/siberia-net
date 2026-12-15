@@ -373,6 +373,118 @@
   width: 100%;
 }
 
+.setup-ready {
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: start;
+  padding: var(--sp-3) 0 var(--sp-1);
+}
+
+.setup-ready .setup-done-mark {
+  width: 3rem;
+  height: 3rem;
+}
+
+.setup-ready-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-ready-checks li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.55rem;
+  align-items: baseline;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: rgba(235, 229, 217, 0.025);
+}
+
+.setup-ready-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  margin-top: 0.4rem;
+  border-radius: 50%;
+  background: var(--chlorophyll);
+}
+
+.setup-ready-checks li.is-warn .setup-ready-dot {
+  background: var(--pollen);
+}
+
+.setup-ready-checks li.is-bad .setup-ready-dot {
+  background: var(--clay);
+}
+
+.setup-ready-checks b {
+  color: var(--bone);
+  font-size: var(--fs-200);
+  font-weight: 600;
+}
+
+.setup-ready-checks em {
+  grid-column: 2;
+  color: var(--bone-3);
+  font-size: var(--fs-100);
+  font-style: normal;
+}
+
+.setup-ready-system {
+  margin: 0;
+  color: var(--bone-2);
+  font-size: var(--fs-200);
+}
+
+.setup-ready-system b {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.setup-ready-details {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-2);
+  color: var(--bone-2);
+  font-size: var(--fs-100);
+}
+
+.setup-ready-details summary {
+  cursor: pointer;
+  color: var(--bone-3);
+}
+
+.setup-ready-details dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: var(--sp-2) 0 0;
+}
+
+.setup-ready-details dl div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.4fr) 1fr;
+  gap: var(--sp-2);
+}
+
+.setup-ready-details dt {
+  color: var(--bone-3);
+}
+
+.setup-ready-details dd {
+  margin: 0;
+  color: var(--bone-2);
+  overflow-wrap: anywhere;
+}
+
+.setup-ready .setup-actions {
+  width: 100%;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .setup-overlay {
     animation: setup-fade 260ms var(--ease) both;
@@ -405,6 +517,15 @@
   .setup-done-mark {
     animation: setup-mark 620ms var(--ease) both;
   }
+
+  .setup-ready-checks li {
+    animation: setup-rise 420ms var(--ease) both;
+  }
+
+  .setup-ready-checks li:nth-child(2) { animation-delay: 45ms; }
+  .setup-ready-checks li:nth-child(3) { animation-delay: 90ms; }
+  .setup-ready-checks li:nth-child(4) { animation-delay: 135ms; }
+  .setup-ready-checks li:nth-child(5) { animation-delay: 180ms; }
 }
 
 @keyframes setup-fade {

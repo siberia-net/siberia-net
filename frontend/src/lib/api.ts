@@ -974,6 +974,38 @@ export function deleteModelFile(modelId: string): Promise<{ ok: boolean }> {
   });
 }
 
+type SetupCheck = {
+  id: string;
+  label: string;
+  ok: boolean;
+  detail: string;
+  required: boolean;
+};
+
+type SetupBundle = {
+  ready: boolean;
+  mode: "ready" | "wizard";
+  pack: {
+    ok: boolean;
+    reason: string;
+    manifest?: { pack_version?: string; generated_at?: string; total_bytes?: number; components?: number } | null;
+    missing: string[];
+    mismatches: string[];
+    total_bytes: number;
+    verified_bytes: number;
+    models_dir?: string;
+  };
+  checks: SetupCheck[];
+  system: {
+    ram_mb?: number | null;
+    gpu?: { name: string; vram_mb: number; free_mb: number } | null;
+    provider: string;
+    provider_label: string;
+    provider_details: string[];
+  };
+  checked_at: string;
+};
+
 export type SetupState = {
   completed: boolean;
   skipped: boolean;
@@ -981,6 +1013,8 @@ export type SetupState = {
   counts: { tracked: number; present: number; ok: number; mismatch: number };
   missing: number;
   needs_setup: boolean;
+  mode?: "ready" | "wizard";
+  bundle?: SetupBundle | null;
 };
 
 export type SetupResult = {
@@ -1342,6 +1376,13 @@ export type AgroModelItem = {
     test_macro_f1?: number;
     train_images?: number;
     test_images?: number;
+    epochs?: number;
+    manifest?: string;
+    split?: string;
+    best_val_macro_f1?: number;
+    class_names?: string[];
+    per_class?: Record<string, { support: number; total: number; correct: number; precision: number; recall: number; f1: number }>;
+    confusion?: number[][];
   } | null;
 };
 
@@ -1369,6 +1410,7 @@ export type AgroModelInfo = {
       errors?: number;
       selective?: Array<{ threshold: number; coverage: number; accepted: number; accuracy: number | null; abstained: number }>;
       risk_coverage?: Array<{ coverage: number; accepted: number; accuracy: number | null; risk: number | null }>;
+      reliability?: Array<{ low: number; high: number; count: number; accuracy: number | null; confidence: number | null; gap?: number | null }>;
       band_accuracy?: Array<{ band: string; low: number; high: number; images: number; coverage: number; accuracy: number | null; errors: number }>;
     };
   } | null;
@@ -1382,6 +1424,13 @@ export type AgroModelInfo = {
     test_accuracy?: number;
     test_macro_f1?: number;
     gpu_peak_mb?: number;
+    epochs?: number;
+    manifest?: string;
+    split?: string;
+    best_val_macro_f1?: number;
+    class_names?: string[];
+    per_class?: Record<string, { support: number; total: number; correct: number; precision: number; recall: number; f1: number }>;
+    confusion?: number[][];
   } | null;
   note: string;
 };
