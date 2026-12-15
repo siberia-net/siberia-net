@@ -1,231 +1,120 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { flushSync } from "react-dom";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { getHealth, getSetupState } from "../lib/api";
-import { getDemoStatus } from "../lib/demoApi";
-import { CommandPalette, type PaletteAction } from "../components/CommandPalette";
-import { Overview } from "../features/Overview";
-import { Icon, LoadingBlock, type IconName } from "../features/shared";
-import { getFieldCards, getQueue, type FieldCard } from "../features/workApi";
+import { pl, type BootInfo } from "../lib/platformApi";
+import { FirstRunSetup } from "./FirstRunSetup";
+import { Icon, LoadingBlock, Notice, type IconName } from "../features/shared";
+import type { PlatformCtx, PlatformSectionId } from "../features/platform/common";
 
-const FirstRunSetup = lazy(() => import("./FirstRunSetup").then((module) => ({ default: module.FirstRunSetup })));
-const Analysis = lazy(() => import("../features/Analysis").then((module) => ({ default: module.Analysis })));
-const BioLab = lazy(() => import("../features/BioLab").then((module) => ({ default: module.BioLab })));
-const Fields = lazy(() => import("../features/Fields").then((module) => ({ default: module.Fields })));
-const Plan = lazy(() => import("../features/Plan").then((module) => ({ default: module.Plan })));
-const Reports = lazy(() => import("../features/Reports").then((module) => ({ default: module.Reports })));
-const Settings = lazy(() => import("../features/Settings").then((module) => ({ default: module.Settings })));
-const Surveys = lazy(() => import("../features/Surveys").then((module) => ({ default: module.Surveys })));
-const Tasks = lazy(() => import("../features/Tasks").then((module) => ({ default: module.Tasks })));
-const Demos = lazy(() => import("../features/Demos").then((module) => ({ default: module.Demos })));
+const FarmSection = lazy(() => import("../features/platform/FarmSection").then((module) => ({ default: module.FarmSection })));
+const EquipmentSection = lazy(() => import("../features/platform/EquipmentSection").then((module) => ({ default: module.EquipmentSection })));
+const LandSection = lazy(() => import("../features/platform/LandSection").then((module) => ({ default: module.LandSection })));
+const ProductionSection = lazy(() => import("../features/platform/ProductionSection").then((module) => ({ default: module.ProductionSection })));
+const MemorySection = lazy(() => import("../features/platform/MemorySection").then((module) => ({ default: module.MemorySection })));
+const IntegrationsSection = lazy(() => import("../features/platform/IntegrationsSection").then((module) => ({ default: module.IntegrationsSection })));
+const SettingsSection = lazy(() => import("../features/platform/SettingsSection").then((module) => ({ default: module.SettingsSection })));
 
-type Section = "overview" | "demos" | "fields" | "surveys" | "analysis" | "tasks" | "biolab" | "reports" | "plan" | "settings";
-
-type Route = {
-  section: Section;
-  field: string;
-  project: string;
-  analysis: string;
-  item: string;
-  study: string;
-  tab: string;
-  importOpen: boolean;
-  newOpen: boolean;
-  demo: string;
-  presentation: string;
-  step: string;
-  material: string;
-};
-
-const SECTIONS: Array<{ id: Section; label: string; icon: IconName }> = [
-  { id: "overview", label: "Обзор", icon: "overview" },
-  { id: "demos", label: "Демонстрации", icon: "demos" },
-  { id: "fields", label: "Поля", icon: "fields" },
-  { id: "surveys", label: "Съёмки", icon: "surveys" },
-  { id: "analysis", label: "Анализ", icon: "analysis" },
-  { id: "tasks", label: "Задачи", icon: "tasks" },
-  { id: "biolab", label: "BioLab", icon: "biolab" },
-  { id: "reports", label: "Отчёты", icon: "reports" },
-  { id: "plan", label: "План работ", icon: "map" },
-  { id: "settings", label: "Настройки", icon: "settings" },
+const NAV: Array<{ id: PlatformSectionId; label: string; icon: IconName; title: string }> = [
+  { id: "farm", label: "Хозяйство", icon: "farm", title: "Хозяйство" },
+  { id: "equipment", label: "Оборудование", icon: "equipment", title: "Оборудование" },
+  { id: "land", label: "Земля", icon: "land", title: "Земля" },
+  { id: "production", label: "Производство", icon: "production", title: "Производство" },
+  { id: "memory", label: "Память", icon: "memory", title: "Память" },
+  { id: "integrations", label: "Интеграции", icon: "integrations", title: "Интеграции" },
 ];
-
-const SECTION_IDS = new Set<string>(SECTIONS.map((section) => section.id));
-const TITLES: Record<Section, string> = {
-  overview: "Обзор",
-  demos: "Демонстрации",
-  fields: "Поля",
-  surveys: "Съёмки",
-  analysis: "Анализ",
-  tasks: "Задачи",
-  biolab: "BioLab",
-  reports: "Отчёты",
-  plan: "План работ",
-  settings: "Настройки",
+const SECTION_IDS = new Set<string>([...NAV.map((s) => s.id), "settings", "box"]);
+const ALIASES: Record<string, PlatformSectionId> = {
+  overview: "farm",
+  demos: "farm",
+  fields: "land",
+  surveys: "land",
+  analysis: "production",
+  biolab: "production",
+  reports: "memory",
+  tasks: "production",
+  plan: "production",
+  box: "box",
 };
 
-const EMPTY_ROUTE: Route = {
-  section: "overview",
-  field: "",
-  project: "",
-  analysis: "",
-  item: "",
-  study: "",
-  tab: "",
-  importOpen: false,
-  newOpen: false,
-  demo: "",
-  presentation: "",
-  step: "",
-  material: "",
-};
+type Route = { section: PlatformSectionId; tab: string; item: string; enterprise: string };
 
-function parseRoute(): Route {
+function normalizeSection(raw: string): PlatformSectionId {
+  if (raw === "settings" || raw === "box") return raw;
+  if (SECTION_IDS.has(raw)) return raw as PlatformSectionId;
+  return ALIASES[raw] || "farm";
+}
+
+function readRoute(): Route {
   const path = window.location.pathname.replace(/\/+$/, "");
   const params = new URLSearchParams(window.location.search);
-  if (path === "/agro") {
-    return { ...EMPTY_ROUTE, section: "plan", tab: params.get("tab") || "" };
-  }
-  if (path === "/app") {
-    return { ...EMPTY_ROUTE, section: "analysis", tab: params.get("tab") || "frame" };
-  }
-  if (path === "/documents") {
-    return { ...EMPTY_ROUTE, section: "reports", tab: params.get("tab") || "documents" };
-  }
-  if (path === "/console") {
-    return { ...EMPTY_ROUTE, section: "overview" };
-  }
-  const raw = params.get("section") || "overview";
-  const section = (SECTION_IDS.has(raw) ? raw : "overview") as Section;
+  if (path === "/agro") return { section: "land", tab: "fields", item: params.get("item") || "", enterprise: params.get("enterprise") || "" };
+  if (path === "/app") return { section: "production", tab: "crop", item: "", enterprise: "" };
+  if (path === "/documents") return { section: "memory", tab: params.get("tab") || "documents", item: params.get("item") || "", enterprise: "" };
+  if (path === "/console") return { section: "farm", tab: "", item: "", enterprise: "" };
   return {
-    section,
-    field: params.get("field") || "",
-    project: params.get("project") || "",
-    analysis: params.get("analysis") || "",
-    item: params.get("item") || "",
-    study: params.get("study") || "",
+    section: normalizeSection(params.get("section") || "farm"),
     tab: params.get("tab") || "",
-    importOpen: params.get("import") === "1",
-    newOpen: params.get("new") === "1",
-    demo: params.get("demo") || "",
-    presentation: params.get("presentation") || "",
-    step: params.get("step") || "",
-    material: params.get("material") || "",
+    item: params.get("item") || "",
+    enterprise: params.get("enterprise") || "",
   };
 }
 
 function buildUrl(route: Route): string {
   const params = new URLSearchParams();
-  if (route.section !== "overview") params.set("section", route.section);
-  if (route.field) params.set("field", route.field);
-  if (route.project) params.set("project", route.project);
-  if (route.analysis) params.set("analysis", route.analysis);
-  if (route.item) params.set("item", route.item);
-  if (route.study) params.set("study", route.study);
+  if (route.section !== "farm") params.set("section", route.section);
   if (route.tab) params.set("tab", route.tab);
-  if (route.importOpen) params.set("import", "1");
-  if (route.newOpen) params.set("new", "1");
-  if (route.demo) params.set("demo", route.demo);
-  if (route.presentation) params.set("presentation", route.presentation);
-  if (route.step) params.set("step", route.step);
-  if (route.material) params.set("material", route.material);
-  const query = params.toString();
-  return `/workspace${query ? `?${query}` : ""}`;
-}
-
-function routeFromParams(section: Section, params: Record<string, string | undefined> = {}): Route {
-  return {
-    section,
-    field: params.field || "",
-    project: params.project || "",
-    analysis: params.analysis || "",
-    item: params.item || "",
-    study: params.study || "",
-    tab: params.tab || "",
-    importOpen: params.import === "1",
-    newOpen: params.new === "1",
-    demo: params.demo || "",
-    presentation: params.presentation || "",
-    step: params.step || "",
-    material: params.material || "",
-  };
+  if (route.item) params.set("item", route.item);
+  if (route.enterprise) params.set("enterprise", route.enterprise);
+  const q = params.toString();
+  return `/workspace${q ? `?${q}` : ""}`;
 }
 
 export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => void }) {
-  const forcedSetup = useMemo(() => new URLSearchParams(window.location.search).get("setup") === "1", []);
-  const [route, setRoute] = useState<Route>(parseRoute);
+  const [boot, setBoot] = useState<BootInfo | null>(null);
+  const [bootError, setBootError] = useState("");
+  const [route, setRoute] = useState<Route>(readRoute);
+  const [enterpriseId, setEnterpriseId] = useState("");
+  const [version, setVersion] = useState("3.0");
+  const [bumpCount, setBumpCount] = useState(0);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [setupOpen, setSetupOpen] = useState(forcedSetup);
-  const [fieldCards, setFieldCards] = useState<FieldCard[]>([]);
-  const [pendingCount, setPendingCount] = useState(0);
-  const [version, setVersion] = useState("2.0");
-  const [demoVisible, setDemoVisible] = useState(true);
+  const [busyDemo, setBusyDemo] = useState(false);
+
+  const reloadBoot = useCallback(async () => {
+    try {
+      const next = await pl.boot();
+      setBoot(next);
+      setBootError("");
+      setEnterpriseId((current) => {
+        const stored = window.localStorage.getItem("kardon:enterprise") || "";
+        const preferred = route.enterprise || current || stored || next.default_enterprise_id;
+        const valid = next.enterprises.some((item) => item.id === preferred) ? preferred : next.default_enterprise_id;
+        return valid;
+      });
+    } catch (exc) {
+      setBootError(exc instanceof Error ? exc.message : String(exc));
+    }
+  }, [route.enterprise]);
+
+  useEffect(() => { void reloadBoot(); }, [reloadBoot]);
+  useEffect(() => {
+    getHealth().then((data) => setVersion(data.version || "3.0")).catch(() => undefined);
+    getSetupState().then((state) => { if (state.needs_setup) setSetupOpen(true); }).catch(() => undefined);
+  }, []);
+  useEffect(() => { if (enterpriseId) window.localStorage.setItem("kardon:enterprise", enterpriseId); }, [enterpriseId]);
 
   useEffect(() => {
-    const onPop = () => setRoute(parseRoute());
+    const onPop = () => setRoute(readRoute());
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
-    if (forcedSetup) return;
-    let cancelled = false;
-    getSetupState()
-      .then((state) => {
-        if (!cancelled && state.needs_setup) setSetupOpen(true);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [forcedSetup]);
-
-  useEffect(() => {
-    const loadVisibility = () => {
-      getDemoStatus().then((state) => setDemoVisible(Boolean(state.visible))).catch(() => undefined);
-    };
-    loadVisibility();
-    window.addEventListener("kardon:demo-visibility", loadVisibility);
-    return () => window.removeEventListener("kardon:demo-visibility", loadVisibility);
-  }, []);
-
-  useEffect(() => {
-    document.title = `KARDON — ${TITLES[route.section]}`;
+    const meta = NAV.find((item) => item.id === route.section);
+    document.title = `KARDON — ${meta?.title || (route.section === "settings" ? "Настройки" : "KARDON BOX")}`;
   }, [route.section]);
 
-  const refreshShellData = useCallback(() => {
-    getFieldCards()
-      .then((data) => setFieldCards(data.items.filter((card) => !card.is_demo)))
-      .catch(() => undefined);
-    getQueue(1)
-      .then((data) => setPendingCount(data.total))
-      .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    refreshShellData();
-    getHealth()
-      .then((data) => setVersion(data.version || "2.0"))
-      .catch(() => undefined);
-  }, [refreshShellData]);
-
-  useEffect(() => {
-    refreshShellData();
-  }, [route.section, route.field, route.project, refreshShellData]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setPaletteOpen((value) => !value);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const go = useCallback((section: string, params: Record<string, string | undefined> = {}) => {
-    const next = routeFromParams((SECTION_IDS.has(section) ? section : "overview") as Section, params);
+  const go = useCallback((section: PlatformSectionId, params: { tab?: string; item?: string; enterprise?: string } = {}) => {
+    const next: Route = { section, tab: params.tab || "", item: params.item || "", enterprise: params.enterprise ?? enterpriseId };
     const url = buildUrl(next);
     const apply = () => {
       window.history.pushState({}, "", url);
@@ -233,233 +122,134 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
       setNavOpen(false);
       window.scrollTo({ top: 0, behavior: "instant" });
     };
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || !document.startViewTransition || url === `${window.location.pathname}${window.location.search}`) {
-      apply();
-      return;
-    }
-    const transition = document.startViewTransition(() => flushSync(apply));
+    if (!document.startViewTransition) { apply(); return; }
+    const transition = document.startViewTransition(apply);
     void transition.finished.catch(() => undefined);
+  }, [enterpriseId]);
+
+  const selectEnterprise = useCallback((id: string) => {
+    setEnterpriseId(id);
+    window.localStorage.setItem("kardon:enterprise", id);
+    setRoute((current) => {
+      const next = { ...current, enterprise: id };
+      window.history.replaceState({}, "", buildUrl(next));
+      return next;
+    });
+    setBumpCount((v) => v + 1);
   }, []);
 
-  const openSetup = () => setSetupOpen(true);
+  const openDemo = useCallback(async () => {
+    setBusyDemo(true);
+    try {
+      let info = boot || await pl.boot();
+      if (!info.demo_enterprise_id) {
+        await pl.seedDemo();
+        info = await pl.boot();
+        setBoot(info);
+      }
+      const demoId = info.demo_enterprise_id || info.enterprises.find((item) => item.is_demo)?.id || "";
+      if (demoId) {
+        selectEnterprise(demoId);
+        go("farm", { enterprise: demoId });
+      }
+    } finally { setBusyDemo(false); }
+  }, [boot, go, selectEnterprise]);
 
-  const paletteActions: PaletteAction[] = useMemo(() => {
-    const actions: PaletteAction[] = [
-      ...SECTIONS.filter((section) => section.id !== "demos" || demoVisible).map((section) => ({
-        id: `section-${section.id}`,
-        label: section.label,
-        group: "Раздел",
-        run: () => go(section.id),
-      })),
-      {
-        id: "action-import",
-        label: "Загрузить съёмку",
-        group: "Действие",
-        hint: "поле → файлы → анализ",
-        run: () => go("surveys", { import: "1" }),
-      },
-      {
-        id: "action-leaf",
-        label: "Диагностика листа по фото",
-        group: "Действие",
-        run: () => go("analysis"),
-      },
-      {
-        id: "action-batch",
-        label: "Пакетный анализ фотографий листьев",
-        group: "Действие",
-        hint: "до 20 снимков за раз",
-        run: () => go("analysis", { tab: "batch" }),
-      },
-      {
-        id: "action-frame",
-        label: "Анализ кадра: дым, растительность, объекты",
-        group: "Действие",
-        run: () => go("analysis", { tab: "frame" }),
-      },
-      {
-        id: "action-documents",
-        label: "Документы, OCR и поиск",
-        group: "Раздел",
-        run: () => go("reports", { tab: "documents" }),
-      },
-      {
-        id: "action-plan",
-        label: "План работ, техника и обмен 1С",
-        group: "Раздел",
-        run: () => go("plan"),
-      },
-      {
-        id: "action-new-field",
-        label: "Новое поле",
-        group: "Действие",
-        run: () => go("fields", { new: "1" }),
-      },
-      {
-        id: "action-models",
-        label: "Модели и комплекты",
-        group: "Настройки",
-        run: () => go("settings", { tab: "models" }),
-      },
-      {
-        id: "action-setup",
-        label: "Мастер первого запуска",
-        group: "Настройки",
-        run: openSetup,
-      },
-      ...fieldCards.map((card) => ({
-        id: `field-${card.id}`,
-        label: card.name,
-        group: "Поле",
-        hint: card.crop || (card.field_id ? "паспорт поля" : "проект без паспорта"),
-        run: () => go("fields", card.field_id ? { field: card.field_id } : { project: card.project_id }),
-      })),
-    ];
-    return actions;
-  }, [demoVisible, fieldCards, go]);
+  const ctx: PlatformCtx = useMemo(() => ({
+    enterpriseId,
+    enterprise: boot?.enterprises.find((item) => item.id === enterpriseId) || null,
+    enterprises: boot?.enterprises || [],
+    section: route.section,
+    tab: route.tab,
+    item: route.item,
+    setEnterpriseId: selectEnterprise,
+    reloadBoot,
+    openDemo,
+    go,
+    bump: () => setBumpCount((value) => value + 1),
+    version: bumpCount,
+  }), [enterpriseId, boot, route.section, route.tab, route.item, selectEnterprise, reloadBoot, openDemo, go, bumpCount]);
+
+  if (!boot && !bootError) {
+    return <main className="k2-shell pf-app"><div className="pf-boot"><LoadingBlock label="Открываем платформу хозяйства…" /></div></main>;
+  }
+  if (bootError && !boot) {
+    return <main className="k2-shell pf-app"><div className="pf-boot"><Notice tone="error" action={<button type="button" className="pf-btn" onClick={() => void reloadBoot()}>Повторить</button>}>{bootError}</Notice></div></main>;
+  }
 
   return (
-    <main className="k2-shell" id="workspace-main">
-      {navOpen ? (
-        <button type="button" className="k2-nav-scrim" aria-label="Закрыть меню" onClick={() => setNavOpen(false)} />
-      ) : null}
-
-      <aside className={`k2-side${navOpen ? " is-open" : ""}`} aria-label="Основная навигация">
-        <div className="k2-brand-row">
-          <button type="button" className="k2-brand" onClick={() => onNavigate ? onNavigate("/") : go("overview")} aria-label="KARDON — на главную страницу">
-            <span className="k2-brand-mark" aria-hidden="true"><Icon name="leaf" size={18} /></span>
-            <span>
-              <b>KARDON</b>
-              <small>агрономическая станция</small>
-            </span>
+    <main className="k2-shell pf-app" id="workspace-main">
+      {navOpen ? <button type="button" className="pf-nav-scrim" aria-label="Закрыть меню" onClick={() => setNavOpen(false)} /> : null}
+      <aside className={`pf-sidebar${navOpen ? " is-open" : ""}`} aria-label="Основная навигация">
+        <div className="pf-brand-row">
+          <button type="button" className="pf-brand" onClick={() => onNavigate ? onNavigate("/") : go("farm")} aria-label="KARDON — на главную">
+            <span className="pf-brand-mark" aria-hidden="true"><Icon name="farm" size={18} /></span>
+            <span><b>KARDON</b><small>операционная платформа хозяйства</small></span>
           </button>
-          <button type="button" className="k2-icon-btn k2-side-close" aria-label="Закрыть меню" onClick={() => setNavOpen(false)}>
-            <Icon name="close" size={18} />
-          </button>
+          <button type="button" className="pf-icon-btn pf-side-close" aria-label="Закрыть меню" onClick={() => setNavOpen(false)}><Icon name="close" size={18} /></button>
         </div>
 
-        <nav className="k2-nav">
-          {SECTIONS.filter((section) => section.id !== "demos" || demoVisible).map((section) => (
-            <button
-              key={section.id}
-              type="button"
-              className={`k2-nav-item${route.section === section.id ? " is-active" : ""}`}
-              aria-current={route.section === section.id ? "page" : undefined}
-              onClick={() => go(section.id)}
-            >
-              <Icon name={section.icon} size={18} />
-              <span>{section.label}</span>
-              {section.id === "tasks" && pendingCount > 0 ? <em className="k2-nav-badge">{pendingCount > 99 ? "99+" : pendingCount}</em> : null}
+        <div className="pf-enterprise-switch">
+          <span className="pf-side-label">Предприятие</span>
+          <select value={enterpriseId} onChange={(event) => selectEnterprise(event.target.value)} aria-label="Выбор предприятия">
+            {(boot?.enterprises || []).map((ent) => <option key={ent.id} value={ent.id}>{ent.is_demo ? "★ " : ""}{ent.name}</option>)}
+          </select>
+          <button type="button" className="pf-side-new" onClick={() => go("settings", { tab: "enterprise" })}>+ Новое хозяйство</button>
+        </div>
+
+        <nav className="pf-nav">
+          {NAV.map((item) => (
+            <button key={item.id} type="button" className={`pf-nav-item${route.section === item.id ? " is-active" : ""}`} aria-current={route.section === item.id ? "page" : undefined} onClick={() => go(item.id)}>
+              <Icon name={item.icon} size={18} /><span>{item.label}</span>
             </button>
           ))}
         </nav>
 
-        <div className="k2-side-foot">
-          <button type="button" className="k2-side-setup" onClick={openSetup}>
-            <span className="k2-status-dot" aria-hidden="true" />
-            <span>
-              <b>Локальные модели</b>
-              <small>Проверить комплекты</small>
-            </span>
+        <div className="pf-side-foot">
+          <button type="button" className={`pf-nav-item${route.section === "box" ? " is-active" : ""}`} onClick={() => go("box")}>
+            <Icon name="box" size={18} /><span>KARDON BOX</span>
           </button>
-          <div className="k2-side-meta">
-            <span>KARDON {version}</span>
-            <span>офлайн · ваши данные</span>
-          </div>
+          <button type="button" className={`pf-nav-item${route.section === "settings" ? " is-active" : ""}`} onClick={() => go("settings")}>
+            <Icon name="settings" size={18} /><span>Настройки</span>
+          </button>
+          {!boot?.enterprises.some((item) => item.is_demo) ? (
+            <button type="button" className="pf-side-demo" disabled={busyDemo} onClick={() => void openDemo()}>{busyDemo ? "Готовим демо…" : "Открыть демо-хозяйство"}</button>
+          ) : null}
+          <div className="pf-side-meta"><span>KARDON {version}</span><span>{boot?.backend === "postgres" ? "PostgreSQL" : "SQLite"} · локально</span></div>
         </div>
       </aside>
 
-      <div className="k2-main">
-        <header className="k2-top">
-          <div className="k2-top-left">
-            <button type="button" className="k2-icon-btn k2-menu-btn" aria-label="Открыть меню" onClick={() => setNavOpen(true)}>
-              <Icon name="menu" size={20} />
-            </button>
+      <div className="pf-main-shell">
+        <header className="pf-topbar">
+          <button type="button" className="pf-icon-btn pf-menu-btn" aria-label="Открыть меню" onClick={() => setNavOpen(true)}><Icon name="menu" size={20} /></button>
+          <div className="pf-topbar-title">
+            <span>{NAV.find((n) => n.id === route.section)?.label || (route.section === "box" ? "KARDON BOX" : "Настройки")}</span>
+            {ctx.enterprise?.is_demo ? <em className="pf-demo-tag">учебные данные · изолированный демо-проект</em> : null}
           </div>
-          <div className="k2-top-right">
-            <button type="button" className="k2-search-btn" onClick={() => setPaletteOpen(true)} aria-label="Поиск и переходы">
-              <Icon name="search" size={16} />
-              <span>Поиск и переходы</span>
-              <kbd>Ctrl K</kbd>
-            </button>
-            <button type="button" className="k2-icon-btn k2-search-mobile" onClick={() => setPaletteOpen(true)} aria-label="Поиск и переходы">
-              <Icon name="search" size={18} />
-            </button>
+          <div className="pf-topbar-actions">
+            {ctx.enterprise?.is_demo ? null : <button type="button" className="pf-btn is-small" disabled={busyDemo} onClick={() => void openDemo()}>{busyDemo ? "Готовим…" : "Демо-хозяйство"}</button>}
+            <span className="pf-topbar-version mono">v{version}</span>
           </div>
         </header>
 
-        <div className="k2-content">
-          <Suspense fallback={<LoadingBlock label="Открываем раздел…" />}>
-            {route.section === "overview" ? <Overview go={go} /> : null}
-            {route.section === "demos" ? (
-              <Demos
-                go={go}
-                demo={route.demo}
-                presentation={route.presentation}
-                step={route.step}
-                material={route.material}
-              />
-            ) : null}
-            {route.section === "fields" ? (
-              <Fields go={go} fieldId={route.field} projectId={route.project} openNew={route.newOpen} />
-            ) : null}
-            {route.section === "surveys" ? (
-              <Surveys
-                go={go}
-                projectId={route.project}
-                importOpen={route.importOpen}
-                initialFieldId={route.field}
-              />
-            ) : null}
-            {route.section === "analysis" ? (
-              <Analysis go={go} analysisId={route.analysis} fieldId={route.field} projectId={route.project} initialTab={route.tab} />
-            ) : null}
-            {route.section === "tasks" ? (
-              <Tasks
-                go={go}
-                initialItemId={route.item}
-                projectId={route.project}
-                initialFieldId={route.field}
-                initialTab={route.tab}
-              />
-            ) : null}
-            {route.section === "biolab" ? <BioLab go={go} studyId={route.study} /> : null}
-            {route.section === "reports" ? (
-              <Reports
-                go={go}
-                fieldId={route.field}
-                projectId={route.project}
-                analysisId={route.analysis}
-                initialTab={route.tab}
-              />
-            ) : null}
-            {route.section === "plan" ? <Plan go={go} initialTab={route.tab} /> : null}
-            {route.section === "settings" ? (
-              <Settings onOpenSetup={openSetup} openPath={onNavigate} initialTab={route.tab} go={go} />
-            ) : null}
-          </Suspense>
+        <div className="pf-content">
+          {bootError ? <Notice tone="error" onClose={() => setBootError("")}>{bootError}</Notice> : null}
+          {!enterpriseId ? <LoadingBlock label="Выбираем предприятие…" /> : (
+            <Suspense fallback={<LoadingBlock label="Открываем раздел…" />}>
+              {route.section === "farm" ? <FarmSection ctx={ctx} /> : null}
+              {route.section === "equipment" ? <EquipmentSection ctx={ctx} /> : null}
+              {route.section === "land" ? <LandSection ctx={ctx} /> : null}
+              {route.section === "production" ? <ProductionSection ctx={ctx} /> : null}
+              {route.section === "memory" ? <MemorySection ctx={ctx} /> : null}
+              {route.section === "integrations" ? <IntegrationsSection ctx={ctx} /> : null}
+              {route.section === "settings" ? <SettingsSection ctx={ctx} initialTab={route.tab} /> : null}
+              {route.section === "box" ? <SettingsSection ctx={ctx} initialTab="box" /> : null}
+            </Suspense>
+          )}
         </div>
       </div>
 
-      {setupOpen ? (
-        <Suspense fallback={null}>
-          <FirstRunSetup
-            force
-            onClose={() => setSetupOpen(false)}
-            onOpenDemos={() => {
-              setSetupOpen(false);
-              go("demos", {});
-            }}
-          />
-        </Suspense>
-      ) : null}
-
-      <CommandPalette
-        open={paletteOpen}
-        actions={paletteActions}
-        onClose={() => setPaletteOpen(false)}
-      />
+      {setupOpen ? <FirstRunSetup force onClose={() => setSetupOpen(false)} onOpenDemos={() => { setSetupOpen(false); void openDemo(); }} /> : null}
     </main>
   );
 }

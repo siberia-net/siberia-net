@@ -108,3 +108,21 @@
 | D-008 | Документация, скриншоты v201, README/CHANGELOG/release notes | P0 | VERIFIED | `docs/DEMO_EXPERIENCE.md`, release notes 2.0.1, quick-start, 15 webp |
 | D-009 | Публикация GitHub Release v2.0.1 | P0 | VERIFIED | https://github.com/siberia-net/siberia-net/releases/tag/v2.0.1 — стабильный Latest, тег v2.0.1 (`cd658c8`), 5 ассетов uploaded, digest установщика совпал, прямой URL 302→200 Content-Length 942828745; v2.0.0 не изменён |
 | D-010 | Authenticode/ключ updater | P1 | BLOCKED | нет сертификата/ключа |
+
+## KARDON 3.0.0-rc.1 Platform
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| P-001 | Единая модель предприятия `platform_*`, диалектный слой SQLite/PostgreSQL | P0 | VERIFIED | `tests/test_platform_api.py`, демо-хозяйство 4/4/5/7/4 docs/8 memory/33 records |
+| P-002 | Новый обзор хозяйства (KARDON Charts, производство, расходы, внимание) | P0 | VERIFIED | Playwright, farm screenshot, 0 ошибок консоли |
+| P-003 | Оборудование: паспорта 8 категорий, KARDON Health, история, инциденты | P0 | VERIFIED | pytest + Playwright; состояния operational/attention/check/fault/retired/insufficient_data |
+| P-004 | Демонстрация защитного механизма (синтетика, пауза, подтверждение) | P0 | VERIFIED | pytest + Playwright + frozen sidecar: без подтверждения 403, возобновление только с confirm |
+| P-005 | Корпоративная память: FTS5, типы Evidence, связи, история, архив, экспорт, OCR, импорт истории | P0 | VERIFIED | pytest поиск без Ollama, Playwright, CSV/XLSX preview/confirm, duplicate protection |
+| P-006 | PostgreSQL: конфиг, шифрование, проверка, переключение, миграция, бэкап, ошибки | P0 | VERIFIED (код/оффлайн) | psycopg в frozen sidecar, недоступный сервер возвращает понятную ошибку; реальный сервер — BLOCKED |
+| P-007 | 1С: стенд/OData, 6 сущностей, предпросмотр/подтверждение/дубли/журнал, JSON/XML/CSV | P0 | VERIFIED (стенд) | pytest + Playwright + frozen sidecar; реальная 1С не подключалась |
+| P-008 | Земля: поля, память/документы/наблюдения, участок освоения со сметой и PDF | P0 | VERIFIED | pytest, Playwright, PDF |
+| P-009 | Производство: растениеводство (реальная диагностика + Evidence), животноводство, птицеводство; BioLab дополнительно | P0/P1 | VERIFIED | pytest + Playwright: модель EfficientNet-B0, 97% Томат/альтернариоз |
+| P-010 | KARDON BOX: программная редакция без Tauri, статус сервисов, бэкап, концепт | P1 | VERIFIED | frozen sidecar box status/backup; docs/BOX.md; физический корпус — концепт |
+| P-011 | Сокращение поставки: исключены YOLOS/fire-модели, старые экраны; модели 29,1 МБ, установщик 452 385 529 байт | P0 | VERIFIED | установка 2107 файлов, старая установка v1.5.2 не изменена |
+| P-012 | Документация для защиты, сценарий, конкуренты, бизнес-модель, скриншоты | P1 | VERIFIED | DEFENSE_GUIDE, DEMO_SCRIPT_3.0, FORMATS, BOX, COMPETITORS, v300-*.webp |
+| P-013 | Публикация GitHub Release 3.0.0-rc.1 | P2 | BLOCKED | требуется отдельное разрешение владельца |

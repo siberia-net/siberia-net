@@ -1,8 +1,7 @@
 """Bundled release model pack: inventory, integrity and runtime availability.
 
 The full KARDON installer ships every local model needed by the product
-features (field leaf diagnostics, lab alternative, frame fire/smoke analysis,
-civil object detector, OCR).  ``models/release-manifest.json`` records exact
+features (field leaf diagnostics, lab alternative, leaf diagnostics, lab alternative and OCR).  ``models/release-manifest.json`` records exact
 versions, sizes, SHA-256, licenses and provenance.  ``verify_pack`` proves that
 the files on disk match the manifest and that the runtime can load them.
 """
@@ -67,54 +66,6 @@ REQUIRED_COMPONENTS: list[dict[str, Any]] = [
             "agro/plantvillage-mobilenetv3/metrics.json",
             "agro/plantvillage-mobilenetv3/calibration.json",
         ],
-    },
-    {
-        "id": "pyronear/rexnet1_0x",
-        "title": "Признаки wildfire на кадре (PyroVision RexNet 1.0x)",
-        "kind": "fire_smoke",
-        "role": "binary_wildfire",
-        "version": "983c33f0b1aa",
-        "runtime": "onnxruntime",
-        "license": "Apache-2.0",
-        "provenance": "PyroVision OpenFire, huggingface.co/pyronear/rexnet1_0x, revision 983c33f0b1aacde134e934e91550e6bd8651b31c.",
-        "features": ["frame.analyze"],
-        "files": ["pyro_rexnet1_0x.onnx"],
-    },
-    {
-        "id": "shawnmichael/vit-base-fire-smoke-detection-v6",
-        "title": "4-классовый анализ огня и дыма (ViT-B/16)",
-        "kind": "fire_smoke",
-        "role": "four_class_fire_smoke",
-        "version": "v6",
-        "runtime": "onnxruntime",
-        "license": "Apache-2.0",
-        "provenance": "huggingface.co/shawnmichael/vit-base-fire-smoke-detection-v6, revision 4e402d7a35c0d45e0f873a8bb1dc7e105f13e621; calibration T=1.7.",
-        "features": ["frame.analyze"],
-        "files": ["vit_fire_smoke.onnx"],
-    },
-    {
-        "id": "kardon/fire-smoke-retinanet",
-        "title": "Учебные рамки огня и дыма (RetinaNet)",
-        "kind": "fire_smoke",
-        "role": "localization",
-        "version": "dfire-2026-11",
-        "runtime": "onnxruntime",
-        "license": "BSD-3-Clause (torchvision) + CC0 (D-Fire data)",
-        "provenance": "Trained by the KARDON team on D-Fire; auxiliary localization only, does not change the frame classifier conclusion.",
-        "features": ["frame.analyze"],
-        "files": ["fire_smoke_retinanet.onnx"],
-    },
-    {
-        "id": "hustvl/yolos-tiny",
-        "title": "Гражданские объекты на кадре (YOLOS-tiny)",
-        "kind": "objects",
-        "role": "civil_objects",
-        "version": "coco",
-        "runtime": "onnxruntime",
-        "license": "Apache-2.0",
-        "provenance": "hustvl/yolos-tiny (COCO), ONNX export; only civil classes (person/vehicle) are surfaced; no tracking.",
-        "features": ["frame.objects"],
-        "files": ["yolos_tiny.onnx", "yolos_tiny.json"],
     },
     {
         "id": "ocr/pp-ocrv5-cyrillic",

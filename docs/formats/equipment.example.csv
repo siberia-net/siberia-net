@@ -1,0 +1,3 @@
+external_id;name;category;manufacturer;model;serial;inventory_no;acquired_at;responsible;location;notes
+EDU-EQ-003;Кормораздатчик учебный 2;feeding;Учебный производитель В;KF-2;KF2-0003;INV-KF-003;2025-06-01;Учебный зоотехник;Коровник №1;Учебная запись
+EDU-EQ-004;Клеточная линия птичника учебная 2;poultry_equipment;Учебный производитель Г;PL-2;PL2-0004;INV-PL-004;2025-07-01;Учебный птицевод;Птичник №1;Учебная запись

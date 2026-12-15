@@ -60,6 +60,14 @@
 - **motiondivision/motion**, **@react-three/drei**, **postprocessing** — не подключались: текущие анимации решены CSS/View Transitions API и существующими R3F-сценами, дополнительные зависимости не дали бы измеримого выигрыша.
 
 
+## KARDON 3.0 — новые зависимости и исключённые из поставки компоненты
+
+- **psycopg 3 + psycopg-binary** (LGPL-3.0) — драйвер PostgreSQL для корпоративного режима платформы; подключается опционально, обычному пользователю SQLite-версии не требуется.
+- **openpyxl 3.1 + et-xmlfile** (MIT) — чтение XLSX при импорте исторических таблиц.
+- **Исключены из поставки 3.0:** `hustvl/yolos-tiny` (Apache-2.0) и модели пожар/дыма PyroVision RexNet, ViT fire/smoke, RetinaNet (Apache-2.0 / BSD-3-Clause + CC0) — не соответствуют концепции платформы предприятия; локальные файлы репозитория и релизы 2.0 сохранены.
+- **Демо-материалы 3.0 (`platform_demo`, 16 файлов, 1,72 МБ):** PlantDoc (CC-BY-4.0), учебные PDF/сканы KARDON (CC0), учебные Landsat/растительность/PLY из прежнего `demo_pack` (NASA/USGS public domain, Wikimedia CC0/CC BY, синтетика KARDON). Полный манифест 2.0.1 остаётся в `demo_pack/manifest.json`.
+- Открытые ориентиры (изучены, не подключены как зависимости): farmOS, AgGateway ADAPT, FIWARE Smart Data Models, OGC SensorThings API, STAC, PostGIS.
+
 ## KARDON Demo Experience 2.0.1 — материалы и лицензии
 
 Встроенный пакет `demo_pack/` (73 материала, 8,11 МиБ) использует только отдельные файлы

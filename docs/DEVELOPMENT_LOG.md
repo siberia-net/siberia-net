@@ -2,6 +2,15 @@
 
 Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
 
+## 2026-12-15 · KARDON 3.0.0-rc.1: платформа предприятия, память, KARDON Health, BOX, PostgreSQL и 1С
+
+- **Концепция:** переход от набора агроинструментов к единой локальной операционной платформе предприятия. Новая навигация: Хозяйство, Оборудование, Земля, Производство, Память, Интеграции; Настройки и KARDON BOX отдельно. Старые экраны 2.0 удалены из frontend; BioLab — дополнительный инструмент; Evidence — внутренний механизм.
+- **Backend:** `kardon/core/platform.py` (диалектный слой SQLite/PostgreSQL, единая модель предприятия, KARDON Health, защитный механизм, память FTS5, земля, производство, диагностика растений, отчёты PDF, демо-хозяйство, BOX), `kardon/core/platform_integrations.py` (PostgreSQL psycopg + шифрование, миграция, бэкап; 1С стенд/OData, предпросмотр/подтверждение/дубли/журнал), `kardon/api/platform_api.py`.
+- **Frontend:** `features/platform/*` (Farm, Equipment+safety, Land, Production+BioLab, Memory+Documents+Import, Integrations, Settings/BOX), `lib/platformApi.ts`, `styles/kardon/platform.css`, новый `WorkspacePage`. Удалены устаревшие экраны/компоненты 2.0.
+- **Сокращение поставки:** из release-комплекта моделей исключены YOLOS-tiny, RexNet, ViT, RetinaNet; осталось 4 компонента (29,1 МБ): PlantDoc EfficientNet-B0, PlantVillage MobileNetV3, PP-OCRv5 Cyrillic, RapidOCR. Старый `demo_pack` заменён на `platform_demo` (16 файлов, 1,72 МБ); добавлены psycopg[binary], openpyxl. Установщик: `KARDON_3.0.0-rc.1_x64-full-setup.exe`, 452 385 529 байт (431,43 МиБ), SHA-256 `DDA35332096CACD957C75FC2E7E34E8436CBDB2D2628FB9ACC4D76FA7FC6BE53` (−52% к 2.0.1). Старые установщики сохранены; GitHub Release не публиковался.
+- **Документация:** README, CHANGELOG, release notes 3.0.0-rc.1, `DEFENSE_GUIDE`, `DEMO_SCRIPT_3.0`, `FORMATS`, `BOX`, `COMPETITORS`, примеры `docs/formats`, скриншоты `docs/assets/v300-*.webp`.
+- **Проверки:** pytest 219 passed (включая `tests/test_platform_api.py`), ruff/vulture/tsc чисто; Playwright (разделы, безопасность, диагностика, память, интеграции, BOX, 390 px) 0 ошибок консоли; frozen sidecar установленного кандидата с очищенным PATH/Ollama/CPU прошёл демо-хозяйство, инференс, PDF, XLSX, 1С стенд, BOX/бэкап, psycopg/openpyxl; чистая установка/удаление код 0; основная установка v1.5.2 не изменена (SHA-256 `2856C62C…32EEF`, 5565 файлов), ярлыки/запись Uninstall восстановлены.
+
 ## 2026-12-15 · KARDON 2.0.1 Final Demo Edition: встроенная демонстрационная среда
 
 - **Demo Experience:** собран `demo_pack/` (73 материала, 8 508 093 байт; 74 файла с

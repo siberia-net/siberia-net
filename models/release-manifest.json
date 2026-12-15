@@ -1,8 +1,8 @@
 {
   "schema": "kardon.model-pack/1",
-  "pack_version": "2.0.1",
-  "generated_at": "2026-12-15T10:54:59Z",
-  "total_bytes": 559750956,
+  "pack_version": "3.0.0-rc.1",
+  "generated_at": "2026-12-15T20:25:33Z",
+  "total_bytes": 30534418,
   "components": [
     {
       "id": "plantdoc-efficientnet-b0-clean",
@@ -73,91 +73,6 @@
           "path": "agro/plantvillage-mobilenetv3/calibration.json",
           "bytes": 4757,
           "sha256": "91cd99845550dc841d95ef7b3c6aa86994e9f79daf208aa5a6640fb8745264c0"
-        }
-      ]
-    },
-    {
-      "id": "pyronear/rexnet1_0x",
-      "title": "Признаки wildfire на кадре (PyroVision RexNet 1.0x)",
-      "kind": "fire_smoke",
-      "role": "binary_wildfire",
-      "version": "983c33f0b1aa",
-      "runtime": "onnxruntime",
-      "license": "Apache-2.0",
-      "provenance": "PyroVision OpenFire, huggingface.co/pyronear/rexnet1_0x, revision 983c33f0b1aacde134e934e91550e6bd8651b31c.",
-      "features": [
-        "frame.analyze"
-      ],
-      "files": [
-        {
-          "path": "pyro_rexnet1_0x.onnx",
-          "bytes": 14102483,
-          "sha256": "6c1e38fdb8d2dea16a53eeb789d5e503992b2d04a9c1338f895ddd7b697750a9"
-        }
-      ]
-    },
-    {
-      "id": "shawnmichael/vit-base-fire-smoke-detection-v6",
-      "title": "4-классовый анализ огня и дыма (ViT-B/16)",
-      "kind": "fire_smoke",
-      "role": "four_class_fire_smoke",
-      "version": "v6",
-      "runtime": "onnxruntime",
-      "license": "Apache-2.0",
-      "provenance": "huggingface.co/shawnmichael/vit-base-fire-smoke-detection-v6, revision 4e402d7a35c0d45e0f873a8bb1dc7e105f13e621; calibration T=1.7.",
-      "features": [
-        "frame.analyze"
-      ],
-      "files": [
-        {
-          "path": "vit_fire_smoke.onnx",
-          "bytes": 343312836,
-          "sha256": "953d91859af487bc514788746e5d88d65f929596bff49091f82211439639c61a"
-        }
-      ]
-    },
-    {
-      "id": "kardon/fire-smoke-retinanet",
-      "title": "Учебные рамки огня и дыма (RetinaNet)",
-      "kind": "fire_smoke",
-      "role": "localization",
-      "version": "dfire-2026-11",
-      "runtime": "onnxruntime",
-      "license": "BSD-3-Clause (torchvision) + CC0 (D-Fire data)",
-      "provenance": "Trained by the KARDON team on D-Fire; auxiliary localization only, does not change the frame classifier conclusion.",
-      "features": [
-        "frame.analyze"
-      ],
-      "files": [
-        {
-          "path": "fire_smoke_retinanet.onnx",
-          "bytes": 145734953,
-          "sha256": "99224fe26ec6f104b131e0a5ca658253c37f5522f447de22b2986666fc8070d0"
-        }
-      ]
-    },
-    {
-      "id": "hustvl/yolos-tiny",
-      "title": "Гражданские объекты на кадре (YOLOS-tiny)",
-      "kind": "objects",
-      "role": "civil_objects",
-      "version": "coco",
-      "runtime": "onnxruntime",
-      "license": "Apache-2.0",
-      "provenance": "hustvl/yolos-tiny (COCO), ONNX export; only civil classes (person/vehicle) are surfaced; no tracking.",
-      "features": [
-        "frame.objects"
-      ],
-      "files": [
-        {
-          "path": "yolos_tiny.onnx",
-          "bytes": 26065869,
-          "sha256": "7d48c854f29bc2f86a7133faa3a595b903ee7de36629a14981efa45eeb677071"
-        },
-        {
-          "path": "yolos_tiny.json",
-          "bytes": 397,
-          "sha256": "674d079292f6eedf2f04bcb8d57ac542f20d28e83235cea8cb1e4bd14fdd0eb4"
         }
       ]
     },

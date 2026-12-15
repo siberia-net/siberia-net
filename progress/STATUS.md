@@ -4,8 +4,20 @@
 
 ## Текущая сборка
 
-- **KARDON 2.0.1 Final Demo Edition** — встроенная демонстрационная среда KARDON Demo Experience;
-  собрана, проверена и официально опубликована 2026-12-15 как GitHub Release v2.0.1 (Latest):
+- **KARDON 3.0.0-rc.1** — локальный кандидат «открытая локальная платформа сельскохозяйственного
+  предприятия» (собран 2026-12-15, на GitHub **не опубликован** — нужно отдельное разрешение).
+  Установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_3.0.0-rc.1_x64-full-setup.exe`
+  (**452 385 529 байт, 431,43 МиБ**, SHA-256 `DDA35332096CACD957C75FC2E7E34E8436CBDB2D2628FB9ACC4D76FA7FC6BE53`).
+  Разделы: Хозяйство, Оборудование (KARDON Health + учебный защитный механизм), Земля (поля и
+  оценка участка), Производство (растениеводство/животноводство/птицеводство, BioLab дополнительно),
+  Память (FTS, OCR-документы, импорт истории), Интеграции (PostgreSQL, 1С стенд/OData, открытые
+  форматы), Настройки, KARDON BOX (программная редакция без Tauri). Комплект моделей сокращён до
+  4 компонентов 29,1 МБ; установщик уменьшен на 52%; `platform_demo` 16 файлов.
+  Проверки: pytest 219 passed, ruff/vulture/tsc чисто, Playwright 0 ошибок консоли, frozen sidecar
+  из установщика прошёл демо-хозяйство/инференс/PDF/XLSX/1С стенд/BOX/psycopg/openpyxl; чистая
+  установка/удаление код 0; установка v1.5.2 не изменена. Ограничения: реальные PostgreSQL и 1С
+  не проверялись, физический BOX — концепт, нет полевой валидации растений, Authenticode отсутствует.
+- **KARDON 2.0.1 Final Demo Edition** — опубликован ранее как GitHub Release v2.0.1 (Latest):
   https://github.com/siberia-net/siberia-net/releases/tag/v2.0.1 (тег `v2.0.1`, коммит `dbbb286`;
   v2.0.0 сохранён).
 - Основной установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_2.0.1_x64-full-setup.exe`
@@ -16,11 +28,12 @@
   сохранены без изменений.
 - **2.0.0:** официальный GitHub Release v2.0.0 опубликован 2026-12-15:
   https://github.com/siberia-net/siberia-net/releases/tag/v2.0.0.
-- Backend: `kardon/` (`api`, `agro`, `core`, `vision`, `lab`, `reports`; `api/demo_api.py`,
-  `core/demo_experience.py`); frontend: `frontend/` (+ `frontend/src/charts/` KARDON Charts,
-  `features/Demos.tsx`, `DemoStages.tsx`, `DemoSettings.tsx`, `styles/kardon/demos.css`);
-  собранный UI — `static/`; нативное ядро — `native/`; ML — `ml/`; модели — `models/`
-  (`release-manifest.json`, 8 компонентов, 533,8 МБ); демо-пакет — `demo_pack/`.
+- Backend 3.0: `kardon/` (`api`, `agro`, `core`, `vision`, `lab`, `reports`; платформа —
+  `core/platform.py`, `core/platform_integrations.py`, `api/platform_api.py`); frontend:
+  `frontend/` (`components/WorkspacePage.tsx`, `features/platform/*`, `lib/platformApi.ts`,
+  `styles/kardon/platform.css`, `charts/` KARDON Charts); собранный UI — `static/`; нативное
+  ядро — `native/`; ML — `ml/`; модели — `models/` (`release-manifest.json`, 4 компонента,
+  29,1 МБ); демо-материалы 3.0 — `platform_demo/` (старый `demo_pack/` сохранён для 2.0.1).
 
 ## Что готово к 2.0.1
 

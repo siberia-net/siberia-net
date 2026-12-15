@@ -17,4 +17,6 @@ httpx>=0.28
 cryptography>=43
 psutil>=6
 laspy>=2.5
+psycopg[binary]>=3.2
+openpyxl>=3.1
 lazrs>=0.7

@@ -53,6 +53,7 @@ from kardon.api.agro_api import router as agro_router  # noqa: E402
 from kardon.api.core_api import router as core_router, tasks_router  # noqa: E402
 from kardon.api.biolab_api import router as biolab_router  # noqa: E402
 from kardon.api.demo_api import router as demo_router  # noqa: E402
+from kardon.api.platform_api import router as platform_router  # noqa: E402
 
 APP_VERSION = __version__
 LOGGER = logging.getLogger("kardon.web")
@@ -236,6 +237,7 @@ app.include_router(core_router)
 app.include_router(tasks_router)
 app.include_router(biolab_router)
 app.include_router(demo_router)
+app.include_router(platform_router)
 
 def _resolve(value: str | Path | None) -> Path | None:
     if not value:
@@ -552,7 +554,8 @@ def health() -> dict:
         "demo_available": any(path.exists() for path in DEMO_CANDIDATES),
         "objects_model_present": OBJECTS_MODEL_FILE.exists(),
         "objects_demo_available": objects_demo_source() is not None,
-        "degraded": [] if OBJECTS_MODEL_FILE.exists() else ["objects_model_unavailable"],
+        # KARDON 3.0 no longer ships universal object/fire models; their absence is not degradation.
+        "degraded": [],
     }
 
 

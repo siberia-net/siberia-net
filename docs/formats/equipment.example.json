@@ -1,0 +1,32 @@
+{
+  "schema": "kardon.equipment-import/1.0",
+  "note": "Учебный пример. Импорт добавляет новые записи и не перезаписывает существующие; дубли определяются по external_id или inventory_no.",
+  "rows": [
+    {
+      "external_id": "EDU-EQ-001",
+      "name": "АгроДрон учебный 2",
+      "category": "agri_drone",
+      "manufacturer": "Учебный производитель",
+      "model": "AG-02",
+      "serial": "AG02-0001",
+      "inventory_no": "INV-AG-002",
+      "acquired_at": "2025-04-01",
+      "responsible": "Учебный агроном",
+      "location": "База «Северная»",
+      "notes": "Учебная запись для демонстрации импорта."
+    },
+    {
+      "external_id": "EDU-EQ-002",
+      "name": "Датчик влажности почвы учебный",
+      "category": "stationary_sensor",
+      "manufacturer": "Учебный производитель Д",
+      "model": "SM-2",
+      "serial": "SM2-0002",
+      "inventory_no": "INV-SM-002",
+      "acquired_at": "2025-05-15",
+      "responsible": "Учебный инженер",
+      "location": "Поле №1",
+      "notes": "Учебная запись."
+    }
+  ]
+}

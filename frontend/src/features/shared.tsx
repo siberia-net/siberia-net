@@ -6,6 +6,13 @@ export type GoFn = (section: string, params?: Record<string, string | undefined>
 export type IconName =
   | "overview"
   | "demos"
+  | "farm"
+  | "equipment"
+  | "land"
+  | "production"
+  | "memory"
+  | "integrations"
+  | "box"
   | "fields"
   | "surveys"
   | "analysis"
@@ -31,6 +38,13 @@ export type IconName =
 const ICONS: Record<IconName, ReactNode> = {
   overview: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
   demos: <><path d="M3 5.5 8 3l4 2.5L17 3l4 2.5v13L16 21l-5-2.5L7 21l-4-2.5v-13Z" /><path d="M8 3v15.5M16 5.5V21" /><path d="m11.5 10.5 2.2 2.2 2.8-3" /></>,
+  farm: <><path d="M3 20V9l9-5 9 5v11" /><path d="M3 12h18M9 20v-6h6v6" /><path d="M9 4v8M15 4v8" /></>,
+  equipment: <><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></>,
+  land: <><path d="M3 18 9 8l5 8 3-4 4 6H3Z" /><path d="M7 18v-4M14 18v-3" /></>,
+  production: <><path d="M12 21c4 0 7-2.6 7-6.5C19 10 15 7 12 3 9 7 5 10 5 14.5 5 18.4 8 21 12 21Z" /><path d="M12 9v12M12 13l3-2.5M12 16l-3-2.5" /></>,
+  memory: <><path d="M5 4h14v16H5z" /><path d="M8 8h8M8 12h8M8 16h5" /><path d="M5 4h3v16H5z" /></>,
+  integrations: <><path d="M8 12h8M12 4v4M12 16v4" /><rect x="4" y="8" width="4" height="8" rx="1" /><rect x="16" y="8" width="4" height="8" rx="1" /><rect x="10" y="2" width="4" height="4" rx="1" /><rect x="10" y="18" width="4" height="4" rx="1" /></>,
+  box: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9h4M7 13h10M17 9h.01" /><circle cx="7" cy="16" r=".6" /></>,
   fields: <><path d="M4 19V7l8-4 8 4v12" /><path d="M4 11h16M4 15h16M9 3v16M15 3v16" /></>,
   surveys: <><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8" cy="10" r="1.6" /><path d="m21 15-4.5-4.5L9 18" /></>,
   analysis: <><path d="M4 20V6a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" /><path d="M14 4v5h5M8 14l2.2 2.2L15 11" /></>,
