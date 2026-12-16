@@ -88,3 +88,9 @@ Write-Host "SHA-256:         $hash"
 Write-Host ''
 Write-Host 'Проверка:  .\START.bat'
 Write-Host 'Запуск без установки: desktop\src-tauri\target\release\kardon-desktop.exe'
+
+# После успешной сборки: удалить staging-артефакты, pycache и hardlink-дубль установщика.
+$storageTool = Join-Path $Root 'tools\storage_cleanup.py'
+if (Test-Path $storageTool) {
+    & $python $storageTool --apply --categories build,pycache,dedup --quiet | Out-Null
+}

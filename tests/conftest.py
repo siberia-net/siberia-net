@@ -16,3 +16,11 @@ _TMP = ROOT / "data" / "_tests"
 _TMP.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("KARDON_RESULTS_DB", str(ROOT / "data" / "results-tests.db"))
 os.environ.setdefault("KARDON_DATA_DIR", str(_TMP / "data"))
+
+
+def pytest_sessionfinish(session, exitstatus):
+    # Успешный прогон не должен оставлять гигабайты тестовых бэкапов/загрузок.
+    if exitstatus == 0:
+        import shutil
+
+        shutil.rmtree(_TMP, ignore_errors=True)

@@ -45,3 +45,16 @@
 - `tools/storage_cleanup.py` — dry-run по умолчанию, категории `tests/build/temp/dedup/shared`, защита активного `webview-profile-rc16`/dogfood/OllamaSetup, безопасное продолжение при занятых файлах, отчёт JSON.
 - Политика в глобальном AGENTS.md: не копировать установщики, переиспользовать модели/runtime, чистить собственные temp, ограничивать логи/кэши, координировать общие кэши через QUANTUM.
 - Автоматические фоновые удаления не настраивались.
+
+## Повторная оптимизация — 2026-12-16 (storage maintenance pass 2)
+
+- **C: свободно:** 95,90 → **100,64 GiB** (наблюдаемо +4,74 GiB; uv cache prune не изменил кэш — штатная команда упёрлась в lock активного uv-процесса, 13,11 GiB оставлены).
+- **E: свободно:** 90,53 → **134,69 GiB** (наблюдаемо +44,16 GiB; основная часть — собственная очистка VERITAS, не KARDON; KARDON напрямую удалил 2,08 GiB).
+- **KARDON:** 19,97 GiB apparent / **16,96 GiB hardlink-aware**; данные 6,36→4,28 GB; модели 2,35 GiB сохранены.
+  - Удалён `data/agro/plantvillage.zip` 2 083,5 MiB: предварительно проверено совпадение всех 162 916 файлов zip с распакованным `data/agro/plantvillage` (0 mismatch, 0 missing); распакованный датасет сохранён.
+  - `data/agro/plantdoc.zip` (938,8 MiB) **сохранён**: 6 mismatch / 87 missing относительно распакованной копии, проверенная замена отсутствует.
+  - `tools/storage_cleanup.py --apply --categories build,pycache,temp,dedup` освободил 5 780 587 байт; `data/_tests` удаляется после успешного pytest (`tests/conftest.py`), staging — после сборки (`build.ps1`).
+- **VERITAS:** на старте ~86 ГБ, к финальному замеру **0,77 GiB hardlink-aware** — уменьшено собственной сессией VERITAS; мы его файлы не изменяли. В `E:\VERITAS\AGENTS.md` уже есть постоянный раздел STORAGE ECONOMY (не дублировали).
+- **Общие кэши (не изменялись):** uv 13,11 GiB, HuggingFace 3,01 GiB, npm 0,58 GiB — всего 16,70 GiB; `uv cache prune` без `--force` не смог взять lock (`--force` не использовался, чтобы не сломать активные MCP).
+- **Автоматизация:** `tools/storage_cleanup.py` расширен: `--root` для повторного использования, `--inventory` + история `~/.config/opencode/storage_history.jsonl`, `--auto-low-space` (порог 30 GiB), категории `pycache`/`rust-cache`, безопасный пропуск активных. `tools/storage_guard.ps1` + Task Scheduler `KARDON Storage Maintenance` (еженедельно, вс 04:30; local-only; dry-run, автоочистка только безопасных категорий при <30 GiB). `build.ps1` и `tests/conftest.py` интегрированы. Документация: `tools/storage_maintenance.md`.
+- **Глобальные инструкции:** расширен STORAGE EFFICIENCY POLICY в `~/.config/opencode/AGENTS.md` (бэкап `.bak-storage2-20261216`), компактная строка в `AGENTS.md` KARDON. Исходный код/активное `.venv` (torch 4,3 ГБ) не сокращались; это активная зависимость и кандидат на отдельное training-окружение по решению владельца.
