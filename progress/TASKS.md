@@ -177,6 +177,6 @@
 | K4-001 | Пакетные фото растений: API + UI + частичные ошибки + антидубли | P0 | VERIFIED | tests/test_platform_api.py -k "plant or batch_partial": 2 passed; Playwright 1366/2560/390 |
 | K4-002 | Карточка поля: фото/сводка/переход/CSV/PDF с evidence | P0 | VERIFIED | Playwright field summary/review; CSV/PDF test; отчёт содержит модель/статус/исправление |
 | K4-003 | Ограниченный ночной локальный раннер OpenCode CLI | P0 | VERIFIED | E:\KARDON_WORK\continuation; задачи KARDON4-Continuation / MorningStop, mutex, Pause/Resume/Stop/Status |
-| K4-004 | Сборка нового EXE и публикация GitHub Release | P0/P2 | PENDING/BLOCKED | EXE будет собран после проверки; публикация Release — только по отдельному разрешению владельца |
+| K4-004 | Сборка нового EXE и публикация GitHub Release | P0/P2 | VERIFIED (candidate EXE) / BLOCKED (Release) | EXE 452 768 541 байт SHA-256 `EEC00759…16B9`; frozen sidecar smoke (диагностика/CSV/PDF); публикация Release — только по отдельному разрешению владельца |
 | K4-005 | Полная чистовая Windows VM/офлайн-сеть, реальные 1С/PostgreSQL/поля | P1 | BLOCKED | среды/доступа нет; не заявлять как проверенное |
 
