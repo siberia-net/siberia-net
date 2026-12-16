@@ -22,11 +22,16 @@ from kardon.core.schemas import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DB = Path(
-    os.environ.get("KARDON_RESULTS_DB")
-    or os.environ.get("SIBERIA_RESULTS_DB")
-    or ROOT / "data" / "results.db"
-)
+
+
+def results_path() -> Path:
+    explicit = os.environ.get("KARDON_RESULTS_DB") or os.environ.get("SIBERIA_RESULTS_DB")
+    if explicit:
+        return Path(explicit)
+    return Path(os.environ.get("KARDON_DATA_DIR") or ROOT / "data") / "results.db"
+
+
+DEFAULT_DB = results_path()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS analyses (

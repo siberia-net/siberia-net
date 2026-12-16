@@ -69,9 +69,21 @@ def test_unknown_filter_rejected(tmp_path: Path) -> None:
         storage.query(category="firestorm", db_path=tmp_path / "x.db")
 
 
-def test_default_db_is_inside_project() -> None:
-    assert storage.DEFAULT_DB.parent.name == "data"
-    assert storage.DEFAULT_DB.parent.parent == storage.ROOT
+def test_default_db_is_inside_project(monkeypatch) -> None:
+    for key in ("KARDON_DATA_DIR", "KARDON_RESULTS_DB", "SIBERIA_RESULTS_DB"):
+        monkeypatch.delenv(key, raising=False)
+    assert storage.results_path() == storage.ROOT / "data" / "results.db"
+
+
+def test_data_directory_isolates_results(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("KARDON_RESULTS_DB", raising=False)
+    monkeypatch.delenv("SIBERIA_RESULTS_DB", raising=False)
+    monkeypatch.setenv("KARDON_DATA_DIR", str(tmp_path))
+    assert storage.results_path() == tmp_path / "results.db"
+    monkeypatch.setenv("SIBERIA_RESULTS_DB", str(tmp_path / "legacy.db"))
+    assert storage.results_path() == tmp_path / "legacy.db"
+    monkeypatch.setenv("KARDON_RESULTS_DB", str(tmp_path / "custom.db"))
+    assert storage.results_path() == tmp_path / "custom.db"
 
 
 def test_dedupe_is_model_and_fingerprint_aware(tmp_path: Path) -> None:
