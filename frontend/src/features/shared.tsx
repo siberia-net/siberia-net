@@ -138,7 +138,7 @@ export function PageHeader({
   return (
     <header className="k2-page-head">
       <div className="k2-page-title">
-        {meta ? <div className="k2-page-meta">{meta}</div> : null}
+        {meta && meta !== title ? <div className="k2-page-meta">{meta}</div> : null}
         <h1>{title}</h1>
         {description ? <p>{description}</p> : null}
       </div>

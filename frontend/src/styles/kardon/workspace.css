@@ -6,33 +6,6 @@
   background: var(--ink);
 }
 
-.app-frame {
-  display: grid;
-  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
-  min-height: 100dvh;
-  transition: grid-template-columns var(--dur-3) var(--ease);
-}
-
-.app-frame.is-collapsed {
-  grid-template-columns: minmax(0, 4.25rem) minmax(0, 1fr);
-}
-
-.app-frame.is-collapsed .side-nav {
-  padding-inline: var(--sp-2);
-  overflow-x: hidden;
-}
-
-.app-frame.is-collapsed .side-group,
-.app-frame.is-collapsed .side-routes {
-  overflow: hidden;
-}
-
-.app-frame.is-collapsed .side-link {
-  grid-template-columns: 1rem;
-  justify-content: center;
-  padding-inline: var(--sp-2);
-}
-
 .app-frame.is-collapsed .side-link > :not(.side-icon),
 .app-frame.is-collapsed .side-group-label,
 .app-frame.is-collapsed .brand-word {
@@ -178,13 +151,6 @@
 
 /* ───────────── Верхняя полоса ───────────── */
 
-.app-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  min-width: 0;
-}
-
 .topbar {
   position: sticky;
   top: 0;
@@ -249,15 +215,6 @@
 }
 
 /* ───────────── Рабочая область ───────────── */
-
-.workspace-content {
-  container-type: inline-size;
-  display: grid;
-  gap: var(--sp-6);
-  align-content: start;
-  padding: var(--sp-6);
-  min-width: 0;
-}
 
 .workspace-section {
   display: grid;
@@ -498,40 +455,7 @@
 }
 
 /* Проекты, серии, очередь. */
-.workspace-projects,
-.workspace-series,
-.workspace-items,
-.workspace-queue {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: var(--sp-4);
-}
 
-.workspace-project,
-.workspace-series-card,
-.workspace-item-body {
-  display: grid;
-  gap: var(--sp-3);
-  align-content: start;
-  padding: var(--sp-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  background: var(--ink-2);
-  min-width: 0;
-  transition: border-color var(--dur-1) var(--ease);
-}
-
-.workspace-project:hover,
-.workspace-series-card:hover {
-  border-color: var(--line-3);
-}
-
-.workspace-project.is-active,
-.workspace-series-card.is-active {
-  border-color: var(--pollen);
-}
-
-.project-avatar,
 .org-logo {
   width: 2.5rem;
   height: 2.5rem;
@@ -543,86 +467,6 @@
   font-size: var(--fs-200);
   color: var(--bone-2);
   background: var(--ink-3);
-}
-
-.project-copy {
-  display: grid;
-  gap: var(--sp-1);
-  min-width: 0;
-}
-
-.project-copy h3,
-.workspace-series-card h3 {
-  font-size: var(--fs-400);
-  font-weight: 600;
-  letter-spacing: var(--track-tight);
-}
-
-.project-progress {
-  height: 2px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.project-progress > * {
-  display: block;
-  height: 100%;
-  background: var(--pollen);
-}
-
-.project-next,
-.project-overview {
-  color: var(--bone-2);
-  font-size: var(--fs-200);
-}
-
-.workspace-project-stats,
-.workspace-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  gap: var(--sp-3);
-  font-size: var(--fs-200);
-}
-
-.workspace-project-stats dt,
-.workspace-stats dt {
-  font-family: var(--mono);
-  font-size: var(--fs-100);
-  letter-spacing: var(--track-wide);
-  text-transform: uppercase;
-  color: var(--bone-3);
-}
-
-.workspace-stats > div {
-  display: grid;
-  gap: 2px;
-  padding-inline-start: var(--sp-3);
-  border-inline-start: 1px solid var(--line);
-  min-width: 0;
-}
-
-.workspace-stats b {
-  font-size: var(--fs-500);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.workspace-stats span {
-  color: var(--bone-3);
-  font-family: var(--mono);
-  font-size: var(--fs-100);
-  letter-spacing: var(--track-wide);
-  text-transform: uppercase;
-}
-
-.workspace-series-card header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-2) var(--sp-4);
 }
 
 .settings-row > div:first-child {
@@ -673,99 +517,14 @@
   font-size: var(--fs-200);
 }
 
-.workspace-series-actions,
 .workspace-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
 
-.workspace-thumb {
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--r-1);
-  background: var(--ink);
-}
-
-.workspace-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.workspace-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: var(--sp-3) var(--sp-4);
-}
-
-.workspace-form label {
-  display: grid;
-  gap: var(--sp-1);
-  min-width: 0;
-}
-
-.workspace-pick,
-.workspace-report-pick {
-  display: grid;
-  gap: var(--sp-3);
-  padding: var(--sp-5);
-  border: 1px dashed var(--line-2);
-  border-radius: var(--r-2);
-  background: var(--ink-3);
-  color: var(--bone-2);
-  font-size: var(--fs-200);
-  text-align: center;
-  justify-items: center;
-}
-
-.workspace-pdf {
-  border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  background: var(--ink);
-  overflow: hidden;
-}
-
-.workspace-pdf img,
-.workspace-pdf canvas,
-.workspace-pdf iframe {
-  width: 100%;
-  display: block;
-}
-
-.workspace-report,
-.workspace-report-form,
-.workspace-report-result,
-.workspace-report-links,
-.workspace-report-actions,
-.workspace-compare,
-.workspace-compare-selects,
-.workspace-template-save {
-  display: grid;
-  gap: var(--sp-3);
-  min-width: 0;
-}
-
-.workspace-compare-selects {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-}
-
-.workspace-report-links,
-.workspace-report-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-  font-size: var(--fs-200);
-}
-
-.workspace-template-save {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-}
-
 /* Поднавигация. */
 .section-subnav,
-.project-subnav,
 .materials-subnav {
   display: flex;
   flex-wrap: wrap;
@@ -774,7 +533,6 @@
 }
 
 .section-subnav button,
-.project-subnav button,
 .materials-subnav button {
   position: relative;
   padding-block: var(--sp-2);
@@ -783,10 +541,8 @@
 }
 
 .section-subnav button.is-active,
-.project-subnav button.is-active,
 .materials-subnav button.is-active,
 .section-subnav button[aria-selected="true"],
-.project-subnav button[aria-selected="true"],
 .materials-subnav button[aria-selected="true"] {
   color: var(--bone);
   box-shadow: inset 0 -2px 0 var(--pollen);
@@ -804,10 +560,7 @@
 .activity-list,
 .health-list,
 .review-queue,
-.studio-list,
-.studio-jobs,
-.studio-packs,
-.studio-quality-list {
+.studio-packs {
   display: grid;
   gap: var(--sp-2);
 }
@@ -960,11 +713,7 @@
 .visual-diff-pages,
 .visual-diff-pick,
 .studio-panel,
-.studio-grid,
-.studio-import-grid,
 .studio-map,
-.studio-facts,
-.studio-new-series,
 .annotation-workspace,
 .annotation-side,
 .annotation-tools,
@@ -999,8 +748,7 @@
   font-size: var(--fs-200);
 }
 
-.workspace-alert,
-.workspace-note {
+.workspace-alert {
   font-size: var(--fs-200);
 }
 
@@ -1028,10 +776,6 @@
 .review-stage-head,
 .annotation-toolbar,
 .objects-toolbar,
-.studio-head-actions,
-.studio-job-actions,
-.studio-card-actions,
-.studio-drop-actions,
 .objects-review-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1132,14 +876,7 @@
 }
 
 /* Студия и аннотации. */
-.studio-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-}
 
-.studio-card,
-.studio-drop,
-.studio-job,
-.studio-file,
 .studio-panel,
 .objects-panel,
 .annotation-side {
@@ -1149,34 +886,11 @@
   background: var(--ink-2);
 }
 
-.studio-drop {
-  border-style: dashed;
-  place-items: center;
-  text-align: center;
-  color: var(--bone-2);
-}
-
-.studio-answer,
-.studio-hint,
-.studio-pre,
-.studio-path,
-.studio-location,
-.studio-q,
-.studio-quality,
-.studio-similar,
-.studio-link,
-.studio-bad {
+.studio-location {
   font-size: var(--fs-200);
   color: var(--bone-2);
 }
 
-.studio-pre {
-  font-family: var(--mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.studio-progress,
 .studio-map-stats {
   display: grid;
   gap: var(--sp-2);
@@ -1416,13 +1130,6 @@
 /* ───────────── Адаптив ───────────── */
 
 @media (min-width: 2200px) {
-  .app-frame {
-    grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
-  }
-
-  .workspace-content {
-    padding: var(--sp-7);
-  }
 
   .review-desk {
     grid-template-columns: minmax(0, 19rem) minmax(0, 1fr) minmax(0, 26rem);
@@ -1446,10 +1153,6 @@
 }
 
 @media (max-width: 900px) {
-  .app-frame,
-  .app-frame.is-collapsed {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .side-nav {
     position: fixed;
@@ -1459,10 +1162,6 @@
     width: min(18rem, 86vw);
     transform: translateX(-100%);
     transition: transform var(--dur-3) var(--ease);
-  }
-
-  .app-frame.is-nav-open .side-nav {
-    transform: none;
   }
 
   .nav-scrim {
@@ -1488,14 +1187,6 @@
 
   .collapse-button {
     display: none;
-  }
-
-  .workspace-content {
-    padding: var(--sp-4);
-  }
-
-  .workspace-template-save {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1778,18 +1469,8 @@
   color: var(--bone);
 }
 
-.project-subnav button,
 .section-subnav button {
   font-size: var(--fs-300);
-}
-
-.project-subnav .count {
-  margin-inline-start: var(--sp-2);
-  padding: 0 0.35rem;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  font-size: var(--fs-100);
-  color: var(--bone-2);
 }
 
 .photos-grid {
@@ -2695,21 +2376,6 @@
   background: var(--ink-4);
 }
 
-.home-projects .project-copy b {
-  font-size: var(--fs-300);
-  font-weight: 600;
-}
-
-.home-projects .project-copy span {
-  color: var(--bone-3);
-  font-size: var(--fs-100);
-}
-
-.home-projects .project-progress {
-  grid-column: 1 / -1;
-  width: 100%;
-}
-
 .home-reports li > a {
   display: flex;
   align-items: center;
@@ -2763,59 +2429,7 @@
   text-transform: uppercase;
 }
 
-.project-progress > span {
-  width: 100%;
-  transform-origin: left;
-}
-
 /* Очередь обработки: строки вместо слипшегося текста. */
-.workspace-queue {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  background: var(--line);
-  overflow: hidden;
-}
-
-.workspace-queue li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2) var(--sp-4);
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--ink-2);
-  font-size: var(--fs-200);
-}
-
-.workspace-queue li > div {
-  display: grid;
-  gap: 2px;
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
-.workspace-queue li b {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-queue li .mono {
-  color: var(--bone-3);
-  font-size: var(--fs-100);
-}
-
-.workspace-queue li .link {
-  color: var(--pollen);
-  border-bottom-color: transparent;
-}
-
-.workspace-queue li .link:hover {
-  border-bottom-color: var(--pollen);
-}
 
 /* ───────────── Model Manager: реестр, комплекты, целостность ───────────── */
 

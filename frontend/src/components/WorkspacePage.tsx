@@ -14,8 +14,8 @@ const ProductionSection = lazy(() => import("../features/platform/ProductionSect
 const MemorySection = lazy(() => import("../features/platform/MemorySection").then((module) => ({ default: module.MemorySection })));
 const SettingsSection = lazy(() => import("../features/platform/SettingsSection").then((module) => ({ default: module.SettingsSection })));
 
-// RADICAL SIMPLICITY: four working sections; production lives inside Farm,
-// integrations/BOX/models live inside one compact Settings area.
+const TerrainPanel = lazy(() => import("./TerrainPanel").then(({ TerrainPanel }) => ({ default: TerrainPanel })));
+
 const NAV: Array<{ id: PlatformSectionId; label: string; icon: IconName; title: string }> = [
   { id: "farm", label: "Хозяйство", icon: "farm", title: "Хозяйство" },
   { id: "equipment", label: "Оборудование", icon: "equipment", title: "Оборудование" },
@@ -222,6 +222,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   const allowedSections = new Set<string>(boot?.profiles?.[profileKey]?.sections || [...NAV.map((item) => item.id), "production", "integrations"]);
   const visibleNav = NAV.filter((item) => allowedSections.has(item.id) || (item.id === "farm" && allowedSections.has("production")));
   const demoEnterprise = boot?.enterprises.find((item) => item.is_demo);
+  const workspace = boot?.enterprises.find((item) => !item.is_demo);
   const paletteActions: PaletteAction[] = paletteQuery.trim()
     ? paletteHits.map((hit) => ({
         id: `${hit.type}-${hit.id}`,
@@ -235,7 +236,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         ...(visibleNav.some((item) => item.id === "farm") ? [{ id: "nav-production", label: "Производство", group: "Хозяйство", hint: "записи и диагностика", run: () => go("farm", { tab: "production" }) }] : []),
         { id: "nav-settings", label: "Настройки", group: "Раздел", run: () => go("settings") },
         { id: "new-memory", label: "Новая запись памяти", group: "Действие", run: () => go("memory", { tab: "entries", item: "" }) },
-        ...(ctx.enterprise?.is_demo ? [{ id: "remove-demo", label: "Скрыть учебные данные", group: "Демо", run: () => { void pl.removeDemo().then(() => reloadBoot()); } }] : [{ id: "open-demo", label: "Открыть демо-хозяйство", group: "Демо", run: () => { void openDemo(); } }]),
+        ...(ctx.enterprise?.is_demo ? (workspace ? [{ id: "leave-demo", label: "Перейти в " + workspace.name, group: "Хозяйство", run: () => { selectEnterprise(workspace.id); go("farm", { enterprise: workspace.id }); } }] : []) : [{ id: "open-demo", label: "Открыть демо-хозяйство", group: "Демо", run: () => { void openDemo(); } }]),
       ];
 
   return (
@@ -290,16 +291,21 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
             {ctx.enterprise?.is_demo ? <em className="pf-demo-tag">учебные данные</em> : null}
           </div>
           <div className="pf-topbar-actions">
-            <button type="button" className="pf-search-trigger" onClick={() => setPaletteOpen(true)} title="Глобальный поиск по KARDON">
+            <button type="button" className="pf-search-trigger" onClick={() => setPaletteOpen(true)} aria-label="Глобальный поиск" title="Глобальный поиск по KARDON">
               <Icon name="search" size={15} /><span>Найти…</span><kbd>Ctrl K</kbd>
             </button>
             {boot?.auth?.enabled ? <button type="button" className="pf-btn is-small is-ghost" onClick={() => { window.localStorage.removeItem("kardon:session"); window.location.reload(); }}>Выйти</button> : null}
-            <span className="pf-topbar-version mono">v{version}</span>
           </div>
         </header>
 
         <div className="pf-content">
           {bootError ? <Notice tone="error" onClose={() => setBootError("")}>{bootError}</Notice> : null}
+          {route.section === "land" && !ctx.enterprise?.is_demo ? (
+            <nav className="pf-subnav" aria-label="Разделы земли">
+              <button type="button" className={route.tab !== "terrain" ? "is-active" : ""} onClick={() => go("land")}>Поля и участки</button>
+              <button type="button" className={route.tab === "terrain" ? "is-active" : ""} onClick={() => go("land", { tab: "terrain" })}>3D-съёмки</button>
+            </nav>
+          ) : null}
           {route.section === "farm" ? (
             <div className="pf-subnav" role="tablist" aria-label="Разделы хозяйства">
               <button type="button" role="tab" aria-selected={route.tab !== "production"} className={route.tab !== "production" ? "is-active" : ""} onClick={() => go("farm")}>Сводка</button>
@@ -310,7 +316,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
             <Suspense fallback={<LoadingBlock label="Открываем раздел…" />}>
               {route.section === "farm" ? (route.tab === "production" ? <ProductionSection ctx={ctx} embedded /> : <FarmSection ctx={ctx} />) : null}
               {route.section === "equipment" ? <EquipmentSection ctx={ctx} /> : null}
-              {route.section === "land" ? <LandSection ctx={ctx} /> : null}
+              {route.section === "land" ? (route.tab === "terrain" && !ctx.enterprise?.is_demo ? <section className="pf-view"><h1>3D-съёмки на этом устройстве</h1><p className="pf-muted">Общая библиотека для всех хозяйств на этом компьютере.</p><TerrainPanel /></section> : <LandSection ctx={ctx} />) : null}
               {route.section === "memory" ? <MemorySection ctx={ctx} /> : null}
               {route.section === "settings" ? <SettingsSection ctx={ctx} initialTab={route.tab} /> : null}
             </Suspense>

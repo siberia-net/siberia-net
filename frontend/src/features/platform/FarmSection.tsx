@@ -1,9 +1,8 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { HBarChart, LineChart } from "../../charts/core";
-import { friendlyError } from "../../lib/format";
 import { STATE_LABELS, pl, type Overview, type ProductionRecord } from "../../lib/platformApi";
 import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
-import { FieldLabel, KindPill, Rub, useLoad, type PlatformCtx } from "./common";
+import { KindPill, Rub, useLoad, type PlatformCtx } from "./common";
 
 const LivingField = lazy(() => import("../../components/LivingField").then((module) => ({ default: module.LivingField })));
 
@@ -19,27 +18,9 @@ function seriesByKind(records: ProductionRecord[], kind: string) {
     .map((item) => ({ x: new Date(item.record_date).getTime(), y: Number(item.quantity), meta: `${shortDate(item.record_date)} · ${item.unit || ""}` }));
 }
 
-export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: PlatformCtx; createRequested?: boolean; onCreateDone?: () => void }) {
-  const [form, setForm] = useState({ name: "", region: "", description: "", profile: "mixed" });
-  const [busy, setBusy] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+export function FarmSection({ ctx }: { ctx: PlatformCtx }) {
   const { data, loading, error: loadError, reload } = useLoad<Overview>(() => pl.overview(ctx.enterpriseId), [ctx.enterpriseId, ctx.version]);
   const isDemo = Boolean(ctx.enterprise?.is_demo);
-
-  const createEnterprise = async () => {
-    if (!form.name.trim()) { setError("Укажите название хозяйства."); return; }
-    setBusy("create"); setError(""); setMessage("");
-    try {
-      const created = await pl.createEnterprise(form);
-      setMessage(`Хозяйство «${created.name}» создано.`);
-      setForm({ name: "", region: "", description: "", profile: "mixed" });
-      await ctx.reloadBoot();
-      ctx.setEnterpriseId(created.id);
-      onCreateDone?.();
-      reload();
-    } catch (exc) { setError(friendlyError(exc)); } finally { setBusy(""); }
-  };
 
   const profile = ctx.enterprise?.profile || "mixed";
   const showCrop = ["mixed", "crop", "education"].includes(profile);
@@ -67,7 +48,7 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
   return (
     <div className="pf-view">
       <PageHeader
-        meta={isDemo ? "Учебное хозяйство · синтетические данные" : data.enterprise.region || "Рабочее пространство предприятия"}
+        meta={isDemo ? undefined : data.enterprise.region}
         title={data.enterprise.name}
         description={data.enterprise.description || "Состояние хозяйства, показатели и то, что требует внимания."}
         actions={
@@ -88,26 +69,8 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
         <Suspense fallback={null}><LivingField compact /></Suspense>
       </div>
       {isDemo ? (
-        <Notice tone="warn">Демонстрационное хозяйство: все данные синтетические и не относятся к реальному предприятию.</Notice>
+        <Notice tone="warn">Все данные учебного хозяйства синтетические.</Notice>
       ) : null}
-      {message ? <Notice tone="ok" onClose={() => setMessage("")}>{message}</Notice> : null}
-      {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
-      {createRequested ? (
-        <section className="pf-panel">
-          <div className="pf-panel-head"><h2>Новое хозяйство</h2><span className="pf-muted">Название и регион можно изменить позже</span></div>
-          <div className="pf-form-grid">
-            <FieldLabel label="Название предприятия"><input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Например, КФХ «Северное»" /></FieldLabel>
-            <FieldLabel label="Регион"><input value={form.region} onChange={(event) => setForm({ ...form, region: event.target.value })} placeholder="Регион или район" /></FieldLabel>
-            <FieldLabel label="Описание"><input value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Краткое описание хозяйства" /></FieldLabel>
-            <FieldLabel label="Профиль предприятия"><select value={form.profile} onChange={(event) => setForm({ ...form, profile: event.target.value })}><option value="mixed">Смешанное хозяйство</option><option value="crop">Растениеводческое</option><option value="livestock">Животноводческое</option><option value="poultry">Птицеводческое</option><option value="education">Научно-образовательное</option></select></FieldLabel>
-          </div>
-          <div className="pf-actions">
-            <button type="button" className="pf-btn is-primary" disabled={busy === "create"} onClick={() => void createEnterprise()}>{busy === "create" ? "Создаём…" : "Создать хозяйство"}</button>
-            <button type="button" className="pf-btn is-ghost" onClick={onCreateDone}>Отмена</button>
-          </div>
-        </section>
-      ) : null}
-
       {isEmpty ? (
         <section className="pf-panel pf-welcome">
           <h2>С чего начать</h2>

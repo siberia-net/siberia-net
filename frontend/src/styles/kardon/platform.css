@@ -30,7 +30,6 @@
 .pf-topbar-title { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; font-size: 0.8rem; color: var(--bone-2); }
 .pf-demo-tag { font-style: normal; color: var(--pollen); font-size: 0.66rem; border: 1px solid rgba(227, 178, 90, 0.35); border-radius: 999px; padding: 0.12rem 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf-topbar-actions { display: flex; align-items: center; gap: 0.5rem; }
-.pf-topbar-version { color: var(--bone-3); font-size: 0.68rem; }
 .pf-content { padding: clamp(1rem, 2.2vw, 2rem); min-width: 0; }
 .pf-view { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; max-width: 112rem; margin: 0 auto; width: 100%; }
 .pf-app .k2-page-head { gap: 1rem; align-items: flex-end; }
@@ -300,7 +299,6 @@
   .pf-menu-list { right: auto; left: 0; max-width: calc(100vw - 2rem); }
   .pf-filter-panel, .pf-memory-search-row .pf-menu-list.pf-filter-panel { grid-template-columns: 1fr; }
   .pf-memory-search { padding: 0.65rem; }
-  .pf-topbar-version { display: none; }
   .pf-search-trigger kbd { display: none; }
 }
 
@@ -319,7 +317,9 @@
 @media (max-width: 620px) {
   .pf-content { padding: 0.85rem; }
   .pf-topbar { padding: 0.4rem 0.75rem; }
-  .pf-demo-tag { display: none; }
+  .pf-topbar-title { flex-direction: column; align-items: flex-start; gap: 0.1rem; overflow-wrap: anywhere; }
+  .pf-demo-tag { max-width: 100%; font-size: 0.8rem; padding: 0; border: 0; }
+  .pf-topbar .pf-menu-btn, .pf-topbar .pf-search-trigger { min-width: 2.8rem; min-height: 2.8rem; justify-content: center; }
   .pf-form-grid, .pf-form-grid.is-3, .pf-dl, .pf-dl.is-3, .pf-cost-grid, .pf-safety-status, .pf-two-col, .pf-search-row { grid-template-columns: 1fr; }
   .pf-state-flow { grid-template-columns: 1fr 1fr; }
   .pf-summary-strip { grid-template-columns: 1fr; }
@@ -329,7 +329,7 @@
   .pf-app .k2-page-head { flex-direction: column; align-items: flex-start; }
   .pf-memory-entry p { -webkit-line-clamp: 3; }
   .pf-panel { padding: 0.75rem; }
-  .pf-btn { min-height: 2rem; font-size: 0.76rem; padding: 0 0.6rem; }
+  .pf-btn, .pf-btn.is-small { min-height: 2.65rem; font-size: 0.82rem; padding: 0.4rem 0.65rem; white-space: normal; overflow-wrap: anywhere; }
 }
 
 /* ---- Genesis extensions: сохраняем визуальную систему Living Matter ---- */
@@ -340,8 +340,8 @@
 }
 .pf-search-trigger:hover { border-color: var(--line-3); color: var(--bone); background: var(--pollen-soft); }
 .pf-search-trigger kbd { margin-left: auto; font: 0.68rem var(--mono); color: var(--bone-3); border: 1px solid var(--line); padding: 1px 5px; border-radius: var(--r-1); }
-.pf-farm-scene { position: relative; height: 200px; margin-bottom: var(--sp-4); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: radial-gradient(ellipse at 30% 20%, rgba(143,176,122,.14), transparent 60%), var(--ink-2); }
-.pf-farm-scene::after { content: "LIVING FIELD · локальная модель хозяйства"; position: absolute; left: var(--sp-4); bottom: var(--sp-3); z-index: 2; font: 0.66rem var(--mono); letter-spacing: .12em; color: var(--bone-3); pointer-events: none; }
+.pf-farm-scene { position: relative; height: 200px; margin-bottom: var(--sp-4); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--ink-2); }
+.pf-farm-scene:not(:has(canvas)) { display: none; }
 .pf-demo-scenarios { border-color: rgba(227,178,90,.22); }
 .pf-scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); }
 .pf-scenario-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: var(--sp-3); text-align: left; color: var(--bone); background: linear-gradient(145deg, rgba(235,229,217,.035), transparent 70%), var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-2); cursor: pointer; transition: transform .2s ease, border-color .2s ease, background .2s ease; }
@@ -403,7 +403,7 @@
   .pf-land-visual-grid, .pf-econ-grid, .pf-handover-grid { grid-template-columns: 1fr; }
   .pf-map-frame, .pf-terrain-frame, .pf-map-frame .geo-map, .pf-terrain-frame .terrain-viewer { height: 340px; min-height: 340px; }
   .pf-search-trigger { min-width: 0; }
-  .pf-search-trigger span { display: none; }
+  .pf-search-trigger span, .pf-search-trigger kbd { display: none; }
   .pf-timeline-item { grid-template-columns: auto minmax(0,1fr); }
   .pf-timeline-date { grid-column: 1 / -1; }
 }

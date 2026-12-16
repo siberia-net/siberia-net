@@ -201,26 +201,6 @@
   border-radius: 0;
 }
 
-.field-map-cells .agro-cell {
-  aspect-ratio: auto;
-  border: 1px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: transparent;
-  font-size: 0;
-  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
-}
-
-.field-map-cells .agro-cell:hover {
-  border-color: var(--bone);
-  background: color-mix(in srgb, var(--bone) 8%, transparent);
-}
-
-.field-map-cells .agro-cell:focus-visible {
-  outline: 2px solid var(--pollen);
-  outline-offset: -2px;
-}
-
 /* Живое поле в шапках агро и кабинета: переиспользует герой-сцену компактно. */
 .agro-head,
 .home-hero {
@@ -283,8 +263,6 @@
 
   .home-block,
   .review-panel,
-  .studio-card,
-  .agro-table-wrap,
   .models-kit,
   .imagery-item {
     animation: view-rise linear both;
@@ -293,8 +271,7 @@
   }
 
   .btn-primary::after,
-  .hero-new-cta::after,
-  .docs-pick::after {
+  .hero-new-cta::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -305,8 +282,7 @@
   }
 
   .btn-primary:hover::after,
-  .hero-new-cta:hover::after,
-  .docs-pick:hover::after {
+  .hero-new-cta:hover::after {
     transform: translateX(130%);
   }
 }
@@ -333,8 +309,7 @@
 }
 
 .btn-primary,
-.hero-new-cta,
-.docs-pick {
+.hero-new-cta {
   position: relative;
   overflow: hidden;
 }
@@ -342,8 +317,6 @@
 @supports not (animation-timeline: view()) {
   .home-block,
   .review-panel,
-  .studio-card,
-  .agro-table-wrap,
   .models-kit,
   .imagery-item {
     animation: none;
@@ -446,53 +419,25 @@
     animation: atmosphere-drift 30s var(--ease-io) infinite alternate;
   }
 
-  .agro-tabpanel > *,
-  .docs-body > *,
   .main-panel > *,
-  .workspace-content > *,
   .k3-menu,
   .k3-stage,
-  .k3-info,
-  .docs-detail > * {
+  .k3-info {
     animation: page-item-in 520ms var(--ease) both;
   }
 
-  .agro-tabpanel > :nth-child(2),
-  .docs-body > :nth-child(2),
   .main-panel > :nth-child(2),
-  .workspace-content > :nth-child(2),
-  .docs-detail > :nth-child(2),
   .k3-info {
     animation-delay: 70ms;
   }
 
-  .agro-tabpanel > :nth-child(3),
-  .main-panel > :nth-child(3),
-  .workspace-content > :nth-child(3),
-  .docs-detail > :nth-child(3) {
+  .main-panel > :nth-child(3) {
     animation-delay: 140ms;
-  }
-
-  .agro-tabpanel > :nth-child(4),
-  .workspace-content > :nth-child(4),
-  .docs-detail > :nth-child(4) {
-    animation-delay: 200ms;
-  }
-
-  .agro-tabpanel > :nth-child(n + 5),
-  .workspace-content > :nth-child(n + 5),
-  .docs-detail > :nth-child(n + 5) {
-    animation-delay: 260ms;
   }
 
   .route-opening::after,
   .console-opening::after {
     animation: load-line 1.1s linear infinite;
-  }
-
-  .agro-loading::before,
-  .docs-busy::before {
-    animation: pulse-dot 0.9s ease-in-out infinite alternate;
   }
 
   ::view-transition-old(root) {
@@ -580,22 +525,6 @@
   background: linear-gradient(90deg, transparent, var(--pollen), transparent);
 }
 
-.agro-loading,
-.docs-busy {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.agro-loading::before,
-.docs-busy::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--pollen);
-}
-
 .btn {
   transition:
     background var(--dur-1) var(--ease),
@@ -608,29 +537,17 @@
   transform: translateY(1px);
 }
 
-.agro-panel,
 .home-block,
-.docs-detail,
 .workspace-section,
 .settings-panel {
   transition: border-color var(--dur-2) var(--ease);
 }
 
-.agro-panel:hover,
-.home-block:hover,
-.docs-detail:hover {
+.home-block:hover {
   border-color: var(--line-2);
 }
 
 @media (max-width: 900px) {
-  .app-frame.is-collapsed .side-nav {
-    padding-inline: var(--sp-4);
-  }
-
-  .app-frame.is-collapsed .side-link {
-    grid-template-columns: 1rem minmax(0, 1fr) auto;
-    justify-content: start;
-  }
 
   .app-frame.is-collapsed .side-link > :not(.side-icon),
   .app-frame.is-collapsed .side-group-label,

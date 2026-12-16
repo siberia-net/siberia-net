@@ -1,4 +1,4 @@
-import { request, type Analysis, type Project } from "../lib/api";
+import { request, type Project } from "../lib/api";
 
 type EvidenceState =
   | "confirmed"
@@ -140,88 +140,6 @@ export type QueueResponse = {
   counts: { high: number; medium: number; low: number };
 };
 
-export type FieldCard = {
-  kind: "field" | "project";
-  id: string;
-  field_id: string;
-  project_id: string;
-  name: string;
-  crop: string;
-  season: string;
-  area_ha: number | null;
-  soil: string;
-  notes: string;
-  is_demo: boolean;
-  observations_total: number;
-  confirmed_problems: number;
-  pending_review: number;
-  latest_observation: {
-    id: string;
-    created_at: string;
-    crop: string;
-    disease: string;
-    review_status: string;
-    evidence: Evidence;
-    image_url: string | null;
-  } | null;
-  photos: number;
-  series_count: number;
-  project_is_demo: boolean;
-  project_stats: {
-    photos: number;
-    ready: number;
-    waiting: number;
-    errors: number;
-    findings: number;
-    reviewed: number;
-    pending_review: number;
-  } | null;
-  updated_at: string;
-};
-
-export type OverviewData = {
-  organization: { name: string; unit: string; footer: string; logo: string };
-  counts: {
-    fields: number;
-    real_fields: number;
-    projects: number;
-    demo_projects: number;
-    area_ha: number;
-    observations: number;
-    confirmed: number;
-    pending_review: number;
-    queue_high: number;
-    reports: number;
-    tasks_open: number;
-  };
-  fields: FieldCard[];
-  demo: FieldCard[];
-  attention: QueueItem[];
-  queue_counts: { high: number; medium: number; low: number };
-  recent_observations: Array<{
-    id: string;
-    created_at: string;
-    crop: string;
-    disease: string;
-    field_id: string;
-    field_name: string;
-    review_status: string;
-    confidence: number;
-    evidence: Evidence;
-    image_url: string | null;
-  }>;
-  recent_reports: Array<{
-    report_id: string;
-    title: string;
-    generated_at: string;
-    frames: number;
-    findings: number;
-    pdf_url: string;
-    signed: boolean;
-  }>;
-  tasks: FieldTask[];
-};
-
 export type ObservationDetail = {
   id: string;
   created_at: string;
@@ -325,35 +243,6 @@ export type EconomicsData = {
   limitations: string[];
 };
 
-export type EconomicsSensitivity = {
-  field_id: string;
-  x: { key: string; label: string; values: number[] };
-  y: { key: string; label: string; values: number[] };
-  metric: { key: string; label: string; values: number[][] };
-  min: number;
-  max: number;
-  base: { x: number; y: number };
-  note: string;
-  limitations: string[];
-};
-
-export type FarmEconomics = {
-  fields: EconomicsData[];
-  totals: {
-    fields: number;
-    area_ha: number;
-    survey_cost_rub: number;
-    baseline_cost_rub: number;
-    cost_per_ha_rub: number | null;
-    saved_hours: number;
-    saved_rub: number;
-    service_cost_rub: number;
-  };
-  loss_scenarios: Array<{ id: string; label: string; potential_loss_rub: number; prevented_loss_rub: number }>;
-  assumptions: Record<string, number>;
-  limitations: string[];
-};
-
 export type FieldDetail = {
   field: {
     field_id: string;
@@ -440,26 +329,6 @@ export type FieldTask = {
   created_at: string;
   updated_at: string;
   completed_at: string;
-};
-
-export type LearningSummary = {
-  counts: {
-    total: number;
-    confirmed: number;
-    corrected: number;
-    rejected: number;
-    pending: number;
-    deferred: number;
-    exportable: number;
-    low_confidence_pending: number;
-    duplicate_groups: number;
-  };
-  by_status: Record<string, number>;
-  recent_corrected: Array<Record<string, unknown>>;
-  duplicates: Array<{ sha256: string; observations: string[] }>;
-  exports: { jsonl: string; csv: string };
-  split_policy: string;
-  reference: string;
 };
 
 type BiolabTraitStat = {
@@ -654,145 +523,6 @@ export type BiolabStudySummary = {
   units_count?: number;
 };
 
-export async function importProjectArchive(file: File): Promise<{
-  ok: boolean;
-  project_id: string;
-  project_name: string;
-  inserted: Record<string, number>;
-  skipped: Record<string, number>;
-  files_restored: number;
-  files_skipped: number;
-  errors: string[];
-  note: string;
-}> {
-  const form = new FormData();
-  form.append("file", file);
-  return request("/api/intelligence/projects/import", { method: "POST", body: form });
-}
-
-export function agroModelLabel(id: string | undefined | null): string {
-  if (!id) return "—";
-  if (id.includes("plantdoc") && id.includes("clean")) return "Полевая модель · PlantDoc Clean";
-  if (id.includes("plantdoc") && id.includes("v2")) return "Полевая модель · PlantDoc v2 (историческая)";
-  if (id.includes("plantdoc")) return "Полевая модель · PlantDoc";
-  if (id.includes("plantvillage")) return "Лабораторная модель · PlantVillage";
-  return id;
-}
-
-export function getOverview(): Promise<OverviewData> {
-  return request<OverviewData>("/api/intelligence/overview?limit=10");
-}
-
-export function getQueue(limit = 150, fieldId?: string): Promise<QueueResponse> {
-  const query = new URLSearchParams({ limit: String(limit) });
-  if (fieldId) query.set("field_id", fieldId);
-  return request<QueueResponse>(`/api/intelligence/queue?${query.toString()}`);
-}
-
-export function queueAction(
-  itemId: string,
-  body: {
-    action: "confirm" | "correct" | "reject" | "defer" | "needs_survey" | "comment";
-    crop?: string;
-    disease?: string;
-    note?: string;
-    reviewer?: string;
-  },
-): Promise<{ ok: boolean }> {
-  return request(`/api/intelligence/queue/${itemId.split("/").map(encodeURIComponent).join("/")}/action`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-export function getFieldCards(): Promise<{ items: FieldCard[] }> {
-  return request<{ items: FieldCard[] }>("/api/intelligence/fields");
-}
-
-export function getFieldDetail(fieldId: string): Promise<FieldDetail> {
-  return request<FieldDetail>(`/api/intelligence/fields/${encodeURIComponent(fieldId)}`);
-}
-
-export function getObservationDetail(observationId: string): Promise<ObservationDetail> {
-  return request<ObservationDetail>(`/api/agro/observations/${encodeURIComponent(observationId)}`);
-}
-
-export function getAnalysisEvidence(analysisId: string): Promise<{ analysis_id: string; evidence: Evidence; reviews: Record<string, { decision: string; note: string }> }> {
-  return request(`/api/intelligence/analysis/${encodeURIComponent(analysisId)}`);
-}
-
-export function getEconomics(fieldId: string): Promise<EconomicsData> {
-  return request<EconomicsData>(`/api/intelligence/economics/${encodeURIComponent(fieldId)}`);
-}
-
-export function getEconomicsSensitivity(
-  fieldId: string,
-  params: { x: string; y: string; metric: string; steps?: number },
-): Promise<EconomicsSensitivity> {
-  const query = new URLSearchParams({
-    x: params.x,
-    y: params.y,
-    metric: params.metric,
-    steps: String(params.steps ?? 13),
-  });
-  return request<EconomicsSensitivity>(
-    `/api/intelligence/economics/${encodeURIComponent(fieldId)}/sensitivity?${query.toString()}`,
-  );
-}
-
-export function getFarmEconomics(): Promise<FarmEconomics> {
-  return request<FarmEconomics>("/api/intelligence/economics");
-}
-
-export function saveEconomicsAssumptions(fieldId: string, values: Record<string, number>): Promise<EconomicsData> {
-  return request<EconomicsData>(`/api/intelligence/economics/${encodeURIComponent(fieldId)}/assumptions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ values }),
-  });
-}
-
-export function getLearningSummary(): Promise<LearningSummary> {
-  return request<LearningSummary>("/api/intelligence/learning");
-}
-
-export function listTasks(params?: { status?: string; fieldId?: string; projectId?: string }): Promise<{ items: FieldTask[] }> {
-  const query = new URLSearchParams();
-  if (params?.status) query.set("status", params.status);
-  if (params?.fieldId) query.set("field_id", params.fieldId);
-  if (params?.projectId) query.set("project_id", params.projectId);
-  const suffix = query.toString() ? `?${query.toString()}` : "";
-  return request<{ items: FieldTask[] }>(`/api/tasks${suffix}`);
-}
-
-export function createTask(body: {
-  title: string;
-  description?: string;
-  kind?: FieldTask["kind"];
-  field_id?: string;
-  project_id?: string;
-  priority?: number;
-}): Promise<{ task: FieldTask }> {
-  return request<{ task: FieldTask }>("/api/tasks", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-export function updateTask(taskId: string, body: Partial<Pick<FieldTask, "status" | "title" | "description" | "priority">>): Promise<{ task: FieldTask }> {
-  return request<{ task: FieldTask }>(`/api/tasks/${encodeURIComponent(taskId)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-export function deleteTask(taskId: string): Promise<{ deleted: string }> {
-  return request<{ deleted: string }>(`/api/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE" });
-}
-
 export function getBiolabStudies(): Promise<{ items: BiolabStudySummary[] }> {
   return request<{ items: BiolabStudySummary[] }>("/api/biolab/studies");
 }
@@ -869,43 +599,4 @@ export function deleteBiolabObservation(observationId: string): Promise<{ delete
 
 export function reanalyzeBiolabStudy(studyId: string): Promise<{ result: { processed: number; changed: number; unchanged: number; missing_files: number; algorithm_version: string } }> {
   return request(`/api/biolab/studies/${encodeURIComponent(studyId)}/reanalyze`, { method: "POST" });
-}
-
-export function getAnalysisById(id: string): Promise<Analysis> {
-  return request<Analysis>(`/api/analysis/${encodeURIComponent(id)}`);
-}
-
-export function observationQueueItem(
-  observation: ObservationDetail,
-  fieldName: string,
-  isDemo = false,
-): QueueItem {
-  return {
-    id: `agro:${observation.id}`,
-    kind: "plant_observation",
-    title: observation.disease,
-    subtitle: `${observation.crop || "Культура не указана"} · ${fieldName}`,
-    field_id: observation.field_id,
-    field_name: fieldName,
-    project_id: "",
-    observation_id: observation.id,
-    created_at: observation.created_at,
-    age_days: observation.evidence.age_days,
-    image_url: observation.image_url,
-    confidence: observation.confidence,
-    model: observation.model,
-    status: observation.review_status,
-    evidence: observation.evidence,
-    priority: {
-      tier: "low",
-      score: 0,
-      factors: [],
-      explanation: "Решение специалиста сохраняется в истории наблюдения.",
-    },
-    comments: [],
-    review_note: observation.review_note || "",
-    corrected: { crop: observation.corrected_crop || "", disease: observation.corrected_disease || "" },
-    history: observation.history,
-    is_demo: isDemo,
-  };
 }
