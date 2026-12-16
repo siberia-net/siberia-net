@@ -20,10 +20,10 @@
 - **Датасеты:** `data/agro` (PlantVillage 2,08 ГБ, PlantDoc 1,09 ГБ + архив 0,94 ГБ,
   168 000 файлов) перенесён на `D:\ARCHIVE\KARDON\datasets\agro` с побайтовой проверкой
   SHA-256 и junction `E:\Projects\siberia-net\data\agro` → архив.
-- **Установщики:** старые релизы (2.0.0, 2.0.1, 3.0.0-rc.1..rc.3) перенесены в
-  `D:\ARCHIVE\KARDON\releases\v*` (полный установщик + hardlink-алиас, SHA-256 сверены).
-  Текущий установщик 3.0.0 остаётся в `desktop/src-tauri/target/release/bundle/nsis/`
-  до публикации; затем архивируется туда же.
+- **Установщики:** релизы (2.0.0, 2.0.1, 3.0.0-rc.1..rc.3 и опубликованный 3.0.0)
+  перенесены в `D:\ARCHIVE\KARDON\releases\v*` (полный установщик + hardlink-алиас,
+  SHA-256 сверены). 3.0.0 также опубликован в GitHub Release `v3.0.0` (ассет
+  452 788 972 байта).
 - **Общие кэши:** `E:\CACHE\uv` (uv, перенесён с C: с выборочной SHA-256 проверкой;
   активные archive-каталоги работающих MCP остались на C: до завершения процессов),
   `E:\CACHE\huggingface`, `E:\CACHE\ms-playwright`, `E:\CACHE\torch`; pip уже на
