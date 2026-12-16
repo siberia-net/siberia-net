@@ -168,5 +168,5 @@
 | R-003 | Профили/поиск: guard разделов, без повторной фильтрации, поиск общей библиотеки 3D | P0 | VERIFIED | Playwright + test_shared_terrain_search_is_visible_only_in_work_enterprise |
 | R-004 | LocalImagery → земельные участки, запрет для демо; удаление мёртвого MapWorkbench | P1 | VERIFIED | test_parcel_imagery_and_demo_isolation, UI upload, модель 64×48 |
 | R-005 | NSIS: установка, первый запуск без Python, модели, перезапуск, обновление с сохранением данных | P0 | VERIFIED (изолированный профиль) | verify_installed/verify_upgrade; чистая Windows VM/сеть недоступны |
-| R-006 | Сокращение platform.py/workspace.css по вызовам | P2 | PARTIAL | удалён MapWorkbench и его API-обёртки; массовая зачистка CSS отложена ради сохранения поведения |
+| R-006 | Сокращение platform.py/workspace.css по вызовам | P2 | VERIFIED (CSS) / partial (platform.py) | workspace.css 3035 → 1358 строк (−55,3%), CSS 9856 → 8179 (−17,0%), production 59 909 → 58 153 (−2,9%); удалён MapWorkbench и его API-обёртки; UI-аудит и лендинг без ошибок; platform.py массово не переписывался ради миграций |
 
