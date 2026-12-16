@@ -163,8 +163,10 @@ class AgroVisionModel:
             import onnxruntime as ort
         except ImportError as error:
             raise ModelUnavailable('onnxruntime не установлен') from error
+        from kardon.vision.runtime import onnx_providers
+
         self._session = ort.InferenceSession(
-            str(self.model_path), providers=['CPUExecutionProvider']
+            str(self.model_path), providers=onnx_providers()
         )
         self._classes = json.loads(self.classes_path.read_text(encoding='utf-8'))
         return self._session, self._classes

@@ -22,7 +22,7 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState({ title: "", body: "", kind: "observation", category: "field", author: "", observed_at: new Date().toISOString().slice(0, 10), tags: "", entity_type: "", entity_id: "" });
+  const [form, setForm] = useState({ title: "", body: "", kind: "observation", category: "field", author: "", observed_at: new Date().toISOString().slice(0, 10), tags: "", entity_type: "", entity_id: "", problem: "", materials: "", outcome: "" });
   const overviewLoad = useLoad(() => pl.overview(ctx.enterpriseId), [ctx.enterpriseId, ctx.version]);
   const memoryLoad = useLoad(() => pl.memory({ enterprise_id: ctx.enterpriseId, query, kind, category, status, author, date_from: dateFrom, date_to: dateTo }), [ctx.enterpriseId, query, kind, category, status, author, dateFrom, dateTo, ctx.version]);
   const entries = memoryLoad.data?.items || [];
@@ -45,8 +45,10 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
     setBusy("create"); setError(""); setNotice("");
     try {
       const linked = form.entity_type && form.entity_id ? [{ entity_type: form.entity_type, entity_id: form.entity_id }] : [];
-      const created = await pl.memoryCreate({ enterprise_id: ctx.enterpriseId, title: form.title, body: form.body, kind: form.kind, category: form.category, author: form.author || "Специалист предприятия", observed_at: form.observed_at, tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean), linked });
-      setShowCreate(false); setSelectedId(created.id); setForm({ title: "", body: "", kind: "observation", category: "field", author: "", observed_at: new Date().toISOString().slice(0, 10), tags: "", entity_type: "", entity_id: "" });
+      const context = form.problem || form.materials ? { problem: form.problem, materials: form.materials.split(/[;\n]/).map((item) => item.trim()).filter(Boolean) } : {};
+      const outcome = form.outcome ? { note: form.outcome } : {};
+      const created = await pl.memoryCreate({ enterprise_id: ctx.enterpriseId, title: form.title, body: form.body, kind: form.kind, category: form.category, author: form.author || "Специалист предприятия", observed_at: form.observed_at, tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean), linked, context, outcome });
+      setShowCreate(false); setSelectedId(created.id); setForm({ title: "", body: "", kind: "observation", category: "field", author: "", observed_at: new Date().toISOString().slice(0, 10), tags: "", entity_type: "", entity_id: "", problem: "", materials: "", outcome: "" });
       setNotice("Запись памяти сохранена с автором, датой, источником и историей изменений."); memoryLoad.reload(); ctx.bump();
     } catch (exc) { setError(friendlyError(exc)); } finally { setBusy(""); }
   };
@@ -122,6 +124,11 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
               </div>
               <FieldLabel label="Заголовок *"><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Например, переувлажнение после сильных дождей" /></FieldLabel>
               <FieldLabel label="Текст записи *"><textarea rows={4} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="Опишите опыт, наблюдение, решение или рекомендацию" /></FieldLabel>
+              <div className="pf-form-grid is-3">
+                <FieldLabel label="Контекст решения: проблема"><input value={form.problem} onChange={(e) => setForm({ ...form, problem: e.target.value })} placeholder="Что произошло и почему приняли решение" /></FieldLabel>
+                <FieldLabel label="Материалы (через ;)"><input value={form.materials} onChange={(e) => setForm({ ...form, materials: e.target.value })} placeholder="акт обследования; схема дренажа" /></FieldLabel>
+                <FieldLabel label="Результат позже"><input value={form.outcome} onChange={(e) => setForm({ ...form, outcome: e.target.value })} placeholder="Можно заполнить при обновлении записи" /></FieldLabel>
+              </div>
               <div className="pf-actions"><button type="button" className="pf-btn is-primary" disabled={busy === "create"} onClick={() => void createMemory()}>{busy === "create" ? "Сохраняем…" : "Сохранить в память"}</button><button type="button" className="pf-btn is-ghost" onClick={() => setShowCreate(false)}>Отмена</button></div>
             </section>
           ) : null}
@@ -160,6 +167,14 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
                   </div>
                   <h2>{detail.title}</h2>
                   <p className="pf-memory-fulltext">{detail.body}</p>
+                  {(detail.context?.problem || (detail.context?.materials || []).length || detail.outcome?.note || detail.outcome?.status) ? (
+                    <div className="pf-doc-row">
+                      <h3>Контекст и результат решения</h3>
+                      {detail.context?.problem ? <p><b>Проблема:</b> {String(detail.context.problem)}</p> : null}
+                      {(detail.context?.materials || []).length ? <p><b>Материалы:</b> {(detail.context?.materials || []).join(", ")}</p> : null}
+                      {detail.outcome?.note || detail.outcome?.status ? <p><b>Результат:</b> {String(detail.outcome?.note || detail.outcome?.status)}</p> : null}
+                    </div>
+                  ) : null}
                   <dl className="pf-dl">
                     <div><dt>Автор</dt><dd>{detail.author || "—"}</dd></div>
                     <div><dt>Дата наблюдения</dt><dd>{formatDate(detail.observed_at)}</dd></div>

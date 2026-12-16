@@ -133,6 +133,10 @@ SCHEMA_STATEMENTS = [
         id TEXT PRIMARY KEY, enterprise_id TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'documents',
         filename TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'applied', report_json TEXT NOT NULL DEFAULT '{}',
         created_ids_json TEXT NOT NULL DEFAULT '[]', created_by TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS platform_entity_links (
+        id TEXT PRIMARY KEY, enterprise_id TEXT NOT NULL, source_type TEXT NOT NULL, source_id TEXT NOT NULL,
+        target_type TEXT NOT NULL, target_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'confirmed',
+        note TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""",
 ]
 
 INDEXES = [
@@ -150,6 +154,7 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_pevents_ent ON platform_system_events(enterprise_id, created_at)",
     "CREATE INDEX IF NOT EXISTS idx_pusers_ent ON platform_users(enterprise_id, username)",
     "CREATE INDEX IF NOT EXISTS idx_pjobs_ent ON platform_import_jobs(enterprise_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_pelinks_ent ON platform_entity_links(enterprise_id, created_at)",
 ]
 
 EQUIPMENT_CATEGORIES: dict[str, str] = {
@@ -336,6 +341,8 @@ MIGRATION_COLUMNS = [
     ("platform_land_parcels", "economics_json", "TEXT NOT NULL DEFAULT '{}'"),
     ("platform_documents", "import_job_id", "TEXT NOT NULL DEFAULT ''"),
     ("platform_production_records", "import_job_id", "TEXT NOT NULL DEFAULT ''"),
+    ("platform_memory_entries", "context_json", "TEXT NOT NULL DEFAULT '{}'"),
+    ("platform_memory_entries", "outcome_json", "TEXT NOT NULL DEFAULT '{}'"),
 ]
 
 
@@ -1310,6 +1317,8 @@ def _index_memory_entry(db: Any, mode: str, entry: dict[str, Any]) -> None:
 def _memory_row(db: Any, row: dict[str, Any]) -> dict[str, Any]:
     item = dict(row)
     item["linked"] = _json(item.get("linked_json"), [])
+    item["context"] = _json(item.pop("context_json", None), {})
+    item["outcome"] = _json(item.pop("outcome_json", None), {})
     item["kind_label"] = MEMORY_KINDS.get(item.get("kind", ""), item.get("kind", ""))
     item["category_label"] = MEMORY_CATEGORIES.get(item.get("category", ""), item.get("category", ""))
     item["tags"] = [tag.strip() for tag in str(item.get("tags") or "").split(",") if tag.strip()]
@@ -1436,6 +1445,8 @@ def create_memory(enterprise_id: str, payload: dict[str, Any], *, actor: str = "
         "tags": ",".join(str(tag).strip() for tag in (payload.get("tags") or []) if str(tag).strip()) if isinstance(payload.get("tags"), list) else str(payload.get("tags") or "")[:300],
         "linked_json": _dump(payload.get("linked") or []),
         "source_document_id": str(payload.get("source_document_id") or "")[:120],
+        "context_json": _dump(payload.get("context") if isinstance(payload.get("context"), dict) else {}),
+        "outcome_json": _dump(payload.get("outcome") if isinstance(payload.get("outcome"), dict) else {}),
         "created_at": now,
         "updated_at": now,
     }
@@ -1443,8 +1454,8 @@ def create_memory(enterprise_id: str, payload: dict[str, Any], *, actor: str = "
         _require_enterprise(db, enterprise_id)
         _x(
             db,
-            "INSERT INTO platform_memory_entries (id, enterprise_id, kind, category, title, body, author, observed_at, status, tags, linked_json, source_document_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (entry["id"], enterprise_id, kind, category, entry["title"], entry["body"], entry["author"], entry["observed_at"], entry["status"], entry["tags"], entry["linked_json"], entry["source_document_id"], now, now),
+            "INSERT INTO platform_memory_entries (id, enterprise_id, kind, category, title, body, author, observed_at, status, tags, linked_json, source_document_id, context_json, outcome_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (entry["id"], enterprise_id, kind, category, entry["title"], entry["body"], entry["author"], entry["observed_at"], entry["status"], entry["tags"], entry["linked_json"], entry["source_document_id"], entry["context_json"], entry["outcome_json"], now, now),
         )
         _index_memory_entry(db, mode, entry)
         for link in payload.get("linked") or []:
@@ -1480,12 +1491,14 @@ def update_memory(entry_id: str, payload: dict[str, Any], *, actor: str = "") ->
             "observed_at": str(payload.get("observed_at") if payload.get("observed_at") is not None else current["observed_at"])[:40],
             "tags": payload.get("tags") if isinstance(payload.get("tags"), str) else (",".join(payload.get("tags")) if isinstance(payload.get("tags"), list) else current["tags"]),
             "status": str(payload.get("status") or current["status"]),
+            "context": payload.get("context") if isinstance(payload.get("context"), dict) else _json(current.get("context_json"), {}),
+            "outcome": payload.get("outcome") if isinstance(payload.get("outcome"), dict) else _json(current.get("outcome_json"), {}),
         }
         if updated["kind"] not in MEMORY_KINDS:
             updated["kind"] = current["kind"]
         if updated["category"] not in MEMORY_CATEGORIES:
             updated["category"] = current["category"]
-        _x(db, "UPDATE platform_memory_entries SET title=?, body=?, kind=?, category=?, author=?, observed_at=?, tags=?, status=?, updated_at=? WHERE id=?", (updated["title"], updated["body"], updated["kind"], updated["category"], updated["author"], updated["observed_at"], str(updated["tags"])[:300], updated["status"], now_iso(), entry_id))
+        _x(db, "UPDATE platform_memory_entries SET title=?, body=?, kind=?, category=?, author=?, observed_at=?, tags=?, status=?, context_json=?, outcome_json=?, updated_at=? WHERE id=?", (updated["title"], updated["body"], updated["kind"], updated["category"], updated["author"], updated["observed_at"], str(updated["tags"])[:300], updated["status"], _dump(updated["context"]), _dump(updated["outcome"]), now_iso(), entry_id))
         if "linked" in payload:
             _x(db, "DELETE FROM platform_memory_links WHERE entry_id = ?", (entry_id,))
             for link in payload.get("linked") or []:
@@ -2443,7 +2456,7 @@ def _purge_demo(db: Any, mode: str) -> None:
         user_ids = [r["id"] for r in _q(db, "SELECT id FROM platform_users WHERE enterprise_id = ?", (eid,))]
         for uid in user_ids:
             _x(db, "DELETE FROM platform_sessions WHERE user_id = ?", (uid,))
-        for table in ("platform_observations", "platform_production_records", "platform_memory_entries", "platform_documents", "platform_notifications", "platform_table_imports", "platform_exchange_journal", "platform_system_events", "platform_exchange_profiles", "platform_import_jobs", "platform_users"):
+        for table in ("platform_observations", "platform_production_records", "platform_memory_entries", "platform_documents", "platform_notifications", "platform_table_imports", "platform_exchange_journal", "platform_system_events", "platform_exchange_profiles", "platform_import_jobs", "platform_entity_links", "platform_users"):
             _x(db, f"DELETE FROM {table} WHERE enterprise_id = ?", (eid,))
         for entry_id in entry_ids:
             if mode == "sqlite":

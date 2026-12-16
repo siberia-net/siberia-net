@@ -82,7 +82,9 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
                 {busy === "demo" ? "Готовим демо-хозяйство…" : ctx.enterprises.some((item) => item.is_demo) ? "Открыть демо-хозяйство" : "Создать демо-хозяйство"}
               </button>
             ) : null}
-            <a className="pf-btn" href={pl.reportEnterpriseUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Отчёт PDF</a>
+            <a className="pf-btn" href={pl.enterprisePassportPdfUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Паспорт PDF</a>
+            <a className="pf-btn" href={pl.enterprisePassportUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Паспорт JSON</a>
+            <a className="pf-btn is-ghost" href={pl.reportEnterpriseUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Отчёт PDF</a>
             <a className="pf-btn is-ghost" href={pl.exportUrl(ctx.enterpriseId, "json")}>Экспорт JSON</a>
           </>
         }

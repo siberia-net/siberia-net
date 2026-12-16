@@ -1,5 +1,16 @@
 # CHANGELOG KARDON
 
+## 3.0.0-rc.3 — 2026-12-16 · Foundation Edition (локальный кандидат, не опубликован)
+
+- **Артефакт:** `KARDON_3.0.0-rc.3_x64-full-setup.exe` — **452 785 325 байт (431,81 МиБ)**, SHA-256 `B4A89A36F29E37ABA587CF6B34D960790DAB221CAAE81E43803753CEB1D8D3B6`; предыдущие установщики сохранены; GitHub Release не публиковался.
+- **Цифровой паспорт предприятия:** JSON `kardon.enterprise-passport/1.0` + PDF из сохранённых данных; API `/api/platform/enterprise/passport` и `/api/platform/reports/enterprise-passport.pdf`; ссылки в «Хозяйстве».
+- **Entity resolution:** нормализация названий и подсказки совпадений (поля/участки/оборудование/подразделения) без автообъединения; подтверждённые связи в `platform_entity_links`; API `/api/platform/knowledge/entity-links` и `/confirm`; UI в «Память → Передача опыта».
+- **Память решений:** аддитивные `context_json`/`outcome_json`, API `context`/`outcome`, история, отображение в карточке и поля формы.
+- **Адаптеры Foundation:** `schema_version`, `required_fields`, `unit_map`, нормализация, дубли, отчёт валидации, блокировка импорта с ошибками, экспорт `kardon.normalized/1.0` (`/api/platform/adapters/export`).
+- **GPU в продукте:** `kardon/agro/vision.py` использует `onnx_providers()` (CUDA/DirectML → CPU fallback); глобальный ремонт GPU/Ollama не дублируется (VERITAS), фактический GPU-инференс не заявляется до измеренной проверки.
+- **Документация/инструкции:** `docs/FOUNDATION.md`, `docs/INTEGRATION_1C.md`, обновлены `TECH_QA.md`, `ADAPTERS.md`, `AGENTS.md` (постоянные правила локальной инфраструктуры).
+- **Проверки:** pytest **226 passed**, ruff/tsc чисто; frozen sidecar финального установщика (entity links, память решений, адаптер/экспорт, паспорт PDF, CPU-диагностика растения); чистая установка 2118 файлов / 384 502 059 байт, удаление код 0; v1.5.2 не изменена.
+
 ## 3.0.0-rc.2 — 2026-12-16 · Genesis Edition (локальный кандидат, не опубликован)
 
 - **Артефакт:** `KARDON_3.0.0-rc.2_x64-full-setup.exe` — **452 750 819 байт (431,78 МиБ)**, SHA-256 `A63375566F2A4A2C042E0335AF0C1C34D9C186AC883B315FB0B3B1DC6B42809D`; установщики 2.0.0/2.0.1/3.0.0-rc.1 сохранены; GitHub Release не публиковался. Authenticode/updater-ключ отсутствуют.

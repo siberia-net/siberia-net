@@ -132,6 +132,8 @@ export type MemoryEntry = {
   body: string;
   author: string;
   observed_at: string;
+  context?: Record<string, any>;
+  outcome?: Record<string, any>;
   status: string;
   tags: string[];
   linked: Array<{ entity_type: string; entity_id: string }>;
@@ -290,6 +292,12 @@ export const pl = {
   context: (entityType: string, entityId: string) => request<{ timeline: ContextEvent[]; counts: Record<string, number>; total: number }>(`/api/platform/knowledge/context/${entityType}/${encodeURIComponent(entityId)}`),
   handover: (enterpriseId: string, departmentId = "") => request<Record<string, any>>(`/api/platform/knowledge/handover${qs({ enterprise_id: enterpriseId, department_id: departmentId })}`),
   handoverPdfUrl: (enterpriseId: string, departmentId = "") => `/api/platform/knowledge/handover.pdf${qs({ enterprise_id: enterpriseId, department_id: departmentId })}`,
+  entityLinks: (enterpriseId: string) => request<Record<string, any>>(`/api/platform/knowledge/entity-links${qs({ enterprise_id: enterpriseId })}`),
+  confirmEntityLink: (body: Record<string, unknown>) => request<Record<string, any>>("/api/platform/knowledge/entity-links/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  enterprisePassport: (enterpriseId: string) => request<Record<string, any>>(`/api/platform/enterprise/passport${qs({ enterprise_id: enterpriseId })}`),
+  enterprisePassportUrl: (enterpriseId: string) => `/api/platform/enterprise/passport${qs({ enterprise_id: enterpriseId })}`,
+  enterprisePassportPdfUrl: (enterpriseId: string) => `/api/platform/reports/enterprise-passport.pdf${qs({ enterprise_id: enterpriseId })}`,
+  adaptersExportUrl: (enterpriseId: string, entity = "equipment", format = "json") => `/api/platform/adapters/export${qs({ enterprise_id: enterpriseId, entity, format })}`,
   duplicates: (enterpriseId: string) => request<{ items: Array<Record<string, any>>; count: number }>(`/api/platform/knowledge/duplicates${qs({ enterprise_id: enterpriseId })}`),
   landEconomics: (parcelId: string) => request<Record<string, any>>(`/api/platform/land/economics/${encodeURIComponent(parcelId)}`),
   landEconomicsCompare: (enterpriseId: string) => request<Record<string, any>>(`/api/platform/land/economics${qs({ enterprise_id: enterpriseId })}`),

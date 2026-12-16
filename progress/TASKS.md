@@ -146,3 +146,16 @@
 | G-013 | Документация Genesis: TECH_QA, PILOT_GUIDE, ADAPTERS, RESEARCH_JOURNAL, DEV_INFRA, DEMO/DEFENSE/FORMATS/COMPETITORS | P1 | VERIFIED | файлы созданы/обновлены |
 | G-014 | Установщик 3.0.0-rc.2 и проверка frozen sidecar/чистой установки | P0 | VERIFIED | 452 750 819 байт, SHA-256 A6337556…809D; 2118 файлов; удаление код 0; v1.5.2 не изменена |
 | G-015 | Публикация GitHub Release 3.0.0-rc.2 | P2 | BLOCKED | требуется отдельное разрешение владельца |
+
+## KARDON 3.0.0-rc.3 Foundation Edition
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| F2-001 | Цифровой паспорт предприятия JSON + PDF из сохранённых данных | P1 | VERIFIED | tests/test_foundation_api.py, Playwright/Passport, frozen sidecar |
+| F2-002 | Entity resolution названий и подтверждение связи без автообъединения | P1 | VERIFIED | tests + frozen sidecar (Поле №3 ↔ Поле 3, platform_entity_links) |
+| F2-003 | Память решений: context/outcome, история, UI | P1 | VERIFIED | tests + frozen sidecar |
+| F2-004 | Адаптеры Foundation: schema_version/required/units/нормализация/дубли/экспорт | P1 | VERIFIED | tests + frozen sidecar (валидация и kardon.normalized/1.0) |
+| F2-005 | Опциональный GPU в продукте (`onnx_providers`, CPU fallback) | P0/P2 | VERIFIED (CPU) / GPU BLOCKED | frozen sidecar CPU-диагностика Томат; GPU-ремонт поручен VERITAS, ollama ps пуст |
+| F2-006 | Документация Foundation, 1С, правила AGENTS.md | P2 | VERIFIED | docs/FOUNDATION.md, INTEGRATION_1C.md, TECH_QA/ADAPTERS/AGENTS |
+| F2-007 | Установщик 3.0.0-rc.3 и финальная регрессия | P0 | VERIFIED | pytest 226 passed; 452 785 325 байт SHA-256 B4A89A36…D3B6; чистая установка 2118 файлов / 384 502 059 байт, код 0 |
+| F2-008 | Публикация GitHub Release 3.0.0-rc.3 | P2 | BLOCKED | требуется отдельное разрешение владельца |

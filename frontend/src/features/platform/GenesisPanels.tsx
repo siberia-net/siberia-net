@@ -123,16 +123,24 @@ export function HandoverPanel({ ctx }: { ctx: PlatformCtx }) {
   const [departmentId, setDepartmentId] = useState("");
   const [data, setData] = useState<Record<string, any> | null>(null);
   const [dups, setDups] = useState<Record<string, any> | null>(null);
+  const [links, setLinks] = useState<Record<string, any> | null>(null);
   const [error, setError] = useState("");
   useEffect(() => { pl.overview(ctx.enterpriseId).then((ov) => setDepartments(ov.departments)).catch(() => undefined); }, [ctx.enterpriseId]);
   useEffect(() => {
     let cancelled = false;
     setError("");
-    Promise.all([pl.handover(ctx.enterpriseId, departmentId), pl.duplicates(ctx.enterpriseId)])
-      .then(([pack, dupsRes]) => { if (!cancelled) { setData(pack); setDups(dupsRes); } })
+    Promise.all([pl.handover(ctx.enterpriseId, departmentId), pl.duplicates(ctx.enterpriseId), pl.entityLinks(ctx.enterpriseId)])
+      .then(([pack, dupsRes, linksRes]) => { if (!cancelled) { setData(pack); setDups(dupsRes); setLinks(linksRes); } })
       .catch((exc) => { if (!cancelled) setError(friendlyError(exc)); });
     return () => { cancelled = true; };
   }, [ctx.enterpriseId, departmentId, ctx.version]);
+  const confirmLink = async (item: Record<string, any>) => {
+    try {
+      await pl.confirmEntityLink({ enterprise_id: ctx.enterpriseId, source_type: item.source.type, source_id: item.source.id, target_type: item.target.type, target_id: item.target.id, note: item.reason });
+      setLinks(await pl.entityLinks(ctx.enterpriseId));
+      ctx.bump();
+    } catch (exc) { setError(friendlyError(exc)); }
+  };
   return (
     <div className="pf-handover">
       <section className="pf-panel">
@@ -162,6 +170,10 @@ export function HandoverPanel({ ctx }: { ctx: PlatformCtx }) {
       <section className="pf-panel">
         <div className="pf-panel-head"><h2>Кандидаты в дубликаты знаний</h2><span className="pf-muted">показываются пользователю; автоматического удаления нет</span></div>
         {dups?.items?.length ? <ul className="pf-list">{dups.items.map((item: any, index: number) => <li key={index}><b>{item.kind === "documents" ? "Документы" : item.kind === "memory" ? "Записи памяти" : "Наблюдения"}</b><small>{item.reason}{item.score ? ` · ${Math.round(item.score * 100)}%` : ""} · {(item.items || []).map((x: any) => x.title).join(" / ")}</small></li>)}</ul> : <p className="pf-muted">Явных дубликатов по SHA-256 и совпадению текста не найдено.</p>}
+      </section>
+      <section className="pf-panel">
+        <div className="pf-panel-head"><h2>Возможные совпадения исторических названий</h2><span className="pf-muted">KARDON предлагает, пользователь подтверждает; исходные названия не меняются</span></div>
+        {links?.items?.length ? <ul className="pf-list">{links.items.slice(0, 12).map((item: any, index: number) => <li key={index}><b>{item.source.name} ↔ {item.target.name}</b><small>{item.reason} · сходство {Math.round((item.score || 0) * 100)}% · {item.source.type} / {item.target.type}</small>{item.already_confirmed ? <span className="pf-kind is-confirmed_fact">связь подтверждена</span> : <button type="button" className="pf-btn is-small is-ghost" onClick={() => void confirmLink(item)}>Подтвердить связь</button>}</li>)}</ul> : <p className="pf-muted">Возможных совпадений названий не найдено.</p>}
       </section>
     </div>
   );
@@ -372,8 +384,13 @@ export function AdaptersPanel({ ctx }: { ctx: PlatformCtx }) {
   return (
     <div className="pf-adapters">
       <section className="pf-panel">
-        <div className="pf-panel-head"><h2>Информационные адаптеры</h2><span className="pf-muted">контракт «источник → поля KARDON»; без управления физическими устройствами</span></div>
+        <div className="pf-panel-head"><h2>Информационные адаптеры</h2><span className="pf-muted">версия схемы, обязательные поля, единицы измерения, нормализация и SHA-контроль импорта</span></div>
         <p className="pf-muted">{data?.boundary}</p>
+        <div className="pf-actions">
+          <a className="pf-btn is-small" href={pl.adaptersExportUrl(ctx.enterpriseId, "equipment")} target="_blank" rel="noreferrer">Экспорт оборудования JSON</a>
+          <a className="pf-btn is-small" href={pl.adaptersExportUrl(ctx.enterpriseId, "production")} target="_blank" rel="noreferrer">Производство JSON</a>
+          <a className="pf-btn is-small" href={pl.adaptersExportUrl(ctx.enterpriseId, "expense")} target="_blank" rel="noreferrer">Расходы JSON</a>
+        </div>
         <div className="pf-scenario-grid">
           {(data?.items || []).map((item: any) => (
             <button key={item.id} type="button" className={`pf-scenario-card${selected === item.id ? " is-active" : ""}`} onClick={() => { setSelected(item.id); setPreview(null); }} title={item.description}>
@@ -385,7 +402,7 @@ export function AdaptersPanel({ ctx }: { ctx: PlatformCtx }) {
           <label className="pf-field"><span>Файл источника</span><input type="file" accept=".csv,.json,.xlsx" onChange={(event) => { setFile(event.target.files?.[0] || null); setPreview(null); }} /></label>
           <div className="pf-actions"><button type="button" className="pf-btn" disabled={busyState} onClick={() => void runPreview()}>Предпросмотр адаптера</button><button type="button" className="pf-btn is-primary" disabled={busyState || !preview} onClick={() => void runApply()}>Подтвердить импорт</button></div>
         </div>
-        {preview ? <><p className="pf-muted">{preview.explanation} · строк: {preview.total_rows}</p><div className="pf-table-wrap"><table className="pf-table"><thead><tr><th>Колонка источника</th><th>Поле KARDON</th><th>Пример</th></tr></thead><tbody>{preview.columns.map((col: string) => <tr key={col}><td>{col}</td><td><select value={mapping[col] || ""} onChange={(event) => setMapping({ ...mapping, [col]: event.target.value })}><option value="">—</option>{Object.keys(preview.field_labels || {}).map((field) => <option key={field} value={field}>{preview.field_labels[field]}</option>)}</select></td><td>{String(preview.preview?.[0]?.[col] ?? "")}</td></tr>)}</tbody></table></div></> : null}
+        {preview ? <><p className="pf-muted">{preview.explanation} · строк: {preview.total_rows}{preview.validation ? ` · корректных: ${preview.validation.valid_rows} · ошибок: ${preview.validation.error_count} · дублей существующих: ${preview.validation.duplicates_existing}` : ""}</p>{preview.validation?.error_count ? <Notice tone="error">{(preview.validation.errors || []).slice(0, 3).map((e: any) => `строка ${e.row}: ${e.message}`).join("; ")}</Notice> : null}<div className="pf-table-wrap"><table className="pf-table"><thead><tr><th>Колонка источника</th><th>Поле KARDON</th><th>Пример</th></tr></thead><tbody>{preview.columns.map((col: string) => <tr key={col}><td>{col}</td><td><select value={mapping[col] || ""} onChange={(event) => setMapping({ ...mapping, [col]: event.target.value })}><option value="">—</option>{Object.keys(preview.field_labels || {}).map((field) => <option key={field} value={field}>{preview.field_labels[field]}</option>)}</select></td><td>{String(preview.preview?.[0]?.[col] ?? "")}</td></tr>)}</tbody></table></div></> : null}
         {notice ? <Notice tone="ok" onClose={() => setNotice("")}>{notice}</Notice> : null}
         {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
       </section>

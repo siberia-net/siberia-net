@@ -784,3 +784,38 @@ def users_update(user_id: str, body: dict[str, Any] = Body(default_factory=dict)
 @router.delete("/users/{user_id}")
 def users_delete(user_id: str, actor: str = Query(default="")) -> dict[str, Any]:
     return _wrap(lambda: users.delete_user(user_id, actor))
+
+
+# ------------------------------------------------- KARDON Foundation endpoints
+
+
+@router.get("/enterprise/passport")
+def enterprise_passport(enterprise_id: str = Query(...)) -> dict[str, Any]:
+    return _wrap(lambda: gen.enterprise_passport(enterprise_id))
+
+
+@router.get("/reports/enterprise-passport.pdf")
+def report_enterprise_passport(enterprise_id: str = Query(...)) -> Response:
+    def run():
+        pdf = gen.enterprise_passport_pdf(enterprise_id)
+        return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="kardon-enterprise-passport.pdf"'})
+    return _wrap(run)
+
+
+@router.get("/knowledge/entity-links")
+def entity_links(enterprise_id: str = Query(...)) -> dict[str, Any]:
+    return _wrap(lambda: gen.entity_resolution_candidates(enterprise_id))
+
+
+@router.post("/knowledge/entity-links/confirm")
+def entity_link_confirm(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    enterprise_id = str(body.get("enterprise_id") or "")
+    return _wrap(lambda: gen.confirm_entity_link(enterprise_id, body, str(body.get("actor") or "")))
+
+
+@router.get("/adapters/export")
+def adapters_export(enterprise_id: str = Query(...), entity: str = Query(default="equipment"), format: str = Query(default="json")) -> Response:
+    def run():
+        content, media, filename = adapters.export_normalized(enterprise_id, entity, format)
+        return Response(content=content, media_type=media, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+    return _wrap(run)

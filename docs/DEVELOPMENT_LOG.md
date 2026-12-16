@@ -2,6 +2,15 @@
 
 Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
 
+## 2026-12-16 · KARDON 3.0.0-rc.3 Foundation Edition: паспорт предприятия, entity resolution, память решений, адаптеры
+
+- **Backend:** `platform_genesis.py` — `enterprise_passport`/PDF, `entity_resolution_candidates`, `confirm_entity_link`; таблица `platform_entity_links` и миграции `context_json`/`outcome_json` в `platform_memory_entries`; `platform.py` — контекст/результат решений; `platform_adapters.py` — schema_version/required/units/нормализация/дубли/валидация/экспорт `kardon.normalized/1.0`; `kardon/agro/vision.py` — общий `onnx_providers()` с CPU fallback; API `/enterprise/passport`, `/reports/enterprise-passport.pdf`, `/knowledge/entity-links*`, `/adapters/export`.
+- **Frontend:** ссылки «Паспорт PDF/JSON» в «Хозяйстве»; поля контекста/результата и отображение в карточке памяти; блок подтверждения entity links в «Передаче опыта»; валидация адаптеров и кнопки экспорта нормализованных JSON; дизайн/компоненты v2.0.1 сохранены.
+- **Документация/инструкции:** `docs/FOUNDATION.md`, `docs/INTEGRATION_1C.md`, обновлены `TECH_QA.md`, `ADAPTERS.md`, `AGENTS.md` (правила локального GPU/RTK/DCP/Serena без дублирования инфраструктуры VERITAS).
+- **Сборка:** `KARDON_3.0.0-rc.3_x64-full-setup.exe` — 452 785 325 байт (431,81 МиБ), SHA-256 `B4A89A36F29E37ABA587CF6B34D960790DAB221CAAE81E43803753CEB1D8D3B6`; GitHub Release не публиковался.
+- **Проверки:** pytest 226 passed (+4 `test_foundation_api.py`), ruff/tsc чисто; frozen sidecar финального установщика (health 3.0.0-rc.3, entity links/confirm, память решений, адаптер+экспорт, паспорт JSON/PDF, UI, CPU-диагностика «Томат»); чистая установка 2118 файлов / 384 502 059 байт, удаление код 0; v1.5.2 не изменена (SHA-256 `2856C62C…32EEF`, 5565 файлов), ярлыки/Uninstall восстановлены.
+- **Ограничения:** общий GPU-сервис на момент проверки не выполнял вычисления на RTX 3050 (`ollama ps` пуст, ~1,2 ГБ VRAM, 3% GPU); ремонт поручен VERITAS, KARDON не дублирует инфраструктуру и GPU-инференс не заявляется. Реальная 1С, Docker, физический BOX, полевая валидация — прежние ограничения; Authenticode/updater-ключ отсутствуют.
+
 ## 2026-12-16 · KARDON 3.0.0-rc.2 Genesis Edition: Knowledge Core, реальный PostgreSQL, адаптеры и восстановление визуала v2.0.1
 
 - **Backend:** новый `kardon/core/platform_genesis.py` (глобальный поиск, контекстная хронология, передача опыта PDF, экономика участков и чувствительность, дубликаты, пакетный импорт/отмена, backup verify/restore в новое предприятие, Farm Archive ZIP, демо-сценарии); `kardon/core/platform_users.py` (роли, scrypt, сессии, middleware в `server.py`); `kardon/core/platform_adapters.py` (контракт информационных адаптеров); расширены `platform.py` (новые таблицы/миграции, профили, русский FTS PostgreSQL, экономика, backup manifest) и `platform_integrations.py` (предпросмотр миграции без перезаписи, профили 1С, маппинг, частичный повтор, выборочная выгрузка); API `/api/platform/*`.

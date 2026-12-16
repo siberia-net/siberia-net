@@ -151,6 +151,7 @@ def restore_backup_new_enterprise(name: str, new_name: str = "", source_enterpri
         ("platform_memory_history", "mhs"), ("platform_documents", "pdoc"), ("platform_notifications", "ntf"),
         ("platform_table_imports", "imp"), ("platform_exchange_journal", "exj"), ("platform_exchange_profiles", "xpr"),
         ("platform_import_jobs", "impj"), ("platform_1c_stand", "st1"), ("platform_demo_ops", "dop"),
+        ("platform_entity_links", "elnk"),
     ]
     counts: dict[str, int] = {}
     with pf.get_db() as (db, mode):
@@ -964,3 +965,171 @@ def seed_demo_scenario(scenario: str = "mixed", *, force: bool = False) -> dict[
         ent = pf.get_enterprise(eid) or ent
     log_event(eid, "demo", "info", "Создано учебное хозяйство", f"Сценарий: {DEMO_SCENARIOS[scenario]['label']}")
     return {"enterprise_id": eid, "seeded": True, "scenario": scenario, "profile": profile}
+
+# ------------------------------------------------------- Foundation: passport
+
+
+def enterprise_passport(enterprise_id: str) -> dict[str, Any]:
+    """Digital enterprise passport generated only from stored records."""
+    from kardon.version import __version__
+
+    overview = pf.enterprise_overview(enterprise_id)
+    ent = overview["enterprise"]
+    docs = pf.list_documents(enterprise_id)
+    memory = pf.list_memory(enterprise_id, status="all", limit=1000)["items"]
+    events = list_events(enterprise_id, limit=200)["items"]
+    economics = compare_parcels(enterprise_id)
+    memory_kinds: dict[str, int] = {}
+    for item in memory:
+        key = str(item.get("kind") or "other")
+        memory_kinds[key] = memory_kinds.get(key, 0) + 1
+    equipment = overview["equipment"]
+    states = overview["equipment_state_counts"]
+    maintenance_total = 0.0
+    with pf.get_db() as (db, mode):
+        for row in pf._q(db, "SELECT m.cost FROM platform_maintenance m JOIN platform_equipment e ON e.id = m.equipment_id WHERE e.enterprise_id = ?", (enterprise_id,)):
+            maintenance_total += pf._num(row.get("cost"))
+        records = pf._q(db, "SELECT kind, COUNT(*) AS c, COALESCE(SUM(quantity),0) AS qty, COALESCE(SUM(value_rub),0) AS val FROM platform_production_records WHERE enterprise_id = ? GROUP BY kind", (enterprise_id,))
+    return {
+        "schema": "kardon.enterprise-passport/1.0",
+        "version": __version__,
+        "generated_at": _now(),
+        "source": "Сформирован автоматически из сохранённых записей KARDON; ручной ввод не требуется.",
+        "enterprise": {k: ent.get(k) for k in ("id", "name", "description", "region", "profile", "is_demo", "created_at")},
+        "profile": pf.profile_info(str(ent.get("profile") or "mixed")),
+        "departments": overview["departments"],
+        "land": {
+            "fields_count": len(overview["fields"]), "fields_area_ha": round(sum(float(f.get("area_ha") or 0) for f in overview["fields"]), 2),
+            "parcels_count": len(overview["parcels"]),
+            "parcels": [{"id": p["id"], "name": p["name"], "area_ha": p.get("area_ha"), "status": p.get("status"), "missing_count": len(p.get("missing") or [])} for p in overview["parcels"]],
+            "economics": economics,
+        },
+        "equipment": {"count": len(equipment), "states": states, "items": [{"id": e["id"], "name": e["name"], "category": e.get("category"), "inventory_no": e.get("inventory_no"), "health_state": e.get("health_state"), "health_label": e.get("health_label")} for e in equipment], "maintenance_cost_rub": round(maintenance_total, 2)},
+        "production": {"records_total": sum(int(r["c"]) for r in records), "by_kind": [{"kind": r["kind"], "count": int(r["c"]), "quantity": float(r["qty"]), "value_rub": float(r["val"])} for r in records], "expenses": overview["expenses"]},
+        "documents": {"count": len(docs), "items": [{"id": d["id"], "title": d["title"], "doc_date": d.get("doc_date"), "source": d.get("source"), "engine": d.get("engine")} for d in docs[:50]]},
+        "knowledge": {"memory_total": len(memory), "by_kind": memory_kinds, "active": sum(1 for m in memory if m.get("status") == "active"), "archived": sum(1 for m in memory if m.get("status") == "archived"), "recent": [{"id": m["id"], "title": m["title"], "kind": m.get("kind"), "observed_at": m.get("observed_at"), "author": m.get("author")} for m in memory[:20]]},
+        "history": {"events_total": len(events), "recent": events[:30]},
+        "limitations": "Паспорт отражает только сохранённые сведения предприятия; учебные/демо-данные помечены is_demo и не являются фактическими показателями хозяйства.",
+    }
+
+
+def enterprise_passport_pdf(enterprise_id: str) -> bytes:
+    data = enterprise_passport(enterprise_id)
+    ent = data["enterprise"]
+    land = data["land"]
+    exp = data["production"]["expenses"]
+    econ = land["economics"]
+    sections: list[tuple[str, list[str]]] = [
+        ("Основные сведения", [f"{ent.get('name')} · {ent.get('region') or 'регион не указан'} · профиль: {data['profile'].get('label')}", str(ent.get("description") or ""), f"Учебное предприятие: {'да' if ent.get('is_demo') else 'нет'} · создано {ent.get('created_at')}"]),
+        ("Подразделения", [f"{d['name']} · {d['kind']} · руководитель: {d.get('head') or '—'}" for d in data["departments"]] or ["Подразделения не добавлены."]),
+        ("Земля", [f"Полей: {land['fields_count']} на {land['fields_area_ha']} га; участков: {land['parcels_count']}"] + [f"{p['name']} · {p['area_ha']} га · {p['status']} · недостающих сведений: {p['missing_count']}" for p in land["parcels"]] + [f"Экономика участков: {econ.get('count', 0)} расчёт(ов) по введённым допущениям."]),
+        ("Оборудование", [f"Всего: {data['equipment']['count']} · расходы на обслуживание: {data['equipment']['maintenance_cost_rub']:,.2f} ₽".replace(",", " ")] + [f"{e['name']} · {e.get('category')} · {e.get('inventory_no') or '—'} · {e.get('health_label')}" for e in data["equipment"]["items"]] or ["Оборудование не учтено."]),
+        ("Производство и экономика", [f"Записей по видам: {len(data['production']['by_kind'])}; расходы: {exp.get('total', 0):,.2f} ₽".replace(",", " ")] + [f"{k}: {v:,.2f} ₽".replace(",", " ") for k, v in (exp.get("by_category") or {}).items()]),
+        ("Документы", [f"Всего: {data['documents']['count']}"] + [f"{d.get('doc_date') or '—'} · {d['title']} · {d.get('source') or ''}" for d in data["documents"]["items"][:20]]),
+        ("Корпоративная память", [f"Всего записей: {data['knowledge']['memory_total']} · активных: {data['knowledge']['active']} · архив: {data['knowledge']['archived']}", "По типам: " + ", ".join(f"{k}={v}" for k, v in data["knowledge"]["by_kind"].items())] + [f"{m.get('observed_at') or ''} · {m.get('kind')}: {m['title']}" for m in data["knowledge"]["recent"][:12]]),
+        ("История изменений", [f"Событий: {data['history']['events_total']}"] + [f"{e.get('created_at')} · {e.get('title')} · {e.get('detail') or ''}" for e in data["history"]["recent"][:12]]),
+        ("Ограничения", [data["limitations"]]),
+    ]
+    return pf.build_platform_pdf(f"Цифровой паспорт предприятия: {ent.get('name')}", f"KARDON {data['version']} · сформирован автоматически {data['generated_at']}", sections)
+
+
+# ------------------------------------------- Foundation: entity resolution
+
+
+def _entity_key(text: str) -> str:
+    value = str(text or "").lower().replace("ё", "е")
+    value = re.sub(r"[«»\"'„“”]", "", value)
+    value = re.sub(r"№", " ", value)
+    tokens = [tok for tok in re.findall(r"[a-zа-я0-9]+", value) if tok not in {"поле", "участок", "земельный", "отделение", "массив", "им", "имени", "the", "field"}]
+    digits = [tok.lstrip("0") or "0" for tok in tokens if tok.isdigit()]
+    words = sorted(tok for tok in tokens if not tok.isdigit())
+    return " ".join(words + sorted(digits))
+
+
+def _similarity(a: str, b: str) -> float:
+    import difflib
+
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    return round(difflib.SequenceMatcher(None, a, b).ratio(), 3)
+
+
+def _load_entity_links(db: Any, enterprise_id: str) -> list[dict[str, Any]]:
+    return pf._q(db, "SELECT * FROM platform_entity_links WHERE enterprise_id = ? ORDER BY created_at DESC", (enterprise_id,))
+
+
+def entity_resolution_candidates(enterprise_id: str) -> dict[str, Any]:
+    """Suggest possible same-object name variants; never merges automatically."""
+    items: list[dict[str, Any]] = []
+    for f in pf.list_fields(enterprise_id):
+        items.append({"type": "field", "id": f["id"], "name": f["name"], "crop": f.get("crop") or ""})
+    for p in pf.list_parcels(enterprise_id):
+        items.append({"type": "parcel", "id": p["id"], "name": p["name"], "status": p.get("status") or ""})
+    for e in pf.list_equipment(enterprise_id):
+        items.append({"type": "equipment", "id": e["id"], "name": e["name"], "inventory_no": e.get("inventory_no") or ""})
+    for d in pf.list_departments(enterprise_id):
+        items.append({"type": "department", "id": d["id"], "name": d["name"], "kind": d.get("kind") or ""})
+    with pf.get_db() as (db, mode):
+        confirmed = _load_entity_links(db, enterprise_id)
+    confirmed_keys = {frozenset([(c["source_type"], c["source_id"]), (c["target_type"], c["target_id"])]) for c in confirmed}
+    candidates: list[dict[str, Any]] = []
+    for i in range(len(items)):
+        a = items[i]
+        ka = _entity_key(a["name"])
+        if not ka:
+            continue
+        for j in range(i + 1, len(items)):
+            b = items[j]
+            kb = _entity_key(b["name"])
+            if not kb:
+                continue
+            score = _similarity(ka, kb)
+            same_type = a["type"] == b["type"]
+            strong_cross = {a["type"], b["type"]} == {"field", "parcel"} and (ka in kb or kb in ka or score >= 0.82)
+            if score < 0.72 and not strong_cross:
+                continue
+            pair = frozenset([(a["type"], a["id"]), (b["type"], b["id"])])
+            candidates.append({
+                "source": {"type": a["type"], "id": a["id"], "name": a["name"]},
+                "target": {"type": b["type"], "id": b["id"], "name": b["name"]},
+                "normalized": [ka, kb],
+                "score": max(score, 0.9 if strong_cross else score),
+                "reason": "Совпадение нормализованных названий" if ka == kb else ("Возможное старое/новое название или поле-участок" if strong_cross else "Похожие названия"),
+                "same_type": same_type,
+                "already_confirmed": pair in confirmed_keys,
+                "requires_confirmation": True,
+            })
+    candidates.sort(key=lambda x: (x["already_confirmed"], x["score"]), reverse=True)
+    return {
+        "schema": "kardon.entity-links/1.0",
+        "items": candidates[:100],
+        "count": len(candidates),
+        "confirmed": confirmed,
+        "note": "Автоматического объединения нет. Исходные названия сохраняются; пользователь подтверждает возможную связь, после чего она фиксируется в истории связей.",
+    }
+
+
+def confirm_entity_link(enterprise_id: str, payload: dict[str, Any], actor: str = "") -> dict[str, Any]:
+    source_type = str(payload.get("source_type") or "").strip()
+    source_id = str(payload.get("source_id") or "").strip()
+    target_type = str(payload.get("target_type") or "").strip()
+    target_id = str(payload.get("target_id") or "").strip()
+    if not all([source_type, source_id, target_type, target_id]):
+        raise ValueError("Укажите source/target type и id.")
+    if (source_type, source_id) == (target_type, target_id):
+        raise ValueError("Нельзя связать объект сам с собой.")
+    allowed = {"field", "parcel", "equipment", "department"}
+    if source_type not in allowed or target_type not in allowed:
+        raise ValueError("Тип объекта: field, parcel, equipment, department.")
+    link_id = pf._new_id("elnk")
+    with pf.get_db() as (db, mode):
+        pf._require_enterprise(db, enterprise_id)
+        existing = pf._q(db, "SELECT id FROM platform_entity_links WHERE enterprise_id = ? AND source_type = ? AND source_id = ? AND target_type = ? AND target_id = ?", (enterprise_id, source_type, source_id, target_type, target_id))
+        if existing:
+            link_id = existing[0]["id"]
+        else:
+            pf._x(db, "INSERT INTO platform_entity_links (id, enterprise_id, source_type, source_id, target_type, target_id, status, note, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (link_id, enterprise_id, source_type, source_id, target_type, target_id, "confirmed", str(payload.get("note") or "")[:1000], (actor or str(payload.get("actor") or ""))[:160], _now()))
+    log_event(enterprise_id, "knowledge", "info", "Подтверждена возможная связь объектов", f"{source_type}:{source_id} ↔ {target_type}:{target_id}", actor)
+    return {"ok": True, "id": link_id, "source_type": source_type, "source_id": source_id, "target_type": target_type, "target_id": target_id, "status": "confirmed", "note": "Связь сохранена; исходные записи и названия не изменены."}

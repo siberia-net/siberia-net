@@ -4,6 +4,15 @@
 
 ## Текущая сборка
 
+- **KARDON 3.0.0-rc.3 Foundation Edition** — локальный кандидат (собран 2026-12-16, на GitHub **не опубликован**).
+  Установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_3.0.0-rc.3_x64-full-setup.exe`
+  (**452 785 325 байт, 431,81 МиБ**, SHA-256 `B4A89A36F29E37ABA587CF6B34D960790DAB221CAAE81E43803753CEB1D8D3B6`).
+  Добавлено: цифровой паспорт предприятия JSON/PDF, entity resolution с подтверждением пользователем, память
+  решений (контекст/результат), адаптеры Foundation (валидация/единицы/нормализация/экспорт), опциональный
+  GPU-провайдер в `kardon/agro/vision.py` с CPU fallback, документация FOUNDATION/INTEGRATION_1C, правила в AGENTS.md.
+  Проверки: pytest 226 passed, ruff/tsc чисто, frozen sidecar финального установщика, чистая установка 2118 файлов /
+  384 502 059 байт, удаление код 0; v1.5.2 не изменена. Ограничения: GPU-эмбеддинги ждут VERITAS (ollama ps пуст,
+  CPU fallback), реальная 1С/Docker/физический BOX — прежние; Authenticode отсутствует.
 - **KARDON 3.0.0-rc.2 Genesis Edition** — локальный кандидат (собран 2026-12-16, на GitHub **не опубликован**).
   Установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_3.0.0-rc.2_x64-full-setup.exe`
   (**452 750 819 байт, 431,78 МиБ**, SHA-256 `A63375566F2A4A2C042E0335AF0C1C34D9C186AC883B315FB0B3B1DC6B42809D`).

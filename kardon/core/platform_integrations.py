@@ -45,6 +45,7 @@ PLATFORM_TABLES = [
     "platform_system_events",
     "platform_exchange_profiles",
     "platform_import_jobs",
+    "platform_entity_links",
 ]
 
 ONE_C_ENTITIES: dict[str, dict[str, str]] = {
