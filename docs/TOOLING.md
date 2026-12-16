@@ -9,7 +9,7 @@
 | Vulture | `uvx vulture kardon --min-confidence 80` | мёртвый Python-код | чисто |
 | Knip | `cd frontend; npx knip --reporter compact` | неиспользуемые файлы, экспорты, зависимости | чисто (`frontend/knip.json` игнорирует `public/sw.js`, который регистрируется в `main.tsx`) |
 | jscpd | `npx jscpd frontend/src kardon --min-lines 30 --min-tokens 220` | точные дубликаты | 0 клонов; при пороге 70 токенов — 0,71 % строк (в основном повторяющиеся CSS-объявления и шаблоны) |
-| Playwright | `python tools/probe_*.py`, `tools/probe_responsive.py` | реальные сценарии и адаптивность 320–3840 px | без переполнений и ошибок консоли |
+| Playwright | `python tools/ui_final_audit.py` | реальные сценарии и адаптивность 320–3840 px | без переполнений и ошибок консоли |
 | C++ (MSVC) | `powershell -File native\build.ps1` | сборка `native/bin/kardon_metrics.dll` | собрано, тесты `tests/test_native_metrics.py` |
 
 ## NANOLIZE (NVlabs)
