@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { LocalImagery } from "../../components/LocalImagery";
+import { ParcelEvidence } from "./ParcelEvidence";
 import { ParcelMaterials } from "./ParcelMaterials";
 import { getParcelImagery, type ImageryItem } from "../../lib/api";
 import { friendlyError, formatDate } from "../../lib/format";
@@ -250,7 +251,8 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                 <p>{parcel.description}</p>
                 <p className="pf-muted">История: {parcel.history_notes || "—"}</p>
               </section>
-              <ParcelMaterials parcelId={parcel.id} version={ctx.version} onChanged={() => { parcelLoad.reload(); ctx.bump(); }} />
+              <ParcelEvidence parcel={parcel} onSaved={() => { parcelLoad.reload(); ctx.bump(); }} />
+              <ParcelMaterials parcelId={parcel.id} enterpriseId={ctx.enterpriseId} version={ctx.version} onChanged={() => { parcelLoad.reload(); ctx.bump(); }} />
               <LandGenesisPanel parcel={parcel} ctx={ctx} onChanged={() => { parcelLoad.reload(); ctx.bump(); }} />
               {!ctx.enterprise?.is_demo ? (
                 <section className="pf-panel">
@@ -311,10 +313,9 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                     </div>
                     <div className="pf-grid-2 pf-assets-extra">
                       <div>
-                        <h3>Документы и наблюдения</h3>
-                        {parcel.documents.map((doc) => <div key={doc.id} className="pf-doc-row"><b>{doc.title}</b><small>{doc.doc_date} · {doc.source}</small></div>)}
+                        <h3>Наблюдения участка</h3>
                         {parcel.observations.map((obs) => <div key={obs.id} className="pf-doc-row"><b>{obs.title}</b><small>{formatDate(obs.observed_at)} · {obs.author}</small></div>)}
-                        {!parcel.documents.length && !parcel.observations.length ? <p className="pf-muted">Документы и наблюдения не привязаны.</p> : null}
+                        {!parcel.observations.length ? <p className="pf-muted">Наблюдений по участку нет.</p> : null}
                       </div>
                       <div>
                         <h3>Память об участке</h3>
@@ -328,10 +329,7 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                 <section className="pf-panel">
                   <div className="pf-panel-head"><h2>Участок используется</h2></div>
                   {parcel.fields.length ? <p>Связанные поля: {parcel.fields.map((f) => f.name).join(", ")}</p> : null}
-                  <div className="pf-grid-2">
-                    <div><h3>Документы</h3>{parcel.documents.length ? parcel.documents.map((doc) => <div key={doc.id} className="pf-doc-row"><b>{doc.title}</b><small>{doc.doc_date}</small></div>) : <p className="pf-muted">Документов нет.</p>}</div>
-                    <div><h3>Память</h3>{parcel.memory.length ? parcel.memory.map((entry) => <div key={entry.id} className="pf-memory-card"><KindPill kind={entry.kind} label={entry.kind_label} /><b>{entry.title}</b><p>{entry.body}</p></div>) : <p className="pf-muted">Записей памяти нет.</p>}</div>
-                  </div>
+                  <div><h3>Память</h3>{parcel.memory.length ? parcel.memory.map((entry) => <div key={entry.id} className="pf-memory-card"><KindPill kind={entry.kind} label={entry.kind_label} /><b>{entry.title}</b><p>{entry.body}</p></div>) : <p className="pf-muted">Записей памяти нет.</p>}</div>
                 </section>
               )}
             </>

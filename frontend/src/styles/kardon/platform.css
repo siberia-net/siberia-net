@@ -200,6 +200,10 @@
 .pf-asset figcaption a { color: var(--bone); font-size: 0.73rem; overflow-wrap: anywhere; }
 .pf-asset figcaption small { color: var(--bone-3); font-size: 0.65rem; }
 .pf-assets-extra { margin-top: 0.5rem; }
+.pf-docs-list, .pf-evidence-form { margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid var(--line); min-width: 0; }
+.pf-docs-list h3, .pf-evidence-form h3 { margin: 0 0 0.35rem; }
+.pf-doc-row a { color: var(--pollen); text-decoration: underline; overflow-wrap: anywhere; }
+.pf-evidence-form { display: grid; gap: 0.55rem; }
 
 /* production */
 .pf-diagnosis-grid { display: grid; grid-template-columns: minmax(13rem, 0.8fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }

@@ -136,6 +136,77 @@ def test_parcel_materials_real_upload_link_view_and_unlink():
     assert client.get(f"/api/platform/parcels/{pid}").json()["assets"] == []
     assert client.get(f"/api/terrain/models/{model['id']}/file").status_code == 200
     assert client.delete(f"/api/terrain/models/{model['id']}").status_code == 200
+    doc_upload = client.post(
+        "/api/platform/documents/upload",
+        data={"enterprise_id": eid, "title": "Протокол участка", "source": "пользовательский TXT", "entity_type": "parcel", "entity_id": pid},
+        files={"file": ("parcel-report.txt", "pH 5.4 — учебное измерение".encode("utf-8"), "text/plain")},
+    )
+    assert doc_upload.status_code == 200, doc_upload.text
+    doc = doc_upload.json()
+    assert doc["title"] == "Протокол участка" and "pH 5.4" in doc["ocr_text"]
+    linked_docs = client.get(f"/api/platform/parcels/{pid}/materials").json()
+    assert [item["id"] for item in linked_docs["documents"]] == [doc["id"]]
+    assert any(item["id"] == doc["id"] for item in client.get(f"/api/platform/parcels/{pid}").json()["documents"])
+    doc_file = client.get(f"/api/platform/documents/{doc['id']}/file")
+    assert doc_file.status_code == 200 and "pH 5.4" in doc_file.text
+
+
+def test_parcel_evidence_protocol_missing_corrected_and_pdf():
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    eid = client.post("/api/platform/enterprises", json={"name": "Участок с протоколом", "profile": "crop"}).json()["id"]
+    parcel = client.post(f"/api/platform/parcels?enterprise_id={eid}", json={"name": "Поле №1", "crop": "Пшеница", "area_ha": 2.5}).json()
+    pid = parcel["id"]
+    empty = client.get(f"/api/platform/parcels/{pid}").json()
+    assert empty["soil"] == {} and empty["climate"] == {}
+
+    doc = client.post(
+        "/api/platform/documents/upload",
+        data={"enterprise_id": eid, "title": "Учебный лабораторный протокол № 1", "source": "учебный TXT", "entity_type": "parcel", "entity_id": pid},
+        files={"file": ("protocol.txt", "Учебный протокол № 1\npH KCl 5.4\nФосфор P 45 мг/кг\nАзот N не определялся\n".encode("utf-8"), "text/plain")},
+    )
+    assert doc.status_code == 200 and "pH KCl 5.4" in doc.json()["ocr_text"]
+
+    soil = {
+        "ph_kcl": 5.4,
+        "p_mg_kg": 45,
+        "organic_pct": 3.1,
+        "source": "Учебный лабораторный протокол № 1",
+        "method": "ГОСТ 26483-85 (учебный)",
+        "measured_at": "2026-06-15",
+        "note": "Азот N в протоколе не определялся",
+    }
+    climate = {
+        "avg_temp_c": 18.2,
+        "precipitation_mm_year": 420,
+        "source": "Учебная метеостанция",
+        "measured_at": "2020–2024",
+    }
+    saved = client.patch(f"/api/platform/parcels/{pid}", json={"soil": soil, "climate": climate})
+    assert saved.status_code == 200
+    body = saved.json()
+    assert body["soil"]["ph_kcl"] == 5.4 and "n_mg_kg" not in body["soil"]
+    assert body["soil"].get("confirmed") is not True
+    assert any(item["id"] == doc.json()["id"] for item in client.get(f"/api/platform/parcels/{pid}").json()["documents"])
+
+    pdf = client.get(f"/api/platform/reports/parcel/{pid}.pdf")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    text = " ".join("\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(pdf.content)).pages).split())
+    assert "pH KCl: 5.4" in text and "Фосфор P: 45 мг/кг" in text, text
+    assert "предварительно" in text and "не указано: Влажность, Азот N" in text
+    assert "Азот N: 0" not in text and "Азот N: норма" not in text.lower()
+    assert "почва: Азот N — не указано" in text
+
+    corrected = {**body["soil"], "p_mg_kg": 52, "confirmed": True}
+    patched = client.patch(f"/api/platform/parcels/{pid}", json={"soil": corrected})
+    assert patched.status_code == 200 and patched.json()["soil"]["p_mg_kg"] == 52
+    pdf2 = client.get(f"/api/platform/reports/parcel/{pid}.pdf")
+    text2 = " ".join("\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(pdf2.content)).pages).split())
+    assert "pH KCl: 5.4" in text2 and "Фосфор P: 52 мг/кг" in text2 and "Фосфор P: 45 мг/кг" not in text2
+    assert "подтверждено" in text2 and "не указано: Влажность, Азот N" in text2
+    assert "Все заявленные сведения заполнены" not in text2
 
 
 def test_plant_batch_partial_errors_duplicate_and_field_reports():

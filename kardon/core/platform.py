@@ -2555,12 +2555,62 @@ def build_platform_pdf(title: str, subtitle: str, sections: list[tuple[str, list
     return bytes(pdf.output())
 
 
+PARCEL_SOIL_LABELS = {
+    "ph_kcl": ("pH KCl", ""),
+    "moisture_pct": ("Влажность", "%"),
+    "organic_pct": ("Органическое вещество", "%"),
+    "n_mg_kg": ("Азот N", "мг/кг"),
+    "p_mg_kg": ("Фосфор P", "мг/кг"),
+    "k_mg_kg": ("Калий K", "мг/кг"),
+    "contamination": ("Загрязнение", ""),
+}
+PARCEL_CLIMATE_LABELS = {
+    "avg_temp_c": ("Средняя температура", "°C"),
+    "precipitation_mm_year": ("Осадки", "мм/год"),
+}
+
+
+def parcel_evidence_text(data: dict[str, Any], labels: dict[str, tuple[str, str]]) -> str:
+    """Documentary parcel evidence: state, units, source; no inferred soil rating."""
+    values = []
+    for key, (title, unit) in labels.items():
+        value = data.get(key)
+        if value is None or value == "":
+            continue
+        suffix = f" {unit}" if unit else ""
+        values.append(f"{title}: {value}{suffix}")
+    missing = [title for key, (title, _unit) in labels.items() if data.get(key) is None or data.get(key) == ""]
+    if not values:
+        return "нет данных" + (f" · не указано: {', '.join(missing)}" if missing else "")
+    state = "подтверждено" if data.get("confirmed") else "предварительно"
+    parts = [state, *values]
+    meta = []
+    for key, title in (("source", "источник"), ("method", "метод"), ("measured_at", "дата")):
+        if data.get(key):
+            meta.append(f"{title}: {data[key]}")
+    line = "; ".join(parts)
+    if meta:
+        line += " · " + "; ".join(meta)
+    if missing:
+        line += f" · не указано: {', '.join(missing)}"
+    if data.get("note"):
+        line += f" · примечание: {data['note']}"
+    return line
+
+
 def parcel_report(parcel_id: str) -> bytes:
     parcel = get_parcel(parcel_id)
     if not parcel:
         raise LookupError("Участок не найден.")
     enterprise = get_enterprise(str(parcel["enterprise_id"])) or {}
     costs = parcel.get("cost_assumptions") or {}
+    soil = parcel.get("soil") or {}
+    climate = parcel.get("climate") or {}
+    missing_items = list(parcel.get("missing") or [])
+    for prefix, data, labels in (("почва", soil, PARCEL_SOIL_LABELS), ("климат", climate, PARCEL_CLIMATE_LABELS)):
+        for key, (title, _unit) in labels.items():
+            if key not in data or data.get(key) is None or data.get(key) == "":
+                missing_items.append(f"{prefix}: {title} — не указано (не ноль и не норма)")
     sections = [
         ("Что известно об участке", [
             f"Название: {parcel['name']}",
@@ -2568,10 +2618,10 @@ def parcel_report(parcel_id: str) -> bytes:
             f"Назначение: {parcel.get('purpose') or '—'}",
             f"Описание: {parcel.get('description') or '—'}",
             f"История использования: {parcel.get('history_notes') or '—'}",
-            f"Почвенные сведения: {json.dumps(parcel.get('soil') or {}, ensure_ascii=False)}",
-            f"Климатические сведения: {json.dumps(parcel.get('climate') or {}, ensure_ascii=False)}",
+            f"Почвенные сведения: {parcel_evidence_text(soil, PARCEL_SOIL_LABELS)}",
+            f"Климатические ориентиры: {parcel_evidence_text(climate, PARCEL_CLIMATE_LABELS)}",
         ]),
-        ("Какие сведения отсутствуют", [f"— {item}" for item in (parcel.get("missing") or [])] or ["— Все заявленные сведения заполнены; полнота требует подтверждения обследованием."]),
+        ("Какие сведения отсутствуют", [f"— {item}" for item in missing_items] or ["— Все заявленные сведения заполнены; полнота требует подтверждения обследованием."]),
         ("Предварительные расходы на освоение (учебные допущения)", [f"{key}: {value}" for key, value in costs.items() if key not in {"note", "currency"}] + [f"ИТОГО: {parcel.get('total_cost', 0):,.2f} ₽".replace(",", " ")] + ([str(costs.get("note"))] if costs.get("note") else [])),
         ("Ограничения", [
             "Отчёт предварительный: сведения получены из импортированных материалов и ручных записей, а не из полного полевого обследования.",

@@ -147,8 +147,15 @@ function Invoke-DesktopBuild {
   $started = Get-Date
   Invoke-External 'desktop_sidecar' $Pwsh @('-NoProfile', '-File', (Join-Path $Root 'desktop\build_sidecar.ps1')) 2400 $Root @(0) 0
   Invoke-External 'desktop_bundle' $Npm @('run', 'build') 2700 (Join-Path $Root 'desktop') @(0, 1) 0
-  $installer = Join-Path $Root 'desktop\src-tauri\target\release\bundle\nsis\KARDON_1.4.1_x64-setup.exe'
-  if (-not (Test-Path $installer)) { throw 'installer missing after build' }
+  $conf = Get-Content (Join-Path $Root 'desktop\src-tauri\tauri.conf.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+  $version = [string]$conf.version
+  $bundleDir = Join-Path $Root 'desktop\src-tauri\target\release\bundle\nsis'
+  $installer = Join-Path $bundleDir "KARDON_${version}_x64-setup.exe"
+  if (-not (Test-Path $installer)) {
+    $latest = Get-ChildItem $bundleDir -Filter 'KARDON_*_x64-setup.exe' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($latest) { $installer = $latest.FullName }
+  }
+  if (-not (Test-Path $installer)) { throw "installer missing after build for version $version" }
   if ((Get-Item $installer).LastWriteTime -lt $started) { throw 'installer was not refreshed' }
   Write-Log "desktop bundle: $([math]::Round((Get-Item $installer).Length / 1MB, 2)) MiB"
 }
