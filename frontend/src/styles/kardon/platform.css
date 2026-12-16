@@ -342,6 +342,7 @@
 .pf-search-trigger kbd { margin-left: auto; font: 0.68rem var(--mono); color: var(--bone-3); border: 1px solid var(--line); padding: 1px 5px; border-radius: var(--r-1); }
 .pf-farm-scene { position: relative; height: 200px; margin-bottom: var(--sp-4); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--ink-2); }
 .pf-farm-scene:not(:has(canvas)) { display: none; }
+.pf-farm-scene .living-field-wrap { z-index: 0; }
 .pf-demo-scenarios { border-color: rgba(227,178,90,.22); }
 .pf-scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); }
 .pf-scenario-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: var(--sp-3); text-align: left; color: var(--bone); background: linear-gradient(145deg, rgba(235,229,217,.035), transparent 70%), var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-2); cursor: pointer; transition: transform .2s ease, border-color .2s ease, background .2s ease; }

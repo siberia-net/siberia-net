@@ -309,8 +309,6 @@ export function LivingField({ compact = false, forcedTier }: { compact?: boolean
       camera.updateProjectionMatrix();
     };
     resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(container);
 
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const onPointer = (event: PointerEvent) => {
@@ -384,6 +382,11 @@ export function LivingField({ compact = false, forcedTier }: { compact?: boolean
       render(delta, clock.elapsedTime);
     };
 
+    const observer = new ResizeObserver(() => {
+      resize();
+      if (reduced && !disposed) render(0, 4.2);
+    });
+    observer.observe(container);
     if (reduced) {
       render(0, 4.2);
     } else {

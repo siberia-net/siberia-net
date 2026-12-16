@@ -22,22 +22,25 @@ PAGES = {
     "land": "/workspace?section=land",
     "memory": "/workspace?section=memory",
     "settings": "/workspace?section=settings",
+    "integrations": "/workspace?section=integrations",
+    "box": "/workspace?section=box",
 }
-SIZES = [(320, 568), (390, 844), (768, 1024), (1280, 720), (1366, 768), (1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160), (5120, 1440)]
-SHOT_SIZES = {("farm", 320), ("farm", 768), ("farm", 1366), ("farm", 2560), ("farm", 3440), ("farm", 5120),
-              ("memory", 320), ("memory", 1366), ("memory", 2560), ("production", 1366), ("equipment", 1366),
-              ("land", 1366), ("settings", 1366), ("settings", 2560)}
+SIZES = [(320, 568), (390, 844), (768, 1024), (1024, 768), (1280, 720), (1366, 768), (1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160), (5120, 1440)]
+SHOT_WIDTHS = {320, 1366, 2560}
 
 
 def audit_page(page, name: str, base: str, out: Path) -> dict:
-    report = {"page": name, "errors": [], "sizes": {}}
-    errors: list[str] = report["errors"]
+    errors: list[str] = []
+    sizes: dict[str, dict] = {}
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.goto(base + PAGES[name], wait_until="domcontentloaded")
+    page.locator(".pf-content .pf-panel, .pf-content h1").first.wait_for()
+    if page.get_by_role("button", name="Закрыть мастер").count():
+        raise RuntimeError("Завершите мастер первого запуска в тестовом профиле")
     for width, height in SIZES:
         page.set_viewport_size({"width": width, "height": height})
-        page.goto(base + PAGES[name], wait_until="load")
-        page.wait_for_timeout(1500 if name in {"land", "farm", "settings"} else 900)
+        page.wait_for_timeout(200)
         metrics = page.evaluate(
             """() => {
               const vw = document.documentElement.clientWidth;
@@ -61,10 +64,10 @@ def audit_page(page, name: str, base: str, out: Path) -> dict:
               };
             }"""
         )
-        report["sizes"][f"{width}x{height}"] = metrics
-        if (name, width) in SHOT_SIZES:
-            page.screenshot(path=str(out / f"{name}-{width}.png"), full_page=False)
-    return report
+        sizes[f"{width}x{height}"] = metrics
+        if width in SHOT_WIDTHS:
+            page.screenshot(path=str(out / f"{name}-{width}.png"), full_page=False, animations="disabled")
+    return {"page": name, "errors": errors, "sizes": sizes}
 
 
 def main() -> int:
@@ -77,25 +80,16 @@ def main() -> int:
     reports = []
     with sync_playwright() as play:
         browser = play.chromium.launch(headless=True, args=["--enable-webgl", "--ignore-gpu-blocklist"])
-        context = browser.new_context(viewport={"width": 1366, "height": 900})
-        page = context.new_page()
-        page.goto(args.base + "/workspace", wait_until="load")
-        page.wait_for_timeout(2600)
-        start = page.get_by_role("button", name="Начать работу")
-        if start.count():
-            start.first.click(force=True)
-            page.wait_for_timeout(900)
+        context = browser.new_context(
+            viewport={"width": 1366, "height": 900}, reduced_motion="reduce", service_workers="block"
+        )
         boot = context.request.get(args.base + "/api/platform/boot").json()
-        demo = next((item for item in boot.get("enterprises", []) if item.get("is_demo")), None)
+        demo = next((item for item in boot["enterprises"] if item["is_demo"]), None)
         if not demo:
-            page.get_by_role("button", name="Открыть демо-хозяйство").first.click(force=True)
-            page.wait_for_timeout(4500)
-            boot = context.request.get(args.base + "/api/platform/boot").json()
-            demo = next((item for item in boot.get("enterprises", []) if item.get("is_demo")), None)
-        if demo:
-            page.evaluate("(id) => window.localStorage.setItem('kardon:enterprise', id)", demo["id"])
-            page.reload(wait_until="load")
-            page.wait_for_timeout(1800)
+            raise RuntimeError("Сначала откройте учебное хозяйство в тестовом профиле")
+        context.add_init_script(
+            f"localStorage.setItem('kardon:enterprise', {json.dumps(demo['id'])})"
+        )
         for name in PAGES:
             page = context.new_page()
             reports.append(audit_page(page, name, args.base, out))
@@ -117,7 +111,7 @@ def main() -> int:
         "issues": bad[:12],
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 0
+    return int(bool(bad))
 
 
 if __name__ == "__main__":
