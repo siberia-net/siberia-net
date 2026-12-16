@@ -106,6 +106,57 @@ def test_plant_diagnosis_evidence_review_and_memory_creation(demo_enterprise):
     assert client.post(f"/api/platform/memory/{mid}/restore").status_code == 200
 
 
+def test_plant_batch_partial_errors_duplicate_and_field_reports():
+    eid = client.post("/api/platform/enterprises", json={"name": "Пакетная диагностика", "profile": "crop"}).json()["id"]
+    field = client.post("/api/platform/fields", params={"enterprise_id": eid}, json={"name": "Поле снимков", "crop": "Томат", "area_ha": 2.5}).json()
+    asset = (ROOT / "platform_demo" / "plants" / "plant_field_tomato_early_blight.jpg").read_bytes()
+    files = [
+        ("files", ("leaf.jpg", asset, "image/jpeg")),
+        ("files", ("broken.jpg", b"not-an-image", "image/jpeg")),
+        ("files", ("empty.jpg", b"", "image/jpeg")),
+    ]
+    batch = client.post(
+        "/api/platform/plants/diagnose-batch",
+        data={"enterprise_id": eid, "field_id": field["id"], "observed_at": "2026-06-18", "author": "Тест"},
+        files=files,
+    )
+    assert batch.status_code == 200, batch.text
+    data = batch.json()
+    assert data["total"] == 3 and data["created"] == 1 and data["errors"] == 2 and data["duplicates"] == 0
+    ok_item = next(item for item in data["items"] if item["ok"])
+    obs = ok_item["observation"]
+    assert ok_item["duplicate"] is False and obs["field_id"] == field["id"]
+    assert obs["payload"]["model"] and len(obs["payload"]["image_sha256"]) == 64
+    assert obs["image_url"].endswith(f"/observations/{obs['id']}/image")
+
+    repeated = client.post(
+        "/api/platform/plants/diagnose-batch",
+        data={"enterprise_id": eid, "field_id": field["id"], "observed_at": "2026-06-18", "author": "Тест"},
+        files=[("files", ("leaf-again.jpg", asset, "image/jpeg"))],
+    )
+    assert repeated.status_code == 200, repeated.text
+    again = repeated.json()
+    assert again["created"] == 0 and again["duplicates"] == 1 and again["errors"] == 0
+    assert again["items"][0]["observation"]["id"] == obs["id"]
+
+    review = client.post(
+        f"/api/platform/observations/{obs['id']}/review",
+        json={"action": "correct", "crop": "Томат", "disease": "Проверено специалистом", "reviewer": "Тест"},
+    )
+    assert review.status_code == 200 and review.json()["review_status"] == "corrected"
+    detail = client.get(f"/api/platform/fields/{field['id']}").json()
+    saved = next(item for item in detail["observations"] if item["id"] == obs["id"])
+    assert saved["review_status"] == "corrected" and saved["source"] == "diagnose"
+    assert saved["payload"]["review"]["corrected"]["disease"] == "Проверено специалистом"
+
+    pdf = client.get(f"/api/platform/reports/field/{field['id']}.pdf")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    csv_data = client.get(f"/api/platform/reports/field/{field['id']}.csv")
+    assert csv_data.status_code == 200 and "text/csv" in csv_data.headers["content-type"]
+    text = csv_data.content.decode("utf-8-sig")
+    assert obs["id"] in text and "corrected" in text and "Проверено специалистом" in text and obs["payload"]["model"] in text
+
+
 def test_csv_import_mapping_1c_stand_and_box_status(demo_enterprise):
     eid = demo_enterprise
     csv_data = "external_id;name;category;manufacturer;inventory_no\nCSV-1;Учебный культиватор;ground_machinery;Завод;INV-CSV-1\nCSV-2;Учебный датчик;stationary_sensor;Завод;INV-CSV-2\n"

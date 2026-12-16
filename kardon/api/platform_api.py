@@ -489,6 +489,21 @@ async def plants_diagnose(
     return _wrap(lambda: pf.diagnose_plant_file(enterprise_id, {"field_id": field_id, "department_id": department_id, "observed_at": observed_at, "author": author, "model": model}, filename=file.filename or "leaf.jpg", content=content))
 
 
+@router.post("/plants/diagnose-batch")
+async def plants_diagnose_batch(
+    files: list[UploadFile] = File(...),
+    enterprise_id: str = Form(...),
+    field_id: str = Form(default=""),
+    department_id: str = Form(default=""),
+    observed_at: str = Form(default=""),
+    author: str = Form(default=""),
+    model: str = Form(default=""),
+) -> dict[str, Any]:
+    payload = {"field_id": field_id, "department_id": department_id, "observed_at": observed_at, "author": author, "model": model}
+    entries = [{"filename": item.filename or "leaf.jpg", "content": await item.read()} for item in files]
+    return _wrap(lambda: pf.diagnose_plant_batch(enterprise_id, payload, entries))
+
+
 @router.get("/demo-asset/{path:path}")
 def demo_asset(path: str) -> FileResponse:
     def run():
@@ -563,6 +578,11 @@ def report_enterprise(enterprise_id: str = Query(...)) -> Response:
 @router.get("/reports/field/{field_id}.pdf")
 def report_field(field_id: str) -> Response:
     return _wrap(lambda: Response(content=pf.field_report(field_id), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="kardon-field-{field_id}.pdf"'}))
+
+
+@router.get("/reports/field/{field_id}.csv")
+def report_field_csv(field_id: str) -> Response:
+    return _wrap(lambda: Response(content=pf.field_observations_csv(field_id), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="kardon-field-{field_id}.csv"'}))
 
 
 @router.get("/reports/parcel/{parcel_id}.pdf")

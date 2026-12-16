@@ -1696,7 +1696,9 @@ def create_production_record(enterprise_id: str, payload: dict[str, Any]) -> dic
 
 def _public_observation(row: dict[str, Any]) -> dict[str, Any]:
     item = dict(row)
-    item["payload"] = _json(item.pop("payload_json", None), {})
+    payload = _json(item.pop("payload_json", None), {})
+    item["payload"] = payload
+    item["source"] = str(payload.get("source") or ("diagnose" if item.get("kind") == "plant_diagnosis" else "observation"))
     if item.get("image_path"):
         item["image_url"] = f"/api/platform/observations/{item['id']}/image"
     return item
@@ -1839,9 +1841,6 @@ def diagnose_plant_file(enterprise_id: str, payload: dict[str, Any], *, filename
         import numpy as np
 
         image = Image.open(io.BytesIO(content)).convert("RGB")
-        result = AgroVisionModel(model_dir / "model.onnx").predict(image)
-        arr = np.asarray(image.resize((256, 256)), dtype=np.float32) / 255.0
-        quality = quality_mod.quality_from_rgb(arr)
     except Exception as exc:  # noqa: BLE001
         raise ValueError(f"Не удалось выполнить диагностику: {exc}") from exc
     sha = sha256_bytes(content)
@@ -1849,8 +1848,27 @@ def diagnose_plant_file(enterprise_id: str, payload: dict[str, Any], *, filename
     if suffix not in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
         suffix = ".jpg"
     dest = media_dir() / f"leaf-{sha[:16]}{suffix}"
+    field_id = str(payload.get("field_id") or "")
+    with get_db() as (db, mode):
+        existing_rows = _q(
+            db,
+            "SELECT * FROM platform_observations WHERE enterprise_id = ? AND kind = 'plant_diagnosis' AND COALESCE(field_id, '') = ? AND image_path = ? ORDER BY created_at DESC LIMIT 20",
+            (enterprise_id, field_id, str(dest)),
+        )
+        for row in existing_rows:
+            existing_payload = _json(row.get("payload_json"), {})
+            if str(existing_payload.get("model") or "") == model_dir.name:
+                duplicate = _public_observation(row)
+                duplicate["duplicate"] = True
+                return duplicate
     if not dest.exists():
         dest.write_bytes(content)
+    try:
+        result = AgroVisionModel(model_dir / "model.onnx").predict(image)
+        arr = np.asarray(image.resize((256, 256)), dtype=np.float32) / 255.0
+        quality = quality_mod.quality_from_rgb(arr)
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError(f"Не удалось выполнить диагностику: {exc}") from exc
     diagnosis = result.as_dict()
     payload_obs = {
         "crop": result.crop,
@@ -1860,9 +1878,11 @@ def diagnose_plant_file(enterprise_id: str, payload: dict[str, Any], *, filename
         "alternatives": diagnosis.get("alternatives") or [],
         "needs_review": result.needs_review,
         "model": result.model,
+        "image_sha256": sha,
         "calibration": diagnosis.get("calibration"),
         "guidance": diagnosis.get("guidance"),
         "quality": quality,
+        "source": "diagnose",
         "specialist_review_required": True,
         "domain": "Полевая диагностика PlantDoc Clean; PlantVillage — только лаборатория. Не диагноз, проверка специалиста обязательна.",
     }
@@ -1870,7 +1890,7 @@ def diagnose_plant_file(enterprise_id: str, payload: dict[str, Any], *, filename
         enterprise_id,
         {
             "department_id": str(payload.get("department_id") or ""),
-            "field_id": str(payload.get("field_id") or ""),
+            "field_id": field_id,
             "kind": "plant_diagnosis",
             "title": f"{result.crop} · {result.disease}",
             "body": "Результат локальной модели диагностики растения. Требуется проверка специалистом.",
@@ -1885,6 +1905,45 @@ def diagnose_plant_file(enterprise_id: str, payload: dict[str, Any], *, filename
     )
     observation["image_url"] = f"/api/platform/observations/{observation['id']}/image"
     return observation
+
+
+def diagnose_plant_batch(enterprise_id: str, payload: dict[str, Any], files: list[dict[str, Any]]) -> dict[str, Any]:
+    """Run real plant inference for several photos with per-file error isolation."""
+    if not files:
+        raise ValueError("Не переданы фотографии растений.")
+    if len(files) > 20:
+        raise ValueError("За один раз можно проверить не более 20 фотографий.")
+    from kardon.agro import models as agro_models
+
+    model_id = str(payload.get("model") or "").strip()
+    if model_id:
+        try:
+            agro_models.select_model(model_id)
+        except ValueError:
+            pass
+    if not (agro_models.model_dir() / "model.onnx").is_file():
+        raise RuntimeError("Модель диагностики растений не установлена.")
+    items: list[dict[str, Any]] = []
+    created = duplicates = errors = 0
+    for entry in files:
+        filename = str(entry.get("filename") or "leaf.jpg")[:300]
+        content = entry.get("content") or b""
+        if not content:
+            errors += 1
+            items.append({"file": filename, "ok": False, "error": "Файл пуст."})
+            continue
+        try:
+            observation = diagnose_plant_file(enterprise_id, payload, filename=filename, content=content)
+            duplicate = bool(observation.pop("duplicate", False))
+            if duplicate:
+                duplicates += 1
+            else:
+                created += 1
+            items.append({"file": filename, "ok": True, "observation": observation, "duplicate": duplicate})
+        except Exception as exc:  # noqa: BLE001
+            errors += 1
+            items.append({"file": filename, "ok": False, "error": str(exc)})
+    return {"items": items, "total": len(files), "created": created, "duplicates": duplicates, "errors": errors}
 
 
 def observation_image(observation_id: str) -> Path | None:
@@ -2379,6 +2438,24 @@ def parcel_report(parcel_id: str) -> bytes:
     )
 
 
+def _observation_report_line(item: dict[str, Any]) -> str:
+    payload = item.get("payload") or {}
+    confidence = payload.get("confidence")
+    confidence_text = f"{round(float(confidence) * 100)}%" if isinstance(confidence, (int, float)) else "—"
+    review = payload.get("review") or {}
+    corrected = review.get("corrected") if isinstance(review, dict) else None
+    status = str(item.get("review_status") or "pending")
+    if isinstance(corrected, dict) and corrected:
+        status += f"; исправлено: {corrected.get('crop', '')} · {corrected.get('disease', '')}"
+    reviewer = item.get("reviewer") or "—"
+    source = "локальная модель" if item.get("source") in {"diagnose", "model", ""} else str(item.get("source"))
+    return (
+        f"#{item.get('id')} · {item.get('observed_at')} · {item.get('title')}"
+        f" · уверенность: {confidence_text} · модель: {payload.get('model') or '—'}"
+        f" · источник: {source} · проверка: {status} ({reviewer})"
+    )
+
+
 def field_report(field_id: str) -> bytes:
     field = get_field(field_id)
     if not field:
@@ -2391,12 +2468,38 @@ def field_report(field_id: str) -> bytes:
             f"Почва: {field.get('soil') or '—'}",
             f"Примечание: {field.get('notes') or '—'}",
         ]),
-        ("Наблюдения растений", [f"{item.get('observed_at')} · {item.get('title')} · статус проверки: {item.get('review_status')}" for item in (field.get("observations") or [])[:20]] or ["Наблюдений пока нет."]),
+        ("Наблюдения растений", [_observation_report_line(item) for item in (field.get("observations") or [])[:20]] or ["Наблюдений пока нет."]),
         ("Корпоративная память", [f"{item.get('observed_at')} · {item.get('kind_label')}: {item.get('title')} — {item.get('body')[:160]}" for item in (field.get("memory") or [])[:20]] or ["Записей памяти пока нет."]),
         ("Документы", [f"{item.get('doc_date')} · {item.get('title')}" for item in (field.get("documents") or [])[:20]] or ["Документы не привязаны."]),
         ("Ограничения", ["Отчёт содержит импортированные и учебные сведения; результат модели — предположение, проверка специалистом обязательна."]),
     ]
     return build_platform_pdf(f"Паспорт поля: {field['name']}", f"{enterprise.get('name', '')} · KARDON 3.0", sections)
+
+
+def field_observations_csv(field_id: str) -> bytes:
+    field = get_field(field_id)
+    if not field:
+        raise LookupError("Поле не найдено.")
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow([
+        "id", "field_id", "observed_at", "kind", "title", "crop", "disease",
+        "confidence", "model", "source", "review_status", "reviewer", "review_note",
+        "corrected_crop", "corrected_disease", "image_sha256",
+    ])
+    for item in field.get("observations") or []:
+        payload = item.get("payload") or {}
+        review = payload.get("review") or {}
+        corrected = review.get("corrected") if isinstance(review, dict) else {}
+        writer.writerow([
+            item.get("id"), field_id, item.get("observed_at"), item.get("kind"), item.get("title"),
+            payload.get("crop") or "", payload.get("disease") or "", payload.get("confidence") or "",
+            payload.get("model") or "", item.get("source") or "", item.get("review_status") or "",
+            item.get("reviewer") or "", item.get("review_note") or "",
+            (corrected or {}).get("crop", ""), (corrected or {}).get("disease", ""),
+            payload.get("image_sha256") or "",
+        ])
+    return ("\ufeff" + buffer.getvalue()).encode("utf-8")
 
 
 def equipment_report(equipment_id: str) -> bytes:

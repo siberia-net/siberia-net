@@ -191,6 +191,7 @@ export type Observation = {
   review_status: string;
   reviewer?: string;
   review_note?: string;
+  source?: string;
   image_url?: string;
 };
 export type Overview = {
@@ -395,6 +396,19 @@ export const pl = {
     for (const [key, value] of Object.entries(meta)) if (value) form.append(key, value);
     return request<Observation>("/api/platform/plants/diagnose", { method: "POST", body: form });
   },
+  diagnosePlantBatch: (enterpriseId: string, files: File[], meta: { field_id?: string; department_id?: string; observed_at?: string; author?: string; model?: string }) => {
+    const form = new FormData();
+    for (const item of files) form.append("files", item, item.name);
+    form.append("enterprise_id", enterpriseId);
+    for (const [key, value] of Object.entries(meta)) if (value) form.append(key, value);
+    return request<{
+      items: Array<{ file: string; ok: boolean; observation?: Observation; error?: string; duplicate?: boolean }>;
+      total: number;
+      created: number;
+      duplicates: number;
+      errors: number;
+    }>("/api/platform/plants/diagnose-batch", { method: "POST", body: form });
+  },
   demoAssetUrl: (path: string) => `/api/platform/demo-asset/${path.split("/").map(encodeURIComponent).join("/")}`,
   previewTableImport: (enterpriseId: string, entity: string, file: File) => {
     const form = new FormData();
@@ -414,6 +428,7 @@ export const pl = {
   exportUrl: (enterpriseId: string, format = "json") => `/api/platform/export${qs({ enterprise_id: enterpriseId, format })}`,
   reportEnterpriseUrl: (enterpriseId: string) => `/api/platform/reports/enterprise.pdf${qs({ enterprise_id: enterpriseId })}`,
   reportFieldUrl: (id: string) => `/api/platform/reports/field/${id}.pdf`,
+  reportFieldCsvUrl: (id: string) => `/api/platform/reports/field/${id}.csv`,
   reportParcelUrl: (id: string) => `/api/platform/reports/parcel/${id}.pdf`,
   reportEquipmentUrl: (id: string) => `/api/platform/reports/equipment/${id}.pdf`,
   pgStatus: () => request<Record<string, any>>("/api/platform/integrations/postgres"),

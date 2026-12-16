@@ -208,6 +208,10 @@
 .pf-photo-picker button.is-active { border-color: var(--pollen); }
 .pf-photo-picker img { width: 100%; height: 100%; object-fit: cover; }
 .pf-diagnosis-controls { display: flex; flex-direction: column; gap: 0.65rem; min-width: 0; }
+.pf-diagnosis-results { display: grid; gap: 0.2rem; max-height: 15rem; overflow: auto; padding-right: 0.15rem; }
+.pf-observation-row.is-selectable { width: 100%; text-align: left; background: transparent; color: inherit; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.pf-observation-row.is-selectable:hover, .pf-observation-row.is-selectable:focus-visible { background: var(--ink-2); }
+.pf-observation-row.is-selectable.is-active { background: var(--ink-2); box-shadow: inset 2px 0 0 var(--pollen); }
 .pf-diagnosis-result { border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--ink-2); padding: 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; }
 .pf-diagnosis-result h3 { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.02em; }
 .pf-correct-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 0.55rem; align-items: end; padding: 0.6rem; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--ink); }

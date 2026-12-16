@@ -51,6 +51,7 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
   const parcelLoad = useLoad<ParcelDetail | null>(() => effective?.kind === "parcel" ? pl.parcelDetail(effective.id) : Promise.resolve(null), [effective?.kind, effective?.id, ctx.version]);
   const field = fieldLoad.data;
   const parcel = parcelLoad.data;
+  const latestPlantObservation = field ? (field.observations.find((item) => item.review_status === "confirmed" || item.review_status === "corrected") || field.observations[0]) : undefined;
 
   useEffect(() => {
     if (parcel) {
@@ -185,9 +186,20 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                 <section className="pf-panel">
                   <div className="pf-panel-head">
                     <div><span className="pf-eyebrow mono">паспорт поля</span><h2>{field.name}</h2><p className="pf-muted">{field.crop || "культура не указана"} · {field.area_ha} га · {field.soil || "почва не указана"}</p></div>
-                    <div className="pf-actions"><a className="pf-btn is-small" href={pl.reportFieldUrl(field.id)} target="_blank" rel="noreferrer">Паспорт PDF</a></div>
+                    <div className="pf-actions">
+                      <button type="button" className="pf-btn is-primary is-small" onClick={() => ctx.go("production", { item: field.id })}>Добавить фотографии растений</button>
+                      <a className="pf-btn is-small" href={pl.reportFieldUrl(field.id)} target="_blank" rel="noreferrer">Паспорт PDF</a>
+                      <a className="pf-btn is-small" href={pl.reportFieldCsvUrl(field.id)} target="_blank" rel="noreferrer">Наблюдения CSV</a>
+                    </div>
                   </div>
                   <p>{field.notes || "Примечание не заполнено."}</p>
+                  {latestPlantObservation ? (
+                    <div className="pf-memory-card">
+                      <div className="pf-memory-card-top"><KindPill kind="observation" label="Последнее наблюдение растений" /><span className="pf-muted">{formatDate(latestPlantObservation.observed_at)}</span></div>
+                      <b>{latestPlantObservation.title}</b>
+                      <p>{latestPlantObservation.review_status === "confirmed" ? "Подтверждено специалистом" : latestPlantObservation.review_status === "corrected" ? "Исправлено специалистом" : "Ожидает проверки специалистом"} · уверенность {latestPlantObservation.payload?.confidence ? `${Math.round(Number(latestPlantObservation.payload.confidence) * 100)}%` : "—"} · источник {latestPlantObservation.source || "локальная модель"}</p>
+                    </div>
+                  ) : null}
                   <div className="pf-grid-2 pf-memory-hero">
                     <div>
                       <h3>Память поля: что знает предприятие</h3>
@@ -212,10 +224,11 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                           <div>
                             <b>{obs.title}</b>
                             <small>{formatDate(obs.observed_at)} · {obs.author} · {obs.review_status === "confirmed" ? "подтверждено" : obs.review_status === "corrected" ? "исправлено" : "ожидает проверки"}</small>
-                            <span className="pf-muted">Уверенность: {obs.payload?.confidence ? `${Math.round(Number(obs.payload.confidence) * 100)}%` : "—"} · Evidence: {obs.payload?.evidence || obs.evidence_type}</span>
+                            <span className="pf-muted">Уверенность: {obs.payload?.confidence ? `${Math.round(Number(obs.payload.confidence) * 100)}%` : "—"} · источник: {obs.source || "локальная модель"} · Evidence: {obs.payload?.evidence || obs.evidence_type}</span>
+                            {obs.payload?.review?.corrected ? <span className="pf-muted">Исправлено: {obs.payload.review.corrected.crop} · {obs.payload.review.corrected.disease}</span> : null}
                           </div>
                         </div>
-                      )) : <p className="pf-muted">Наблюдений по этому полю пока нет — выполните диагностику растения в разделе «Хозяйство → Производство».</p>}
+                      )) : <p className="pf-muted">Наблюдений по этому полю пока нет — нажмите «Добавить фотографии растений», чтобы привязать снимки к этому полю.</p>}
                     </div>
                   </div>
                 </section>
