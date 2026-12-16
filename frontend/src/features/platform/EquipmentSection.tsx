@@ -201,15 +201,10 @@ export function EquipmentSection({ ctx }: { ctx: PlatformCtx }) {
   return (
     <div className="pf-view">
       <PageHeader
-        meta="KARDON Health · информационные паспорта и техническое состояние"
+        meta="KARDON Health"
         title="Оборудование"
-        description="Единый формат для беспилотников, наземной техники, оборудования животноводства, птицеводства, систем кормления, датчиков и прочей техники. Только учёт, импортированные журналы и обслуживание — без управления физическими аппаратами."
-        actions={
-          <>
-            <button type="button" className="pf-btn" onClick={() => setShowForm((v) => !v)}>+ Оборудование</button>
-            <button type="button" className={`pf-btn${activeTab === "safety" ? " is-primary" : ""}`} onClick={() => setActiveTab("safety")}>Учебный инцидент</button>
-          </>
-        }
+        description="Паспорта, показатели и обслуживание техники. Импортированные журналы и учёт — без управления аппаратами."
+        actions={<button type="button" className="pf-btn is-primary" onClick={() => setShowForm((v) => !v)}>{showForm ? "Закрыть форму" : "+ Оборудование"}</button>}
       />
       {message ? <Notice tone="ok" onClose={() => setMessage("")}>{message}</Notice> : null}
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
@@ -233,8 +228,8 @@ export function EquipmentSection({ ctx }: { ctx: PlatformCtx }) {
       ) : null}
 
       <div className="pf-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={activeTab === "equipment"} className={activeTab === "equipment" ? "is-active" : ""} onClick={() => setActiveTab("equipment")}>Паспорта и KARDON Health</button>
-        <button type="button" role="tab" aria-selected={activeTab === "safety"} className={activeTab === "safety" ? "is-active" : ""} onClick={() => setActiveTab("safety")}>Демонстрация защитного механизма</button>
+        <button type="button" role="tab" aria-selected={activeTab === "equipment"} className={activeTab === "equipment" ? "is-active" : ""} onClick={() => setActiveTab("equipment")}>Паспорта и состояние</button>
+        <button type="button" role="tab" aria-selected={activeTab === "safety"} className={activeTab === "safety" ? "is-active" : ""} onClick={() => setActiveTab("safety")}>Учебный инцидент</button>
       </div>
 
       {activeTab === "safety" ? (

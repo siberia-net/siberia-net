@@ -163,19 +163,14 @@ function ChartExport({
 }) {
   const api = useChartExport(svgRef, name, csv);
   return (
-    <div className="kc-export" role="group" aria-label="Экспорт графика">
-      <button type="button" className="kc-export-btn" onClick={api.downloadPng} disabled={api.busy} title="Скачать PNG в светлой теме для отчёта">
-        PNG
-      </button>
-      <button type="button" className="kc-export-btn" onClick={api.downloadSvg} title="Скачать векторный SVG">
-        SVG
-      </button>
-      {csv ? (
-        <button type="button" className="kc-export-btn" onClick={api.downloadCsv} title="Скачать исходные данные CSV">
-          CSV
-        </button>
-      ) : null}
-    </div>
+    <details className="pf-menu kc-export">
+      <summary className="kc-export-btn" aria-label="Экспорт графика">Экспорт</summary>
+      <div className="pf-menu-list" role="group" aria-label="Форматы экспорта графика">
+        <button type="button" onClick={api.downloadPng} disabled={api.busy}>PNG для отчёта</button>
+        <button type="button" onClick={api.downloadSvg}>SVG векторный</button>
+        {csv ? <button type="button" onClick={api.downloadCsv}>CSV данные</button> : null}
+      </div>
+    </details>
   );
 }
 

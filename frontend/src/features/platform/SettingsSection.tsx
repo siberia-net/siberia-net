@@ -3,9 +3,10 @@ import { friendlyError } from "../../lib/format";
 import { pl, type BoxStatus, type PlantModelInfo } from "../../lib/platformApi";
 import { Notice, PageHeader } from "../shared";
 import { useLoad, type PlatformCtx } from "./common";
-import { BoxOpsPanel, UsersPanel } from "./GenesisPanels";
+import { IntegrationsSection } from "./IntegrationsSection";
+import { BoxOpsPanel, DemoScenarioBar, UsersPanel } from "./GenesisPanels";
 
-type Tab = "enterprise" | "models" | "users" | "box" | "about";
+type Tab = "enterprise" | "integrations" | "models" | "users" | "box";
 
 export function BoxPanel({ ctx }: { ctx: PlatformCtx }) {
   const statusLoad = useLoad<BoxStatus>(() => pl.boxStatus(), [ctx.version]);
@@ -69,8 +70,9 @@ export function BoxPanel({ ctx }: { ctx: PlatformCtx }) {
 }
 
 export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initialTab?: string }) {
-  const [tab, setTab] = useState<Tab>(initialTab === "box" || ctx.section === "box" ? "box" : initialTab === "models" ? "models" : initialTab === "users" ? "users" : initialTab === "about" ? "about" : "enterprise");
-  useEffect(() => { if (ctx.section === "box") setTab("box"); else if (initialTab === "models" || initialTab === "users" || initialTab === "about" || initialTab === "enterprise" || initialTab === "box") setTab(initialTab); }, [initialTab, ctx.section]);
+  const normalizeTab = (value?: string): Tab => value === "box" || ctx.section === "box" ? "box" : value === "integrations" || value === "postgres" || value === "1c" || value === "adapters" || value === "profiles" || value === "format" ? "integrations" : value === "models" ? "models" : value === "users" ? "users" : "enterprise";
+  const [tab, setTab] = useState<Tab>(normalizeTab(initialTab));
+  useEffect(() => { if (initialTab) setTab(normalizeTab(initialTab)); }, [initialTab, ctx.section]);
   const [form, setForm] = useState({ name: "", region: "", description: "", profile: "mixed" });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -97,15 +99,15 @@ export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initial
 
   return (
     <div className="pf-view">
-      <PageHeader meta="Настройки · отдельно от рабочих разделов" title="Настройки" description="Хозяйства, локальные модели растений, KARDON BOX и сведения о системе." />
+      <PageHeader meta="Настройки" title="Настройки" description="Хозяйства, обмен данными, модели и KARDON BOX." />
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
       {notice ? <Notice tone="ok" onClose={() => setNotice("")}>{notice}</Notice> : null}
       <div className="pf-tabs" role="tablist" aria-label="Настройки">
         <button type="button" role="tab" aria-selected={tab === "enterprise"} className={tab === "enterprise" ? "is-active" : ""} onClick={() => setTab("enterprise")}>Хозяйства</button>
-        <button type="button" role="tab" aria-selected={tab === "models"} className={tab === "models" ? "is-active" : ""} onClick={() => setTab("models")}>Модели растений</button>
-        <button type="button" role="tab" aria-selected={tab === "users"} className={tab === "users" ? "is-active" : ""} onClick={() => setTab("users")}>Пользователи</button>
+        <button type="button" role="tab" aria-selected={tab === "integrations"} className={tab === "integrations" ? "is-active" : ""} onClick={() => setTab("integrations")}>Интеграции</button>
+        <button type="button" role="tab" aria-selected={tab === "models"} className={tab === "models" ? "is-active" : ""} onClick={() => setTab("models")}>Модели</button>
         <button type="button" role="tab" aria-selected={tab === "box"} className={tab === "box" ? "is-active" : ""} onClick={() => setTab("box")}>KARDON BOX</button>
-        <button type="button" role="tab" aria-selected={tab === "about"} className={tab === "about" ? "is-active" : ""} onClick={() => setTab("about")}>О системе</button>
+        <button type="button" role="tab" aria-selected={tab === "users"} className={tab === "users" ? "is-active" : ""} onClick={() => setTab("users")}>Доступ</button>
       </div>
       {tab === "enterprise" ? (
         <div className="pf-grid-2">
@@ -136,6 +138,12 @@ export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initial
           </section>
         </div>
       ) : null}
+      {tab === "enterprise" ? (
+        <details className="pf-details pf-demo-details">
+          <summary>Учебные сценарии предприятия</summary>
+          <DemoScenarioBar ctx={ctx} onDone={() => { ctx.reloadBoot(); ctx.bump(); }} />
+        </details>
+      ) : null}
       {tab === "models" ? (
         <section className="pf-panel">
           <div className="pf-panel-head"><h2>Локальная диагностика растений</h2><span className="pf-muted">Только нужные продукту модели; тяжёлые универсальные детекторы исключены из поставки</span></div>
@@ -148,21 +156,14 @@ export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initial
           ) : <p className="pf-muted">Загружаем сведения о моделях…</p>}
         </section>
       ) : null}
+      {tab === "integrations" ? <IntegrationsSection ctx={ctx} embedded /> : null}
       {tab === "users" ? <UsersPanel ctx={ctx} /> : null}
       {tab === "box" ? <><BoxPanel ctx={ctx} /><BoxOpsPanel ctx={ctx} /></> : null}
-      {tab === "about" ? (
-        <section className="pf-panel">
-          <h2>KARDON 3.0 — открытая локальная операционная платформа для сельскохозяйственного предприятия</h2>
-          <p>Одна система — всё хозяйство: единая модель предприятия (подразделения, поля, земельные участки, оборудование, производственные записи, наблюдения, документы, память) и локальные инструменты анализа растений и OCR.</p>
-          <ul className="pf-reasons">
-            <li>Desktop-редакция работает автономно на SQLite; KARDON BOX — та же платформа без обязательной оболочки Tauri.</li>
-            <li>Корпоративный режим PostgreSQL и обмен с 1С доступны в разделе «Интеграции».</li>
-            <li>Анализ одиночных изображений — гражданский, без управления БПЛА и трекинга людей/транспорта.</li>
-            <li>Демонстрационное хозяйство и все синтетические показатели явно помечены.</li>
-          </ul>
-          <p className="pf-muted pf-small">Полная документация: README, docs/ARCHITECTURE.md, docs/FORMATS.md, docs/BOX.md, docs/DEFENSE_GUIDE.md.</p>
-        </section>
-      ) : null}
+      <details className="pf-details pf-about">
+        <summary>О системе KARDON 3.0</summary>
+        <p>Открытая локальная операционная платформа для сельскохозяйственного предприятия: единая модель хозяйства, корпоративная память, локальный анализ растений и OCR. Desktop-редакция работает автономно на SQLite; KARDON BOX — та же платформа без оболочки Tauri.</p>
+        <p className="pf-muted pf-small">Только гражданский офлайн-анализ: без управления БПЛА, полётами и слежения. Демонстрационные данные явно помечены. Документация: README, docs/ARCHITECTURE.md, docs/FORMATS.md, docs/BOX.md.</p>
+      </details>
     </div>
   );
 }

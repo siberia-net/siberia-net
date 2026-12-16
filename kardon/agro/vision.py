@@ -118,6 +118,10 @@ class AgroVisionModel:
         self._classes: list[str] | None = None
         self._calibration: dict[str, Any] | None = None
         self._calibration_file = self.model_path.with_name('calibration.json')
+        self._gpu_model: Any = None
+        self._gpu_device: Any = None
+        self._gpu_checked = False
+        self.last_batch_runtime = 'onnx-cpu'
 
     @property
     def model_name(self) -> str:
@@ -178,9 +182,7 @@ class AgroVisionModel:
         temperature = self.temperature if calibrated else 1.0
         return softmax(np.asarray([logits], dtype=np.float64), temperature)[0]
 
-    def predict(self, image: Image.Image, top_k: int = 3) -> AgroDiagnosis:
-        _session, classes = self._load()
-        raw_probabilities = self.probabilities(image, calibrated=False)
+    def _diagnosis(self, classes: list[str], raw_probabilities: np.ndarray, top_k: int = 3) -> AgroDiagnosis:
         calibration = self._load_calibration()
         probabilities = (
             softmax(np.log(np.clip(raw_probabilities, 1e-12, 1.0))[None, :], self.temperature)[0]
@@ -218,6 +220,78 @@ class AgroVisionModel:
                 confidence, calibrated=calibration is not None, calibration=calibration
             ),
         )
+
+    def predict(self, image: Image.Image, top_k: int = 3) -> AgroDiagnosis:
+        _session, classes = self._load()
+        return self._diagnosis(classes, self.probabilities(image, calibrated=False), top_k)
+
+    def _load_gpu(self) -> Any:
+        """Optional PyTorch CUDA batch path; None means ONNX CPU fallback."""
+        if self._gpu_checked:
+            return self._gpu_model
+        self._gpu_checked = True
+        import os
+
+        if (os.environ.get('KARDON_DEVICE') or os.environ.get('SIBERIA_DEVICE') or '').lower() == 'cpu':
+            return None
+        checkpoint_path = self.model_path.with_name('model.pt')
+        if not checkpoint_path.exists():
+            return None
+        try:
+            import torch
+            from torchvision.models import efficientnet_b0, mobilenet_v3_small
+
+            if not torch.cuda.is_available():
+                return None
+            checkpoint = torch.load(checkpoint_path, map_location='cpu', weights_only=False)
+            architecture = str(checkpoint.get('architecture') or '')
+            classes_path = self.classes_path
+            classes = json.loads(classes_path.read_text(encoding='utf-8')) if classes_path.exists() else []
+            if architecture == 'efficientnet_b0':
+                model = efficientnet_b0(weights=None)
+                model.classifier[1] = torch.nn.Linear(model.classifier[1].in_features, len(classes))
+            elif architecture == 'mobilenet_v3_small':
+                model = mobilenet_v3_small(weights=None)
+                model.classifier[3] = torch.nn.Linear(model.classifier[3].in_features, len(classes))
+            else:
+                return None
+            if list(checkpoint.get('classes') or []) != list(classes):
+                return None
+            model.load_state_dict(checkpoint['state_dict'])
+            model.eval()
+            self._gpu_device = torch.device('cuda')
+            self._gpu_model = model.to(self._gpu_device)
+        except Exception:
+            self._gpu_model = None
+            self._gpu_device = None
+        return self._gpu_model
+
+    def predict_many(self, images: list[Image.Image], top_k: int = 3) -> list[AgroDiagnosis]:
+        """Classify a batch; uses optional torch CUDA for 2+ images else ONNX CPU."""
+        if not images:
+            return []
+        if len(images) >= 2:
+            model = self._load_gpu()
+            if model is not None:
+                try:
+                    import torch
+
+                    _session, classes = self._load()
+                    tensor = torch.from_numpy(
+                        np.concatenate([preprocess(image) for image in images])
+                    ).to(self._gpu_device)
+                    with torch.inference_mode():
+                        logits = model(tensor).float().cpu().numpy()
+                    self.last_batch_runtime = 'torch-cuda-batch'
+                    return [
+                        self._diagnosis(classes, softmax(np.asarray([row], dtype=np.float64), 1.0)[0], top_k)
+                        for row in logits
+                    ]
+                except Exception:
+                    self._gpu_model = None
+                    self._gpu_device = None
+        self.last_batch_runtime = 'onnx-cpu'
+        return [self.predict(image, top_k) for image in images]
 
 
 def main(argv: list[str] | None = None) -> int:

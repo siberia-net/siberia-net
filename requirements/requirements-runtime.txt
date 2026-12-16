@@ -1,0 +1,23 @@
+# KARDON 3.0 compact product runtime (backend, PDF, OCR, PostgreSQL, GIS, plugins).
+# No Streamlit, pandas, OpenCV, torch, transformers or benchmark packages:
+# those belong to development/ML/research environments.
+fastapi>=0.115
+uvicorn>=0.34
+python-multipart>=0.0.20
+pillow>=11
+numpy>=2.0
+onnxruntime>=1.22
+fpdf2>=2.8
+requests>=2.32
+rapidocr-onnxruntime>=1.4,<2
+sqlite-vec>=0.1.6
+cryptography>=43
+psycopg[binary]>=3.2
+openpyxl>=3.1
+pypdf>=5
+pypdfium2>=5
+laspy>=2.5
+lazrs>=0.7
+wasmtime>=40
+psutil>=6
+httpx>=0.28

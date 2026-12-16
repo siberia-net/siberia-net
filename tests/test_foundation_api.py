@@ -97,3 +97,26 @@ def test_decision_memory_provenance_context_and_outcome():
     assert updated.status_code == 200 and updated.json()["outcome"]["status"] == "verified"
     fresh = client.get(f"/api/platform/memory/{mid}").json()
     assert fresh["outcome"]["note"] == "Дренаж проверен осенью" and len(fresh["history"]) >= 2
+
+
+def test_knowledge_insights_reference_real_records():
+    eid = _enterprise("Insights Farm")
+    equipment = client.post("/api/platform/equipment", params={"enterprise_id": eid}, json={"name": "Трактор МТЗ", "category": "tractor"}).json()
+    for title in ("Перегрев гидравлики", "Повторный перегрев гидравлики"):
+        created = client.post(f"/api/platform/equipment/{equipment['id']}/incidents", json={"title": title, "date": "2026-09-01"})
+        assert created.status_code == 200, created.text
+    parcel = client.post("/api/platform/parcels", params={"enterprise_id": eid}, json={"name": "Заливной луг", "area_ha": 12, "purpose": "Пастбище", "status": "candidate", "missing": ["Агрохимическое обследование", "Оценка дренажа"]}).json()
+    fact = client.post("/api/platform/memory", json={"enterprise_id": eid, "title": "Дренаж поля 3", "body": "Дренажная система отсутствует, вода стоит после дождей.", "kind": "confirmed_fact", "category": "field", "tags": ["дренаж", "поле3"], "author": "Агроном"})
+    guess = client.post("/api/platform/memory", json={"enterprise_id": eid, "title": "Дренаж поля 3", "body": "Возможно, дренажная система отсутствует и вода стоит после дождей.", "kind": "assumption", "category": "field", "tags": ["дренаж", "поле3"], "author": "Стажёр"})
+    assert fact.status_code == 200 and guess.status_code == 200
+    res = client.get("/api/platform/knowledge/insights", params={"enterprise_id": eid})
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["schema"] == "kardon.knowledge-insights/1.0"
+    recurring = [item for item in data["items"] if item["kind"] == "recurring" and equipment["id"] in str(item["evidence"])]
+    assert recurring and recurring[0]["requires_review"] and recurring[0]["route"]["section"] == "equipment"
+    missing = [item for item in data["items"] if item["kind"] == "missing_information" and parcel["id"] in str(item["evidence"])]
+    assert missing and missing[0]["route"]["section"] == "land"
+    contradiction = [item for item in data["items"] if item["kind"] == "contradiction" and "Дренаж поля 3" in item["title"]]
+    assert contradiction and len(contradiction[0]["evidence"]) == 2
+    assert all(item["evidence"] for item in data["items"])

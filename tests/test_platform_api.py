@@ -133,7 +133,8 @@ def test_csv_import_mapping_1c_stand_and_box_status(demo_enterprise):
         box = client.get("/api/platform/box/status")
         assert box.status_code == 200
         data = box.json()
-        assert data["version"] == "3.0.0-rc.3" and data["services"] and data["concept_note"]
+        from kardon.version import __version__
+        assert data["version"] == __version__ and data["services"] and data["concept_note"]
         backup = client.post("/api/platform/box/backup")
         assert backup.status_code == 200 and backup.json()["bytes"] > 0
     pg = client.get("/api/platform/integrations/postgres")

@@ -7,17 +7,19 @@ import { AdaptersPanel, OneCProfilesPanel } from "./GenesisPanels";
 
 type Tab = "postgres" | "1c" | "format" | "profiles" | "adapters";
 
-export function IntegrationsSection({ ctx }: { ctx: PlatformCtx }) {
+export function IntegrationsSection({ ctx, embedded = false }: { ctx: PlatformCtx; embedded?: boolean }) {
   const initial: Tab = ctx.tab === "1c" ? "1c" : ctx.tab === "format" ? "format" : ctx.tab === "profiles" ? "profiles" : ctx.tab === "adapters" ? "adapters" : "postgres";
   const [tab, setTab] = useState<Tab>(initial);
   useEffect(() => { if (["1c", "format", "postgres", "profiles", "adapters"].includes(ctx.tab)) setTab(ctx.tab as Tab); }, [ctx.tab]);
   return (
-    <div className="pf-view">
-      <PageHeader
-        meta="Интеграции · корпоративное хранение и обмен хозяйственными данными"
-        title="Интеграции"
-        description="PostgreSQL — дополнительный корпоративный режим хранения платформенных данных. 1С — документированный обмен справочниками, записями, расходами, документами и обслуживанием через учебный стенд или настроенный OData. Открытые форматы KARDON доступны для экспорта."
-      />
+    <div className={embedded ? "pf-embedded" : "pf-view"}>
+      {embedded ? null : (
+        <PageHeader
+          meta="Интеграции"
+          title="Интеграции"
+          description="PostgreSQL, обмен с 1С через учебный стенд или OData и открытые форматы KARDON."
+        />
+      )}
       <div className="pf-tabs" role="tablist" aria-label="Интеграции">
         <button type="button" role="tab" aria-selected={tab === "postgres"} className={tab === "postgres" ? "is-active" : ""} onClick={() => setTab("postgres")}>PostgreSQL</button>
         <button type="button" role="tab" aria-selected={tab === "1c"} className={tab === "1c" ? "is-active" : ""} onClick={() => setTab("1c")}>1С и обмен</button>

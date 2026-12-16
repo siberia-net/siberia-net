@@ -635,23 +635,14 @@ def _save_image(payload: bytes, sha: str) -> str:
     return str(path)
 
 
-def _run_diagnosis(
+def _save_diagnosis(
     payload: bytes,
     filename: str | None,
+    result: object,
     field_id: str,
     sector_id: str,
     source: str,
 ) -> dict[str, object]:
-    if len(payload) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail='файл больше 10 МБ')
-    try:
-        with Image.open(BytesIO(payload)) as image:
-            image.load()
-            result = _vision_model().predict(image)
-    except UnidentifiedImageError as error:
-        raise HTTPException(status_code=422, detail='не удалось открыть изображение') from error
-    except ModelUnavailable as error:
-        raise HTTPException(status_code=503, detail=str(error)) from error
     diagnosis = result.as_dict()
     sha = hashlib.sha256(payload).hexdigest()
     observation_id = save_observation(
@@ -673,6 +664,26 @@ def _run_diagnosis(
         'diagnosis': diagnosis,
         'note': 'результат модели требует подтверждения специалистом',
     }
+
+
+def _run_diagnosis(
+    payload: bytes,
+    filename: str | None,
+    field_id: str,
+    sector_id: str,
+    source: str,
+) -> dict[str, object]:
+    if len(payload) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail='файл больше 10 МБ')
+    try:
+        with Image.open(BytesIO(payload)) as image:
+            image.load()
+            result = _vision_model().predict(image)
+    except UnidentifiedImageError as error:
+        raise HTTPException(status_code=422, detail='не удалось открыть изображение') from error
+    except ModelUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    return _save_diagnosis(payload, filename, result, field_id, sector_id, source)
 
 
 @router.post('/diagnose')
@@ -699,22 +710,40 @@ async def diagnose_batch(
         raise HTTPException(status_code=422, detail='нет файлов')
     if len(files) > 20:
         raise HTTPException(status_code=413, detail='не больше 20 файлов за раз')
-    items: list[dict[str, object]] = []
+    prepared: list[tuple[int, object, bytes, Image.Image]] = []
+    items: list[dict[str, object]] = [{} for _ in files]
     errors = 0
-    for file in files:
+    for index, file in enumerate(files):
         if not (file.content_type or '').startswith('image/'):
-            items.append({'file': file.filename, 'error': 'нужен файл изображения'})
+            items[index] = {'file': file.filename, 'error': 'нужен файл изображения'}
             errors += 1
             continue
         try:
             payload = await file.read()
-            items.append(
-                _run_diagnosis(payload, file.filename, field_id, sector_id, source)
-            )
+            if len(payload) > 10 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail='файл больше 10 МБ')
+            try:
+                image = Image.open(BytesIO(payload))
+                image.load()
+            except UnidentifiedImageError as error:
+                raise HTTPException(status_code=422, detail='не удалось открыть изображение') from error
+            prepared.append((index, file, payload, image))
         except HTTPException as error:
-            items.append({'file': file.filename, 'error': error.detail})
+            items[index] = {'file': file.filename, 'error': error.detail}
             errors += 1
-    return {'items': items, 'total': len(files), 'errors': errors}
+    if prepared:
+        try:
+            results = _vision_model().predict_many([entry[3] for entry in prepared])
+        except ModelUnavailable as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        for (index, file, payload, _image), result in zip(prepared, results):
+            items[index] = _save_diagnosis(payload, file.filename, result, field_id, sector_id, source)
+    return {
+        'items': items,
+        'total': len(files),
+        'errors': errors,
+        'runtime': _vision_model().last_batch_runtime if prepared else 'none',
+    }
 
 
 def _public_observation(row: dict[str, object]) -> dict[str, object]:

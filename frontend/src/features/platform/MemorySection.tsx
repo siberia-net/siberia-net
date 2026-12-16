@@ -25,6 +25,8 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
   const [form, setForm] = useState({ title: "", body: "", kind: "observation", category: "field", author: "", observed_at: new Date().toISOString().slice(0, 10), tags: "", entity_type: "", entity_id: "", problem: "", materials: "", outcome: "" });
   const overviewLoad = useLoad(() => pl.overview(ctx.enterpriseId), [ctx.enterpriseId, ctx.version]);
   const memoryLoad = useLoad(() => pl.memory({ enterprise_id: ctx.enterpriseId, query, kind, category, status, author, date_from: dateFrom, date_to: dateTo }), [ctx.enterpriseId, query, kind, category, status, author, dateFrom, dateTo, ctx.version]);
+  const insightsLoad = useLoad(() => pl.knowledgeInsights(ctx.enterpriseId), [ctx.enterpriseId, ctx.version]);
+  const insights = insightsLoad.data?.items || [];
   const entries = memoryLoad.data?.items || [];
   const fields = overviewLoad.data?.fields || [];
   const parcels = overviewLoad.data?.parcels || [];
@@ -70,33 +72,30 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
   return (
     <div className="pf-view">
       <PageHeader
-        meta="KARDON Memory · структурированная память предприятия"
+        meta="KARDON Memory"
         title="Память"
-        description="История полей, наблюдения специалистов, решения, документы и опыт сотрудников. Память работает без LLM: полнотекстовый поиск, категории, связанные объекты, авторство, хронология и экспорт. Наблюдения, предположения и подтверждённые факты различаются явно."
+        description="Знания, решения, документы и опыт специалистов. Поиск работает локально и различает наблюдения, предположения и подтверждённые факты."
         actions={
           <>
-            <button type="button" className="pf-btn is-primary" onClick={() => { setTab("entries"); setShowCreate((v) => !v); }}>+ Запись памяти</button>
-            <a className="pf-btn" href={pl.memoryExport(ctx.enterpriseId, "json")}>Экспорт JSON</a>
-            <a className="pf-btn is-ghost" href={pl.memoryExport(ctx.enterpriseId, "csv")}>CSV</a>
+            <button type="button" className="pf-btn is-primary" onClick={() => { setTab("entries"); setShowCreate((v) => !v); }}>{showCreate ? "Закрыть форму" : "+ Запись"}</button>
+            <details className="pf-menu">
+              <summary className="pf-btn">Экспорт</summary>
+              <div className="pf-menu-list">
+                <a href={pl.memoryExport(ctx.enterpriseId, "json")}>Экспорт JSON</a>
+                <a href={pl.memoryExport(ctx.enterpriseId, "csv")}>Экспорт CSV</a>
+              </div>
+            </details>
           </>
         }
       />
       {notice ? <Notice tone="ok" onClose={() => setNotice("")}>{notice}</Notice> : null}
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
       <div className="pf-tabs" role="tablist" aria-label="Разделы памяти">
-        <button type="button" role="tab" aria-selected={tab === "entries"} className={tab === "entries" ? "is-active" : ""} onClick={() => setTab("entries")}>Знания и опыт</button>
+        <button type="button" role="tab" aria-selected={tab === "entries"} className={tab === "entries" ? "is-active" : ""} onClick={() => setTab("entries")}>Записи</button>
         <button type="button" role="tab" aria-selected={tab === "documents"} className={tab === "documents" ? "is-active" : ""} onClick={() => setTab("documents")}>Документы и OCR</button>
-        <button type="button" role="tab" aria-selected={tab === "import"} className={tab === "import" ? "is-active" : ""} onClick={() => setTab("import")}>Импорт истории</button>
+        <button type="button" role="tab" aria-selected={tab === "import"} className={tab === "import" ? "is-active" : ""} onClick={() => setTab("import")}>Импорт</button>
         <button type="button" role="tab" aria-selected={tab === "handover"} className={tab === "handover" ? "is-active" : ""} onClick={() => setTab("handover")}>Передача опыта</button>
       </div>
-      {tab === "entries" ? (
-        <div className="pf-filter-bar">
-          <label className="pf-field"><span>Автор</span><input value={author} onChange={(event) => setAuthor(event.target.value)} placeholder="агроном, инженер…" /></label>
-          <label className="pf-field"><span>Дата от</span><input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
-          <label className="pf-field"><span>Дата до</span><input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
-          <button type="button" className="pf-btn is-ghost is-small" onClick={() => { setAuthor(""); setDateFrom(""); setDateTo(""); setQuery(""); setKind(""); setCategory(""); }}>Сбросить фильтры</button>
-        </div>
-      ) : null}
 
       {tab === "entries" ? (
         <>
@@ -134,15 +133,57 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
           ) : null}
 
           <section className="pf-panel pf-memory-search">
-            <div className="pf-search-row">
-              <input className="pf-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск по знаниям: поле, дожди, оборудование, 2022…" aria-label="Поиск по корпоративной памяти" />
-              <select className="pf-select" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Все типы</option>{Object.entries(MEMORY_KIND_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-              <select className="pf-select" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Все категории</option>{Object.entries(MEMORY_CATEGORY_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-              <select className="pf-select" value={status} onChange={(e) => setStatus(e.target.value)}><option value="active">Активные</option><option value="archived">Архив</option><option value="all">Все</option></select>
+            <div className="pf-memory-search-row">
+              <input className="pf-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск по знаниям…" aria-label="Поиск по корпоративной памяти" />
+              <details className="pf-menu">
+                <summary className="pf-btn is-small">Фильтры</summary>
+                <div className="pf-menu-list pf-filter-panel">
+                  <label className="pf-field"><span>Тип</span><select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Все типы</option>{Object.entries(MEMORY_KIND_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+                  <label className="pf-field"><span>Категория</span><select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Все категории</option>{Object.entries(MEMORY_CATEGORY_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+                  <label className="pf-field"><span>Статус</span><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="active">Активные</option><option value="archived">Архив</option><option value="all">Все</option></select></label>
+                  <label className="pf-field"><span>Автор</span><input value={author} onChange={(event) => setAuthor(event.target.value)} placeholder="агроном, инженер…" /></label>
+                  <label className="pf-field"><span>Дата от</span><input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
+                  <label className="pf-field"><span>Дата до</span><input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
+                  <button type="button" className="pf-btn is-ghost is-small" onClick={() => { setAuthor(""); setDateFrom(""); setDateTo(""); setQuery(""); setKind(""); setCategory(""); setStatus("active"); }}>Сбросить</button>
+                </div>
+              </details>
             </div>
-            <p className="pf-muted pf-small">{memoryLoad.data ? `Найдено записей: ${memoryLoad.data.total} · поиск: ${memoryLoad.data.mode} · хранение: ${memoryLoad.data.backend === "postgres" ? "PostgreSQL" : "SQLite"}` : ""}</p>
+            <p className="pf-muted pf-small">{memoryLoad.data ? `Найдено: ${memoryLoad.data.total} · ${memoryLoad.data.mode === "hybrid" ? "гибридный поиск" : "полнотекстовый поиск"}` : ""}</p>
           </section>
 
+          {insights.length ? (
+            <section className="pf-panel pf-insights">
+              <div className="pf-panel-head"><h2>Что стоит проверить</h2><span className="pf-muted">{insights.length} наблюдений по сохранённым записям</span></div>
+              <ul className="pf-insight-list">
+                {insights.slice(0, 3).map((item) => (
+                  <li key={item.id}>
+                    <span className={`pf-kind is-${item.kind === "contradiction" ? "assumption" : item.kind === "recurring" ? "decision" : "observation"}`}>{item.kind === "contradiction" ? "противоречие" : item.kind === "recurring" ? "повторяется" : "не хватает данных"}</span>
+                    <div>
+                      <b>{item.title}</b>
+                      <p>{item.statement}</p>
+                      <small>{item.evidence.map((ev) => `${ev.type}: ${String(ev.title || ev.id || "")}${ev.date ? ` (${String(ev.date).slice(0, 10)})` : ""}`).join(" · ")}</small>
+                    </div>
+                    {item.route ? <button type="button" className="pf-link" onClick={() => ctx.go(item.route!.section as Parameters<typeof ctx.go>[0], { tab: item.route!.tab, item: item.route!.item })}>Открыть источник</button> : null}
+                  </li>
+                ))}
+              </ul>
+              {insights.length > 3 ? (
+                <details className="pf-details">
+                  <summary>Показать все наблюдения ({insights.length})</summary>
+                  <ul className="pf-insight-list">
+                    {insights.slice(3).map((item) => (
+                      <li key={item.id}>
+                        <span className={`pf-kind is-${item.kind === "contradiction" ? "assumption" : item.kind === "recurring" ? "decision" : "observation"}`}>{item.kind === "contradiction" ? "противоречие" : item.kind === "recurring" ? "повторяется" : "не хватает данных"}</span>
+                        <div><b>{item.title}</b><p>{item.statement}</p></div>
+                        {item.route ? <button type="button" className="pf-link" onClick={() => ctx.go(item.route!.section as Parameters<typeof ctx.go>[0], { tab: item.route!.tab, item: item.route!.item })}>Открыть</button> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+              <p className="pf-muted pf-small">{insightsLoad.data?.note}</p>
+            </section>
+          ) : null}
           <div className="pf-split">
             <div className="pf-memory-list">
               {memoryLoad.loading && !entries.length ? <LoadingBlock label="Ищем в памяти предприятия…" /> : null}
@@ -326,7 +367,7 @@ function ImportPanel({ ctx, onImported }: { ctx: PlatformCtx; onImported: () => 
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
       <section className="pf-panel">
         <div className="pf-panel-head"><h2>Импорт исторических данных предприятия</h2><span className="pf-muted">CSV, JSON, Excel (.xlsx), а также PDF/сканы через «Документы и OCR»</span></div>
-        <Notice tone="info">Импорт только добавляет новые записи и не перезаписывает существующие. Дубли определяются по внешнему ID/хэшу; исходный файл и дата фиксируются как источник. Для PDF, сканов и фотографий используйте «Документы и OCR» и «Производство → Диагностика растений».</Notice>
+        <Notice tone="info">Импорт только добавляет новые записи и не перезаписывает существующие. Дубли определяются по внешнему ID/хэшу. Для PDF и сканов используйте «Документы», для фото растений — «Хозяйство → Производство».</Notice>
         <div className="pf-form-grid is-3">
           <FieldLabel label="Что импортируем"><select value={entity} onChange={(e) => { setEntity(e.target.value); setPreview(null); }}><option value="equipment">Справочник оборудования</option><option value="production">Производственные записи</option><option value="expense">Расходы</option></select></FieldLabel>
           <FieldLabel label="Файл (CSV / JSON / XLSX)"><input ref={inputRef} type="file" accept=".csv,.json,.xlsx,.txt" onChange={(e) => { setFile(e.target.files?.[0] || null); setPreview(null); }} /></FieldLabel>

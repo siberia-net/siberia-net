@@ -299,6 +299,7 @@ export const pl = {
   enterprisePassportPdfUrl: (enterpriseId: string) => `/api/platform/reports/enterprise-passport.pdf${qs({ enterprise_id: enterpriseId })}`,
   adaptersExportUrl: (enterpriseId: string, entity = "equipment", format = "json") => `/api/platform/adapters/export${qs({ enterprise_id: enterpriseId, entity, format })}`,
   duplicates: (enterpriseId: string) => request<{ items: Array<Record<string, any>>; count: number }>(`/api/platform/knowledge/duplicates${qs({ enterprise_id: enterpriseId })}`),
+  knowledgeInsights: (enterpriseId: string) => request<{ items: Array<{ id: string; kind: string; title: string; statement: string; evidence: Array<Record<string, any>>; route?: { section: string; tab?: string; item?: string }; priority: number; requires_review: boolean }>; count: number; summary: Record<string, number>; note: string }>(`/api/platform/knowledge/insights${qs({ enterprise_id: enterpriseId })}`),
   landEconomics: (parcelId: string) => request<Record<string, any>>(`/api/platform/land/economics/${encodeURIComponent(parcelId)}`),
   landEconomicsCompare: (enterpriseId: string) => request<Record<string, any>>(`/api/platform/land/economics${qs({ enterprise_id: enterpriseId })}`),
   exportBundleUrl: (enterpriseId: string) => `/api/platform/export/bundle${qs({ enterprise_id: enterpriseId })}`,

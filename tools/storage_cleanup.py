@@ -65,7 +65,18 @@ def dir_size(path: Path, *, hardlink_aware: bool = False) -> int:
             return 0
     total = 0
     seen: set[tuple[int, int]] = set()
-    for base, _dirs, files in os.walk(path):
+    for base, dirs, files in os.walk(path):
+        # Never count archive junctions/symlinks as local disk usage.
+        kept = []
+        for name in dirs:
+            child = Path(base) / name
+            try:
+                if child.is_symlink() or (hasattr(child, "is_junction") and child.is_junction()):
+                    continue
+            except OSError:
+                continue
+            kept.append(name)
+        dirs[:] = kept
         for name in files:
             try:
                 st = os.stat(Path(base) / name, follow_symlinks=False)
@@ -233,11 +244,15 @@ def report(category: str, apply: bool) -> dict:
                             tmp.unlink()
     elif category == "shared":
         candidates = [
+            Path(os.environ.get("UV_CACHE_DIR") or r"E:\CACHE\uv"),
             Path(os.environ.get("LOCALAPPDATA", "")) / "uv" / "cache",
             Path(os.environ.get("LOCALAPPDATA", "")) / "npm-cache",
-            Path.home() / ".cache" / "huggingface",
+            Path(os.environ.get("HF_HOME") or r"E:\CACHE\huggingface"),
+            Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or r"E:\CACHE\ms-playwright"),
             Path.home() / ".ollama" / "models",
         ]
+        seen_paths: set[str] = set()
+        candidates = [p for p in candidates if not (str(p) in seen_paths or seen_paths.add(str(p)))]
         for path in candidates:
             size = dir_size(path)
             if size:
@@ -250,20 +265,28 @@ def report(category: str, apply: bool) -> dict:
 def inventory() -> dict:
     c = Path("C:/")
     e = Path("E:/")
+    d = Path("D:/")
     veritas = Path("E:/VERITAS")
+    archive = Path(os.environ.get("KARDON_ARCHIVE_ROOT") or r"D:\ARCHIVE")
+    uv_cache = Path(os.environ.get("UV_CACHE_DIR") or (r"E:\CACHE\uv" if Path(r"E:\CACHE\uv").exists() else str(Path(os.environ.get("LOCALAPPDATA", "")) / "uv" / "cache")))
+    hf_cache = Path(os.environ.get("HF_HOME") or (r"E:\CACHE\huggingface" if Path(r"E:\CACHE\huggingface").exists() else str(Path.home() / ".cache" / "huggingface")))
     data = {
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "free_C_bytes": drive_free(c),
+        "free_D_bytes": drive_free(d),
         "free_E_bytes": drive_free(e),
         "kardon_hardlink_aware_bytes": dir_size(ROOT, hardlink_aware=True),
         "kardon_apparent_bytes": dir_size(ROOT),
         "veritas_hardlink_aware_bytes": dir_size(veritas, hardlink_aware=True) if veritas.exists() else 0,
-        "models_bytes": dir_size(ROOT / "models"),
-        "uv_cache_bytes": dir_size(Path(os.environ.get("LOCALAPPDATA", "")) / "uv" / "cache"),
-        "huggingface_bytes": dir_size(Path.home() / ".cache" / "huggingface"),
+        "archive_hdd_bytes": dir_size(archive) if archive.exists() else 0,
+        "archive_kardon_bytes": dir_size(archive / "KARDON") if archive.exists() else 0,
+        "models_bytes": dir_size(ROOT / "models", hardlink_aware=True),
+        "uv_cache_bytes": dir_size(uv_cache),
+        "huggingface_bytes": dir_size(hf_cache),
+        "playwright_bytes": dir_size(Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or r"E:\CACHE\ms-playwright")),
         "npm_cache_bytes": dir_size(Path(os.environ.get("LOCALAPPDATA", "")) / "npm-cache"),
     }
-    data["shared_caches_bytes"] = data["uv_cache_bytes"] + data["huggingface_bytes"] + data["npm_cache_bytes"]
+    data["shared_caches_bytes"] = data["uv_cache_bytes"] + data["huggingface_bytes"] + data["playwright_bytes"] + data["npm_cache_bytes"]
     top: dict[str, int] = {}
     for child in ROOT.iterdir():
         if child.is_dir():

@@ -6,7 +6,6 @@ from research.security.auth import CommandAuthenticator
 from research.security.fuse import SafetyFuse
 from research.security.trust import TrustManager
 from research.swarm.engine import SwarmEngine
-from dataclasses import dataclass
 
 def test_valid_command_keeps_fuse_closed():
     eng = SwarmEngine(n_drones = 1, prefix = 'T')

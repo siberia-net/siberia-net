@@ -58,3 +58,43 @@
 - **Общие кэши (не изменялись):** uv 13,11 GiB, HuggingFace 3,01 GiB, npm 0,58 GiB — всего 16,70 GiB; `uv cache prune` без `--force` не смог взять lock (`--force` не использовался, чтобы не сломать активные MCP).
 - **Автоматизация:** `tools/storage_cleanup.py` расширен: `--root` для повторного использования, `--inventory` + история `~/.config/opencode/storage_history.jsonl`, `--auto-low-space` (порог 30 GiB), категории `pycache`/`rust-cache`, безопасный пропуск активных. `tools/storage_guard.ps1` + Task Scheduler `KARDON Storage Maintenance` (еженедельно, вс 04:30; local-only; dry-run, автоочистка только безопасных категорий при <30 GiB). `build.ps1` и `tests/conftest.py` интегрированы. Документация: `tools/storage_maintenance.md`.
 - **Глобальные инструкции:** расширен STORAGE EFFICIENCY POLICY в `~/.config/opencode/AGENTS.md` (бэкап `.bak-storage2-20261216`), компактная строка в `AGENTS.md` KARDON. Исходный код/активное `.venv` (torch 4,3 ГБ) не сокращались; это активная зависимость и кандидат на отдельное training-окружение по решению владельца.
+
+## Проход 3 — 2026-12-16 (hardware-aware архив и разгрузка C:)
+
+- **Распределение дисков:** C: XrayDisk 256 GB SSD (система), E: Patriot Burst 224 GB SSD
+  (активные проекты/БД/модели), D: WDC WD10EZEX 931 GB HDD → `D:\ARCHIVE`.
+- **Перенесено на HDD (`D:\ARCHIVE\KARDON`) с SHA-256 и ссылками:**
+  - `datasets/agro` — 4,02 GiB (PlantVillage, PlantDoc, архив; 168 000 файлов), junction
+    `data/agro`; перенос проверен, исходник удалён только после совпадения;
+  - `historical-models/` — 2,30 GiB (старые fire/smoke/segmentation/agro-веса), исходные
+    пути сохранены junction/symlink (`tools/archive_historical_models.py`);
+  - `releases/v2.0.0, v2.0.1, v2.0.0-rc.3, v3.0.0-rc.1..rc.3` — 3,15 GiB фактически
+    (6,16 GiB apparent из-за hardlink-алиасов), SHA-256 сверены.
+  - Итого архив KARDON: **9,47 GiB фактически / 12,48 GiB apparent**. В `D:\ARCHIVE\README.md`
+    описаны структура и восстановление ссылок.
+- **Кэши и TEMP на рабочий SSD E::**
+  - uv: `E:\CACHE\uv` 13,41 GiB; перенос 407 893 файлов, выборочная SHA-256 проверка
+    (221 файл, 0 mismatch), robocopy-досинхронизация; удалено 393 231 файл с C:.
+    Активные archive-каталоги работающих MCP (≈1,03 GiB, 45 795 файлов) оставлены на C:.
+  - Hugging Face: 3,01 GiB → `E:\CACHE\huggingface` (symlinks сохранены, 0 ошибок);
+  - Playwright: 1,68 GiB → `E:\CACHE\ms-playwright`;
+  - TEMP/TMP → `E:\KARDON_WORK\temp`; очищено 1,07 GiB старых тестовых temp-каталогов;
+    `tests/conftest.py` направляет pytest tmp в `E:\KARDON_WORK\pytest-tmp` и чистит его.
+  - npm-кэш 0,58 GiB не переносился, пока работают npx MCP-серверы; общие кэши других
+    проектов не удалялись.
+- **Python-окружения:** `.venv` (dev/ML) 5,63 GiB hardlink-aware; создан `.venv-prod`
+  0,33 GiB (336 МБ) из `requirements/requirements-runtime.txt`; проверен CPU-fallback
+  (`/api/agro/diagnose/batch` runtime=onnx-cpu) без torch/pandas/streamlit/OpenCV.
+- **Итоговые размеры:** KARDON локально (E:, без junction) **9,63 GiB hardlink-aware /
+  10,07 GiB apparent** (было 16,96 GiB); `D:\ARCHIVE` 12,48 GiB apparent; VERITAS на момент
+  замера 5,29 GiB (его собственная активность, не трогали); `.venv` 5,63 GiB; `.venv-prod`
+  0,33 GiB; `models` локально 0,05 GiB; shared caches 18,68 GiB (uv 13,41 + HF 3,01 +
+  Playwright 1,68 + npm 0,58).
+- **Свободное место:** C: 100,64 → **112,05 GiB** (+11,41); E: 134,69 → **125,56 GiB**
+  (−9,13, сюда переехали кэши/сборка); D: 787,66 → **777,79 GiB** (−9,87, архив).
+- **Автоматизация/инструменты:** `tools/archive_move.py`, `archive_historical_models.py`,
+  `cache_migrate.py`, `activate_dev.ps1`, `bench_gpu.py`, `ui_final_audit.py`;
+  `storage_cleanup.py` теперь не считает junction-цели локальным местом и пишет D:/архив
+  в историю. Глобальные/проектные инструкции обновлены (HARDWARE-AWARE), см.
+  `docs/STORAGE_ARCHITECTURE.md`.
+

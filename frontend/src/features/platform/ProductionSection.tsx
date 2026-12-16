@@ -73,10 +73,14 @@ function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: PlatformCtx
   return (
     <section className="pf-panel">
       <div className="pf-panel-head">
-        <div><h2>Диагностика растений по фотографии</h2><p className="pf-muted">Встроенный инструмент хозяйства: реальная локальная модель, Evidence и проверка специалистом.</p></div>
-        {modelLoad.data ? <span className="pf-kind is-observation">{activeModel}</span> : null}
+        <div><h2>Диагностика растений</h2><p className="pf-muted">Фото листа → предположение локальной модели → проверка специалистом.</p></div>
       </div>
-      {modelLoad.data?.metrics ? <p className="pf-muted pf-small">{String(modelLoad.data.metrics.dataset || "")} · {String(modelLoad.data.metrics.architecture || "")} · accuracy {typeof modelLoad.data.metrics.test_accuracy === "number" ? `${(Number(modelLoad.data.metrics.test_accuracy) * 100).toFixed(1)}%` : "—"} · macro-F1 {typeof modelLoad.data.metrics.test_macro_f1 === "number" ? `${(Number(modelLoad.data.metrics.test_macro_f1) * 100).toFixed(1)}%` : "—"}. PlantDoc clean-тест уже использовался при разработке; проверка специалистом обязательна.</p> : null}
+      {modelLoad.data?.metrics ? (
+        <details className="pf-details">
+          <summary>Модель и ограничения</summary>
+          <p className="pf-muted pf-small">{String(modelLoad.data.metrics.dataset || "")} · {String(modelLoad.data.metrics.architecture || "")} · accuracy {typeof modelLoad.data.metrics.test_accuracy === "number" ? `${(Number(modelLoad.data.metrics.test_accuracy) * 100).toFixed(1)}%` : "—"} · macro-F1 {typeof modelLoad.data.metrics.test_macro_f1 === "number" ? `${(Number(modelLoad.data.metrics.test_macro_f1) * 100).toFixed(1)}%` : "—"}. Тест PlantDoc уже использовался при разработке; результат не является диагнозом.</p>
+        </details>
+      ) : null}
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
       {notice ? <Notice tone="ok" onClose={() => setNotice("")}>{notice}</Notice> : null}
       <div className="pf-diagnosis-grid">
@@ -176,7 +180,7 @@ function AddRecordForm({ ctx, department, fields, kinds, onDone }: { ctx: Platfo
   );
 }
 
-export function ProductionSection({ ctx }: { ctx: PlatformCtx }) {
+export function ProductionSection({ ctx, embedded = false }: { ctx: PlatformCtx; embedded?: boolean }) {
   const profile = ctx.enterprise?.profile || "mixed";
   const allowedTabs = profile === "crop" ? ["crop"] : profile === "livestock" ? ["livestock"] : profile === "poultry" ? ["poultry"] : ["crop", "livestock", "poultry"];
   const [tab, setTab] = useState<"crop" | "livestock" | "poultry">((allowedTabs.includes(ctx.tab) ? ctx.tab : allowedTabs[0]) as "crop" | "livestock" | "poultry");
@@ -201,17 +205,18 @@ export function ProductionSection({ ctx }: { ctx: PlatformCtx }) {
   const reload = () => { overviewLoad.reload(); ctx.bump(); };
 
   return (
-    <div className="pf-view">
-      <PageHeader
-        meta="Производство · общие сущности для растениеводства, животноводства и птицеводства"
-        title="Производство"
-        description="Производственные записи, наблюдения, диагностика растений и экономика в одном месте. Животноводство и птицеводство используют агрегированные учебные данные; ветеринарные модели и управление физическими процессами не подключены."
-      />
+    <div className={embedded ? "pf-embedded" : "pf-view"}>
+      {embedded ? null : (
+        <PageHeader
+          meta="Производство"
+          title="Производство"
+          description="Записи, наблюдения, диагностика растений и экономика. Животноводство и птицеводство — агрегированные учебные данные без ветеринарных моделей и управления процессами."
+        />
+      )}
       <div className="pf-tabs" role="tablist" aria-label="Направления производства">
         {allowedTabs.includes("crop") ? <button type="button" role="tab" aria-selected={tab === "crop"} className={tab === "crop" ? "is-active" : ""} onClick={() => setTab("crop")}>Растениеводство</button> : null}
         {allowedTabs.includes("livestock") ? <button type="button" role="tab" aria-selected={tab === "livestock"} className={tab === "livestock" ? "is-active" : ""} onClick={() => setTab("livestock")}>Животноводство</button> : null}
         {allowedTabs.includes("poultry") ? <button type="button" role="tab" aria-selected={tab === "poultry"} className={tab === "poultry" ? "is-active" : ""} onClick={() => setTab("poultry")}>Птицеводство</button> : null}
-        <span className="pf-muted pf-tab-note">профиль: {profile === "crop" ? "растениеводство" : profile === "livestock" ? "животноводство" : profile === "poultry" ? "птицеводство" : "смешанное / учебное"}</span>
       </div>
       {overviewLoad.error ? <Notice tone="error">{overviewLoad.error}</Notice> : null}
       {overviewLoad.loading && !overviewLoad.data ? <LoadingBlock label="Загружаем производственные данные…" /> : null}

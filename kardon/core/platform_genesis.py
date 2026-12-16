@@ -1133,3 +1133,169 @@ def confirm_entity_link(enterprise_id: str, payload: dict[str, Any], actor: str 
             pf._x(db, "INSERT INTO platform_entity_links (id, enterprise_id, source_type, source_id, target_type, target_id, status, note, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (link_id, enterprise_id, source_type, source_id, target_type, target_id, "confirmed", str(payload.get("note") or "")[:1000], (actor or str(payload.get("actor") or ""))[:160], _now()))
     log_event(enterprise_id, "knowledge", "info", "Подтверждена возможная связь объектов", f"{source_type}:{source_id} ↔ {target_type}:{target_id}", actor)
     return {"ok": True, "id": link_id, "source_type": source_type, "source_id": source_id, "target_type": target_type, "target_id": target_id, "status": "confirmed", "note": "Связь сохранена; исходные записи и названия не изменены."}
+
+
+# ------------------------------------------- Product intelligence: evidence-based insights
+
+
+def _insight_tokens(text: str) -> set[str]:
+    stop = {"это", "для", "или", "при", "как", "что", "учебный", "учебная", "учебное", "после", "более", "менее", "также", "было", "были"}
+    return {tok for tok in re.findall(r"[a-zа-яё0-9]{3,}", str(text or "").lower()) if tok not in stop}
+
+
+def knowledge_insights(enterprise_id: str) -> dict[str, Any]:
+    """Deterministic review candidates with provenance; never invents conclusions.
+
+    Looks only at stored records: conflicting equipment state/incidents,
+    recurring incidents, missing parcel facts, and memory entries that disagree
+    by kind or repeat the same theme. Every item links to its source records and
+    requires a specialist's review.
+    """
+    overview = pf.enterprise_overview(enterprise_id)
+    incidents = pf.list_incidents(enterprise_id)
+    equipment = {item["id"]: item for item in overview.get("equipment", [])}
+    items: list[dict[str, Any]] = []
+
+    def add(kind: str, title: str, statement: str, evidence: list[dict[str, Any]], route: dict[str, str], score: float = 0.0) -> None:
+        items.append({
+            "id": pf._new_id("ins"),
+            "kind": kind,
+            "title": title,
+            "statement": statement,
+            "evidence": evidence,
+            "route": route,
+            "priority": round(score, 3),
+            "requires_review": True,
+        })
+
+    # 1) Open incident while equipment is shown as operational.
+    for inc in incidents:
+        status = str(inc.get("verification_status") or "unverified")
+        eq = equipment.get(str(inc.get("equipment_id") or ""))
+        if status in {"closed", "rejected"} or not eq:
+            continue
+        if eq.get("health_state") == "operational":
+            add(
+                "contradiction",
+                f"{eq.get('name')}: открытый инцидент при статусе «исправно»",
+                "В журнале есть незакрытый инцидент, но расчёт состояния оборудования показывает «исправно». Проверьте актуальность записей.",
+                [
+                    {"type": "incident", "id": inc.get("id"), "title": inc.get("title"), "date": inc.get("date"), "status": status},
+                    {"type": "equipment", "id": eq.get("id"), "title": eq.get("name"), "state": eq.get("health_state")},
+                ],
+                {"section": "equipment", "tab": "equipment", "item": str(eq.get("id") or "")},
+                0.9,
+            )
+
+    # 2) Recurring incidents for the same equipment.
+    by_equipment: dict[str, list[dict[str, Any]]] = {}
+    for inc in incidents:
+        by_equipment.setdefault(str(inc.get("equipment_id") or ""), []).append(inc)
+    for eq_id, rows in by_equipment.items():
+        if len(rows) < 2:
+            continue
+        eq = equipment.get(eq_id)
+        if not eq:
+            continue
+        add(
+            "recurring",
+            f"{eq.get('name')}: повторяющиеся инциденты ({len(rows)})",
+            "По одной единице оборудования зафиксировано несколько инцидентов. Стоит проверить общую причину, а не только отдельные случаи.",
+            [{"type": "equipment", "id": eq_id, "title": eq.get("name"), "state": eq.get("health_state")}]
+            + [{"type": "incident", "id": row.get("id"), "title": row.get("title"), "date": row.get("date"), "status": row.get("verification_status")} for row in rows[:6]],
+            {"section": "equipment", "tab": "equipment", "item": eq_id},
+            0.7 + min(0.2, 0.05 * len(rows)),
+        )
+
+    # 3) Missing facts for land parcels under evaluation.
+    for parcel in overview.get("parcels", []):
+        missing = parcel.get("missing") or []
+        if parcel.get("status") == "candidate" and missing:
+            add(
+                "missing_information",
+                f"Участок «{parcel.get('name')}»: не хватает {len(missing)} сведений",
+                "Для предварительной оценки освоения не хватает данных. Они не подменяются предположениями.",
+                [{"type": "parcel", "id": parcel.get("id"), "title": parcel.get("name"), "missing": missing[:8]}],
+                {"section": "land", "tab": "fields", "item": str(parcel.get("id") or "")},
+                0.6,
+            )
+
+    # 4) Memory entries linking to the same entity with conflicting kinds.
+    memory = pf.list_memory(enterprise_id, status="all", limit=500)["items"]
+    entity_names: dict[tuple[str, str], str] = {}
+    for f in overview.get("fields", []):
+        entity_names[("field", f["id"])] = f.get("name") or "Поле"
+    for p in overview.get("parcels", []):
+        entity_names[("parcel", p["id"])] = p.get("name") or "Участок"
+    for e in overview.get("equipment", []):
+        entity_names[("equipment", e["id"])] = e.get("name") or "Оборудование"
+    for d in overview.get("departments", []):
+        entity_names[("department", d["id"])] = d.get("name") or "Подразделение"
+
+    def entity_keys(entry: dict[str, Any]) -> set[tuple[str, str]]:
+        return {(str(link.get("entity_type")), str(link.get("entity_id"))) for link in entry.get("links") or [] if link.get("entity_id")}
+
+    tokens_by_id = {m["id"]: _insight_tokens(f"{m.get('title', '')} {m.get('body', '')}") for m in memory}
+    contradiction_pairs = 0
+    for i in range(len(memory)):
+        a = memory[i]
+        for j in range(i + 1, len(memory)):
+            b = memory[j]
+            kinds = {str(a.get("kind") or ""), str(b.get("kind") or "")}
+            if not ({"confirmed_fact", "assumption"} <= kinds):
+                continue
+            ta, tb = tokens_by_id[a["id"]], tokens_by_id[b["id"]]
+            union = ta | tb
+            overlap = len(ta & tb) / len(union) if union else 0.0
+            shared = entity_keys(a) & entity_keys(b)
+            same_title = str(a.get("title") or "").strip().lower() == str(b.get("title") or "").strip().lower()
+            if not (same_title or (shared and overlap >= 0.35) or overlap >= 0.62):
+                continue
+            place = ", ".join(entity_names.get(key, key[1]) for key in sorted(shared)) or "общая тема"
+            add(
+                "contradiction",
+                f"Факт и предположение: {a.get('title') or b.get('title')}",
+                f"Две записи по одной теме ({place}) имеют разные типы: подтверждённый факт и предположение. Проверьте, какая запись актуальна.",
+                [
+                    {"type": "memory", "id": a["id"], "title": a.get("title"), "kind": a.get("kind"), "observed_at": a.get("observed_at"), "author": a.get("author")},
+                    {"type": "memory", "id": b["id"], "title": b.get("title"), "kind": b.get("kind"), "observed_at": b.get("observed_at"), "author": b.get("author")},
+                ],
+                {"section": "memory", "tab": "entries", "item": str(a["id"])},
+                0.65 + min(0.25, overlap * 0.25),
+            )
+            contradiction_pairs += 1
+            if contradiction_pairs >= 8:
+                break
+        if contradiction_pairs >= 8:
+            break
+
+    # 5) Recurring themes: the same tag appears in several active memory entries.
+    by_tag: dict[str, list[dict[str, Any]]] = {}
+    for entry in memory:
+        if entry.get("status") != "active":
+            continue
+        for tag in dict.fromkeys(str(t).strip().lower() for t in (entry.get("tags") or []) if len(str(t).strip()) >= 3):
+            by_tag.setdefault(tag, []).append(entry)
+    for tag, rows in sorted(by_tag.items(), key=lambda pair: len(pair[1]), reverse=True)[:5]:
+        if len(rows) < 3:
+            continue
+        add(
+            "recurring",
+            f"Повторяющаяся тема «{tag}»: {len(rows)} записей",
+            "Тема встречается в нескольких записях памяти. Возможно, проблема повторяется — проверьте связанные объекты и решения.",
+            [{"type": "memory", "id": row["id"], "title": row.get("title"), "kind": row.get("kind"), "observed_at": row.get("observed_at")} for row in rows[:6]],
+            {"section": "memory", "tab": "entries", "item": str(rows[0]["id"])},
+            0.55 + min(0.2, 0.03 * len(rows)),
+        )
+
+    items.sort(key=lambda item: item["priority"], reverse=True)
+    summary: dict[str, int] = {}
+    for item in items:
+        summary[item["kind"]] = summary.get(item["kind"], 0) + 1
+    return {
+        "schema": "kardon.knowledge-insights/1.0",
+        "items": items[:40],
+        "count": len(items),
+        "summary": summary,
+        "note": "Автоматические выводы не являются медицинским, юридическим или экономическим заключением: каждый пункт ссылается на сохранённые записи и требует проверки специалистом.",
+    }

@@ -40,10 +40,13 @@
 }
 
 .kc-export {
-  display: flex;
-  gap: 0.25rem;
+  display: block;
   flex-shrink: 0;
 }
+.kc-export > summary { list-style: none; }
+.kc-export > summary::-webkit-details-marker { display: none; }
+.kc-export[open] .kc-export-btn { color: var(--pollen); border-color: var(--pollen); }
+.kc-export .pf-menu-list { min-width: 9.5rem; }
 
 .kc-export-btn {
   border: 1px solid var(--line);

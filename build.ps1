@@ -15,6 +15,14 @@ function Fail([string]$text) {
     exit 1
 }
 
+# Work SSD/HDD for temp, models cache and bounded build parallelism (keeps C: calm).
+$work = if ($env:KARDON_WORK_DIR) { $env:KARDON_WORK_DIR } else { 'E:\KARDON_WORK' }
+$cache = if ($env:KARDON_CACHE_ROOT) { $env:KARDON_CACHE_ROOT } else { 'E:\CACHE' }
+foreach ($p in @("$work\temp", "$cache\uv", "$cache\torch")) { New-Item -ItemType Directory -Force -Path $p | Out-Null }
+$env:TEMP = "$work\temp"; $env:TMP = "$work\temp"
+if (-not $env:UV_CACHE_DIR) { $env:UV_CACHE_DIR = "$cache\uv" }
+if (-not $env:CARGO_BUILD_JOBS) { $env:CARGO_BUILD_JOBS = '4' }
+
 $python = Join-Path $Root '.venv\Scripts\python.exe'
 if (-not (Test-Path $python)) {
     Fail 'Нет .venv. Запустите: powershell -ExecutionPolicy Bypass -File tools\setup.ps1'

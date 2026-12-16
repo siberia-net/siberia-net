@@ -665,6 +665,11 @@ def knowledge_duplicates(enterprise_id: str = Query(...)) -> dict[str, Any]:
     return _wrap(lambda: gen.duplicate_candidates(enterprise_id))
 
 
+@router.get("/knowledge/insights")
+def knowledge_insights(enterprise_id: str = Query(...)) -> dict[str, Any]:
+    return _wrap(lambda: gen.knowledge_insights(enterprise_id))
+
+
 @router.get("/land/economics/{parcel_id}")
 def land_economics(parcel_id: str) -> dict[str, Any]:
     return _wrap(lambda: gen.parcel_economics(parcel_id))

@@ -12,52 +12,56 @@ const EquipmentSection = lazy(() => import("../features/platform/EquipmentSectio
 const LandSection = lazy(() => import("../features/platform/LandSection").then((module) => ({ default: module.LandSection })));
 const ProductionSection = lazy(() => import("../features/platform/ProductionSection").then((module) => ({ default: module.ProductionSection })));
 const MemorySection = lazy(() => import("../features/platform/MemorySection").then((module) => ({ default: module.MemorySection })));
-const IntegrationsSection = lazy(() => import("../features/platform/IntegrationsSection").then((module) => ({ default: module.IntegrationsSection })));
 const SettingsSection = lazy(() => import("../features/platform/SettingsSection").then((module) => ({ default: module.SettingsSection })));
 
+// RADICAL SIMPLICITY: four working sections; production lives inside Farm,
+// integrations/BOX/models live inside one compact Settings area.
 const NAV: Array<{ id: PlatformSectionId; label: string; icon: IconName; title: string }> = [
   { id: "farm", label: "Хозяйство", icon: "farm", title: "Хозяйство" },
   { id: "equipment", label: "Оборудование", icon: "equipment", title: "Оборудование" },
   { id: "land", label: "Земля", icon: "land", title: "Земля" },
-  { id: "production", label: "Производство", icon: "production", title: "Производство" },
   { id: "memory", label: "Память", icon: "memory", title: "Память" },
-  { id: "integrations", label: "Интеграции", icon: "integrations", title: "Интеграции" },
 ];
-const SECTION_IDS = new Set<string>([...NAV.map((s) => s.id), "settings", "box"]);
-const ALIASES: Record<string, PlatformSectionId> = {
+const ALIASES: Record<string, "farm" | "equipment" | "land" | "memory" | "settings"> = {
   overview: "farm",
   demos: "farm",
+  production: "farm",
+  analysis: "farm",
+  biolab: "farm",
+  tasks: "farm",
+  plan: "farm",
   fields: "land",
   surveys: "land",
-  analysis: "production",
-  biolab: "production",
   reports: "memory",
-  tasks: "production",
-  plan: "production",
-  box: "box",
+  integrations: "settings",
+  box: "settings",
 };
 
 type Route = { section: PlatformSectionId; tab: string; item: string; enterprise: string };
 
 function normalizeSection(raw: string): PlatformSectionId {
-  if (raw === "settings" || raw === "box") return raw;
-  if (SECTION_IDS.has(raw)) return raw as PlatformSectionId;
+  if (raw === "settings") return "settings";
+  if (raw === "farm" || raw === "equipment" || raw === "land" || raw === "memory") return raw;
   return ALIASES[raw] || "farm";
 }
 
 function readRoute(): Route {
   const path = window.location.pathname.replace(/\/+$/, "");
   const params = new URLSearchParams(window.location.search);
-  if (path === "/agro") return { section: "land", tab: "fields", item: params.get("item") || "", enterprise: params.get("enterprise") || "" };
-  if (path === "/app") return { section: "production", tab: "crop", item: "", enterprise: "" };
-  if (path === "/documents") return { section: "memory", tab: params.get("tab") || "documents", item: params.get("item") || "", enterprise: "" };
+  const enterprise = params.get("enterprise") || "";
+  const item = params.get("item") || "";
+  const rawTab = params.get("tab") || "";
+  if (path === "/agro") return { section: "land", tab: "fields", item, enterprise };
+  if (path === "/app") return { section: "farm", tab: "production", item: "", enterprise: "" };
+  if (path === "/documents") return { section: "memory", tab: rawTab || "documents", item, enterprise: "" };
   if (path === "/console") return { section: "farm", tab: "", item: "", enterprise: "" };
-  return {
-    section: normalizeSection(params.get("section") || "farm"),
-    tab: params.get("tab") || "",
-    item: params.get("item") || "",
-    enterprise: params.get("enterprise") || "",
-  };
+  const raw = params.get("section") || "farm";
+  const section = normalizeSection(raw);
+  let tab = rawTab;
+  if (raw === "production" || raw === "analysis" || raw === "biolab" || raw === "tasks" || raw === "plan") tab = "production";
+  if (raw === "box") tab = "box";
+  if (raw === "integrations") tab = "integrations";
+  return { section, tab, item, enterprise };
 }
 
 function buildUrl(route: Route): string {
@@ -139,11 +143,16 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
 
   useEffect(() => {
     const meta = NAV.find((item) => item.id === route.section);
-    document.title = `KARDON — ${meta?.title || (route.section === "settings" ? "Настройки" : "KARDON BOX")}`;
+    document.title = `KARDON — ${meta?.title || "Настройки"}`;
   }, [route.section]);
 
   const go = useCallback((section: PlatformSectionId, params: { tab?: string; item?: string; enterprise?: string } = {}) => {
-    const next: Route = { section, tab: params.tab || "", item: params.item || "", enterprise: params.enterprise ?? enterpriseId };
+    let targetSection: PlatformSectionId = section;
+    let targetTab = params.tab || "";
+    if (section === "production") { targetSection = "farm"; targetTab = "production"; }
+    else if (section === "integrations") { targetSection = "settings"; targetTab = "integrations"; }
+    else if (section === "box") { targetSection = "settings"; targetTab = "box"; }
+    const next: Route = { section: targetSection, tab: targetTab, item: params.item || "", enterprise: params.enterprise ?? enterpriseId };
     const url = buildUrl(next);
     const apply = () => {
       window.history.pushState({}, "", url);
@@ -210,8 +219,9 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   }
 
   const profileKey = ctx.enterprise?.profile || "mixed";
-  const allowedSections = new Set<string>(boot?.profiles?.[profileKey]?.sections || NAV.map((item) => item.id));
-  const visibleNav = NAV.filter((item) => allowedSections.has(item.id));
+  const allowedSections = new Set<string>(boot?.profiles?.[profileKey]?.sections || [...NAV.map((item) => item.id), "production", "integrations"]);
+  const visibleNav = NAV.filter((item) => allowedSections.has(item.id) || (item.id === "farm" && allowedSections.has("production")));
+  const demoEnterprise = boot?.enterprises.find((item) => item.is_demo);
   const paletteActions: PaletteAction[] = paletteQuery.trim()
     ? paletteHits.map((hit) => ({
         id: `${hit.type}-${hit.id}`,
@@ -222,8 +232,8 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
       }))
     : [
         ...visibleNav.map((item) => ({ id: `nav-${item.id}`, label: item.label, group: "Раздел", hint: "перейти", run: () => go(item.id) })),
+        ...(visibleNav.some((item) => item.id === "farm") ? [{ id: "nav-production", label: "Производство", group: "Хозяйство", hint: "записи и диагностика", run: () => go("farm", { tab: "production" }) }] : []),
         { id: "nav-settings", label: "Настройки", group: "Раздел", run: () => go("settings") },
-        { id: "nav-box", label: "KARDON BOX", group: "Раздел", run: () => go("box") },
         { id: "new-memory", label: "Новая запись памяти", group: "Действие", run: () => go("memory", { tab: "entries", item: "" }) },
         ...(ctx.enterprise?.is_demo ? [{ id: "remove-demo", label: "Скрыть учебные данные", group: "Демо", run: () => { void pl.removeDemo().then(() => reloadBoot()); } }] : [{ id: "open-demo", label: "Открыть демо-хозяйство", group: "Демо", run: () => { void openDemo(); } }]),
       ];
@@ -257,15 +267,17 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         </nav>
 
         <div className="pf-side-foot">
-          <button type="button" className={`pf-nav-item${route.section === "box" ? " is-active" : ""}`} onClick={() => go("box")}>
-            <Icon name="box" size={18} /><span>KARDON BOX</span>
-          </button>
+          {!ctx.enterprise?.is_demo && demoEnterprise ? (
+            <button type="button" className="pf-nav-item" onClick={() => { selectEnterprise(demoEnterprise.id); go("farm", { enterprise: demoEnterprise.id }); }}>
+              <Icon name="farm" size={18} /><span>Демо-хозяйство</span>
+            </button>
+          ) : null}
+          {!demoEnterprise ? (
+            <button type="button" className="pf-side-demo" disabled={busyDemo} onClick={() => void openDemo()}>{busyDemo ? "Готовим демо…" : "Открыть демо-хозяйство"}</button>
+          ) : null}
           <button type="button" className={`pf-nav-item${route.section === "settings" ? " is-active" : ""}`} onClick={() => go("settings")}>
             <Icon name="settings" size={18} /><span>Настройки</span>
           </button>
-          {!boot?.enterprises.some((item) => item.is_demo) ? (
-            <button type="button" className="pf-side-demo" disabled={busyDemo} onClick={() => void openDemo()}>{busyDemo ? "Готовим демо…" : "Открыть демо-хозяйство"}</button>
-          ) : null}
           <div className="pf-side-meta"><span>KARDON {version}</span><span>{boot?.backend === "postgres" ? "PostgreSQL" : "SQLite"} · локально</span></div>
         </div>
       </aside>
@@ -274,14 +286,13 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         <header className="pf-topbar">
           <button type="button" className="pf-icon-btn pf-menu-btn" aria-label="Открыть меню" onClick={() => setNavOpen(true)}><Icon name="menu" size={20} /></button>
           <div className="pf-topbar-title">
-            <span>{NAV.find((n) => n.id === route.section)?.label || (route.section === "box" ? "KARDON BOX" : "Настройки")}</span>
-            {ctx.enterprise?.is_demo ? <em className="pf-demo-tag">учебные данные · изолированный демо-проект</em> : null}
+            <span>{route.section === "farm" && route.tab === "production" ? "Хозяйство · Производство" : NAV.find((n) => n.id === route.section)?.label || "Настройки"}</span>
+            {ctx.enterprise?.is_demo ? <em className="pf-demo-tag">учебные данные</em> : null}
           </div>
           <div className="pf-topbar-actions">
             <button type="button" className="pf-search-trigger" onClick={() => setPaletteOpen(true)} title="Глобальный поиск по KARDON">
-              <Icon name="search" size={15} /><span>Найти поле, документ, запись…</span><kbd>Ctrl K</kbd>
+              <Icon name="search" size={15} /><span>Найти…</span><kbd>Ctrl K</kbd>
             </button>
-            {ctx.enterprise?.is_demo ? null : <button type="button" className="pf-btn is-small" disabled={busyDemo} onClick={() => void openDemo()}>{busyDemo ? "Готовим…" : "Демо-хозяйство"}</button>}
             {boot?.auth?.enabled ? <button type="button" className="pf-btn is-small is-ghost" onClick={() => { window.localStorage.removeItem("kardon:session"); window.location.reload(); }}>Выйти</button> : null}
             <span className="pf-topbar-version mono">v{version}</span>
           </div>
@@ -289,16 +300,19 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
 
         <div className="pf-content">
           {bootError ? <Notice tone="error" onClose={() => setBootError("")}>{bootError}</Notice> : null}
+          {route.section === "farm" ? (
+            <div className="pf-subnav" role="tablist" aria-label="Разделы хозяйства">
+              <button type="button" role="tab" aria-selected={route.tab !== "production"} className={route.tab !== "production" ? "is-active" : ""} onClick={() => go("farm")}>Сводка</button>
+              <button type="button" role="tab" aria-selected={route.tab === "production"} className={route.tab === "production" ? "is-active" : ""} onClick={() => go("farm", { tab: "production" })}>Производство</button>
+            </div>
+          ) : null}
           {!enterpriseId ? <LoadingBlock label="Выбираем предприятие…" /> : (
             <Suspense fallback={<LoadingBlock label="Открываем раздел…" />}>
-              {route.section === "farm" ? <FarmSection ctx={ctx} /> : null}
+              {route.section === "farm" ? (route.tab === "production" ? <ProductionSection ctx={ctx} embedded /> : <FarmSection ctx={ctx} />) : null}
               {route.section === "equipment" ? <EquipmentSection ctx={ctx} /> : null}
               {route.section === "land" ? <LandSection ctx={ctx} /> : null}
-              {route.section === "production" ? <ProductionSection ctx={ctx} /> : null}
               {route.section === "memory" ? <MemorySection ctx={ctx} /> : null}
-              {route.section === "integrations" ? <IntegrationsSection ctx={ctx} /> : null}
               {route.section === "settings" ? <SettingsSection ctx={ctx} initialTab={route.tab} /> : null}
-              {route.section === "box" ? <SettingsSection ctx={ctx} initialTab="box" /> : null}
             </Suspense>
           )}
         </div>

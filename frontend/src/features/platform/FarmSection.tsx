@@ -1,10 +1,9 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { HBarChart, LineChart } from "../../charts/core";
 import { friendlyError } from "../../lib/format";
-import { CATEGORY_LABELS, STATE_LABELS, pl, type Overview, type ProductionRecord } from "../../lib/platformApi";
+import { STATE_LABELS, pl, type Overview, type ProductionRecord } from "../../lib/platformApi";
 import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
-import { FieldLabel, KindPill, Rub, StatePill, useLoad, type PlatformCtx } from "./common";
-import { DemoScenarioBar } from "./GenesisPanels";
+import { FieldLabel, KindPill, Rub, useLoad, type PlatformCtx } from "./common";
 
 const LivingField = lazy(() => import("../../components/LivingField").then((module) => ({ default: module.LivingField })));
 
@@ -42,11 +41,6 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
     } catch (exc) { setError(friendlyError(exc)); } finally { setBusy(""); }
   };
 
-  const openDemo = async () => {
-    setBusy("demo"); setError("");
-    try { await ctx.openDemo(); reload(); } catch (exc) { setError(friendlyError(exc)); } finally { setBusy(""); }
-  };
-
   const profile = ctx.enterprise?.profile || "mixed";
   const showCrop = ["mixed", "crop", "education"].includes(profile);
   const showLivestock = ["mixed", "livestock", "education"].includes(profile);
@@ -68,24 +62,25 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
   const recentMemory = data.memory.slice(0, 4);
   const recentDocs = data.documents.slice(0, 4);
   const lastRecords = data.production_records.filter((item) => item.kind !== "expense").slice(0, 5);
+  const isEmpty = !data.fields.length && !data.parcels.length && !data.equipment.length && !data.production_records.length && !data.documents.length && !data.memory.length;
 
   return (
     <div className="pf-view">
       <PageHeader
-        meta={isDemo ? "Учебное хозяйство · синтетические демонстрационные данные" : data.enterprise.region || "Рабочее пространство предприятия"}
+        meta={isDemo ? "Учебное хозяйство · синтетические данные" : data.enterprise.region || "Рабочее пространство предприятия"}
         title={data.enterprise.name}
-        description={data.enterprise.description || "Единый обзор предприятия: подразделения, земля, оборудование, производство, расходы и накопленные знания."}
+        description={data.enterprise.description || "Состояние хозяйства, показатели и то, что требует внимания."}
         actions={
           <>
-            {!ctx.enterprises.some((item) => item.is_demo) || !isDemo ? (
-              <button type="button" className="pf-btn is-primary" disabled={busy === "demo"} onClick={() => void openDemo()}>
-                {busy === "demo" ? "Готовим демо-хозяйство…" : ctx.enterprises.some((item) => item.is_demo) ? "Открыть демо-хозяйство" : "Создать демо-хозяйство"}
-              </button>
-            ) : null}
-            <a className="pf-btn" href={pl.enterprisePassportPdfUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Паспорт PDF</a>
-            <a className="pf-btn" href={pl.enterprisePassportUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Паспорт JSON</a>
-            <a className="pf-btn is-ghost" href={pl.reportEnterpriseUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Отчёт PDF</a>
-            <a className="pf-btn is-ghost" href={pl.exportUrl(ctx.enterpriseId, "json")}>Экспорт JSON</a>
+            <a className="pf-btn is-primary" href={pl.enterprisePassportPdfUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Паспорт PDF</a>
+            <details className="pf-menu">
+              <summary className="pf-btn">Ещё</summary>
+              <div className="pf-menu-list">
+                <a href={pl.enterprisePassportUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Паспорт JSON</a>
+                <a href={pl.reportEnterpriseUrl(ctx.enterpriseId)} target="_blank" rel="noreferrer">Отчёт PDF</a>
+                <a href={pl.exportUrl(ctx.enterpriseId, "json")}>Экспорт JSON</a>
+              </div>
+            </details>
           </>
         }
       />
@@ -93,11 +88,8 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
         <Suspense fallback={null}><LivingField compact /></Suspense>
       </div>
       {isDemo ? (
-        <Notice tone="warn">
-          Демонстрационное хозяйство: все поля, показатели, оборудование, документы, наблюдения и записи памяти синтетические и явно помечены. Они не являются данными реального предприятия.
-        </Notice>
+        <Notice tone="warn">Демонстрационное хозяйство: все данные синтетические и не относятся к реальному предприятию.</Notice>
       ) : null}
-      {isDemo || !data.fields.length ? <DemoScenarioBar ctx={ctx} onDone={reload} /> : null}
       {message ? <Notice tone="ok" onClose={() => setMessage("")}>{message}</Notice> : null}
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
       {createRequested ? (
@@ -116,6 +108,18 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
         </section>
       ) : null}
 
+      {isEmpty ? (
+        <section className="pf-panel pf-welcome">
+          <h2>С чего начать</h2>
+          <p>Добавьте поле или оборудование. Демонстрационное хозяйство с готовыми данными можно открыть кнопкой в меню слева.</p>
+          <div className="pf-actions">
+            <button type="button" className="pf-btn is-primary" onClick={() => ctx.go("land")}>Добавить поле</button>
+            <button type="button" className="pf-btn" onClick={() => ctx.go("settings", { tab: "enterprise" })}>Создать хозяйство</button>
+          </div>
+        </section>
+      ) : null}
+
+      {!isEmpty ? (<>
       <div className="pf-summary-strip">
         <div><span>Подразделения</span><b>{data.departments.length}</b><small>{data.departments.map((d) => d.name).slice(0, 2).join(" · ") || "Добавьте подразделения"}</small></div>
         <div><span>Земля</span><b>{data.fields.length} полей · {data.parcels.filter((p) => p.status === "candidate").length} участок на оценке</b><small>{data.fields.reduce((sum, item) => sum + Number(item.area_ha || 0), 0).toFixed(1)} га в полях</small></div>
@@ -167,7 +171,7 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
           {harvest.length ? (
             <HBarChart title="Учебные объёмы уборки" subtitle="Не фактические данные хозяйства" rows={harvest} formatValue={(value) => `${value.toLocaleString("ru-RU", { maximumFractionDigits: 1 })} т`} unit="т" name="pf-harvest" />
           ) : null}
-          {!milk.length && !eggs.length && !harvest.length ? <EmptyState icon="info" title="Производственных записей пока нет" text="Добавьте записи в разделе «Производство» или откройте демонстрационное хозяйство." action={<button type="button" className="pf-btn is-small" onClick={() => ctx.go("production")}>Перейти в производство</button>} /> : null}
+          {!milk.length && !eggs.length && !harvest.length ? <EmptyState icon="info" title="Производственных записей пока нет" text="Добавьте записи в разделе «Производство»." action={<button type="button" className="pf-btn is-small" onClick={() => ctx.go("farm", { tab: "production" })}>Открыть производство</button>} /> : null}
         </section>
 
         <section className="pf-panel">
@@ -190,72 +194,38 @@ export function FarmSection({ ctx, createRequested, onCreateDone }: { ctx: Platf
         </section>
       </div>
 
-      <div className="pf-grid-2">
-        <section className="pf-panel">
-          <div className="pf-panel-head"><h2>Оборудование</h2><button type="button" className="pf-link" onClick={() => ctx.go("equipment")}>Вся техника</button></div>
-          {data.equipment.length ? (
-            <table className="pf-table">
-              <thead><tr><th>Оборудование</th><th>Категория</th><th>Состояние</th></tr></thead>
-              <tbody>
-                {data.equipment.slice(0, 7).map((item) => (
-                  <tr key={item.id} onClick={() => ctx.go("equipment", { item: item.id, tab: "equipment" })}>
-                    <td><b>{item.name}</b><small>{item.manufacturer} {item.model}</small></td>
-                    <td>{CATEGORY_LABELS[item.category] || item.category_label || item.category}</td>
-                    <td><StatePill state={String(item.health_state)} label={item.health_label || STATE_LABELS[String(item.health_state)]} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <EmptyState icon="info" title="Оборудование не учтено" text="Добавьте информационные паспорта оборудования или откройте демо-хозяйство." />}
-        </section>
-        <section className="pf-panel">
-          <div className="pf-panel-head"><h2>Последние записи предприятия</h2><button type="button" className="pf-link" onClick={() => ctx.go("memory")}>Память предприятия</button></div>
-          {lastRecords.length ? (
-            <ul className="pf-list">
-              {lastRecords.map((item) => (
-                <li key={item.id}><span className="pf-dot" /><b>{item.title}</b><small>{shortDate(item.record_date)} · {item.quantity ? `${item.quantity} ${item.unit}` : "—"} · {item.department_name || "предприятие"}</small></li>
-              ))}
-            </ul>
-          ) : null}
-          <div className="pf-two-col">
-            <div>
-              <h3>Знания и наблюдения</h3>
-              {recentMemory.slice(0, 4).map((item) => (
-                <button key={item.id} type="button" className="pf-memory-row" onClick={() => ctx.go("memory", { item: item.id })}>
-                  <KindPill kind={item.kind} label={item.kind_label} />
-                  <span>{item.title}</span><small>{item.observed_at} · {item.author}</small>
-                </button>
-              ))}
-              {!recentMemory.length ? <p className="pf-muted">Записей памяти пока нет.</p> : null}
-            </div>
-            <div>
-              <h3>Документы</h3>
-              {recentDocs.slice(0, 4).map((doc) => (
-                <button key={doc.id} type="button" className="pf-memory-row" onClick={() => ctx.go("memory", { item: doc.id, tab: "documents" })}>
-                  <span>{doc.title}</span><small>{doc.doc_date} · {doc.engine || "без OCR"} · {doc.source}</small>
-                </button>
-              ))}
-              {!recentDocs.length ? <p className="pf-muted">Документов пока нет.</p> : null}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {data.departments.length ? (
-        <section className="pf-panel">
-          <div className="pf-panel-head"><h2>Подразделения</h2><span className="pf-muted">Растениеводство, животноводство и птицеводство используют общие сущности</span></div>
-          <div className="pf-department-grid">
-            {data.departments.map((dep) => (
-              <button key={dep.id} type="button" className="pf-department-card" onClick={() => ctx.go("production", { tab: dep.kind === "livestock" ? "livestock" : dep.kind === "poultry" ? "poultry" : "crop" })}>
-                <span className="pf-muted mono">{dep.kind}</span>
-                <b>{dep.name}</b>
-                <small>{dep.head || "Ответственный не указан"}</small>
-                <p>{dep.notes || "—"}</p>
+      <section className="pf-panel">
+        <div className="pf-panel-head"><h2>Последние записи предприятия</h2><button type="button" className="pf-link" onClick={() => ctx.go("memory")}>Память предприятия</button></div>
+        {lastRecords.length ? (
+          <ul className="pf-list">
+            {lastRecords.map((item) => (
+              <li key={item.id}><span className="pf-dot" /><b>{item.title}</b><small>{shortDate(item.record_date)} · {item.quantity ? `${item.quantity} ${item.unit}` : "—"} · {item.department_name || "предприятие"}</small></li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="pf-two-col">
+          <div>
+            <h3>Знания и наблюдения</h3>
+            {recentMemory.slice(0, 3).map((item) => (
+              <button key={item.id} type="button" className="pf-memory-row" onClick={() => ctx.go("memory", { item: item.id })}>
+                <KindPill kind={item.kind} label={item.kind_label} />
+                <span>{item.title}</span><small>{item.observed_at} · {item.author}</small>
               </button>
             ))}
+            {!recentMemory.length ? <p className="pf-muted">Записей памяти пока нет.</p> : null}
           </div>
-        </section>
-      ) : null}
+          <div>
+            <h3>Документы</h3>
+            {recentDocs.slice(0, 3).map((doc) => (
+              <button key={doc.id} type="button" className="pf-memory-row" onClick={() => ctx.go("memory", { item: doc.id, tab: "documents" })}>
+                <span>{doc.title}</span><small>{doc.doc_date} · {doc.engine || "без OCR"} · {doc.source}</small>
+              </button>
+            ))}
+            {!recentDocs.length ? <p className="pf-muted">Документов пока нет.</p> : null}
+          </div>
+        </div>
+      </section>
+      </>) : null}
     </div>
   );
 }

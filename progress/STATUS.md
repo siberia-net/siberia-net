@@ -4,6 +4,22 @@
 
 ## Текущая сборка
 
+- **KARDON 3.0.0 FINAL** — опубликованный релиз (2026-12-16, GitHub Release `v3.0.0`).
+  Установщик: `KARDON_3.0.0_x64-full-setup.exe` (**452 788 972 байта, 431,81 МиБ**,
+  SHA-256 `E3F38DFD63E1FAB91335E5A742A8D5A630410DE9492660C90B331437B29B350E`).
+  Добавлено относительно rc.3: радикальное упрощение навигации (4 раздела, «Производство» в
+  «Хозяйстве», интеграции/BOX/модели в «Настройках»), `knowledge_insights` с evidence,
+  пакетная GPU-диагностика (torch CUDA, 8,6–17× на батче, CPU fallback), HDD-архив
+  `D:\ARCHIVE`, кэши/TEMP на E:, `.venv-prod` 336 МБ, постоянные HARDWARE-AWARE правила,
+  материалы конкурса `docs/CONTEST_2026-12-18.md`.
+  Проверки: pytest 230 собрано — 225 passed, 5 skipped, 0 failed; ruff/tsc чисто; frozen
+  sidecar 3.0.0 (health, паспорт JSON/PDF, insights, диагностика CPU, batch onnx-cpu);
+  чистая установка 2093 файла / 384 081 038 байт, удаление код 0; v1.5.2 не изменена
+  (SHA-256 `2856C62C…32EEF`, 5565 файлов); Playwright 6 экранов × 10 разрешений без
+  переполнений/ошибок. Ограничения: реальная 1С, целевой PostgreSQL и полевая валидация —
+  впереди; физический BOX — концепт; Authenticode/updater-ключ отсутствуют; GPU-батч
+  только в dev-окружении (cold start ≈5,6 с).
+
 - **KARDON 3.0.0-rc.3 Foundation Edition** — локальный кандидат (собран 2026-12-16, на GitHub **не опубликован**).
   Установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_3.0.0-rc.3_x64-full-setup.exe`
   (**452 785 325 байт, 431,81 МиБ**, SHA-256 `B4A89A36F29E37ABA587CF6B34D960790DAB221CAAE81E43803753CEB1D8D3B6`).

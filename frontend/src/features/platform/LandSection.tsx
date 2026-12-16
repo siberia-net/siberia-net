@@ -105,14 +105,17 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
   return (
     <div className="pf-view">
       <PageHeader
-        meta="Земля · поля, участки и материалы обследований"
+        meta="Земля"
         title="Земля"
-        description="Паспорта полей, история участков, связанные наблюдения, документы и корпоративная память. Для нового участка — предварительная оценка: только фактические сведения, явно отмеченные пробелы и редактируемые расходы."
+        description="Поля, участки, документы и оценка освоения. Недостающие сведения показываются отдельно от фактов."
         actions={
-          <>
-            <button type="button" className="pf-btn" onClick={() => setShowAdd(showAdd === "field" ? "" : "field")}>+ Поле</button>
-            <button type="button" className="pf-btn" onClick={() => setShowAdd(showAdd === "parcel" ? "" : "parcel")}>+ Земельный участок</button>
-          </>
+          <details className="pf-menu">
+            <summary className="pf-btn is-primary">+ Добавить</summary>
+            <div className="pf-menu-list">
+              <button type="button" onClick={() => setShowAdd(showAdd === "field" ? "" : "field")}>Поле</button>
+              <button type="button" onClick={() => setShowAdd(showAdd === "parcel" ? "" : "parcel")}>Земельный участок</button>
+            </div>
+          </details>
         }
       />
       {message ? <Notice tone="ok" onClose={() => setMessage("")}>{message}</Notice> : null}
@@ -186,7 +189,7 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                             <span className="pf-muted">Уверенность: {obs.payload?.confidence ? `${Math.round(Number(obs.payload.confidence) * 100)}%` : "—"} · Evidence: {obs.payload?.evidence || obs.evidence_type}</span>
                           </div>
                         </div>
-                      )) : <p className="pf-muted">Наблюдений по этому полю пока нет — выполните диагностику растения в разделе «Производство».</p>}
+                      )) : <p className="pf-muted">Наблюдений по этому полю пока нет — выполните диагностику растения в разделе «Хозяйство → Производство».</p>}
                     </div>
                   </div>
                 </section>
