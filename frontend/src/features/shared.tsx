@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { Evidence, Priority } from "./workApi";
 
 export type GoFn = (section: string, params?: Record<string, string | undefined>) => void;
@@ -259,20 +259,36 @@ export function Tabs({
   active,
   onChange,
   ariaLabel,
+  className = "k2-tabs",
 }: {
   tabs: Array<{ id: string; label: string; count?: number }>;
   active: string;
   onChange: (id: string) => void;
   ariaLabel?: string;
+  className?: string;
 }) {
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+    if (!keys.includes(event.key) || !tabs.length) return;
+    const current = tabs.findIndex((tab) => tab.id === active);
+    if (current < 0) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? 0
+      : event.key === "End" ? tabs.length - 1
+      : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+    const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    buttons[next]?.focus();
+    onChange(tabs[next].id);
+  };
   return (
-    <div className="k2-tabs" role="tablist" aria-label={ariaLabel}>
+    <div className={className} role="tablist" aria-label={ariaLabel} onKeyDown={onKeyDown}>
       {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
           role="tab"
           aria-selected={active === tab.id}
+          tabIndex={active === tab.id ? 0 : -1}
           className={active === tab.id ? "is-active" : ""}
           onClick={() => onChange(tab.id)}
         >

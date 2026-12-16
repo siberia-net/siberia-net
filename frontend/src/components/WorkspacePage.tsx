@@ -3,7 +3,7 @@ import { getHealth, getSetupState } from "../lib/api";
 import { pl, type BootInfo, type SearchHit } from "../lib/platformApi";
 import { FirstRunSetup } from "./FirstRunSetup";
 import { CommandPalette, type PaletteAction } from "./CommandPalette";
-import { Icon, LoadingBlock, Notice, type IconName } from "../features/shared";
+import { Icon, LoadingBlock, Notice, Tabs, type IconName } from "../features/shared";
 import type { PlatformCtx, PlatformSectionId } from "../features/platform/common";
 import { LoginGate } from "../features/platform/GenesisPanels";
 
@@ -87,6 +87,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteHits, setPaletteHits] = useState<SearchHit[]>([]);
+  const [paletteSearching, setPaletteSearching] = useState(false);
   const sessionToken = typeof window !== "undefined" ? window.localStorage.getItem("kardon:session") || "" : "";
 
   const reloadBoot = useCallback(async () => {
@@ -130,15 +131,19 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   }, []);
 
   useEffect(() => {
-    if (!paletteOpen) { setPaletteQuery(""); setPaletteHits([]); return; }
+    if (!paletteOpen) { setPaletteQuery(""); setPaletteHits([]); setPaletteSearching(false); return; }
     const query = paletteQuery.trim();
-    if (!query || !enterpriseId) { setPaletteHits([]); return; }
+    if (!query || !enterpriseId) { setPaletteHits([]); setPaletteSearching(false); return; }
+    let active = true;
+    setPaletteHits([]);
+    setPaletteSearching(true);
     const timer = window.setTimeout(() => {
       pl.globalSearch(enterpriseId, query)
-        .then((res) => setPaletteHits(res.items))
-        .catch(() => setPaletteHits([]));
+        .then((res) => { if (active) setPaletteHits(res.items); })
+        .catch(() => { if (active) setPaletteHits([]); })
+        .finally(() => { if (active) setPaletteSearching(false); });
     }, 180);
-    return () => window.clearTimeout(timer);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [paletteOpen, paletteQuery, enterpriseId]);
 
   useEffect(() => {
@@ -167,6 +172,7 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
 
   const selectEnterprise = useCallback((id: string) => {
     setEnterpriseId(id);
+    setNavOpen(false);
     window.localStorage.setItem("kardon:enterprise", id);
     setRoute((current) => {
       const next = { ...current, enterprise: id };
@@ -208,6 +214,19 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
     version: bumpCount,
   }), [enterpriseId, boot, route.section, route.tab, route.item, selectEnterprise, reloadBoot, openDemo, go, bumpCount]);
 
+  const activeEnterprise = boot?.enterprises.find((item) => item.id === enterpriseId) || null;
+  const profileKey = activeEnterprise?.profile || "mixed";
+  const allowedSections = useMemo(
+    () => new Set<string>(boot?.profiles?.[profileKey]?.sections || [...NAV.map((item) => item.id), "production", "integrations"]),
+    [boot, profileKey],
+  );
+  useEffect(() => {
+    if (!boot || !enterpriseId || route.section === "settings") return;
+    const sectionAllowed = allowedSections.has(route.section) || (route.section === "farm" && allowedSections.has("production"));
+    const terrainLocked = route.section === "land" && route.tab === "terrain" && (Boolean(activeEnterprise?.is_demo) || !allowedSections.has("land"));
+    if (!sectionAllowed || terrainLocked) go("farm", { enterprise: enterpriseId });
+  }, [boot, enterpriseId, activeEnterprise?.is_demo, allowedSections, route.section, route.tab, go]);
+
   if (!boot && !bootError) {
     return <main className="k2-shell pf-app"><div className="pf-boot"><LoadingBlock label="Открываем платформу хозяйства…" /></div></main>;
   }
@@ -218,8 +237,6 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
     return <main className="k2-shell pf-app"><LoginGate boot={boot} onReady={async () => { await reloadBoot(); setBumpCount((value) => value + 1); }} /></main>;
   }
 
-  const profileKey = ctx.enterprise?.profile || "mixed";
-  const allowedSections = new Set<string>(boot?.profiles?.[profileKey]?.sections || [...NAV.map((item) => item.id), "production", "integrations"]);
   const visibleNav = NAV.filter((item) => allowedSections.has(item.id) || (item.id === "farm" && allowedSections.has("production")));
   const demoEnterprise = boot?.enterprises.find((item) => item.is_demo);
   const workspace = boot?.enterprises.find((item) => !item.is_demo);
@@ -300,23 +317,29 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
 
         <div className="pf-content">
           {bootError ? <Notice tone="error" onClose={() => setBootError("")}>{bootError}</Notice> : null}
-          {route.section === "land" && !ctx.enterprise?.is_demo ? (
-            <nav className="pf-subnav" aria-label="Разделы земли">
-              <button type="button" className={route.tab !== "terrain" ? "is-active" : ""} onClick={() => go("land")}>Поля и участки</button>
-              <button type="button" className={route.tab === "terrain" ? "is-active" : ""} onClick={() => go("land", { tab: "terrain" })}>3D-съёмки</button>
-            </nav>
+          {route.section === "land" && visibleNav.some((item) => item.id === "land") && !activeEnterprise?.is_demo ? (
+            <Tabs
+              className="pf-subnav"
+              ariaLabel="Разделы земли"
+              active={route.tab === "terrain" ? "terrain" : "fields"}
+              onChange={(id) => go("land", id === "terrain" ? { tab: "terrain" } : {})}
+              tabs={[{ id: "fields", label: "Поля и участки" }, { id: "terrain", label: "3D-съёмки" }]}
+            />
           ) : null}
           {route.section === "farm" ? (
-            <div className="pf-subnav" role="tablist" aria-label="Разделы хозяйства">
-              <button type="button" role="tab" aria-selected={route.tab !== "production"} className={route.tab !== "production" ? "is-active" : ""} onClick={() => go("farm")}>Сводка</button>
-              <button type="button" role="tab" aria-selected={route.tab === "production"} className={route.tab === "production" ? "is-active" : ""} onClick={() => go("farm", { tab: "production" })}>Производство</button>
-            </div>
+            <Tabs
+              className="pf-subnav"
+              ariaLabel="Разделы хозяйства"
+              active={route.tab === "production" ? "production" : "summary"}
+              onChange={(id) => go("farm", id === "production" ? { tab: "production" } : {})}
+              tabs={[{ id: "summary", label: "Сводка" }, { id: "production", label: "Производство" }]}
+            />
           ) : null}
           {!enterpriseId ? <LoadingBlock label="Выбираем предприятие…" /> : (
             <Suspense fallback={<LoadingBlock label="Открываем раздел…" />}>
               {route.section === "farm" ? (route.tab === "production" ? <ProductionSection ctx={ctx} embedded /> : <FarmSection ctx={ctx} />) : null}
               {route.section === "equipment" ? <EquipmentSection ctx={ctx} /> : null}
-              {route.section === "land" ? (route.tab === "terrain" && !ctx.enterprise?.is_demo ? <section className="pf-view"><h1>3D-съёмки на этом устройстве</h1><p className="pf-muted">Общая библиотека для всех хозяйств на этом компьютере.</p><TerrainPanel /></section> : <LandSection ctx={ctx} />) : null}
+              {route.section === "land" ? (route.tab === "terrain" && !activeEnterprise?.is_demo ? <section className="pf-view"><h1>3D-съёмки на этом устройстве</h1><p className="pf-muted">Общая библиотека для всех хозяйств на этом компьютере. Учебные записи в рабочий профиль не попадают.</p><TerrainPanel initialId={ctx.item || undefined} /></section> : <LandSection ctx={ctx} />) : null}
               {route.section === "memory" ? <MemorySection ctx={ctx} /> : null}
               {route.section === "settings" ? <SettingsSection ctx={ctx} initialTab={route.tab} /> : null}
             </Suspense>
@@ -324,7 +347,14 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         </div>
       </div>
 
-      <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} onQuery={(value) => setPaletteQuery(value)} />
+      <CommandPalette
+        open={paletteOpen}
+        actions={paletteActions}
+        serverFiltered={paletteQuery.trim().length > 0}
+        searching={paletteSearching}
+        onClose={() => setPaletteOpen(false)}
+        onQuery={(value) => setPaletteQuery(value)}
+      />
       {setupOpen ? <FirstRunSetup force onClose={() => setSetupOpen(false)} onOpenDemos={() => { setSetupOpen(false); void openDemo(); }} /> : null}
     </main>
   );

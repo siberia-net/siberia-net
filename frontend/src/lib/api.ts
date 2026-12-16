@@ -265,23 +265,6 @@ export function saveReview(
   });
 }
 
-export function getProjectGeoJson(projectId: string): Promise<Record<string, unknown>> {
-  return request<Record<string, unknown>>(`/api/projects/${encodeURIComponent(projectId)}/geojson`);
-}
-
-export function getProjectCoverage(projectId: string): Promise<{
-  points: number;
-  series: number;
-  bbox: number[] | null;
-  center?: number[];
-}> {
-  return request(`/api/projects/${encodeURIComponent(projectId)}/coverage`);
-}
-
-export function getMapPacks(): Promise<{ items: Array<Record<string, unknown>>; offline: boolean }> {
-  return request("/api/map-packs");
-}
-
 export type TerrainModel = {
   id: string;
   name: string;
@@ -361,19 +344,6 @@ export async function fetchTerrainBinary(path: string): Promise<ArrayBuffer> {
     throw new Error(message);
   }
   return response.arrayBuffer();
-}
-
-export function setSeriesLocation(
-  seriesId: string,
-  lat: number | null,
-  lon: number | null,
-  location = "",
-): Promise<unknown> {
-  return request(`/api/series/${encodeURIComponent(seriesId)}/location`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ lat, lon, location }),
-  });
 }
 
 // --- documents, hybrid search, interop, reports, models ----------------------
@@ -563,7 +533,8 @@ export function completeSetup(skipped = false): Promise<SetupResult> {
 
 export type ImageryItem = {
   id: string;
-  project_id: string;
+  parcel_id: string;
+  enterprise_id: string;
   name: string;
   filename: string;
   format: string;
@@ -578,18 +549,18 @@ export type ImageryItem = {
   url: string;
 };
 
-export function getProjectImagery(projectId: string): Promise<{ items: ImageryItem[] }> {
-  return request<{ items: ImageryItem[] }>(`/api/projects/${encodeURIComponent(projectId)}/imagery`);
+export function getParcelImagery(parcelId: string): Promise<{ items: ImageryItem[] }> {
+  return request<{ items: ImageryItem[] }>(`/api/platform/parcels/${encodeURIComponent(parcelId)}/imagery`);
 }
 
 export function uploadImagery(
   file: File,
-  meta: { projectId: string; name?: string; bounds?: number[] | null; source?: string },
+  meta: { parcelId: string; name?: string; bounds?: number[] | null; source?: string },
   onProgress?: (percent: number) => void,
 ): Promise<ImageryItem> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", apiUrl("/api/imagery"));
+    xhr.open("POST", apiUrl(`/api/platform/parcels/${encodeURIComponent(meta.parcelId)}/imagery`));
     for (const [key, value] of Object.entries(lanHeaders())) xhr.setRequestHeader(key, value);
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
@@ -607,7 +578,6 @@ export function uploadImagery(
     xhr.onerror = () => reject(new Error("Сеть недоступна: не удалось загрузить снимок."));
     const form = new FormData();
     form.append("file", file);
-    form.append("project_id", meta.projectId);
     if (meta.name) form.append("name", meta.name);
     if (meta.source) form.append("source", meta.source);
     if (meta.bounds && meta.bounds.length === 4) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { friendlyError } from "../../lib/format";
 import { pl, type BoxStatus, type PlantModelInfo } from "../../lib/platformApi";
-import { Notice, PageHeader } from "../shared";
+import { Notice, PageHeader, Tabs } from "../shared";
 import { useLoad, type PlatformCtx } from "./common";
 import { IntegrationsSection } from "./IntegrationsSection";
 import { BoxOpsPanel, DemoScenarioBar, UsersPanel } from "./GenesisPanels";
@@ -102,13 +102,19 @@ export function SettingsSection({ ctx, initialTab }: { ctx: PlatformCtx; initial
       <PageHeader meta="Настройки" title="Настройки" description="Хозяйства, обмен данными, модели и KARDON BOX." />
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
       {notice ? <Notice tone="ok" onClose={() => setNotice("")}>{notice}</Notice> : null}
-      <div className="pf-tabs" role="tablist" aria-label="Настройки">
-        <button type="button" role="tab" aria-selected={tab === "enterprise"} className={tab === "enterprise" ? "is-active" : ""} onClick={() => setTab("enterprise")}>Хозяйства</button>
-        <button type="button" role="tab" aria-selected={tab === "integrations"} className={tab === "integrations" ? "is-active" : ""} onClick={() => setTab("integrations")}>Интеграции</button>
-        <button type="button" role="tab" aria-selected={tab === "models"} className={tab === "models" ? "is-active" : ""} onClick={() => setTab("models")}>Модели</button>
-        <button type="button" role="tab" aria-selected={tab === "box"} className={tab === "box" ? "is-active" : ""} onClick={() => setTab("box")}>KARDON BOX</button>
-        <button type="button" role="tab" aria-selected={tab === "users"} className={tab === "users" ? "is-active" : ""} onClick={() => setTab("users")}>Доступ</button>
-      </div>
+      <Tabs
+        className="pf-tabs"
+        ariaLabel="Настройки"
+        active={tab}
+        onChange={(id) => setTab(id as Tab)}
+        tabs={[
+          { id: "enterprise", label: "Хозяйства" },
+          { id: "integrations", label: "Интеграции" },
+          { id: "models", label: "Модели" },
+          { id: "box", label: "KARDON BOX" },
+          { id: "users", label: "Доступ" },
+        ]}
+      />
       {tab === "enterprise" ? (
         <div className="pf-grid-2">
           <section className="pf-panel">

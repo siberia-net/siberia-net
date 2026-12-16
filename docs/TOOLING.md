@@ -4,7 +4,7 @@
 
 | Инструмент | Команда | Назначение | Последний результат |
 | --- | --- | --- | --- |
-| pytest | `.venv\Scripts\python.exe -m pytest -q -o addopts=` | тесты backend и API | 226 пройдено, 5 пропущено |
+| pytest | `.venv\Scripts\python.exe -m pytest -q -o addopts=` | тесты backend и API | 228 пройдено, 5 пропущено (233 собрано) |
 | Ruff | `uvx ruff check .` | линт и ошибки Python | чисто |
 | Vulture | `uvx vulture kardon --min-confidence 80` | мёртвый Python-код | чисто |
 | Knip | `cd frontend; npx knip --reporter compact` | неиспользуемые файлы, экспорты, зависимости | кандидаты проверяются по вызовам, включая ленивые импорты |

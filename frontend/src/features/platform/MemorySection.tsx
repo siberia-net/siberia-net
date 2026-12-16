@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { friendlyError, formatDate } from "../../lib/format";
 import { MEMORY_CATEGORY_LABELS, MEMORY_KIND_LABELS, pl, type MemoryEntry, type PlatformDocument } from "../../lib/platformApi";
-import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
+import { EmptyState, LoadingBlock, Notice, PageHeader, Tabs } from "../shared";
 import { FieldLabel, KindPill, useLoad, type PlatformCtx } from "./common";
 import { BatchImportPanel, HandoverPanel } from "./GenesisPanels";
 
@@ -90,12 +90,18 @@ export function MemorySection({ ctx }: { ctx: PlatformCtx }) {
       />
       {notice ? <Notice tone="ok" onClose={() => setNotice("")}>{notice}</Notice> : null}
       {error ? <Notice tone="error" onClose={() => setError("")}>{error}</Notice> : null}
-      <div className="pf-tabs" role="tablist" aria-label="Разделы памяти">
-        <button type="button" role="tab" aria-selected={tab === "entries"} className={tab === "entries" ? "is-active" : ""} onClick={() => setTab("entries")}>Записи</button>
-        <button type="button" role="tab" aria-selected={tab === "documents"} className={tab === "documents" ? "is-active" : ""} onClick={() => setTab("documents")}>Документы и OCR</button>
-        <button type="button" role="tab" aria-selected={tab === "import"} className={tab === "import" ? "is-active" : ""} onClick={() => setTab("import")}>Импорт</button>
-        <button type="button" role="tab" aria-selected={tab === "handover"} className={tab === "handover" ? "is-active" : ""} onClick={() => setTab("handover")}>Передача опыта</button>
-      </div>
+      <Tabs
+        className="pf-tabs"
+        ariaLabel="Разделы памяти"
+        active={tab}
+        onChange={(id) => setTab(id as Tab)}
+        tabs={[
+          { id: "entries", label: "Записи" },
+          { id: "documents", label: "Документы и OCR" },
+          { id: "import", label: "Импорт" },
+          { id: "handover", label: "Передача опыта" },
+        ]}
+      />
 
       {tab === "entries" ? (
         <>

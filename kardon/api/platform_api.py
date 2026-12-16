@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Body, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 
+from kardon.core import imagery
 from kardon.core import platform as pf
 from kardon.core import platform_adapters as adapters
 from kardon.core import platform_genesis as gen
@@ -121,6 +122,65 @@ def parcel_detail(parcel_id: str) -> dict[str, Any]:
 @router.patch("/parcels/{parcel_id}")
 def update_parcel(parcel_id: str, body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
     return _wrap(lambda: pf.update_parcel(parcel_id, body))
+
+
+@router.get("/parcels/{parcel_id}/imagery")
+def parcel_imagery(parcel_id: str) -> dict[str, Any]:
+    def run():
+        if pf.get_parcel(parcel_id) is None:
+            raise LookupError("Участок не найден.")
+        return {"items": imagery.list_images(parcel_id=parcel_id)}
+    return _wrap(run)
+
+
+@router.post("/parcels/{parcel_id}/imagery")
+async def parcel_imagery_upload(
+    parcel_id: str,
+    file: UploadFile = File(...),
+    name: str = Form(""),
+    source: str = Form(""),
+    south: str = Form(""),
+    west: str = Form(""),
+    north: str = Form(""),
+    east: str = Form(""),
+) -> dict[str, Any]:
+    parcel = pf.get_parcel(parcel_id)
+    if parcel is None:
+        raise HTTPException(status_code=404, detail="Участок не найден.")
+    enterprise = pf.get_enterprise(str(parcel.get("enterprise_id") or ""))
+    if enterprise and int(enterprise.get("is_demo") or 0):
+        raise HTTPException(status_code=422, detail="Для учебного участка импорт локальных снимков отключён.")
+    parts = [part.strip() for part in (south, west, north, east)]
+    bounds = None
+    if any(parts):
+        if not all(parts):
+            raise HTTPException(status_code=422, detail="Заполните все четыре угла или оставьте поля пустыми.")
+        try:
+            bounds = imagery.validate_bounds([float(part.replace(",", ".")) for part in parts])
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in imagery.FORMATS:
+        raise HTTPException(status_code=422, detail="Поддерживаются снимки JPG, PNG и WebP.")
+    incoming = imagery.incoming_path(suffix)
+    total = 0
+    try:
+        with incoming.open("wb") as handle:
+            while chunk := await file.read(1024 * 1024):
+                total += len(chunk)
+                if total > imagery.MAX_BYTES:
+                    raise HTTPException(status_code=413, detail=f"Файл больше {imagery.MAX_MB} МБ.")
+                handle.write(chunk)
+        return _wrap(lambda: imagery.import_file(
+            incoming,
+            file.filename or f"image{suffix}",
+            parcel_id=parcel_id,
+            name=name,
+            source=source,
+            bounds=bounds,
+        ))
+    finally:
+        incoming.unlink(missing_ok=True)
 
 
 @router.get("/equipment")

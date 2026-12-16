@@ -115,3 +115,43 @@ def test_imagery_rejects_bad_input(tmp_path: Path, monkeypatch) -> None:
     )
     assert missing_project.status_code in {400, 404}
     assert studio_api.imagery.list_images(project["id"]) == []
+
+
+def test_parcel_imagery_and_demo_isolation(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("KARDON_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.delenv("KARDON_RESULTS_DB", raising=False)
+    created = client.post("/api/platform/enterprises", json={"name": "Полевой участок", "profile": "crop"})
+    assert created.status_code == 200, created.text
+    eid = created.json()["id"]
+    parcel = client.post("/api/platform/parcels", params={"enterprise_id": eid}, json={"name": "Северный клин", "area_ha": 12, "status": "candidate"}).json()
+    empty = client.get(f"/api/platform/parcels/{parcel['id']}/imagery")
+    assert empty.status_code == 200 and empty.json() == {"items": []}
+    uploaded = client.post(
+        f"/api/platform/parcels/{parcel['id']}/imagery",
+        data={"name": "Аэрофотоснимок", "source": "дрон", "south": "55.70", "west": "37.50", "north": "55.80", "east": "37.70"},
+        files={"file": ("field.png", _png(), "image/png")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    record = uploaded.json()
+    assert record["parcel_id"] == parcel["id"] and record["enterprise_id"] == eid
+    assert record["project_id"] == "" and record["bounds"] == [55.7, 37.5, 55.8, 37.7]
+    listed = client.get(f"/api/platform/parcels/{parcel['id']}/imagery").json()["items"]
+    assert [item["id"] for item in listed] == [record["id"]]
+
+    bad = client.post(
+        f"/api/platform/parcels/{parcel['id']}/imagery",
+        data={"south": "55.70"},
+        files={"file": ("field.png", _png(), "image/png")},
+    )
+    assert bad.status_code == 422
+
+    demo = client.post("/api/platform/demo/seed", json={"scenario": "mixed", "force": True}).json()
+    demo_parcel = client.get("/api/platform/parcels", params={"enterprise_id": demo["enterprise_id"]}).json()["items"][0]
+    denied = client.post(
+        f"/api/platform/parcels/{demo_parcel['id']}/imagery",
+        data={"name": "Нельзя"},
+        files={"file": ("field.png", _png(), "image/png")},
+    )
+    assert denied.status_code == 422, denied.text
+    assert client.get(f"/api/platform/parcels/{demo_parcel['id']}/imagery").json() == {"items": []}
+    assert client.delete(f"/api/imagery/{record['id']}").status_code == 200

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { LocalImagery } from "../../components/LocalImagery";
+import { getParcelImagery, type ImageryItem } from "../../lib/api";
 import { friendlyError, formatDate } from "../../lib/format";
 import { MEMORY_KIND_LABELS, pl, type ContextEvent, type Field, type MemoryEntry, type Observation, type Parcel, type ProductionRecord, type PlatformDocument } from "../../lib/platformApi";
 import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
@@ -24,6 +26,8 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
   const [error, setError] = useState("");
   const [addForm, setAddForm] = useState({ name: "", crop: "", area_ha: "", purpose: "", description: "" });
   const [costs, setCosts] = useState<Record<string, string>>({});
+  const [parcelImagery, setParcelImagery] = useState<ImageryItem[]>([]);
+  const [visibleImagery, setVisibleImagery] = useState<Record<string, boolean>>({});
   const overviewLoad = useLoad(() => pl.overview(ctx.enterpriseId), [ctx.enterpriseId, ctx.version]);
   const fields = overviewLoad.data?.fields || [];
   const parcels = overviewLoad.data?.parcels || [];
@@ -65,6 +69,28 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
       else if (parcels.some((p) => p.id === ctx.item)) setSelection({ kind: "parcel", id: ctx.item });
     }
   }, [ctx.item, ctx.tab, fields, parcels]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!parcel?.id || ctx.enterprise?.is_demo) {
+      setParcelImagery([]);
+      return;
+    }
+    getParcelImagery(parcel.id)
+      .then((res) => { if (!cancelled) setParcelImagery(res.items); })
+      .catch(() => { if (!cancelled) setParcelImagery([]); });
+    return () => { cancelled = true; };
+  }, [parcel?.id, ctx.enterprise?.is_demo]);
+
+  const reloadImagery = async () => {
+    if (!parcel?.id || ctx.enterprise?.is_demo) return;
+    try {
+      const res = await getParcelImagery(parcel.id);
+      setParcelImagery(res.items);
+    } catch {
+      setParcelImagery([]);
+    }
+  };
 
   const reload = () => { overviewLoad.reload(); fieldLoad.reload(); parcelLoad.reload(); ctx.bump(); };
 
@@ -211,6 +237,18 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                 <p className="pf-muted">История: {parcel.history_notes || "—"}</p>
               </section>
               <LandGenesisPanel parcel={parcel} ctx={ctx} onChanged={() => { parcelLoad.reload(); ctx.bump(); }} />
+              {!ctx.enterprise?.is_demo ? (
+                <section className="pf-panel">
+                  <div className="pf-panel-head"><h2>Растровые материалы участка</h2><span className="pf-muted">JPG, PNG, WebP · хранятся локально и привязаны к участку</span></div>
+                  <LocalImagery
+                    parcelId={parcel.id}
+                    items={parcelImagery}
+                    visible={visibleImagery}
+                    onToggle={(id, value) => setVisibleImagery((current) => ({ ...current, [id]: value }))}
+                    onChanged={reloadImagery}
+                  />
+                </section>
+              ) : null}
 
               {parcel.status === "candidate" ? (
                 <>

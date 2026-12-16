@@ -13,20 +13,22 @@ type Props = {
   actions: PaletteAction[];
   onClose: () => void;
   onQuery?: (query: string) => void;
+  serverFiltered?: boolean;
+  searching?: boolean;
 };
 
-export function CommandPalette({ open, actions, onClose, onQuery }: Props) {
+export function CommandPalette({ open, actions, onClose, onQuery, serverFiltered = false, searching = false }: Props) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return actions.slice(0, 40);
+    if (!needle || serverFiltered) return actions.slice(0, 40);
     return actions
       .filter((action) => `${action.label} ${action.group} ${action.hint || ""}`.toLowerCase().includes(needle))
       .slice(0, 40);
-  }, [actions, query]);
+  }, [actions, query, serverFiltered]);
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +56,7 @@ export function CommandPalette({ open, actions, onClose, onQuery }: Props) {
         <input
           ref={input}
           className="palette-input"
-          placeholder="Проект, кадр, раздел или действие…"
+          placeholder="Поле, документ, техника, запись памяти…"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -80,8 +82,8 @@ export function CommandPalette({ open, actions, onClose, onQuery }: Props) {
             }
           }}
         />
-        <ul className="palette-list" role="listbox">
-          {filtered.length === 0 && <li className="palette-empty">Ничего не найдено</li>}
+        <ul className="palette-list" role="listbox" aria-busy={searching}>
+          {filtered.length === 0 && <li className="palette-empty">{searching ? "Ищем по хозяйству…" : "Ничего не найдено"}</li>}
           {filtered.map((action, index) => (
             <li key={action.id}>
               <button

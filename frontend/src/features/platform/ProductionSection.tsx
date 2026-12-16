@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { HBarChart, LineChart } from "../../charts/core";
 import { friendlyError, formatDate } from "../../lib/format";
 import { pl, type Department, type Field, type Observation, type PlantModelInfo, type ProductionRecord } from "../../lib/platformApi";
-import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
+import { EmptyState, LoadingBlock, Notice, PageHeader, Tabs } from "../shared";
 import { FieldLabel, KindPill, useLoad, type PlatformCtx } from "./common";
 
 const BioLab = lazy(() => import("../BioLab").then((module) => ({ default: module.BioLab })));
@@ -213,11 +213,13 @@ export function ProductionSection({ ctx, embedded = false }: { ctx: PlatformCtx;
           description="Записи, наблюдения, диагностика растений и экономика. Животноводство и птицеводство — агрегированные учебные данные без ветеринарных моделей и управления процессами."
         />
       )}
-      <div className="pf-tabs" role="tablist" aria-label="Направления производства">
-        {allowedTabs.includes("crop") ? <button type="button" role="tab" aria-selected={tab === "crop"} className={tab === "crop" ? "is-active" : ""} onClick={() => setTab("crop")}>Растениеводство</button> : null}
-        {allowedTabs.includes("livestock") ? <button type="button" role="tab" aria-selected={tab === "livestock"} className={tab === "livestock" ? "is-active" : ""} onClick={() => setTab("livestock")}>Животноводство</button> : null}
-        {allowedTabs.includes("poultry") ? <button type="button" role="tab" aria-selected={tab === "poultry"} className={tab === "poultry" ? "is-active" : ""} onClick={() => setTab("poultry")}>Птицеводство</button> : null}
-      </div>
+      <Tabs
+        className="pf-tabs"
+        ariaLabel="Направления производства"
+        active={tab}
+        onChange={(id) => setTab(id as "crop" | "livestock" | "poultry")}
+        tabs={allowedTabs.map((id) => ({ id, label: id === "crop" ? "Растениеводство" : id === "livestock" ? "Животноводство" : "Птицеводство" }))}
+      />
       {overviewLoad.error ? <Notice tone="error">{overviewLoad.error}</Notice> : null}
       {overviewLoad.loading && !overviewLoad.data ? <LoadingBlock label="Загружаем производственные данные…" /> : null}
 

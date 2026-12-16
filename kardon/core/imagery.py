@@ -86,10 +86,12 @@ def validate_bounds(values: list[float] | None) -> list[float] | None:
     return [south, west, north, east]
 
 
-def list_images(project_id: str | None = None) -> list[dict]:
+def list_images(project_id: str | None = None, *, parcel_id: str | None = None) -> list[dict]:
     result = []
     for item in _read_index():
         if project_id is not None and item.get("project_id") != project_id:
+            continue
+        if parcel_id is not None and item.get("parcel_id") != parcel_id:
             continue
         if _file_path(item).exists():
             result.append(_public(item))
@@ -113,13 +115,27 @@ def import_file(
     path: Path,
     filename: str,
     *,
-    project_id: str,
+    project_id: str = "",
+    parcel_id: str = "",
     name: str = "",
     source: str = "",
     bounds: list[float] | None = None,
 ) -> dict:
-    if workspace.get_project(project_id) is None:
+    if not project_id and not parcel_id:
+        raise ValueError("Укажите проект или земельный участок.")
+    if project_id and workspace.get_project(project_id) is None:
         raise ValueError("Проект не найден.")
+    enterprise_id = ""
+    if parcel_id:
+        from kardon.core import platform as platform_store
+
+        parcel = platform_store.get_parcel(parcel_id)
+        if parcel is None:
+            raise ValueError("Земельный участок не найден.")
+        enterprise_id = str(parcel.get("enterprise_id") or "")
+        enterprise = platform_store.get_enterprise(enterprise_id) if enterprise_id else None
+        if enterprise and int(enterprise.get("is_demo") or 0):
+            raise ValueError("Для учебного участка импорт локальных снимков отключён.")
     suffix = Path(filename).suffix.lower()
     if suffix not in FORMATS:
         raise ValueError("Поддерживаются локальные снимки JPG, PNG и WebP.")
@@ -149,6 +165,8 @@ def import_file(
     record = {
         "id": image_id,
         "project_id": project_id,
+        "parcel_id": parcel_id,
+        "enterprise_id": enterprise_id,
         "name": (name.strip() or Path(filename).stem)[:120],
         "filename": Path(filename).name[:160],
         "format": suffix.lstrip("."),

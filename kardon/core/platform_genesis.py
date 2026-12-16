@@ -321,6 +321,27 @@ def global_search(enterprise_id: str, query: str, limit: int = 40) -> dict[str, 
         for row in records:
             if _matches(f"{row['title']} {row.get('kind') or ''} {row.get('description') or ''} {row.get('responsible') or ''}", q):
                 items.append({"type": "production", "type_label": "Производственная запись", "id": row["id"], "title": row["title"], "subtitle": f"{row.get('record_date') or ''} · {row.get('kind') or ''}", "date": row.get("record_date") or "", "section": "production", "tab": "", "item": row["id"]})
+        demo = pf._q(db, "SELECT is_demo FROM platform_enterprises WHERE id = ?", (enterprise_id,))
+        if demo and not int(demo[0].get("is_demo") or 0):
+            try:
+                from kardon.core import terrain as terrain_store
+
+                for row in terrain_store.list_models():
+                    if _matches(f"{row.get('name', '')} {row.get('source', '')} {row.get('filename', '')} {row.get('format', '')}", q):
+                        points = row.get("points")
+                        items.append({
+                            "type": "terrain",
+                            "type_label": "3D-съёмка",
+                            "id": row["id"],
+                            "title": row.get("name") or row.get("filename") or "3D-съёмка",
+                            "subtitle": f"{str(row.get('format') or '').upper()} · {points or '—'} тт. · общая библиотека",
+                            "date": row.get("imported_at") or "",
+                            "section": "land",
+                            "tab": "terrain",
+                            "item": row["id"],
+                        })
+            except Exception:  # noqa: BLE001 - shared library is optional in search
+                pass
     # De-duplicate, rank exact-title matches first, keep bounded result.
     seen: set[tuple[str, str]] = set()
     unique: list[dict[str, Any]] = []

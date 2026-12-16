@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LineChart } from "../../charts/core";
 import { friendlyError, formatDate } from "../../lib/format";
 import { CATEGORY_LABELS, STATE_LABELS, pl, type ContextEvent, type Equipment, type HealthDetail, type DemoOperation } from "../../lib/platformApi";
-import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
+import { EmptyState, LoadingBlock, Notice, PageHeader, Tabs } from "../shared";
 import { FieldLabel, StatePill, useLoad, type PlatformCtx } from "./common";
 import { ContextTimeline } from "./GenesisPanels";
 
@@ -227,10 +227,16 @@ export function EquipmentSection({ ctx }: { ctx: PlatformCtx }) {
         </section>
       ) : null}
 
-      <div className="pf-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={activeTab === "equipment"} className={activeTab === "equipment" ? "is-active" : ""} onClick={() => setActiveTab("equipment")}>Паспорта и состояние</button>
-        <button type="button" role="tab" aria-selected={activeTab === "safety"} className={activeTab === "safety" ? "is-active" : ""} onClick={() => setActiveTab("safety")}>Учебный инцидент</button>
-      </div>
+      <Tabs
+        className="pf-tabs"
+        ariaLabel="Разделы оборудования"
+        active={activeTab}
+        onChange={(id) => setActiveTab(id === "safety" ? "safety" : "equipment")}
+        tabs={[
+          { id: "equipment", label: "Паспорта и состояние" },
+          { id: "safety", label: "Учебный инцидент" },
+        ]}
+      />
 
       {activeTab === "safety" ? (
         safetyEquipment ? <SafetyDemo equipment={safetyEquipment as Equipment} onChanged={() => { listLoad.reload(); detailLoad.reload(); ctx.bump(); }} /> : <Notice tone="info">Откройте демонстрационное хозяйство или добавьте оборудование, чтобы запустить учебный сценарий.</Notice>

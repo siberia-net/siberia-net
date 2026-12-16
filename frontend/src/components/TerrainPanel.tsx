@@ -11,7 +11,7 @@ function formatDate(value: string): string {
   return date.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-export function TerrainPanel() {
+export function TerrainPanel({ initialId = "" }: { initialId?: string }) {
   const [items, setItems] = useState<TerrainModel[]>([]);
   const [formats, setFormats] = useState<string[]>(FALLBACK_FORMATS);
   const [maxMb, setMaxMb] = useState(300);
@@ -33,7 +33,7 @@ export function TerrainPanel() {
         setItems(library.items);
         setFormats(library.formats);
         setMaxMb(library.max_mb);
-        setSelectedId((current) => current || library.items[0]?.id || "");
+        setSelectedId((current) => (initialId && library.items.some((item) => item.id === initialId) ? initialId : current || library.items[0]?.id || ""));
       })
       .catch((exc: unknown) => {
         if (!cancelled) setError(exc instanceof Error ? exc.message : String(exc));
@@ -44,7 +44,7 @@ export function TerrainPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialId]);
 
   const upload = async (file: File) => {
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "";

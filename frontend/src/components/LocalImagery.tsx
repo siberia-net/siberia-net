@@ -71,14 +71,14 @@ function CornerInputs({
 }
 
 type Props = {
-  projectId: string;
+  parcelId: string;
   items: ImageryItem[];
   visible: Record<string, boolean>;
   onToggle: (id: string, value: boolean) => void;
   onChanged: () => Promise<void> | void;
 };
 
-export function LocalImagery({ projectId, items, visible, onToggle, onChanged }: Props) {
+export function LocalImagery({ parcelId, items, visible, onToggle, onChanged }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const [corners, setCorners] = useState<Corners>(EMPTY_CORNERS);
@@ -107,7 +107,7 @@ export function LocalImagery({ projectId, items, visible, onToggle, onChanged }:
     setProgress(0);
     setError("");
     try {
-      await uploadImagery(file, { projectId, name, bounds }, setProgress);
+      await uploadImagery(file, { parcelId, name, bounds }, setProgress);
       setFile(null);
       setName("");
       setCorners(EMPTY_CORNERS);
@@ -152,7 +152,7 @@ export function LocalImagery({ projectId, items, visible, onToggle, onChanged }:
   };
 
   const remove = async (item: ImageryItem) => {
-    if (!window.confirm(`Удалить снимок «${item.name}» из проекта? Файл будет удалён с диска.`)) return;
+    if (!window.confirm(`Удалить снимок «${item.name}»? Файл будет удалён с диска.`)) return;
     setRemovingId(item.id);
     try {
       await deleteImagery(item.id);
@@ -169,8 +169,8 @@ export function LocalImagery({ projectId, items, visible, onToggle, onChanged }:
       <div className="imagery-head">
         <h3 id="imagery-title">Локальные снимки угодий</h3>
         <p>
-          Собственные спутниковые или аэрофотоснимки (JPG, PNG, WebP до 40 МБ). С привязкой к углам карты
-          накладываются на спутниковую подложку; без привязки остаются в библиотеке проекта.
+          Собственные спутниковые или аэрофотоснимки участка (JPG, PNG, WebP до 40 МБ). Углы карты
+          необязательны; файл сохраняется локально и учитывается в паспорте участка.
         </p>
       </div>
 
@@ -220,7 +220,7 @@ export function LocalImagery({ projectId, items, visible, onToggle, onChanged }:
       </form>
 
       {items.length === 0 ? (
-        <p className="imagery-empty">Локальных снимков в проекте пока нет.</p>
+        <p className="imagery-empty">Локальных снимков участка пока нет.</p>
       ) : (
         <ul className="imagery-list">
           {items.map((item) => {

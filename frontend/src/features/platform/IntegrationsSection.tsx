@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { friendlyError, formatDate } from "../../lib/format";
 import { pl } from "../../lib/platformApi";
-import { Notice, PageHeader } from "../shared";
+import { Notice, PageHeader, Tabs } from "../shared";
 import { FieldLabel, useLoad, type PlatformCtx } from "./common";
 import { AdaptersPanel, OneCProfilesPanel } from "./GenesisPanels";
 
@@ -20,13 +20,19 @@ export function IntegrationsSection({ ctx, embedded = false }: { ctx: PlatformCt
           description="PostgreSQL, обмен с 1С через учебный стенд или OData и открытые форматы KARDON."
         />
       )}
-      <div className="pf-tabs" role="tablist" aria-label="Интеграции">
-        <button type="button" role="tab" aria-selected={tab === "postgres"} className={tab === "postgres" ? "is-active" : ""} onClick={() => setTab("postgres")}>PostgreSQL</button>
-        <button type="button" role="tab" aria-selected={tab === "1c"} className={tab === "1c" ? "is-active" : ""} onClick={() => setTab("1c")}>1С и обмен</button>
-        <button type="button" role="tab" aria-selected={tab === "profiles"} className={tab === "profiles" ? "is-active" : ""} onClick={() => setTab("profiles")}>Профили 1С</button>
-        <button type="button" role="tab" aria-selected={tab === "adapters"} className={tab === "adapters" ? "is-active" : ""} onClick={() => setTab("adapters")}>Адаптеры</button>
-        <button type="button" role="tab" aria-selected={tab === "format"} className={tab === "format" ? "is-active" : ""} onClick={() => setTab("format")}>Открытые форматы</button>
-      </div>
+      <Tabs
+        className="pf-tabs"
+        ariaLabel="Интеграции"
+        active={tab}
+        onChange={(id) => setTab(id as Tab)}
+        tabs={[
+          { id: "postgres", label: "PostgreSQL" },
+          { id: "1c", label: "1С и обмен" },
+          { id: "profiles", label: "Профили 1С" },
+          { id: "adapters", label: "Адаптеры" },
+          { id: "format", label: "Открытые форматы" },
+        ]}
+      />
       {tab === "postgres" ? <PostgresPanel ctx={ctx} /> : null}
       {tab === "1c" ? <OneCPanel ctx={ctx} /> : null}
       {tab === "profiles" ? <OneCProfilesPanel ctx={ctx} /> : null}

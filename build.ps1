@@ -59,31 +59,52 @@ $oldInstallers = Get-ChildItem 'desktop\src-tauri\target\release\bundle\nsis' -F
 if ($oldInstallers) {
     Write-Host "   Сохранены предыдущие установщики: $($oldInstallers.Count)" -ForegroundColor DarkGray
 }
+$version = (& $python -c "import sys; sys.path.insert(0, r'$Root'); from kardon.version import __version__; print(__version__)").Trim()
+$nsisDir = Join-Path $Root 'desktop\src-tauri\target\release\bundle\nsis'
+$expected = Join-Path $nsisDir "KARDON_${version}_x64-setup.exe"
+$tauriLog = Join-Path $work 'tauri-build.log'
+$buildStarted = Get-Date
+$tauriExit = 1
+$tauriOutput = @()
 Push-Location desktop
 try {
     if (-not (Test-Path 'node_modules')) {
         npm ci
         if ($LASTEXITCODE -ne 0) { Fail 'npm ci в desktop' }
     }
-    npx tauri build
+    Write-Host '   Выполняем npx tauri build (журнал: tauri-build.log)…' -ForegroundColor DarkGray
+    & npx tauri build *> $tauriLog
     $tauriExit = $LASTEXITCODE
 } finally { Pop-Location }
+$tauriOutput = Get-Content -LiteralPath $tauriLog -ErrorAction SilentlyContinue
+if ($tauriOutput) { $tauriOutput | Select-Object -Last 12 | ForEach-Object { Write-Host "   $_" -ForegroundColor DarkGray } }
 
-$version = (& $python -c "import sys; sys.path.insert(0, r'$Root'); from kardon.version import __version__; print(__version__)").Trim()
-$installer = Join-Path $Root "desktop\src-tauri\target\release\bundle\nsis\KARDON_${version}_x64-setup.exe"
-if (-not (Test-Path $installer)) {
-    $installer = Get-ChildItem 'desktop\src-tauri\target\release\bundle\nsis\KARDON_*_x64-setup.exe' `
-        -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if ($installer) { $installer = $installer.FullName }
+# Only the exact versioned installer created during this run is accepted.
+# A failed Tauri/NSIS run must never silently pick up an older setup executable.
+$signingOnly = ($tauriOutput -join "`n") -match '(?i)(no private key|TAURI_SIGNING_PRIVATE_KEY)'
+if ($tauriExit -ne 0 -and -not $signingOnly) {
+    Fail "tauri build завершился с ошибкой (код $tauriExit); см. $tauriLog"
 }
-if (-not $installer -or -not (Test-Path $installer)) { Fail "tauri build не создал установщик (код $tauriExit)" }
+if (-not (Test-Path -LiteralPath $expected)) {
+    Fail "tauri build не создал установщик ожидаемой версии: $expected (код $tauriExit)"
+}
+$installerInfo = Get-Item -LiteralPath $expected
+if ($installerInfo.LastWriteTime -lt $buildStarted.AddSeconds(-2)) {
+    Fail "установщик $expected не обновлён текущей сборкой (сборка начата $buildStarted, файл $($installerInfo.LastWriteTime))"
+}
+$installer = $expected
 if ($tauriExit -ne 0) {
-    Write-Host '   Сборка завершилась с предупреждением (нет приватного ключа updater) - установщик собран' -ForegroundColor Yellow
+    if ($signingOnly) {
+        Write-Host '   Tauri завершился без приватного ключа updater; установщик текущей версии собран и проверен по времени.' -ForegroundColor Yellow
+    } else {
+        Fail "tauri build завершился с ошибкой (код $tauriExit)"
+    }
 }
 
-# Основной пользовательский артефакт — KARDON 2.0.0 x64 full-setup.
-$fullInstaller = Join-Path (Split-Path -Parent $installer) "KARDON_${version}_x64-full-setup.exe"
-Copy-Item -Force $installer $fullInstaller
+# Основной пользовательский артефакт — full-setup текущей версии.
+$fullInstaller = Join-Path $nsisDir "KARDON_${version}_x64-full-setup.exe"
+if (Test-Path -LiteralPath $fullInstaller) { Remove-Item -LiteralPath $fullInstaller -Force }
+Copy-Item -LiteralPath $installer -Destination $fullInstaller
 
 $size = (Get-Item $fullInstaller).Length
 $hash = (Get-FileHash $fullInstaller -Algorithm SHA256).Hash

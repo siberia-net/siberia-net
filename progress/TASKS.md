@@ -158,3 +158,15 @@
 | F2-006 | Документация Foundation, 1С, правила AGENTS.md | P2 | VERIFIED | docs/FOUNDATION.md, INTEGRATION_1C.md, TECH_QA/ADAPTERS/AGENTS |
 | F2-007 | Установщик 3.0.0-rc.3 и финальная регрессия | P0 | VERIFIED | pytest 226 passed; 452 785 325 байт SHA-256 B4A89A36…D3B6; чистая установка 2118 файлов / 384 502 059 байт, код 0 |
 | F2-008 | Публикация GitHub Release 3.0.0-rc.3 | P2 | BLOCKED | требуется отдельное разрешение владельца |
+
+## Recovery после 975b76d (2026-12-16)
+
+| ID | Задача | Приоритет | Статус | Проверка |
+|---|---|---|---|---|
+| R-001 | build.ps1: только свежий установщик версии, проверка кода Tauri, только известное предупреждение ключа | P0 | VERIFIED | сборка 3.0.0, лог Tauri, установщик 452 781 443 байта |
+| R-002 | Доступность вкладок: клавиатура, focus, roving tabindex | P0 | VERIFIED | Playwright ArrowRight/Left в Хозяйстве и Настройках, tsc |
+| R-003 | Профили/поиск: guard разделов, без повторной фильтрации, поиск общей библиотеки 3D | P0 | VERIFIED | Playwright + test_shared_terrain_search_is_visible_only_in_work_enterprise |
+| R-004 | LocalImagery → земельные участки, запрет для демо; удаление мёртвого MapWorkbench | P1 | VERIFIED | test_parcel_imagery_and_demo_isolation, UI upload, модель 64×48 |
+| R-005 | NSIS: установка, первый запуск без Python, модели, перезапуск, обновление с сохранением данных | P0 | VERIFIED (изолированный профиль) | verify_installed/verify_upgrade; чистая Windows VM/сеть недоступны |
+| R-006 | Сокращение platform.py/workspace.css по вызовам | P2 | PARTIAL | удалён MapWorkbench и его API-обёртки; массовая зачистка CSS отложена ради сохранения поведения |
+

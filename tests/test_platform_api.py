@@ -141,3 +141,21 @@ def test_csv_import_mapping_1c_stand_and_box_status(demo_enterprise):
     assert pg.status_code == 200 and pg.json()["mode"] == "sqlite"
     offline = client.post("/api/platform/integrations/postgres/test", json={"host": "127.0.0.1", "port": 9, "dbname": "missing", "user": "missing", "password": "x"})
     assert offline.status_code == 200 and offline.json()["ok"] is False and "PostgreSQL" in offline.json()["error"]
+
+
+def test_shared_terrain_search_is_visible_only_in_work_enterprise():
+    from tests.test_terrain import _ply_bytes
+    eid = client.post("/api/platform/enterprises", json={"name": "Рабочее поле", "profile": "mixed"}).json()["id"]
+    uploaded = client.post(
+        "/api/terrain/models",
+        files={"file": ("slope.ply", _ply_bytes(), "application/octet-stream")},
+        data={"name": "Радарный склон 3D", "source": "тест"},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    found = client.get("/api/platform/search", params={"enterprise_id": eid, "query": "радарный склон"}).json()["items"]
+    hit = next((item for item in found if item["type"] == "terrain" and item["id"] == uploaded.json()["id"]), None)
+    assert hit and hit["section"] == "land" and hit["tab"] == "terrain" and hit["item"] == uploaded.json()["id"]
+    demo = client.post("/api/platform/demo/seed", json={"scenario": "crop", "force": True}).json()["enterprise_id"]
+    demo_found = client.get("/api/platform/search", params={"enterprise_id": demo, "query": "радарный склон"}).json()["items"]
+    assert not any(item["type"] == "terrain" for item in demo_found)
+    assert client.delete(f"/api/terrain/models/{uploaded.json()['id']}").status_code == 200
