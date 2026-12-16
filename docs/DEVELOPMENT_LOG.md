@@ -2,6 +2,14 @@
 
 Ранние записи доступны через `git show 4a4f102:docs/archive/DEVELOPMENT_LOG_FULL.md`.
 
+## 2026-12-16 · рабочая область после 3.0.0
+
+- Возвращён импорт съёмок в разделе земли. Исправлены отступы кнопок, видимость учебного режима и отрисовка LivingField при изменении окна.
+- Переход из демо через палитру выбирает рабочее хозяйство и сохраняет учебные записи.
+- Путь SQLite учитывает каталог данных. Проверены приоритет явного пути и расчёт затрат после создания поля.
+- Убраны устаревшие API-обёртки, стили, дублирующая форма и старые проверки экранов.
+- Проверены 8 экранов на 11 размерах, импорт OBJ, карта и выбор хозяйства после перезагрузки. В pytest 226 пройдено, 5 пропущено из-за опциональных моделей.
+
 ## 2026-12-16 · KARDON 3.0.0-rc.3 Foundation Edition: паспорт предприятия, entity resolution, память решений, адаптеры
 
 - **Backend:** `platform_genesis.py` — `enterprise_passport`/PDF, `entity_resolution_candidates`, `confirm_entity_link`; таблица `platform_entity_links` и миграции `context_json`/`outcome_json` в `platform_memory_entries`; `platform.py` — контекст/результат решений; `platform_adapters.py` — schema_version/required/units/нормализация/дубли/валидация/экспорт `kardon.normalized/1.0`; `kardon/agro/vision.py` — общий `onnx_providers()` с CPU fallback; API `/enterprise/passport`, `/reports/enterprise-passport.pdf`, `/knowledge/entity-links*`, `/adapters/export`.
