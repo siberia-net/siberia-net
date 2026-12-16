@@ -1903,6 +1903,7 @@ def diagnose_plant_file(enterprise_id: str, payload: dict[str, Any], *, filename
             "source": "diagnose",
         },
     )
+    observation["source"] = "diagnose"
     observation["image_url"] = f"/api/platform/observations/{observation['id']}/image"
     return observation
 
