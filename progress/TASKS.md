@@ -1,7 +1,6 @@
 # Задачи
 
-Активные и открытые задачи. Полный реестр (A-001…A-046, B-001…B-090) —
-`archive/TASKS_2026-12-14.md`; закрытые задачи оттуда не переносятся.
+Активные и открытые задачи. Прежний реестр доступен через `git show 4a4f102:progress/archive/TASKS_2026-12-14.md`.
 
 Статусы: `PROPOSED`, `IN_PROGRESS`, `IMPLEMENTED`, `VERIFIED`, `BLOCKED`,
 `DONE`, `REJECTED`.

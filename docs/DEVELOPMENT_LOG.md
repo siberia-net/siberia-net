@@ -1,6 +1,6 @@
 # Журнал разработки
 
-Новые записи сверху. Полная история (2024–2026) — `archive/DEVELOPMENT_LOG_FULL.md`.
+Ранние записи доступны через `git show 4a4f102:docs/archive/DEVELOPMENT_LOG_FULL.md`.
 
 ## 2026-12-16 · KARDON 3.0.0-rc.3 Foundation Edition: паспорт предприятия, entity resolution, память решений, адаптеры
 

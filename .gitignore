@@ -97,3 +97,5 @@ models/ocr/cyrillic_rec.yml
 logs/
 
 audit/
+/development_tools/instructions/TOKEN_ECONOMY.md
+/development_tools/instructions/RESEARCH_CACHE.md
