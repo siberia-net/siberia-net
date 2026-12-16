@@ -14,22 +14,26 @@
   сохраняется, 1366/2560/390, консоль 0 ошибок, overflow 390 = 0). UI-аудит 8×13:
   одно пограничное переполнение `farm` на 320×568 (78 px), 390 и 2K чисто.
 - Ограниченный ночной раннер: `E:\KARDON_WORK\continuation\` (`control.ps1` —
-  Status/Pause/Resume/Stop/Install/Uninstall; задачи `KARDON4-Continuation` с
-  резервными 01:15/03:15/05:15 и `KARDON4-Continuation-MorningStop` на 07:00; mutex,
-  пропуск активной интерактивной сессии, цепочка до 4 последовательных 18-минутных
-  инженерных срезов в 50-минутном окне 0–7, только этот проект). Компактный checkpoint —
-  `E:\KARDON_WORK\continuation\CHECKPOINT.md`; флаг `state\mission_complete.flag`
-  останавливает цепочку. Раннер не проверялся реальным ночным запуском в этой сессии;
-  парсер, Pause/Resume/Stop/Status/Install и задачи проверены.
+  Status/Pause/Resume/Stop/Install/Uninstall; задача `KARDON4-Continuation` с одним
+  ежедневным триггером 00:00 и повтором каждые 12 минут внутри окна 00:00–07:00
+  (`MultipleInstances=IgnoreNew`), `KARDON4-Continuation-MorningStop` на 07:00; mutex,
+  пропуск активной интерактивной сессии, цепочка срезов, только этот проект; при
+  отсутствии/устаревании снимка бюджета или `usage` облачный запуск запрещён).
+  Компактный checkpoint — `E:\KARDON_WORK\continuation\CHECKPOINT.md`; флаг
+  `state\mission_complete.flag` останавливает цепочку. Раннер не проверялся реальным
+  ночным запуском в этой сессии; парсер, Pause/Resume/Stop/Status/Install и задачи проверены.
 - Безопасная очистка C: (2026-12-16): удалены старые воспроизводимые temp-элементы
   `%LOCALAPPDATA%\Temp` старше 2 ч (5,8 ГБ, 244 шт.) и npm cache (~0,58 ГБ), свободно
   C: 75,15 → 81,37 ГБ. Цель ≥100 ГБ не достигнута: крупные пользовательские данные
   (Apple backup 16,4 ГБ, GoldenNugget 2,74 ГБ, .minecraft 2,4 ГБ, Telegram 1,85 ГБ и др.)
   без явного разрешения владельца не удалялись.
-- Кандидат EXE пересобран: 452 768 541 байт, SHA-256
-  `EEC007596F626DB7F078E0D104B94EBEFA2767303D37DB36566C1DC1B06616B9`; frozen
-  sidecar smoke: диагностика (`source=diagnose`), CSV 200, PDF 200. Исходники:
-  `7c69359` + `781919b` в `origin/main`.
+- Кандидат EXE пересобран после материалов участка и связки памяти: 452 805 070 байт
+  (431,83 МиБ), SHA-256
+  `8B5DAE9D6BF6FE5D062A4A2B6EA2D6E28773EB1748A984916594E404536A71E2`; frozen
+  sidecar smoke на изолированном профиле: health `3.0.0` `degraded=[]`, batch-диагностика
+  (`source=diagnose`), исправление, CSV/PDF поля, загрузка реального PLY → метаданные →
+  отвязка → удаление. Исходники `7c69359`, `781919b`, `074f0b9`, `64b1570` в
+  `origin/main` (предыдущий кандидат `EEC00759…16B9` заменён новым).
 - Материалы участка (P0): `GET/POST /api/platform/parcels/{id}/materials`,
   `POST .../{model_id}/link`, `DELETE .../{model_id}`; реальный PLY/LAS/LAZ/OBJ/GLB/GLTF
   в библиотеке terrain, привязка `terrain:<id>`, метаданные с SHA-256/точками/источником,
