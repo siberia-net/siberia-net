@@ -16,9 +16,16 @@
 - Ограниченный ночной раннер: `E:\KARDON_WORK\continuation\` (`control.ps1` —
   Status/Pause/Resume/Stop/Install/Uninstall; задачи `KARDON4-Continuation` с
   резервными 01:15/03:15/05:15 и `KARDON4-Continuation-MorningStop` на 07:00; mutex,
-  пропуск активной интерактивной сессии, лимит 45 минут, окно 0–7, только этот проект).
-  Компактный checkpoint — `E:\KARDON_WORK\continuation\CHECKPOINT.md`. Раннер не
-  проверялся реальным ночным запуском в этой сессии; CLI-аргументы и задачи проверены.
+  пропуск активной интерактивной сессии, цепочка до 4 последовательных 18-минутных
+  инженерных срезов в 50-минутном окне 0–7, только этот проект). Компактный checkpoint —
+  `E:\KARDON_WORK\continuation\CHECKPOINT.md`; флаг `state\mission_complete.flag`
+  останавливает цепочку. Раннер не проверялся реальным ночным запуском в этой сессии;
+  парсер, Pause/Resume/Stop/Status/Install и задачи проверены.
+- Безопасная очистка C: (2026-12-16): удалены старые воспроизводимые temp-элементы
+  `%LOCALAPPDATA%\Temp` старше 2 ч (5,8 ГБ, 244 шт.) и npm cache (~0,58 ГБ), свободно
+  C: 75,15 → 81,37 ГБ. Цель ≥100 ГБ не достигнута: крупные пользовательские данные
+  (Apple backup 16,4 ГБ, GoldenNugget 2,74 ГБ, .minecraft 2,4 ГБ, Telegram 1,85 ГБ и др.)
+  без явного разрешения владельца не удалялись.
 - Кандидат EXE пересобран: 452 768 541 байт, SHA-256
   `EEC007596F626DB7F078E0D104B94EBEFA2767303D37DB36566C1DC1B06616B9`; frozen
   sidecar smoke: диагностика (`source=diagnose`), CSV 200, PDF 200. Исходники:
