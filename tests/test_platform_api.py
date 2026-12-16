@@ -180,6 +180,13 @@ def test_plant_batch_partial_errors_duplicate_and_field_reports():
     saved = next(item for item in detail["observations"] if item["id"] == obs["id"])
     assert saved["review_status"] == "corrected" and saved["source"] == "diagnose"
     assert saved["payload"]["review"]["corrected"]["disease"] == "Проверено специалистом"
+    memory_id = review.json()["memory_id"]
+    memory = client.get(f"/api/platform/memory?enterprise_id={eid}").json()["items"]
+    linked_memory = [item for item in memory if item["id"] == memory_id]
+    assert len(linked_memory) == 1 and "Проверено специалистом" in linked_memory[0]["title"]
+    assert linked_memory[0]["kind"] == "confirmed_fact"
+    field_memory = client.get(f"/api/platform/fields/{field['id']}").json()["memory"]
+    assert any(item["id"] == memory_id for item in field_memory)
 
     pdf = client.get(f"/api/platform/reports/field/{field['id']}.pdf")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
@@ -187,6 +194,12 @@ def test_plant_batch_partial_errors_duplicate_and_field_reports():
     assert csv_data.status_code == 200 and "text/csv" in csv_data.headers["content-type"]
     text = csv_data.content.decode("utf-8-sig")
     assert obs["id"] in text and "corrected" in text and "Проверено специалистом" in text and obs["payload"]["model"] in text
+    repeated_review = client.post(
+        f"/api/platform/observations/{obs['id']}/review",
+        json={"action": "confirm", "reviewer": "Тест"},
+    )
+    assert repeated_review.status_code == 200 and repeated_review.json()["memory_id"] == memory_id
+    assert len(client.get(f"/api/platform/memory?enterprise_id={eid}").json()["items"]) == len(memory)
 
 
 def test_csv_import_mapping_1c_stand_and_box_status(demo_enterprise):

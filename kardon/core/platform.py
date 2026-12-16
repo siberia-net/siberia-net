@@ -1880,7 +1880,52 @@ def review_observation(observation_id: str, payload: dict[str, Any]) -> dict[str
             data["review"]["corrected"] = {"crop": str(payload.get("crop") or data.get("crop") or "")[:120], "disease": str(payload.get("disease") or data.get("disease") or "")[:200]}
         _x(db, "UPDATE platform_observations SET review_status=?, reviewer=?, review_note=?, payload_json=?, updated_at=? WHERE id=?", (status, str(payload.get("reviewer") or "Специалист")[:160], str(payload.get("note") or "")[:1000], _dump(data), now_iso(), observation_id))
         fresh = _q(db, "SELECT * FROM platform_observations WHERE id = ?", (observation_id,))[0]
-        return _public_observation(fresh)
+    result = _public_observation(fresh)
+    if action in {"confirm", "correct"} and fresh.get("kind") == "plant_diagnosis":
+        result["memory_id"] = _memory_from_reviewed_observation(result)
+    return result
+
+
+def _memory_from_reviewed_observation(observation: dict[str, Any]) -> str:
+    """One deduplicated memory fact per reviewed observation, linked to its field/parcel."""
+    obs_id = str(observation.get("id"))
+    marker = f'"source_observation_id": "{obs_id}"'
+    payload = observation.get("payload") or {}
+    review = payload.get("review") or {}
+    corrected = review.get("corrected") or {}
+    crop = str(corrected.get("crop") or payload.get("crop") or "")
+    disease = str(corrected.get("disease") or payload.get("disease") or "")
+    status_label = "подтверждено" if observation.get("review_status") == "confirmed" else "исправлено"
+    linked: list[dict[str, str]] = []
+    if observation.get("field_id"):
+        linked.append({"entity_type": "field", "entity_id": str(observation["field_id"])})
+    if observation.get("parcel_id"):
+        linked.append({"entity_type": "parcel", "entity_id": str(observation["parcel_id"])})
+    with get_db() as (db, mode):
+        existing = _q(db, "SELECT id FROM platform_memory_entries WHERE enterprise_id = ? AND context_json LIKE ? LIMIT 1", (observation["enterprise_id"], f"%{marker}%"))
+    if existing:
+        return str(existing[0]["id"])
+    entry = create_memory(
+        str(observation["enterprise_id"]),
+        {
+            "kind": "confirmed_fact",
+            "category": "crop",
+            "title": f"Растение: {crop} · {disease} ({status_label})",
+            "body": (
+                f"Наблюдение #{obs_id} проверено специалистом ({observation.get('reviewer') or '—'}): {status_label}. "
+                f"Модель: {payload.get('model') or '—'}, уверенность: {payload.get('confidence') or '—'}. "
+                f"Исходный прогноз: {(review.get('original') or {}).get('crop') or '—'} · {(review.get('original') or {}).get('disease') or '—'}. "
+                f"Заключение: {crop} · {disease}. Результат модели остаётся предположением до лабораторного подтверждения."
+            ),
+            "author": observation.get("reviewer") or "Специалист",
+            "observed_at": observation.get("observed_at"),
+            "tags": ["растения", "диагностика", status_label],
+            "linked": linked,
+            "context": {"source_observation_id": obs_id, "field_id": observation.get("field_id"), "model": payload.get("model"), "confidence": payload.get("confidence")},
+        },
+        actor=str(observation.get("reviewer") or ""),
+    )
+    return str(entry["id"])
 
 
 # ---------------------------------------------------------- plant diagnosis

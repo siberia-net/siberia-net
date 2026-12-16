@@ -41,6 +41,7 @@ def audit_page(page, name: str, base: str, out: Path) -> dict:
     for width, height in SIZES:
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_timeout(200)
+        page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
         metrics = page.evaluate(
             """() => {
               const vw = document.documentElement.clientWidth;

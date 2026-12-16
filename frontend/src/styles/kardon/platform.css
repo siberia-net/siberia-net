@@ -312,6 +312,7 @@
 .pf-insight-list .pf-link { white-space: nowrap; }
 @media (max-width: 620px) { .pf-insight-list li { grid-template-columns: 1fr; } }
 .pf-menu-list.pf-filter-panel .pf-field { min-width: 0; }
+.kc-export .pf-menu-list { left: auto; right: 0; max-width: min(18rem, calc(100vw - 2rem)); }
 .pf-demo-tag { max-width: 14rem; }
 @media (max-width: 620px) {
   .pf-menu-list { right: auto; left: 0; max-width: calc(100vw - 2rem); }

@@ -181,4 +181,6 @@
 | K4-005 | Полная чистовая Windows VM/офлайн-сеть, реальные 1С/PostgreSQL/поля | P1 | BLOCKED | среды/доступа нет; не заявлять как проверенное |
 | K4-010 | Материалы участка: реальная загрузка PLY/LAZ/OBJ/GLTF, просмотр, метаданные, отвязка | P0 | VERIFIED | tests/test_platform_api.py parcel_materials; 18 passed; Playwright 1366/390, пусто без fake 3D, консоль 0, overflow 390 ≤0 |
 | K4-011 | Свободное место C: ≥100 ГБ безопасной очисткой | P0 | VERIFIED | 75,15 → 100,49 ГБ: старые temp/npm, Apple firmware/backup, 9 KARDON-установщиков перенесены в D:\ARCHIVE\KARDON\downloads-archive |
+| K4-012 | Память получает проверенный факт из наблюдения (без дублей) | P0 | VERIFIED | tests: memory_id, confirmed_fact, привязка к полю, повтор не дублирует |
+| K4-013 | UI-аудит 8×13 полностью чист | P0 | VERIFIED | 0 переполнений, 0 ошибок консоли; kc-export меню на 320 px |
 

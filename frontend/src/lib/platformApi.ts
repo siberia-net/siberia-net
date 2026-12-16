@@ -193,6 +193,7 @@ export type Observation = {
   review_note?: string;
   source?: string;
   image_url?: string;
+  memory_id?: string;
 };
 export type Overview = {
   enterprise: Enterprise;

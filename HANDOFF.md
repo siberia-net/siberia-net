@@ -37,6 +37,10 @@
   захардкоженный демо-просмотрщик; исправлено мобильное переполнение таблицы экономики.
   Проверки: 18 passed (platform/genesis/foundation/terrain), tsc чисто, Playwright
   1366/390 — загрузка → просмотр → отвязка, консоль 0, overflow 390 ≤ 0.
+- Память ↔ наблюдение: подтверждение/исправление диагноза создаёт один `confirmed_fact`
+  (дедуп по `source_observation_id`, привязка к полю/участку, `memory_id` в ответе).
+  UI-аудит 8×13 полностью чист: 0 переполнений, 0 ошибок консоли (меню экспорта на 320 px).
+  Полный pytest: 194 passed / 5 skipped.
 - Диск C: свободно 75,15 → 100,49 ГБ (цель ≥100 ГБ). Удалены старые temp/npm,
   Apple iPhone Software Updates 11,46 ГБ и MobileSync Backup 4,94 ГБ; 9 KARDON-установщиков
   перенесены в `D:\ARCHIVE\KARDON\downloads-archive` (2,34 ГБ).

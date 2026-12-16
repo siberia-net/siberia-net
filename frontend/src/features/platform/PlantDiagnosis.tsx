@@ -101,7 +101,8 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
       setResult(updated);
       setResults((items) => items.map((item) => item.observation?.id === updated.id ? { ...item, observation: updated } : item));
       setObsVersion((value) => value + 1); setCorrectOpen(false); ctx.bump();
-      setNotice(action === "confirm" ? "Наблюдение подтверждено; Evidence обновлён." : action === "correct" ? "Наблюдение исправлено; исходный прогноз сохранён в Evidence." : "Наблюдение отложено до дополнительной проверки.");
+      const memoryNote = updated.memory_id ? ` Факт сохранён в память (${updated.memory_id}).` : "";
+      setNotice(action === "confirm" ? `Наблюдение подтверждено; Evidence обновлён.${memoryNote}` : action === "correct" ? `Наблюдение исправлено; исходный прогноз сохранён в Evidence.${memoryNote}` : "Наблюдение отложено до дополнительной проверки.");
     } catch (exc) { setError(friendlyError(exc)); } finally { setBusy(false); }
   };
 
