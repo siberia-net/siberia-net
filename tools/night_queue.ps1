@@ -156,6 +156,16 @@ function Invoke-DesktopBuild {
     if ($latest) { $installer = $latest.FullName }
   }
   if (-not (Test-Path $installer)) { throw "installer missing after build for version $version" }
+  $fullInstaller = Join-Path $bundleDir "KARDON_${version}_x64-full-setup.exe"
+  if ($installer -ne $fullInstaller) {
+    if (Test-Path $fullInstaller) { Remove-Item -LiteralPath $fullInstaller -Force }
+    try {
+      New-Item -ItemType HardLink -Path $fullInstaller -Target $installer -ErrorAction Stop | Out-Null
+    } catch {
+      Copy-Item -LiteralPath $installer -Destination $fullInstaller -Force
+    }
+    $installer = $fullInstaller
+  }
   if ((Get-Item $installer).LastWriteTime -lt $started) { throw 'installer was not refreshed' }
   Write-Log "desktop bundle: $([math]::Round((Get-Item $installer).Length / 1MB, 2)) MiB"
 }
