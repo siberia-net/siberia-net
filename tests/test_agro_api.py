@@ -170,6 +170,8 @@ def test_plan_detail_and_404() -> None:
 
 
 def test_agro_economics() -> None:
+    field = client.post('/api/agro/fields', json={'name': 'Тест затрат', 'area_ha': 10})
+    assert field.status_code == 200
     equipment_id = client.get('/api/agro/equipment').json()['items'][0]['equipment_id']
     client.post(
         f'/api/agro/equipment/{equipment_id}/service',
@@ -179,7 +181,8 @@ def test_agro_economics() -> None:
     assert payload['equipment_count'] >= 1
     assert payload['service_records'] >= 1
     assert payload['service_cost_total'] > 0
-    assert payload['service_cost_per_ha'] is not None
+    assert payload['area_ha'] >= 10
+    assert payload['service_cost_per_ha'] == round(payload['service_cost_total'] / payload['area_ha'], 2)
 
 
 def test_agro_summary_pdf() -> None:
