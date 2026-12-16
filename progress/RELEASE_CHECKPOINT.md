@@ -5,7 +5,7 @@
 - Установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_3.0.0_x64-full-setup.exe`
   (жёсткая ссылка на свежий `KARDON_3.0.0_x64-setup.exe`).
   Размер: 452 781 935 байт. SHA-256: `B3A8D0603F3CA43296526426D553DA9EADE38A57BB48230907D08CDB7BE852A1`.
-- Проверено: `tests/test_platform_api.py` — 8 passed (паспорт участка: протокол, пропуск показателя, ручное исправление, PDF);
+- Проверено: полный `tests` — **231 passed, 5 skipped** (106.59s); `tests/test_platform_api.py` — 8 passed (паспорт участка: протокол, пропуск показателя, ручное исправление, PDF);
   `tsc --noEmit` — 0 ошибок; `tools/night_queue.ps1 -Steps desktop_build -Force` — desktop_build ok.
 - Паспорт участка: почвенные/климатические сведения с состояниями «нет данных / предварительно / подтверждено»; неуказанные показатели не равны нулю или норме и перечислены в UI и PDF.
 - Ночная очередь: установщик определяется по версии из `tauri.conf.json`; создаётся актуальная ссылка `full-setup`.
