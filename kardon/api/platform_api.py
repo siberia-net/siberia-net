@@ -575,6 +575,49 @@ def report_enterprise(enterprise_id: str = Query(...)) -> Response:
     return _wrap(lambda: Response(content=pf.enterprise_report(enterprise_id), media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="kardon-enterprise.pdf"'}))
 
 
+@router.get("/parcels/{parcel_id}/materials")
+def parcel_materials(parcel_id: str) -> dict[str, Any]:
+    return _wrap(lambda: pf.parcel_materials(parcel_id))
+
+
+@router.post("/parcels/{parcel_id}/materials")
+async def parcel_materials_upload(
+    parcel_id: str,
+    file: UploadFile = File(...),
+    name: str = Form(""),
+    source: str = Form(""),
+) -> dict[str, Any]:
+    from kardon.core import terrain
+
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in terrain.FORMATS:
+        raise HTTPException(status_code=400, detail="Поддерживаются форматы LAS, LAZ, PLY, OBJ, GLB и GLTF.")
+    incoming = terrain.incoming_path(suffix)
+    total = 0
+    try:
+        with incoming.open("wb") as handle:
+            while chunk := await file.read(1024 * 1024):
+                total += len(chunk)
+                if total > terrain.MAX_BYTES:
+                    raise HTTPException(status_code=413, detail=f"Файл больше {terrain.MAX_MB} МБ.")
+                handle.write(chunk)
+        return _wrap(lambda: pf.import_parcel_material(parcel_id, incoming, file.filename or f"model{suffix}", name=name, source=source))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        incoming.unlink(missing_ok=True)
+
+
+@router.post("/parcels/{parcel_id}/materials/{model_id}/link")
+def parcel_material_link(parcel_id: str, model_id: str) -> dict[str, Any]:
+    return _wrap(lambda: pf.link_parcel_material(parcel_id, model_id))
+
+
+@router.delete("/parcels/{parcel_id}/materials/{model_id}")
+def parcel_material_unlink(parcel_id: str, model_id: str) -> dict[str, Any]:
+    return _wrap(lambda: pf.unlink_parcel_material(parcel_id, model_id))
+
+
 @router.get("/reports/field/{field_id}.pdf")
 def report_field(field_id: str) -> Response:
     return _wrap(lambda: Response(content=pf.field_report(field_id), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="kardon-field-{field_id}.pdf"'}))

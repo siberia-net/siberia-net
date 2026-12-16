@@ -1,4 +1,4 @@
-import { request as apiRequest } from "./api";
+import { request as apiRequest, type TerrainModel } from "./api";
 
 async function request<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const token = window.localStorage.getItem("kardon:session") || "";
@@ -429,6 +429,15 @@ export const pl = {
   reportEnterpriseUrl: (enterpriseId: string) => `/api/platform/reports/enterprise.pdf${qs({ enterprise_id: enterpriseId })}`,
   reportFieldUrl: (id: string) => `/api/platform/reports/field/${id}.pdf`,
   reportFieldCsvUrl: (id: string) => `/api/platform/reports/field/${id}.csv`,
+  parcelMaterials: (parcelId: string) => request<{ parcel_id: string; items: TerrainModel[]; assets: string[]; documents: PlatformDocument[]; total_assets: number }>(`/api/platform/parcels/${parcelId}/materials`),
+  uploadParcelMaterial: (parcelId: string, file: File, meta: { name?: string; source?: string }) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (meta.name) form.append("name", meta.name);
+    if (meta.source) form.append("source", meta.source);
+    return request<TerrainModel>(`/api/platform/parcels/${parcelId}/materials`, { method: "POST", body: form });
+  },
+  unlinkParcelMaterial: (parcelId: string, modelId: string) => request<{ ok: boolean }>(`/api/platform/parcels/${parcelId}/materials/${modelId}`, { method: "DELETE" }),
   reportParcelUrl: (id: string) => `/api/platform/reports/parcel/${id}.pdf`,
   reportEquipmentUrl: (id: string) => `/api/platform/reports/equipment/${id}.pdf`,
   pgStatus: () => request<Record<string, any>>("/api/platform/integrations/postgres"),

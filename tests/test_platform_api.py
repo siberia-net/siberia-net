@@ -106,6 +106,38 @@ def test_plant_diagnosis_evidence_review_and_memory_creation(demo_enterprise):
     assert client.post(f"/api/platform/memory/{mid}/restore").status_code == 200
 
 
+def test_parcel_materials_real_upload_link_view_and_unlink():
+    eid = client.post("/api/platform/enterprises", json={"name": "Участок с PLY", "profile": "crop"}).json()["id"]
+    parcel = client.post(f"/api/platform/parcels?enterprise_id={eid}", json={"name": "Поле с моделью", "crop": "Томат", "area_ha": 1}).json()
+    pid = parcel["id"]
+    empty = client.get(f"/api/platform/parcels/{pid}/materials")
+    assert empty.status_code == 200 and empty.json()["items"] == [] and empty.json()["total_assets"] == 0
+    assert client.post(f"/api/platform/parcels/{pid}/materials", data={"name": "Плохой файл"}, files={"file": ("x.txt", b"bad", "text/plain")}).status_code == 400
+    asset = (ROOT / "platform_demo" / "terrain" / "field_surface_educational.ply").read_bytes()
+    uploaded = client.post(
+        f"/api/platform/parcels/{pid}/materials",
+        data={"name": "Реальное облако точек", "source": "тестовый PLY"},
+        files={"file": ("field-surface.ply", asset, "application/octet-stream")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    model = uploaded.json()
+    assert model["format"] == "ply" and model["points"] == 37400 and model["is_demo"] is False
+    assert model["source"] == "тестовый PLY" and len(model["sha256"]) == 64
+    linked = client.get(f"/api/platform/parcels/{pid}/materials").json()
+    assert linked["total_assets"] == 1 and len(linked["items"]) == 1
+    assert linked["items"][0]["id"] == model["id"] and model["sha256"] == linked["items"][0]["sha256"]
+    parcel_after = client.get(f"/api/platform/parcels/{pid}").json()
+    assert parcel_after["assets"] == [f"terrain:{model['id']}"]
+    raw_file = client.get(f"/api/terrain/models/{model['id']}/file")
+    assert raw_file.status_code == 200 and raw_file.content == asset
+    unlinked = client.delete(f"/api/platform/parcels/{pid}/materials/{model['id']}")
+    assert unlinked.status_code == 200 and unlinked.json()["removed"] == model["id"]
+    assert client.get(f"/api/platform/parcels/{pid}/materials").json()["items"] == []
+    assert client.get(f"/api/platform/parcels/{pid}").json()["assets"] == []
+    assert client.get(f"/api/terrain/models/{model['id']}/file").status_code == 200
+    assert client.delete(f"/api/terrain/models/{model['id']}").status_code == 200
+
+
 def test_plant_batch_partial_errors_duplicate_and_field_reports():
     eid = client.post("/api/platform/enterprises", json={"name": "Пакетная диагностика", "profile": "crop"}).json()["id"]
     field = client.post("/api/platform/fields", params={"enterprise_id": eid}, json={"name": "Поле снимков", "crop": "Томат", "area_ha": 2.5}).json()

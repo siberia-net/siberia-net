@@ -179,4 +179,6 @@
 | K4-003 | Ограниченный ночной локальный раннер OpenCode CLI | P0 | VERIFIED | E:\KARDON_WORK\continuation; задачи KARDON4-Continuation / MorningStop, mutex, Pause/Resume/Stop/Status |
 | K4-004 | Сборка нового EXE и публикация GitHub Release | P0/P2 | VERIFIED (candidate EXE) / BLOCKED (Release) | EXE 452 768 541 байт SHA-256 `EEC00759…16B9`; frozen sidecar smoke (диагностика/CSV/PDF); публикация Release — только по отдельному разрешению владельца |
 | K4-005 | Полная чистовая Windows VM/офлайн-сеть, реальные 1С/PostgreSQL/поля | P1 | BLOCKED | среды/доступа нет; не заявлять как проверенное |
+| K4-010 | Материалы участка: реальная загрузка PLY/LAZ/OBJ/GLTF, просмотр, метаданные, отвязка | P0 | VERIFIED | tests/test_platform_api.py parcel_materials; 18 passed; Playwright 1366/390, пусто без fake 3D, консоль 0, overflow 390 ≤0 |
+| K4-011 | Свободное место C: ≥100 ГБ безопасной очисткой | P0 | VERIFIED | 75,15 → 100,49 ГБ: старые temp/npm, Apple firmware/backup, 9 KARDON-установщиков перенесены в D:\ARCHIVE\KARDON\downloads-archive |
 

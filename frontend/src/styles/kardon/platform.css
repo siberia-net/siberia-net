@@ -94,6 +94,8 @@
 .pf-kind.is-confirmed_fact { color: var(--chlorophyll); border-color: rgba(143, 176, 122, 0.4); }
 .pf-kind.is-decision { color: #d7a5e0; border-color: rgba(215, 165, 224, 0.4); }
 .pf-kind.is-recommendation { color: #e3b25a; border-color: rgba(227, 178, 90, 0.35); }
+.pf-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+.pf-grid-2 > * { min-width: 0; }
 .pf-table { width: 100%; border-collapse: collapse; font-size: 0.77rem; }
 .pf-table th { text-align: left; color: var(--bone-3); font-weight: 500; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--line-2); }
 .pf-table td { padding: 0.52rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--bone-2); }
@@ -208,6 +210,18 @@
 .pf-photo-picker button.is-active { border-color: var(--pollen); }
 .pf-photo-picker img { width: 100%; height: 100%; object-fit: cover; }
 .pf-diagnosis-controls { display: flex; flex-direction: column; gap: 0.65rem; min-width: 0; }
+.pf-materials-layout { display: grid; grid-template-columns: minmax(14rem, 0.8fr) minmax(0, 1.2fr); gap: 0.8rem; align-items: start; }
+.pf-materials-list { display: grid; gap: 0.35rem; }
+.pf-material-row { display: flex; align-items: center; gap: 0.4rem; border: 1px solid var(--line); border-radius: var(--r-2); padding: 0.3rem; }
+.pf-material-row.is-active { border-color: var(--line-2); background: var(--ink-2); }
+.pf-material-pick { flex: 1; min-width: 0; display: grid; gap: 0.15rem; text-align: left; background: transparent; border: 0; color: inherit; cursor: pointer; padding: 0.2rem; }
+.pf-material-pick b { font-size: 0.86rem; overflow-wrap: anywhere; }
+.pf-material-pick small { color: var(--muted); font-size: 0.72rem; overflow-wrap: anywhere; }
+.pf-materials-viewer { display: grid; gap: 0.5rem; min-width: 0; }
+.pf-material-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem 0.7rem; margin: 0; font-size: 0.75rem; }
+.pf-material-meta div { min-width: 0; }
+.pf-material-meta dt { color: var(--muted); font-size: 0.68rem; }
+.pf-material-meta dd { margin: 0; overflow-wrap: anywhere; }
 .pf-diagnosis-results { display: grid; gap: 0.2rem; max-height: 15rem; overflow: auto; padding-right: 0.15rem; }
 .pf-observation-row.is-selectable { width: 100%; text-align: left; background: transparent; color: inherit; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .pf-observation-row.is-selectable:hover, .pf-observation-row.is-selectable:focus-visible { background: var(--ink-2); }
@@ -312,7 +326,7 @@
   .pf-sidebar.is-open { transform: none; }
   .pf-nav-scrim { display: block; position: fixed; inset: 0; background: rgba(5, 6, 5, 0.68); z-index: 25; }
   .pf-side-close, .pf-menu-btn { display: inline-grid !important; }
-  .pf-diagnosis-grid { grid-template-columns: 1fr; }
+  .pf-diagnosis-grid, .pf-materials-layout { grid-template-columns: 1fr; }
   .pf-form-grid.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-search-row { grid-template-columns: 1fr 1fr; }
   .pf-dl.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -329,6 +343,8 @@
   .pf-summary-strip { grid-template-columns: 1fr; }
   .pf-summary-strip > div { border-right: 0; border-bottom: 1px solid var(--line); }
   .pf-correct-form { grid-template-columns: 1fr; }
+  .pf-material-meta { grid-template-columns: 1fr; }
+  .pf-material-row { flex-wrap: wrap; }
   .pf-table { display: block; overflow-x: auto; white-space: nowrap; }
   .pf-app .k2-page-head { flex-direction: column; align-items: flex-start; }
   .pf-memory-entry p { -webkit-line-clamp: 3; }
@@ -381,6 +397,7 @@
 .pf-econ-form { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .pf-econ-summary { margin-top: var(--sp-4); }
 .pf-econ-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: var(--sp-5); margin-top: var(--sp-4); }
+.pf-econ-grid > * { min-width: 0; }
 .pf-econ-grid h3 { font-size: var(--fs-200); margin: 0 0 var(--sp-3); }
 .pf-bar-row { display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(60px, 2fr) auto; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); font-size: .76rem; color: var(--bone-2); }
 .pf-bar-row b { font-weight: 500; color: var(--bone-3); white-space: nowrap; }

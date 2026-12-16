@@ -6,8 +6,6 @@ import { Notice } from "../shared";
 import type { PlatformCtx } from "./common";
 
 const GeoMap = lazy(() => import("../../components/GeoMap").then((module) => ({ default: module.GeoMap })));
-const TerrainViewer = lazy(() => import("../../components/TerrainViewer").then((module) => ({ default: module.TerrainViewer })));
-
 function formatBytes(value: number): string {
   if (!value) return "0 Б";
   if (value > 1073741824) return `${(value / 1073741824).toFixed(1)} ГБ`;
@@ -288,26 +286,16 @@ export function LandGenesisPanel({ parcel, ctx, onChanged }: { parcel: Parcel; c
     } catch (exc) { setError(friendlyError(exc)); } finally { setBusy(false); }
   };
   const map = useMemo(() => parcelFeatures(parcel), [parcel]);
-  const plyAsset = (parcel.assets || []).find((asset) => String(asset).toLowerCase().endsWith(".ply"));
   return (
     <div className="pf-land-visuals">
       <section className="pf-panel">
-        <div className="pf-panel-head"><h2>Пространственные материалы участка</h2><span className="pf-muted">карта GeoJSON/OpenStreetMap и 3D-облако точек; подложка карты необязательна для работы</span></div>
-        <div className="pf-land-visual-grid">
-          <div className="pf-map-frame">
-            {map.features.length ? (
-              <Suspense fallback={<div className="pf-map-fallback">Готовим карту…</div>}>
-                <GeoMap provider="map" features={map.features} bbox={map.bbox} projectId={parcel.id} seriesNames={{}} overlays={[]} />
-              </Suspense>
-            ) : <div className="pf-map-fallback">Для участка не указаны координаты или GeoJSON-контур. Добавьте их в описании участка.</div>}
-          </div>
-          <div className="pf-terrain-frame">
-            {plyAsset ? (
-              <Suspense fallback={<div className="pf-map-fallback">Готовим 3D-просмотр…</div>}>
-                <TerrainViewer model={{ id: `parcel-${parcel.id}`, name: "Облако точек участка", format: "ply", size: 0, kind: "points", points: 37400, imported_at: parcel.created_at || new Date().toISOString(), source: "platform_demo", is_demo: true, sha256: "demo" } as any} binaryPath={pl.demoAssetUrl(plyAsset)} />
-              </Suspense>
-            ) : <div className="pf-map-fallback">3D-материал (PLY/LAS/OBJ) не привязан к участку.</div>}
-          </div>
+        <div className="pf-panel-head"><h2>Карта участка</h2><span className="pf-muted">GeoJSON-контур и координаты; карта необязательна для остальных расчётов</span></div>
+        <div className="pf-map-frame">
+          {map.features.length ? (
+            <Suspense fallback={<div className="pf-map-fallback">Готовим карту…</div>}>
+              <GeoMap provider="map" features={map.features} bbox={map.bbox} projectId={parcel.id} seriesNames={{}} overlays={[]} />
+            </Suspense>
+          ) : <div className="pf-map-fallback">Для участка не указаны координаты или GeoJSON-контур. Добавьте их в описании участка.</div>}
         </div>
       </section>
       <section className="pf-panel">
@@ -338,7 +326,7 @@ export function LandGenesisPanel({ parcel, ctx, onChanged }: { parcel: Parcel; c
               </div>
               <div>
                 <h3>Чувствительность годовой маржи</h3>
-                <table className="pf-table"><thead><tr><th>Сценарий</th><th className="is-num">Маржа, ₽</th><th className="is-num">Δ к базе</th></tr></thead><tbody>{Object.entries(result.sensitivity || {}).map(([key, value]: [string, any]) => <tr key={key}><td>{{ yield_minus20: "Урожайность −20%", yield_plus20: "Урожайность +20%", price_minus20: "Цена −20%", price_plus20: "Цена +20%", costs_plus20: "Затраты +20%", combined_minus20: "Урожайность и цена −20%, затраты +20%" }[key] || key}</td><td className="is-num">{Number(value.margin_rub).toLocaleString("ru-RU")}</td><td className={`is-num${value.margin_delta_rub < 0 ? " pf-negative" : " pf-positive"}`}>{Number(value.margin_delta_rub).toLocaleString("ru-RU")}</td></tr>)}</tbody></table>
+                <div className="pf-table-wrap"><table className="pf-table"><thead><tr><th>Сценарий</th><th className="is-num">Маржа, ₽</th><th className="is-num">Δ к базе</th></tr></thead><tbody>{Object.entries(result.sensitivity || {}).map(([key, value]: [string, any]) => <tr key={key}><td>{{ yield_minus20: "Урожайность −20%", yield_plus20: "Урожайность +20%", price_minus20: "Цена −20%", price_plus20: "Цена +20%", costs_plus20: "Затраты +20%", combined_minus20: "Урожайность и цена −20%, затраты +20%" }[key] || key}</td><td className="is-num">{Number(value.margin_rub).toLocaleString("ru-RU")}</td><td className={`is-num${value.margin_delta_rub < 0 ? " pf-negative" : " pf-positive"}`}>{Number(value.margin_delta_rub).toLocaleString("ru-RU")}</td></tr>)}</tbody></table></div>
                 {(result.warnings || []).map((w: string, index: number) => <p key={index} className="pf-warning-line">{w}</p>)}
               </div>
             </div>

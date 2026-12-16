@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { LocalImagery } from "../../components/LocalImagery";
+import { ParcelMaterials } from "./ParcelMaterials";
 import { getParcelImagery, type ImageryItem } from "../../lib/api";
 import { friendlyError, formatDate } from "../../lib/format";
 import { MEMORY_KIND_LABELS, pl, type ContextEvent, type Field, type MemoryEntry, type Observation, type Parcel, type ProductionRecord, type PlatformDocument } from "../../lib/platformApi";
@@ -249,6 +250,7 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                 <p>{parcel.description}</p>
                 <p className="pf-muted">История: {parcel.history_notes || "—"}</p>
               </section>
+              <ParcelMaterials parcelId={parcel.id} version={ctx.version} onChanged={() => { parcelLoad.reload(); ctx.bump(); }} />
               <LandGenesisPanel parcel={parcel} ctx={ctx} onChanged={() => { parcelLoad.reload(); ctx.bump(); }} />
               {!ctx.enterprise?.is_demo ? (
                 <section className="pf-panel">
@@ -295,14 +297,13 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                   <section className="pf-panel">
                     <div className="pf-panel-head"><h2>Материалы участка</h2><span className="pf-muted">импортированные карты, снимки, LiDAR и документы</span></div>
                     <div className="pf-assets-grid">
-                      {(parcel.assets || []).map((asset) => {
-                        const isPly = asset.endsWith(".ply");
+                      {(parcel.assets || []).filter((asset) => !String(asset).startsWith("terrain:")).map((asset) => {
                         const isImage = /\.(jpg|jpeg|png|webp)$/i.test(asset);
                         const url = pl.demoAssetUrl(asset);
                         return (
                           <figure key={asset} className="pf-asset">
-                            {isImage ? <img src={url} alt={asset.split("/").pop() || asset} loading="lazy" /> : <div className="pf-asset-file"><span className="mono">PLY · 37 400 точек</span><small>Учебная синтетическая поверхность для 3D-просмотра</small></div>}
-                            <figcaption><a href={url} target="_blank" rel="noreferrer">{asset.split("/").pop()}</a><small>{isPly ? "учебная 3D-модель, не LiDAR-съёмка" : "локальный учебный материал"}</small></figcaption>
+                            {isImage ? <img src={url} alt={asset.split("/").pop() || asset} loading="lazy" /> : <div className="pf-asset-file"><span className="mono">{asset.split(".").pop()?.toUpperCase() || "ФАЙЛ"}</span><small>Учебный материал из демонстрационного набора</small></div>}
+                            <figcaption><a href={url} target="_blank" rel="noreferrer">{asset.split("/").pop()}</a><small>{ctx.enterprise?.is_demo ? "демонстрационный материал" : "материал участка"}</small></figcaption>
                           </figure>
                         );
                       })}

@@ -637,6 +637,108 @@ def get_parcel(parcel_id: str) -> dict[str, Any] | None:
         return item
 
 
+PARCEL_TERRAIN_PREFIX = "terrain:"
+
+
+def _terrain_for_parcel_assets(assets: list[Any]) -> list[dict[str, Any]]:
+    from kardon.core import terrain
+
+    result: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for raw in assets:
+        value = str(raw or "")
+        if not value.startswith(PARCEL_TERRAIN_PREFIX):
+            continue
+        model_id = value[len(PARCEL_TERRAIN_PREFIX):]
+        if model_id in seen:
+            continue
+        seen.add(model_id)
+        model = terrain.get_model(model_id)
+        if model is not None:
+            result.append(model)
+    return result
+
+
+def parcel_materials(parcel_id: str) -> dict[str, Any]:
+    """Linked 3D/terrain materials of a real parcel; no demo substitution."""
+    parcel = get_parcel(parcel_id)
+    if parcel is None:
+        raise LookupError("Участок не найден.")
+    assets = list(parcel.get("assets") or [])
+    return {
+        "parcel_id": parcel_id,
+        "items": _terrain_for_parcel_assets(assets),
+        "assets": assets,
+        "documents": parcel.get("documents") or [],
+        "total_assets": len(assets),
+    }
+
+
+def _save_parcel_assets(db: Any, parcel_id: str, assets: list[Any]) -> None:
+    _x(
+        db,
+        "UPDATE platform_land_parcels SET assets_json = ?, updated_at = ? WHERE id = ?",
+        (_dump(assets), now_iso(), parcel_id),
+    )
+
+
+def import_parcel_material(parcel_id: str, incoming_path: Path, filename: str, *, name: str = "", source: str = "") -> dict[str, Any]:
+    """Import a real terrain/material file and link it to one parcel."""
+    from kardon.core import terrain
+
+    parcel = get_parcel(parcel_id)
+    if parcel is None:
+        incoming_path.unlink(missing_ok=True)
+        raise LookupError("Участок не найден.")
+    model = terrain.import_file(incoming_path, filename, name=name, source=source)
+    try:
+        assets = [item for item in (parcel.get("assets") or []) if str(item) != f"{PARCEL_TERRAIN_PREFIX}{model['id']}"]
+        assets.append(f"{PARCEL_TERRAIN_PREFIX}{model['id']}")
+        with get_db() as (db, mode):
+            _require_parcel_row(db, parcel_id)
+            _save_parcel_assets(db, parcel_id, assets)
+    except Exception:
+        terrain.delete_model(str(model["id"]))
+        raise
+    return model
+
+
+def link_parcel_material(parcel_id: str, model_id: str) -> dict[str, Any]:
+    from kardon.core import terrain
+
+    model = terrain.get_model(model_id)
+    if model is None:
+        raise LookupError("Материал не найден.")
+    parcel = get_parcel(parcel_id)
+    if parcel is None:
+        raise LookupError("Участок не найден.")
+    assets = list(parcel.get("assets") or [])
+    marker = f"{PARCEL_TERRAIN_PREFIX}{model_id}"
+    if marker not in assets:
+        assets.append(marker)
+        with get_db() as (db, mode):
+            _require_parcel_row(db, parcel_id)
+            _save_parcel_assets(db, parcel_id, assets)
+    return {"parcel_id": parcel_id, "item": model}
+
+
+def unlink_parcel_material(parcel_id: str, model_id: str) -> dict[str, Any]:
+    parcel = get_parcel(parcel_id)
+    if parcel is None:
+        raise LookupError("Участок не найден.")
+    marker = f"{PARCEL_TERRAIN_PREFIX}{model_id}"
+    assets = [item for item in (parcel.get("assets") or []) if str(item) != marker]
+    with get_db() as (db, mode):
+        _require_parcel_row(db, parcel_id)
+        _save_parcel_assets(db, parcel_id, assets)
+    return {"ok": True, "parcel_id": parcel_id, "removed": model_id}
+
+
+def _require_parcel_row(db: Any, parcel_id: str) -> None:
+    if not _parcel_raw(db, parcel_id):
+        raise LookupError("Участок не найден.")
+
+
 def create_parcel(enterprise_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     name = str(payload.get("name") or "").strip()
     if not name:

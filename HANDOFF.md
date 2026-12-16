@@ -30,6 +30,16 @@
   `EEC007596F626DB7F078E0D104B94EBEFA2767303D37DB36566C1DC1B06616B9`; frozen
   sidecar smoke: диагностика (`source=diagnose`), CSV 200, PDF 200. Исходники:
   `7c69359` + `781919b` в `origin/main`.
+- Материалы участка (P0): `GET/POST /api/platform/parcels/{id}/materials`,
+  `POST .../{model_id}/link`, `DELETE .../{model_id}`; реальный PLY/LAS/LAZ/OBJ/GLB/GLTF
+  в библиотеке terrain, привязка `terrain:<id>`, метаданные с SHA-256/точками/источником,
+  пустой участок без fake 3D. Компонент `ParcelMaterials.tsx` в карточке участка; удалён
+  захардкоженный демо-просмотрщик; исправлено мобильное переполнение таблицы экономики.
+  Проверки: 18 passed (platform/genesis/foundation/terrain), tsc чисто, Playwright
+  1366/390 — загрузка → просмотр → отвязка, консоль 0, overflow 390 ≤ 0.
+- Диск C: свободно 75,15 → 100,49 ГБ (цель ≥100 ГБ). Удалены старые temp/npm,
+  Apple iPhone Software Updates 11,46 ГБ и MobileSync Backup 4,94 ГБ; 9 KARDON-установщиков
+  перенесены в `D:\ARCHIVE\KARDON\downloads-archive` (2,34 ГБ).
 - Не выполнено: GitHub Release не публиковался (нужно отдельное разрешение владельца);
   чистая Windows VM/офлайн-сеть/реальные 1С/PostgreSQL/полевые испытания отсутствуют.
 
