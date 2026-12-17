@@ -81,6 +81,7 @@ def test_equipment_health_safety_demo_and_isolation(demo_enterprise):
     assert not any(item.get("name") == "АгроДрон-1 · учебный опрыскиватель" for item in real["equipment"])
 
 
+@pytest.mark.requires_models
 def test_plant_diagnosis_evidence_review_and_memory_creation(demo_enterprise):
     eid = demo_enterprise
     asset = ROOT / "platform_demo" / "plants" / "plant_field_tomato_early_blight.jpg"
@@ -209,6 +210,7 @@ def test_parcel_evidence_protocol_missing_corrected_and_pdf():
     assert "Все заявленные сведения заполнены" not in text2
 
 
+@pytest.mark.requires_models
 def test_plant_batch_partial_errors_duplicate_and_field_reports():
     eid = client.post("/api/platform/enterprises", json={"name": "Пакетная диагностика", "profile": "crop"}).json()["id"]
     field = client.post("/api/platform/fields", params={"enterprise_id": eid}, json={"name": "Поле снимков", "crop": "Томат", "area_ha": 2.5}).json()
@@ -279,6 +281,32 @@ def test_plant_batch_partial_errors_duplicate_and_field_reports():
     )
     assert repeated_review.status_code == 200 and repeated_review.json()["memory_id"] == memory_id
     assert len(client.get(f"/api/platform/memory?enterprise_id={eid}").json()["items"]) == len(memory)
+
+
+def test_plant_diagnosis_without_model_returns_503(tmp_path, monkeypatch):
+    from kardon.agro import models as agro_models
+
+    monkeypatch.setattr(agro_models, "MODELS_ROOT", tmp_path / "no-models")
+    created = client.post("/api/platform/enterprises", json={"name": "Без модели", "region": "Тест", "profile": "crop"})
+    assert created.status_code == 200, created.text
+    eid = created.json()["id"]
+    image = (ROOT / "platform_demo" / "plants" / "plant_field_tomato_early_blight.jpg").read_bytes()
+
+    single = client.post(
+        "/api/platform/plants/diagnose",
+        data={"enterprise_id": eid},
+        files=[("file", ("leaf.jpg", image, "image/jpeg"))],
+    )
+    batch = client.post(
+        "/api/platform/plants/diagnose-batch",
+        data={"enterprise_id": eid},
+        files=[("files", ("leaf.jpg", image, "image/jpeg"))],
+    )
+    assert single.status_code == 503
+    assert batch.status_code == 503
+    assert "модел" in single.json()["detail"].lower()
+    assert "модел" in batch.json()["detail"].lower()
+    assert client.get("/api/platform/plants/model").status_code == 200
 
 
 def test_csv_import_mapping_1c_stand_and_box_status(demo_enterprise):

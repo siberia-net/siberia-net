@@ -20,6 +20,7 @@ def demo_fields():
     client.post("/api/platform/demo/reset")
 
 
+@pytest.mark.requires_models
 def test_field_economics_platform_field_positive_negative_and_incomplete(demo_fields):
     _eid, garden_id, north_id = demo_fields
     data = client.get(f"/api/intelligence/economics/{garden_id}")

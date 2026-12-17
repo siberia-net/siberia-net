@@ -37,6 +37,7 @@ def test_demo_pack_manifest_and_hashes() -> None:
     assert 5_000_000 < total < 60_000_000
 
 
+@pytest.mark.requires_models
 def test_demo_isolation_lifecycle_and_real_inference() -> None:
     if not _models_ready():
         pytest.skip("local model pack is not installed")
