@@ -5,6 +5,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -36,6 +38,31 @@ _TMP = ROOT / "data" / "_tests"
 _TMP.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("KARDON_RESULTS_DB", str(ROOT / "data" / "results-tests.db"))
 os.environ.setdefault("KARDON_DATA_DIR", str(_TMP / "data"))
+
+
+def models_ready() -> bool:
+    """True when the local plant diagnosis model pack is installed (never in Git)."""
+    try:
+        from kardon.agro import models as agro_models
+
+        return bool(agro_models.available_models())
+    except Exception:  # noqa: BLE001 - tests must stay collectable without optional deps
+        return False
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers", "requires_models: test needs local ONNX model pack (not present in clean CI checkout)"
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    if models_ready():
+        return
+    skip = pytest.mark.skip(reason="local ONNX model pack is not installed")
+    for item in items:
+        if "requires_models" in item.keywords:
+            item.add_marker(skip)
 
 
 def pytest_sessionfinish(session, exitstatus):

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from kardon.core import storage
+from pathlib import Path
+
+from kardon.core import jobs, storage
 from fastapi.testclient import TestClient
 
 import kardon.api.server as server
@@ -206,10 +208,12 @@ def test_workspace_project_batch_review_and_report(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DEFAULT_DB", tmp_path / "results.db")
     monkeypatch.setattr(server, "OBJECTS_MODEL_FILE", tmp_path / "missing.onnx")
 
-    def recorded_inference(path, source_name, origin):
-        return server._analyze_demo_objects(path, source_name, "objects-street.webp")
+    def recorded_inference(path, source_id, persist=True, **kwargs):
+        return server._analyze_demo_objects(Path(path), source_id, "objects-street.webp")
 
-    monkeypatch.setattr(server, "_analyze_objects", recorded_inference)
+    # Batch processing goes through kardon.core.jobs, not through the single-frame
+    # helper on the server module. Patch the seam actually used by the queue.
+    monkeypatch.setattr(jobs, "analyze_objects", recorded_inference)
     client = TestClient(app)
     project = client.post("/api/projects", json={"name": "Осмотр", "description": "Демо"})
     assert project.status_code == 200
@@ -233,7 +237,7 @@ def test_workspace_project_batch_review_and_report(tmp_path, monkeypatch):
 
     detail = client.get(f"/api/series/{series_id}").json()
     entry = detail["items"][0]
-    assert entry["status"] == "ready"
+    assert entry["status"] == "ready", entry.get("error") or entry
     assert entry["summary"]["analysis_id"].startswith("SBN-")
     analysis_id = entry["analysis_id"]
     analysis = client.get(f"/api/analysis/{analysis_id}").json()
