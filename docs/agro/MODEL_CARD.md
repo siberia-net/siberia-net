@@ -94,7 +94,7 @@ PlantDoc — 236 тестовых фото, 27 классов, лицензия 
 ```
 
 
-## KARDON 2.0.0 — актуальные модели
+## Актуальные модели (KARDON 4.0.0-rc.1)
 
 - **Полевая модель по умолчанию:** `plantdoc-efficientnet-b0-clean`
   (`models/agro/plantdoc-efficientnet-b0-clean`, EfficientNet-B0, 27 классов).
@@ -107,3 +107,17 @@ PlantDoc — 236 тестовых фото, 27 классов, лицензия 
   T=0.5494. Только лабораторные условия; для поля не рекомендуется.
   Историческая подвыборка 150/60 на класс — в `plantvillage-mobilenetv3-historical/`
   и `ml/training/results/plantvillage-mobilenetv3.json`.
+
+## Сравнение на PlantDoc Clean (502 теста, 27 классов)
+
+| Модель | Accuracy | Macro-F1 | Ошибок |
+|---|---:|---:|---:|
+| DummyClassifier (most_frequent) | 0.0737 | 0.0051 | 465 |
+| HOG + LinearSVC | 0.1394 | 0.1033 | 432 |
+| MobileNetV3-Small clean | 0.5817 | 0.5510 | 210 |
+| EfficientNet-B0 clean (active) | **0.7032** | **0.6834** | **149** |
+
+Классические baseline обучены скриптом `ml/training/evaluate_baselines.py` на том
+же group-disjoint сплите; подробности и время инференса —
+`docs/agro/MODEL_COMPARISON.md`. Модель остаётся инструментом поддержки решения:
+уверенность — не диагноз, проверка специалистом обязательна.

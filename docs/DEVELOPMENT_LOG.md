@@ -619,3 +619,42 @@
   10 разрешений без overflow/ошибок; установщик 452 788 972 байта SHA-256 `E3F38DFD…B350E`.
 - Материалы конкурса: `docs/CONTEST_2026-12-18.md`, обновлён `docs/DEMO_SCRIPT_3.0.md`;
   релиз-ноты `docs/releases/KARDON-3.0.0.md`, быстрый старт.
+
+## 2026-12-17 · KARDON 4.0.0-rc.1 FINAL RELEASE & CONTEST FREEZE
+
+- **Экономика поля:** в карточке поля («Земля») добавлен компактный
+  `FieldEconomicsCalculator`: 4 основных поля допущений, детализация, сохранение
+  сценария, PDF/CSV, один горизонтальный график «Базовый процесс / С KARDON».
+  Существующий `/api/intelligence/economics` расширен fallback-поиском полей
+  платформы и адаптером их наблюдений (`resolve_field`, `_observations_for`);
+  расчетные формулы и таблицы демо/реальных данных не смешиваются; в ответ и
+  PDF/CSV добавлен блок `per_survey` (время/стоимость за одно обследование).
+  Пустой журнал показывает справочный расчёт и «нет обследований» вместо ложной
+  экономии; отрицательный сценарий помечается.
+- **Проверки экономики:** `tests/test_field_economics_api.py` (positive/negative/
+  incomplete + PDF/CSV + 404); Playwright 1366×900 и 390×844: overflow ≤0, 0 ошибок
+  консоли, сохранение изменённого допущения (9000 ₽ → `known_savings=false`,
+  `saved_rub=-7980`, класс `pf-negative`).
+- **ML baseline:** `ml/training/evaluate_baselines.py` на PlantDoc Clean (1619/377/502,
+  27 классов): Dummy 0.0737 accuracy / 0.0051 macro-F1 (465 ошибок), HOG+LinearSVC
+  0.1394 / 0.1033 (432), MobileNetV3-Small clean 0.5817 / 0.5510 (210),
+  EfficientNet-B0 clean 0.7032 / 0.6834 (149); ONNX-предсказания CNN совпали с
+  сохранёнными метриками на тех же 502 фото. Время инференса CPU: HOG 1.88 мс
+  median / 12.6 p95, MobileNet 5.19 / 34.0, EfficientNet 9.25 / 37.2 (разовое
+  измерение на одной машине). Документы: `docs/agro/MODEL_COMPARISON.md`,
+  `ML_EVALUATION.md`, `MODEL_CARD.md`, `ml/training/README.md`.
+- **Версия и сборка:** `kardon/version.py` → `4.0.0-rc.1`, `sync_version.py` синхронизировал
+  упаковку; `models/release-manifest.json` pack_version обновлён. `tsc --noEmit` и
+  `vite build` чисто; полный `pytest -q` — 237 собрано (233 passed, 4 skipped, 0 failed).
+  `build.ps1` успешно: установщик `KARDON_4.0.0-rc.1_x64-full-setup.exe` 452 843 478
+  байт, SHA-256 `98AA127F50D8F47391BA5D52B122C4E3A66DC593C937EAB313BE0A9EC25CF251`.
+- **Пакет и smoke:** `Kardon-Windows.zip` 452 968 014 байт SHA-256
+  `F08C7D421512BFEEFA398FA0844035BB33595106EE687E615151DC354B2F9AA9` (установщик +
+  быстрый старт + release notes + SHA256SUMS). Замороженный sidecar из
+  `resources/kardon-server/kardon-server.exe`: старт 1.82 с, demo seed (4 поля,
+  7 единиц техники), экономика поля (1 обследование, 1020 ₽ по умолчанию), PDF `%PDF`.
+- **Релиз и конкурс:** release notes/quick-start `docs/releases/KARDON-4.0.0-rc.1*.md`,
+  README/CHANGELOG/CONTEST обновлены. GitHub Release **не опубликован** — нужно
+  отдельное явное разрешение владельца; предыдущий `v3.0.0` и установщики сохранены.
+  Предыдущие ограничения без изменений: Authenticode/updater-ключа нет, реальная 1С
+  не подключалась, BOX — концепт, поля не валидированы, экономика — сценарии.

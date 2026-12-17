@@ -173,7 +173,7 @@ def intelligence_economics_field(field_id: str) -> dict[str, Any]:
 
 @router.post("/economics/{field_id}/assumptions")
 def intelligence_save_field_assumptions(field_id: str, body: AssumptionsIn) -> dict[str, Any]:
-    if agro_store.get_field(field_id) is None:
+    if economics.resolve_field(field_id) is None:
         raise HTTPException(status_code=404, detail="Поле не найдено.")
     economics.save_assumptions(body.values, field_id=field_id)
     data = economics.field_economics(field_id)

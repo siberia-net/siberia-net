@@ -1,8 +1,9 @@
-# ML-оценка моделей KARDON 2.0.0
+# ML-оценка моделей KARDON 4.0.0-rc.1
 
-Дата: 2026-12-15 (KARDON 2.0.0).
+Дата: 2026-12-17 (актуализировано для KARDON 4.0.0-rc.1; протоколы от 2026-12-15).
 Документ описывает два очищенных протокола: **PlantDoc Clean** (полевая диагностика)
 и **PlantVillage Clean** (лабораторная альтернатива), а также историю прежних метрик.
+Сводное сравнение с Dummy и HOG + LinearSVC — в `docs/agro/MODEL_COMPARISON.md`.
 Изображения датасетов остаются локально и в Git не входят; в репозитории — только
 манифесты с контрольными суммами.
 
@@ -109,6 +110,23 @@ python ml/training/calibrate_plantdoc.py --model-dir models/agro/plantdoc-effici
 Прежняя `plantdoc-mobilenetv3-clean` (accuracy 0.5817, macro-F1 0.5509, T=0.8648)
 сохранена локально и в истории `ml/experiments.json`; профили rc.3 с её выбором
 мигрируют на `plantdoc-efficientnet-b0-clean` один раз (STATE_SCHEMA = 3).
+
+### 1.7. Классические baseline и единая таблица
+
+`ml/training/evaluate_baselines.py` обучен и проверен на том же сплите:
+
+| Модель | Accuracy | Macro-F1 | Ошибок из 502 |
+|---|---:|---:|---:|
+| DummyClassifier (most_frequent) | 0.0737 | 0.0051 | 465 |
+| HOG + LinearSVC | 0.1394 | 0.1033 | 432 |
+| MobileNetV3-Small clean | 0.5817 | 0.5510 | 210 |
+| EfficientNet-B0 clean (active) | **0.7032** | **0.6834** | **149** |
+
+Полные настройки, время инференса и воспроизведение — в
+`docs/agro/MODEL_COMPARISON.md` и `ml/training/results/plantdoc-baselines.json`.
+Активная CNN-модель заметно превосходит классический HOG + SVM, а Dummy задаёт
+честную нижнюю границу; при этом 149 ошибок из 502 напоминают, что модель не
+является готовым диагнозом без проверки специалистом.
 
 ## 2. Лабораторная альтернатива: PlantVillage Clean
 

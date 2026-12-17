@@ -135,3 +135,16 @@ macro-F1 0.5509, T=0.8648) сохранена в истории.
 
 Clean-сплит 28 963/6 820/8 949 (dHash≤8, 1 025 конфликтных групп исключены):
 accuracy 0.9921, macro-F1 0.9890, T=0.5494, ECE 0.0633→0.0013. Только лаборатория.
+
+### Классические baseline · PlantDoc Clean
+
+```powershell
+.venv\Scripts\python.exe ml\training\evaluate_baselines.py
+```
+
+Обучает DummyClassifier (most_frequent) и HOG + LinearSVC на train, выбирает C по
+validation macro-F1, один раз проверяет на тесте 502 фото и перепроверяет
+ONNX-предсказания EfficientNet-B0 / MobileNetV3-Small clean. Результат:
+`ml/training/results/plantdoc-baselines.json`; сводная таблица —
+`docs/agro/MODEL_COMPARISON.md` (Dummy 0.0737/0.0051, HOG+SVM 0.1394/0.1033,
+MobileNetV3-Small 0.5817/0.5510, EfficientNet-B0 0.7032/0.6834).

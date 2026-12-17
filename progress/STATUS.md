@@ -1,6 +1,33 @@
 # Статус проекта
 
-Обновлено: 2026-12-16.
+Обновлено: 2026-12-17.
+
+## Конкурсный кандидат KARDON 4.0.0-rc.1 (2026-12-17)
+
+- **KARDON 4.0.0-rc.1** — локальный конкурсный кандидат, **GitHub Release не опубликован**
+  (требуется отдельное явное разрешение владельца). Пакет:
+  `desktop/src-tauri/target/release/bundle/nsis/Kardon-Windows.zip` — 452 968 014 байт,
+  SHA-256 `F08C7D421512BFEEFA398FA0844035BB33595106EE687E615151DC354B2F9AA9`;
+  внутри установщик `KARDON_4.0.0-rc.1_x64-full-setup.exe` — 452 843 478 байт,
+  SHA-256 `98AA127F50D8F47391BA5D52B122C4E3A66DC593C937EAB313BE0A9EC25CF251`.
+- **Экономика поля:** компактный калькулятор в карточке поля («Земля») на существующем
+  `/api/intelligence/economics`: 4 поля + детализация, сохранение сценария, один
+  сравнительный график, PDF/CSV с `per_survey`; fallback на поля платформы и адаптер
+  наблюдений; пустой журнал — справочный расчёт и «—» на гектар; отрицательный сценарий
+  помечается. Проверено: `test_field_economics_api.py` (positive/negative/incomplete,
+  PDF/CSV, 404) + Playwright desktop 1366×900 / mobile 390×844 (overflow ≤0, 0 ошибок
+  консоли, сохранение 9000 ₽ → `saved_rub=-7980`, `known_savings=false`).
+- **ML baseline:** `evaluate_baselines.py` на PlantDoc Clean (502 теста, 27 классов):
+  Dummy 0.0737/0.0051, HOG+LinearSVC 0.1394/0.1033, MobileNetV3-Small clean
+  0.5817/0.5510, EfficientNet-B0 clean **0.7032/0.6834**; ONNX CNN перепроверен.
+  Документы: `docs/agro/MODEL_COMPARISON.md`, `ML_EVALUATION.md`, `MODEL_CARD.md`.
+- **Проверки:** `tsc --noEmit` + `vite build` чисто; pytest 237 собрано — 233 passed,
+  4 skipped, 0 failed; `build.ps1` успешно; frozen sidecar smoke (старт 1.82 с, demo
+  seed: 4 поля / 7 единиц техники, экономика 1 обследование / 1020 ₽, PDF `%PDF`).
+- **Документы:** `docs/releases/KARDON-4.0.0-rc.1.md`, `...-quick-start.md`,
+  README/CHANGELOG/CONTEST/DEVELOPMENT_LOG обновлены. Ограничения: без Authenticode/
+  updater-ключа, реальная 1С не подключалась, BOX — концепт, полевая валидация
+  растений впереди, экономика — сценарные допущения.
 
 ## Локальные изменения после 3.0.0
 

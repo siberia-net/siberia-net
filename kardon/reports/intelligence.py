@@ -658,6 +658,24 @@ def build_economics_pdf(econ: dict[str, Any], org: dict[str, Any] | None = None)
     )
     _kv(pdf, "Базовый ручной сценарий", f"{_money((econ.get('baseline') or {}).get('total_rub'))} · {(econ.get('baseline') or {}).get('per_ha_rub')} ₽/га")
     _kv(pdf, "Экономия времени (оценка)", f"{efficiency.get('saved_hours', 0)} ч за период · {_money(efficiency.get('saved_rub'))}")
+    per_survey = econ.get("per_survey") or {}
+    _kv(
+        pdf,
+        "Базовый процесс на 1 обследование",
+        f"{per_survey.get('before_hours', 0)} ч · {_money(per_survey.get('before_cost_rub'))}",
+    )
+    _kv(
+        pdf,
+        "С KARDON на 1 обследование",
+        f"{per_survey.get('after_hours', 0)} ч · {_money(per_survey.get('after_cost_rub'))} "
+        f"(плюс стоимость KARDON на поле {_money(per_survey.get('field_software_cost_rub'))})",
+    )
+    if not measured.get("surveys"):
+        _body(
+            pdf,
+            "Обследований в журнале нет — итог по полю не рассчитан; показан справочный расчёт на одно обследование.",
+            color=MUTED,
+        )
     _chart_bar_rows(
         pdf,
         "Структура стоимости обследований, ₽",
@@ -729,6 +747,9 @@ def economics_csv(econ: dict[str, Any]) -> bytes:
         writer.writerow(["baseline", key, value, "rub/h", "calculated_from_assumptions"])
     for key, value in (econ.get("efficiency") or {}).items():
         writer.writerow(["efficiency", key, value, "", "calculated_from_assumptions"])
+    for key, value in (econ.get("per_survey") or {}).items():
+        unit = "h" if "hours" in key else "rub"
+        writer.writerow(["per_survey", key, value, unit, "calculated_from_assumptions"])
     for key, value in (econ.get("plan_vs_actual") or {}).items():
         writer.writerow(["plan_vs_actual", key, value, "rub", "calculated_from_assumptions"])
     for scenario in econ.get("loss_scenarios") or []:

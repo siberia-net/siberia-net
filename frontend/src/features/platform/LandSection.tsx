@@ -8,6 +8,7 @@ import { MEMORY_KIND_LABELS, pl, type ContextEvent, type Field, type MemoryEntry
 import { EmptyState, LoadingBlock, Notice, PageHeader } from "../shared";
 import { FieldLabel, KindPill, Rub, useLoad, type PlatformCtx } from "./common";
 import { ContextTimeline, LandGenesisPanel } from "./GenesisPanels";
+import { FieldEconomicsCalculator } from "./FieldEconomicsCalculator";
 
 type FieldDetail = Field & { observations: Observation[]; memory: MemoryEntry[]; documents: PlatformDocument[]; production: ProductionRecord[]; parcel?: Parcel; timeline?: ContextEvent[] };
 type ParcelDetail = Parcel & { documents: PlatformDocument[]; memory: MemoryEntry[]; observations: Observation[]; fields: Field[]; total_cost: number };
@@ -234,6 +235,7 @@ export function LandSection({ ctx }: { ctx: PlatformCtx }) {
                     </div>
                   </div>
                 </section>
+                <FieldEconomicsCalculator key={field.id} fieldId={field.id} />
                 <section className="pf-panel">
                   <div className="pf-panel-head"><h2>Производственные записи поля</h2></div>
                   {field.production.length ? <table className="pf-table"><thead><tr><th>Дата</th><th>Запись</th><th>Объём</th><th className="is-num">Стоимость</th></tr></thead><tbody>{field.production.slice(0, 12).map((r) => <tr key={r.id}><td>{formatDate(r.record_date)}</td><td>{r.title}</td><td>{r.quantity ? `${r.quantity} ${r.unit}` : "—"}</td><td className="is-num">{r.value_rub ? `${Number(r.value_rub).toLocaleString("ru-RU")} ₽` : "—"}</td></tr>)}</tbody></table> : <p className="pf-muted">Производственных записей по полю нет.</p>}

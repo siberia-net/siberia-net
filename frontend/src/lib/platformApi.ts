@@ -304,6 +304,15 @@ export const pl = {
   knowledgeInsights: (enterpriseId: string) => request<{ items: Array<{ id: string; kind: string; title: string; statement: string; evidence: Array<Record<string, any>>; route?: { section: string; tab?: string; item?: string }; priority: number; requires_review: boolean }>; count: number; summary: Record<string, number>; note: string }>(`/api/platform/knowledge/insights${qs({ enterprise_id: enterpriseId })}`),
   landEconomics: (parcelId: string) => request<Record<string, any>>(`/api/platform/land/economics/${encodeURIComponent(parcelId)}`),
   landEconomicsCompare: (enterpriseId: string) => request<Record<string, any>>(`/api/platform/land/economics${qs({ enterprise_id: enterpriseId })}`),
+  fieldEconomics: (fieldId: string) => request<Record<string, any>>(`/api/intelligence/economics/${encodeURIComponent(fieldId)}`),
+  saveFieldEconomics: (fieldId: string, values: Record<string, number>) =>
+    request<Record<string, any>>(`/api/intelligence/economics/${encodeURIComponent(fieldId)}/assumptions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values }),
+    }),
+  fieldEconomicsPdfUrl: (fieldId: string) => `/api/intelligence/reports/economics/${encodeURIComponent(fieldId)}.pdf`,
+  fieldEconomicsCsvUrl: (fieldId: string) => `/api/intelligence/reports/economics/${encodeURIComponent(fieldId)}.csv`,
   exportBundleUrl: (enterpriseId: string) => `/api/platform/export/bundle${qs({ enterprise_id: enterpriseId })}`,
   batchPreview: (enterpriseId: string, files: File[], mode: string, ocr: boolean) => {
     const form = new FormData();

@@ -168,8 +168,62 @@ def _surveys_for_field(field: dict[str, Any], observations: list[dict[str, Any]]
     return len(days)
 
 
+def resolve_field(field_id: str) -> dict[str, Any] | None:
+    """Resolve an agro field or a platform field for economics calculations.
+
+    Agro 2.0 fields live in ``agro_fields``; platform fields live in
+    ``platform_fields``. Economics formulas are shared; only the field lookup
+    and observation adaptor differ so demo and real enterprise data stay in
+    their own tables.
+    """
+
+    field = agro_store.get_field(field_id)
+    if field is not None:
+        return field
+    try:
+        from kardon.core import platform as platform_store
+
+        row = platform_store.get_field(field_id)
+    except Exception:  # noqa: BLE001 - platform tables may be absent in isolated agro tests
+        return None
+    if row is None:
+        return None
+    return {
+        "field_id": str(row.get("id") or field_id),
+        "name": row.get("name") or "",
+        "crop": row.get("crop") or "",
+        "season": row.get("season") or "",
+        "area_ha": float(row.get("area_ha") or 0),
+        "project_id": "",
+        "enterprise_id": str(row.get("enterprise_id") or ""),
+        "_source": "platform",
+    }
+
+
+def _observations_for(field: dict[str, Any], fid: str) -> list[dict[str, Any]]:
+    if field.get("_source") == "platform":
+        try:
+            from kardon.core import platform as platform_store
+
+            rows = platform_store.list_observations(
+                str(field.get("enterprise_id") or ""), field_id=fid, limit=1000
+            )
+        except Exception:  # noqa: BLE001
+            rows = []
+        return [
+            {
+                "id": row.get("id"),
+                "created_at": row.get("created_at") or row.get("observed_at") or "",
+                "review_status": row.get("review_status") or "pending",
+                "field_id": fid,
+            }
+            for row in rows
+        ]
+    return agro_store.list_observations(1000, fid or None)
+
+
 def _context(field: dict[str, Any], fid: str) -> dict[str, Any]:
-    observations = agro_store.list_observations(1000, fid or None)
+    observations = _observations_for(field, fid)
     surveys = _surveys_for_field(field, observations)
     service = _service_totals()
     assumptions = get_assumptions(fid or None)
@@ -210,6 +264,10 @@ def _compute(field: dict[str, Any], fid: str, assumptions: dict[str, float], con
     baseline_cost = survey_labor + survey_travel + manual_processing_cost
     saved_hours = max(0.0, manual_hours - kardon_hours) * surveys
     saved_rub = saved_hours * labor_rate - kardon_cost
+    before_hours_per_survey = field_hours + travel_hours + manual_hours
+    after_hours_per_survey = field_hours + travel_hours + kardon_hours
+    before_cost_per_survey = before_hours_per_survey * labor_rate + travel_cost
+    after_cost_per_survey = after_hours_per_survey * labor_rate + travel_cost
     per_ha = (actual_cost / area) if area else None
     budget_delta = (actual_cost - planned) if planned > 0 else None
 
@@ -294,6 +352,15 @@ def _compute(field: dict[str, Any], fid: str, assumptions: dict[str, float], con
             "saved_per_ha_rub": round(saved_rub / area, 2) if area else None,
             "known_savings": saved_rub >= 0 and surveys > 0,
         },
+        "per_survey": {
+            "before_hours": round(before_hours_per_survey, 2),
+            "after_hours": round(after_hours_per_survey, 2),
+            "before_cost_rub": round(before_cost_per_survey, 2),
+            "after_cost_rub": round(after_cost_per_survey, 2),
+            "time_delta_hours": round(before_hours_per_survey - after_hours_per_survey, 2),
+            "process_savings_rub": round(before_cost_per_survey - after_cost_per_survey, 2),
+            "field_software_cost_rub": round(kardon_cost, 2),
+        },
         "plan_vs_actual": {
             "planned_cost_rub": planned,
             "actual_cost_rub": round(actual_cost, 2),
@@ -313,7 +380,7 @@ def calculate_field(field: dict[str, Any], *, field_id: str | None = None) -> di
 
 
 def field_economics(field_id: str) -> dict[str, Any] | None:
-    field = agro_store.get_field(field_id)
+    field = resolve_field(field_id)
     if field is None:
         return None
     return calculate_field(field, field_id=field_id)
@@ -350,7 +417,7 @@ def sensitivity(
         raise ValueError("Неизвестный показатель чувствительности.")
     if x_key == y_key:
         raise ValueError("Выберите два разных параметра.")
-    field = agro_store.get_field(field_id)
+    field = resolve_field(field_id)
     if field is None:
         return None
     fid = str(field.get("field_id") or field_id)

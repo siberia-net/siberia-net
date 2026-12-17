@@ -1,0 +1,220 @@
+{
+  "schema": "kardon.plantdoc-comparison/1",
+  "generated_at": "2026-12-17T06:40:30+00:00",
+  "dataset": {
+    "name": "plantdoc-clean",
+    "manifest": "ml/datasets/plantdoc-clean.json",
+    "manifest_digest": "5a1c6a0c33d3777416e71b828e9dc1e255fa0dbbe220c790774cfbad8e670797",
+    "source": "pratikkayal/PlantDoc-Dataset",
+    "license": "CC-BY-4.0",
+    "classes": 27,
+    "train_images": 1619,
+    "val_images": 377,
+    "test_images": 502
+  },
+  "baselines": {
+    "dummy_most_frequent": {
+      "type": "DummyClassifier(strategy=most_frequent)",
+      "config": {
+        "strategy": "most_frequent",
+        "random_state": 42
+      },
+      "train_images": 1619,
+      "val_images": 377,
+      "test_images": 502,
+      "majority_class": "Corn leaf blight",
+      "val": {
+        "accuracy": 0.0743,
+        "macro_f1": 0.0051,
+        "errors": 349
+      },
+      "test": {
+        "accuracy": 0.0737,
+        "macro_f1": 0.0051,
+        "errors": 465
+      },
+      "inference": {
+        "device": "CPU",
+        "images": 502,
+        "median_ms": 0.1335,
+        "method": "predict() on constant feature; no image preprocessing"
+      }
+    },
+    "hog_linear_svm": {
+      "type": "HOG (numpy dense unsigned) + LinearSVC (scikit-learn)",
+      "config": {
+        "image_size": [
+          64,
+          64
+        ],
+        "cell_size": [
+          8,
+          8
+        ],
+        "block_size": [
+          2,
+          2
+        ],
+        "block_stride": [
+          1,
+          1
+        ],
+        "orientation_bins": 9,
+        "orientation_range_deg": [
+          0,
+          180
+        ],
+        "block_norm": "L2-Hys (clip 0.2)",
+        "grayscale": true,
+        "feature_dimensions": 1764,
+        "classifier": "LinearSVC",
+        "selected_C": 0.01,
+        "C_grid": [
+          0.01,
+          0.1,
+          1.0,
+          10.0
+        ],
+        "val_macro_f1_by_C": {
+          "0.01": 0.1177,
+          "0.1": 0.1001,
+          "1": 0.0876,
+          "10": 0.0897
+        },
+        "random_state": 42,
+        "feature_extraction_seconds_for_splits": 31.73
+      },
+      "train_images": 1619,
+      "val_images": 377,
+      "test_images": 502,
+      "val": {
+        "accuracy": 0.1698,
+        "macro_f1": 0.1177,
+        "errors": 313
+      },
+      "test": {
+        "accuracy": 0.1394,
+        "macro_f1": 0.1033,
+        "errors": 432
+      },
+      "inference": {
+        "device": "CPU",
+        "images": 502,
+        "median_ms": 1.884,
+        "p95_ms": 12.603,
+        "total_seconds": 1.716,
+        "method": "one image at a time; preprocessing included; image file open/decode excluded"
+      }
+    }
+  },
+  "onnx_remeasurement": {
+    "mobilenetv3_small_clean": {
+      "available": true,
+      "model_path": "desktop\\src-tauri\\target\\release\\resources\\kardon-server\\_internal\\models\\agro\\plantdoc-mobilenetv3-clean\\model.onnx",
+      "model_sha256": "030db68a44b62d30a939a30a261aac0c995f27c569d814f17dec84e129c0b0d6",
+      "train_images": 1619,
+      "val_images": 377,
+      "test_images": 502,
+      "test": {
+        "accuracy": 0.5817,
+        "macro_f1": 0.551,
+        "errors": 210
+      },
+      "inference": {
+        "device": "CPU",
+        "images": 502,
+        "median_ms": 5.193,
+        "p95_ms": 34.02,
+        "total_seconds": 4.661,
+        "method": "one image at a time; preprocessing included; image file open/decode excluded"
+      }
+    },
+    "efficientnet_b0_clean": {
+      "available": true,
+      "model_path": "models\\agro\\plantdoc-efficientnet-b0-clean\\model.onnx",
+      "model_sha256": "549106824a6dd4940c63274b3d1045c2a2362fee391e096e42e4fe7566960a91",
+      "train_images": 1619,
+      "val_images": 377,
+      "test_images": 502,
+      "test": {
+        "accuracy": 0.7032,
+        "macro_f1": 0.6834,
+        "errors": 149
+      },
+      "inference": {
+        "device": "CPU",
+        "images": 502,
+        "median_ms": 9.25,
+        "p95_ms": 37.201,
+        "total_seconds": 6.613,
+        "method": "one image at a time; preprocessing included; image file open/decode excluded"
+      }
+    }
+  },
+  "comparison": [
+    {
+      "model": "DummyClassifier (most_frequent)",
+      "role": "baseline",
+      "accuracy": 0.0737,
+      "macro_f1": 0.0051,
+      "train_images": 1619,
+      "val_images": 377,
+      "test_images": 502,
+      "errors": 465,
+      "inference_ms_median": 0.1335,
+      "inference_ms_p95": null
+    },
+    {
+      "model": "HOG + LinearSVC",
+      "role": "classical_baseline",
+      "accuracy": 0.1394,
+      "macro_f1": 0.1033,
+      "train_images": 1619,
+      "val_images": 377,
+      "test_images": 502,
+      "errors": 432,
+      "inference_ms_median": 1.884,
+      "inference_ms_p95": 12.603
+    },
+    {
+      "model": "MobileNetV3-Small clean",
+      "role": "cnn_baseline",
+      "accuracy": 0.5817,
+      "macro_f1": 0.551,
+      "train_images": 1619,
+      "val_images": 377,
+      "test_images": 502,
+      "errors": 210,
+      "inference_ms_median": 5.193,
+      "inference_ms_p95": 34.02,
+      "reconfirmed_from_onnx": {
+        "accuracy": 0.5817,
+        "macro_f1": 0.551,
+        "errors": 210
+      }
+    },
+    {
+      "model": "EfficientNet-B0 clean (active)",
+      "role": "primary_field",
+      "accuracy": 0.703187250996016,
+      "macro_f1": 0.6834350162022936,
+      "train_images": 1619,
+      "val_images": 377,
+      "test_images": 502,
+      "errors": 149,
+      "inference_ms_median": 9.25,
+      "inference_ms_p95": 37.201,
+      "reconfirmed_from_onnx": {
+        "accuracy": 0.7032,
+        "macro_f1": 0.6834,
+        "errors": 149
+      }
+    }
+  ],
+  "notes": [
+    "All models use the same group-disjoint PlantDoc Clean split; no test images were used for training or model selection.",
+    "Dummy and HOG+SVM were trained in this run; CNN metrics are taken from saved artifacts and re-checked against ONNX predictions on the same test set.",
+    "Inference time is measured once in this run on this machine's CPU, one image at a time; it is hardware-dependent, not a benchmark of every target PC.",
+    "The clean test split was previously used during development of the active CNN models; treat the test numbers as developmental estimates."
+  ]
+}

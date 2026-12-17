@@ -123,6 +123,11 @@
 .pf-search:focus, .pf-select:focus, .pf-field input:focus, .pf-field select:focus, .pf-field textarea:focus, .pf-form-grid input:focus, .pf-form-grid select:focus { outline: none; border-color: var(--pollen); }
 .pf-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem 0.8rem; }
 .pf-form-grid.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pf-calc-details { margin: 0.55rem 0 0.85rem; font-size: 0.78rem; }
+.pf-calc-details summary { cursor: pointer; color: var(--bone-2); padding: 0.3rem 0; }
+.pf-calc-details[open] summary { margin-bottom: 0.55rem; }
+.pf-economics .pf-summary-strip { margin-top: 0.85rem; margin-bottom: 0.85rem; }
+.pf-economics .pf-actions { flex-wrap: wrap; }
 .pf-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
 .pf-align-end { align-self: end; }
 .pf-equipment-list { display: flex; flex-direction: column; gap: 0.3rem; }
