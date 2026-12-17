@@ -39,6 +39,8 @@ datasets/
 data/
 *.pdf
 !docs/**/*.pdf
+!demo_pack/materials/documents/*.pdf
+!platform_demo/docs/*.pdf
 !docs/assets/showcase-2026.mp4
 
 
