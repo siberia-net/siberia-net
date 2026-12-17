@@ -1,5 +1,11 @@
 # Checkpoint — KARDON 4.0.0 candidate (17.12.2026)
 
+## 4.0.0-rc.2 · 2026-12-17T10:47+03:00
+
+Проверен локальный кандидат f2e1fef. Pytest 233 passed, 5 skipped, Ruff и сборки frontend, sidecar и Tauri NSIS прошли. На сервере из распакованного установщика прошли 8 HTTP-проверок и аудит 8 разделов × 13 размеров. Открытие демо, выбор прогноза, исправление, память, PDF/CSV и клавиатура проверены в Chromium. Mypy показывает 17 прежних ошибок, набор совпадает с 37295d9. Чистая Windows, нативное окно, полевая оценка и внешние стенды не проверены.
+
+[Файлы и SHA-256](../docs/releases/KARDON-4.0.0-rc.2.md)
+
 - Ветка: `main`, коммит `25363a1`.
 - Сборка интерфейса: `static/assets/index-BUKrI6KR.js`, `static/assets/index-CuMQQfvn.css`.
 - Установщик: `desktop/src-tauri/target/release/bundle/nsis/KARDON_3.0.0_x64-full-setup.exe`
