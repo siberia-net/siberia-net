@@ -1,5 +1,15 @@
 # KARDON · 2026-12-16 (KARDON 4 continuation)
 
+## 2026-12-17 · codex/desktop-ci (PR #19) · GitHub Desktop build
+
+Ветка `codex/desktop-ci` от `main` 8a54162, PR #19 (открыт, не смержен), итоговый head `4027afb`. PR #18 не смержен и не входил в базу; синтетические CC0 PDF из него добавлены в эту ветку отдельным коммитом, потому что чистый `main` без них падал на проверке `build_sidecar.ps1`.
+
+Desktop build `workflow_dispatch` run [50054934185](https://github.com/siberia-net/siberia-net/actions/runs/50054934185): **Success**, linux 8m33s, windows 11m49s. Артефакты: `kardon-linux` (deb + AppImage + 2 `.sig`, 4 файла, 596 MB) и `kardon-windows` (NSIS `.exe` + `.sig`, 2 файла, 427 MB). CI PR check `tests (3.12)` также succeeded.
+
+Windows-сборка скачивает закреплённый asset `Kardon-Windows.zip` (SHA-256 `f322482df0cde79acd031c1bee66b613161b83b1ec830c1fbd5076f0d50e32a5`), извлекает 14-файловый model pack из установщика через 7z, сверяет `release-manifest.json` (SHA-256 `f138eabc9e5dd4f65f9a0a26b78db1c890b7ca2f8b3ef5093921f7c1c07a2816`) и запускает `tools/build_model_pack.py --verify models` (`ok=True components=4 verified=29.1 MB missing=0 mismatches=0`). Веса в Git не добавлены. Секреты `TAURI_SIGNING_PRIVATE_KEY`/`PASSWORD` передаются только в env шагов Tauri внутри GitHub Actions; значения не выводились, конфиг updater не менялся.
+
+Не проверено: установка/запуск CI-артефактов на чистой Windows, живой запуск Linux-артефакта из run #19, поведение подписей updater при реальном обновлении. `KARDON_4_MASTER_DEVELOPMENT_DIRECTIVE.md` остаётся неотслеживаемым и в коммиты не включён.
+
 ## 2026-12-17T10:47+03:00 · main f2e1fef · конкурсная поставка 4.0.0-rc.2
 
 Проверен локальный кандидат f2e1fef. Pytest 233 passed, 5 skipped, Ruff и сборки frontend, sidecar и Tauri NSIS прошли. На сервере из распакованного установщика прошли 8 HTTP-проверок и аудит 8 разделов × 13 размеров. Открытие демо, выбор прогноза, исправление, память, PDF/CSV и клавиатура проверены в Chromium. Mypy показывает 17 прежних ошибок, набор совпадает с 37295d9. Чистая Windows, нативное окно, полевая оценка и внешние стенды не проверены.
