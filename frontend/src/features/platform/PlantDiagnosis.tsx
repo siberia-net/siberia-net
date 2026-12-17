@@ -14,16 +14,20 @@ const DEMO_PHOTOS = [
   { path: "plants/plant_lab_tomato_healthy.jpg", label: "Томат · здоровый лист (лаборатория)" },
 ];
 
+const reviewLabel = (status: string) => ({
+  confirmed: "подтверждено", corrected: "исправлено", deferred: "отложено",
+} as Record<string, string>)[status] || "ожидает проверки";
+
 type BatchItem = { file: string; ok: boolean; observation?: Observation; error?: string; duplicate?: boolean };
 
 export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: PlatformCtx; fields: Field[]; cropDepartment?: Department }) {
   const modelLoad = useLoad<PlantModelInfo>(() => pl.plantModel(), [ctx.version]);
-  const initialField = fields.find((item) => item.id === ctx.item)?.id || fields[0]?.id || "";
-  const [model, setModel] = useState("");
+  const initialField = fields.find((item) => item.id === ctx.item)?.id || (ctx.enterprise?.is_demo && fields.find((item) => item.crop?.toLowerCase().includes("томат"))?.id) || fields[0]?.id || "";
+  const demo = Boolean(ctx.enterprise?.is_demo);
   const [fieldId, setFieldId] = useState(initialField);
-  const [demoPath, setDemoPath] = useState(DEMO_PHOTOS[0].path);
+  const [demoPath, setDemoPath] = useState(demo ? DEMO_PHOTOS[0].path : "");
   const [files, setFiles] = useState<File[]>([]);
-  const [preview, setPreview] = useState(pl.demoAssetUrl(DEMO_PHOTOS[0].path));
+  const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -36,8 +40,14 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
   const [showLab, setShowLab] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const lastContextItem = useRef("");
-  const obsLoad = useLoad<{ items: Observation[] }>(() => pl.observations(ctx.enterpriseId, { kind: "plant_diagnosis" }), [ctx.enterpriseId, ctx.version, obsVersion]);
-  const activeModel = model || modelLoad.data?.active || "";
+  const obsLoad = useLoad<{ items: Observation[] }>(() => pl.observations(ctx.enterpriseId, { kind: "plant_diagnosis", field_id: fieldId }), [fieldId, ctx.enterpriseId, ctx.version, obsVersion]);
+  useEffect(() => {
+    setResults([]);
+    setResult(null);
+    setCorrectOpen(false);
+    setNotice("");
+    setError("");
+  }, [fieldId]);
   const observations = obsLoad.data?.items || [];
 
   useEffect(() => {
@@ -49,11 +59,11 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
         return;
       }
     }
-    if (!fieldId && fields[0]) setFieldId(fields[0].id);
-  }, [ctx.item, fields, fieldId]);
+    if (!fieldId && fields[0]) setFieldId(initialField);
+  }, [ctx.item, fields, fieldId, initialField]);
   useEffect(() => {
     if (!files.length) {
-      setPreview(pl.demoAssetUrl(demoPath));
+      setPreview(demoPath ? pl.demoAssetUrl(demoPath) : "");
       return;
     }
     const url = URL.createObjectURL(files[0]);
@@ -61,25 +71,23 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
     return () => URL.revokeObjectURL(url);
   }, [files, demoPath]);
 
-  const run = async () => {
-    if (!files.length && !demoPath) { setError("Выберите учебное фото или загрузите фотографии."); return; }
+  const run = async (sampleBatch = false) => {
+    if (!files.length && !demoPath) { setError("Загрузите фотографии."); return; }
     setBusy(true); setError(""); setNotice("");
     try {
-      if (model && model !== modelLoad.data?.active) await pl.selectPlantModel(model);
-      let payloadFiles: File[];
-      if (files.length) {
-        payloadFiles = files;
-      } else {
-        const blob = await (await fetch(pl.demoAssetUrl(demoPath))).blob();
-        const filename = demoPath.split("/").pop() || "leaf.jpg";
-        payloadFiles = [new File([blob], filename, { type: blob.type || "image/jpeg" })];
-      }
+      const paths = sampleBatch ? DEMO_PHOTOS.filter((photo) => photo.path.includes("tomato")).map((photo) => photo.path) : [demoPath];
+      const payloadFiles = !sampleBatch && files.length ? files : await Promise.all(paths.map(async (path) => {
+        const response = await fetch(pl.demoAssetUrl(path));
+        if (!response.ok) throw new Error("Не удалось открыть учебное фото.");
+        const blob = await response.blob();
+        return new File([blob], path.split("/").pop() || "leaf.jpg", { type: blob.type });
+      }));
+      if (sampleBatch) { setFiles([]); setDemoPath(paths[0]); }
       const batch = await pl.diagnosePlantBatch(ctx.enterpriseId, payloadFiles, {
         field_id: fieldId,
         department_id: cropDepartment?.id,
         observed_at: new Date().toISOString().slice(0, 10),
         author: "Специалист предприятия",
-        model,
       });
       setResults(batch.items);
       const first = batch.items.find((item) => item.ok && item.observation)?.observation || null;
@@ -101,8 +109,8 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
       setResult(updated);
       setResults((items) => items.map((item) => item.observation?.id === updated.id ? { ...item, observation: updated } : item));
       setObsVersion((value) => value + 1); setCorrectOpen(false); ctx.bump();
-      const memoryNote = updated.memory_id ? ` Факт сохранён в память (${updated.memory_id}).` : "";
-      setNotice(action === "confirm" ? `Наблюдение подтверждено; Evidence обновлён.${memoryNote}` : action === "correct" ? `Наблюдение исправлено; исходный прогноз сохранён в Evidence.${memoryNote}` : "Наблюдение отложено до дополнительной проверки.");
+      const memoryNote = updated.memory_id ? " Запись добавлена в память хозяйства." : "";
+      setNotice(action === "confirm" ? `Наблюдение подтверждено.${memoryNote}` : action === "correct" ? `Исправление сохранено вместе с исходным прогнозом.${memoryNote}` : "Наблюдение отложено до дополнительной проверки.");
     } catch (exc) { setError(friendlyError(exc)); } finally { setBusy(false); }
   };
 
@@ -111,7 +119,7 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
   return (
     <section className="pf-panel" id="plant-diagnosis">
       <div className="pf-panel-head">
-        <div><h2>Диагностика растений</h2><p className="pf-muted">Одна или несколько фотографий листьев → предположение локальной модели → проверка специалистом.</p></div>
+        <div><h2>Диагностика растений</h2><p className="pf-muted">Выберите поле и загрузите снимки листьев. Специалист проверяет каждое предположение модели.</p></div>
       </div>
       {modelLoad.data?.metrics ? (
         <details className="pf-details">
@@ -123,30 +131,30 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
       {notice ? <Notice tone="ok" onClose={() => setNotice("")}>{notice}</Notice> : null}
       <div className="pf-diagnosis-grid">
         <div className="pf-diagnosis-media">
-          <img src={preview} alt="Фото растения для диагностики" />
-          <div className="pf-photo-picker">
+          {result?.image_url || preview ? <img src={result?.image_url || preview} alt="Фото растения для диагностики" /> : <p>Добавьте фото листьев в формате JPEG, PNG или WebP.</p>}
+          {demo && <div className="pf-photo-picker">
             {DEMO_PHOTOS.map((item) => (
-              <button key={item.path} type="button" className={!files.length && demoPath === item.path ? "is-active" : ""} onClick={() => { setFiles([]); setDemoPath(item.path); setResult(null); setResults([]); }} title={item.label}>
+              <button key={item.path} disabled={busy} type="button" className={!files.length && demoPath === item.path ? "is-active" : ""} onClick={() => { setNotice(""); setError(""); setFiles([]); setDemoPath(item.path); setResult(null); setResults([]); }} title={item.label}>
                 <img src={pl.demoAssetUrl(item.path)} alt="" loading="lazy" />
               </button>
             ))}
-          </div>
-          <input ref={inputRef} type="file" hidden multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { const picked = Array.from(event.target.files || []); setFiles(picked); setResult(null); setResults([]); }} />
-          <button type="button" className="pf-btn is-ghost is-small" onClick={() => inputRef.current?.click()}>{files.length > 1 ? `Загружено фотографий: ${files.length} — выбрать другие` : "Загрузить свои фотографии"}</button>
+          </div>}
+          {demo && <button type="button" className="pf-btn is-ghost is-small" disabled={busy} onClick={() => void run(true)}>Проверить 3 учебных фото томата</button>}
+          <input ref={inputRef} type="file" hidden multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => { const picked = Array.from(event.target.files || []); event.target.value = ""; if (!picked.length) return; setNotice(""); setError(""); setFiles(picked); setResult(null); setResults([]); }} />
+          <button type="button" className="pf-btn is-ghost is-small" disabled={busy} onClick={() => inputRef.current?.click()}>{files.length > 1 ? `Загружено фотографий: ${files.length} — выбрать другие` : "Загрузить свои фотографии"}</button>
           {files.length ? <p className="pf-muted pf-small">Выбрано: {files.map((item) => item.name).slice(0, 4).join(", ")}{files.length > 4 ? ` и ещё ${files.length - 4}` : ""}</p> : null}
         </div>
         <div className="pf-diagnosis-controls">
-          <div className="pf-form-grid">
-            <FieldLabel label="Поле"><select value={fieldId} onChange={(event) => setFieldId(event.target.value)}><option value="">Без привязки к полю</option>{fields.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.crop}</option>)}</select></FieldLabel>
-            <FieldLabel label="Модель"><select value={activeModel} onChange={(event) => setModel(event.target.value)}>{(modelLoad.data?.models || []).map((item) => <option key={item.id} value={item.id}>{item.id} · {item.classes} классов</option>)}</select></FieldLabel>
+          <div>
+            <FieldLabel label="Поле"><select disabled={busy} value={fieldId} onChange={(event) => setFieldId(event.target.value)}>{!fields.length && <option value="">Без привязки к полю</option>}{fields.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.crop}</option>)}</select></FieldLabel>
           </div>
-          <button type="button" className="pf-btn is-primary" disabled={busy} onClick={() => void run()}>{busy ? "Анализируем…" : files.length > 1 ? `Проверить фотографии (${files.length})` : "Выполнить диагностику"}</button>
+          <button type="button" className="pf-btn is-primary" disabled={busy || (!files.length && !demoPath)} onClick={() => void run()}>{busy ? "Анализируем…" : files.length > 1 ? `Проверить фотографии (${files.length})` : "Выполнить диагностику"}</button>
           {results.length ? (
             <div className="pf-diagnosis-results" aria-label="Результаты пакетной проверки">
               {results.map((item, index) => item.ok && item.observation ? (
-                <button key={`${item.file}-${index}`} type="button" className={`pf-observation-row is-selectable ${result?.id === item.observation.id ? "is-active" : ""}`} onClick={() => { setResult(item.observation || null); setCorrectOpen(false); }}>
+                <button key={`${item.file}-${index}`} type="button" disabled={busy} className={`pf-observation-row is-selectable ${result?.id === item.observation.id ? "is-active" : ""}`} onClick={() => { setResult(item.observation || null); setCorrectOpen(false); }}>
                   {item.observation.image_url ? <img src={item.observation.image_url} alt="" loading="lazy" /> : <span className="pf-obs-placeholder" />}
-                  <div><b>{item.observation.title}</b><small>{item.file}{item.duplicate ? " · уже обработано" : ""} · {item.observation.review_status}</small></div>
+                  <div><b>{item.observation.title}</b><small>{item.file}{item.duplicate ? " · уже обработано" : ""} · {reviewLabel(item.observation.review_status)}</small></div>
                 </button>
               ) : (
                 <div key={`${item.file}-${index}`} className="pf-observation-row"><span className="pf-obs-placeholder" /><div><b>{item.file}</b><small>Ошибка: {item.error || "не удалось обработать файл"}</small></div></div>
@@ -155,11 +163,11 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
           ) : null}
           {result ? (
             <div className="pf-diagnosis-result">
-              <div className="pf-panel-head"><span className="pf-eyebrow mono">результат локальной модели</span><span className="pf-kind is-observation">{result.review_status === "confirmed" ? "подтверждено" : result.review_status === "corrected" ? "исправлено" : "ожидает проверки"}</span></div>
+              <div className="pf-panel-head"><span className="pf-eyebrow mono">результат локальной модели</span><span className="pf-kind is-observation">{reviewLabel(result.review_status)}</span></div>
               <h3>{String(payload.crop || result.title)}<br />{String(payload.disease || "")}</h3>
               <p>Калиброванная уверенность: <b>{payload.confidence ? `${(Number(payload.confidence) * 100).toFixed(1)}%` : "—"}</b>{payload.raw_confidence ? ` · до калибровки ${(Number(payload.raw_confidence) * 100).toFixed(1)}%` : ""}</p>
               {Array.isArray(payload.alternatives) && payload.alternatives.length ? <ul className="pf-reasons">{payload.alternatives.map((alt: any) => <li key={alt.label}>{alt.label} — {(Number(alt.confidence) * 100).toFixed(1)}%</li>)}</ul> : null}
-              <p className="pf-muted pf-small">Качество кадра: {quality.advice || quality.status || "не оценено"}{typeof quality.score === "number" ? ` · оценка ${quality.score}` : ""}. Evidence: {result.id} · {result.source || "diagnose"} · модель {payload.model || "—"}. Результат — не диагноз.</p>
+              <p className="pf-muted pf-small">Качество кадра: {quality.advice || quality.status || "не оценено"}{typeof quality.score === "number" ? ` · оценка ${quality.score}` : ""}. Модель {payload.model || "—"}. Результат — не диагноз.</p>
               {result.review_status === "corrected" && payload.review?.corrected ? <Notice tone="ok">Исправлено специалистом: {payload.review.corrected.crop} · {payload.review.corrected.disease}</Notice> : null}
               <div className="pf-actions">
                 <button type="button" className="pf-btn is-small" disabled={busy} onClick={() => void review("confirm")}>Подтвердить</button>
@@ -174,13 +182,13 @@ export function PlantDiagnosisPanel({ ctx, fields, cropDepartment }: { ctx: Plat
                 </div>
               ) : null}
             </div>
-          ) : <p className="pf-muted">Выберите учебное фото или загрузите одну или несколько своих фотографий и нажмите «Выполнить диагностику». Учебная подборка намеренно содержит сложные случаи и не является независимым научным тестом.</p>}
+          ) : <p className="pf-muted">Загрузите до 20 снимков по 10 МБ. Проверьте результат для каждого листа.{demo && " Учебные примеры включают сложные случаи и не служат независимым тестом."}</p>}
           <details className="pf-details" open={observations.length > 0 && observations.length <= 6}>
             <summary>История наблюдений растений ({observations.length})</summary>
             {observations.length ? observations.map((obs) => (
-              <button key={obs.id} type="button" className={`pf-observation-row is-selectable ${result?.id === obs.id ? "is-active" : ""}`} onClick={() => { setResult(obs); setCorrectOpen(false); }}>
+              <button key={obs.id} type="button" disabled={busy} className={`pf-observation-row is-selectable ${result?.id === obs.id ? "is-active" : ""}`} onClick={() => { setResult(obs); setCorrectOpen(false); }}>
                 {obs.image_url ? <img src={obs.image_url} alt="" loading="lazy" /> : <span className="pf-obs-placeholder" />}
-                <div><b>{obs.title}</b><small>{formatDate(obs.observed_at)} · {obs.author} · {obs.review_status}</small><span className="pf-muted">уверенность: {obs.payload?.confidence ? `${Math.round(Number(obs.payload.confidence) * 100)}%` : "—"} · источник: {obs.source || "diagnose"}</span></div>
+                <div><b>{obs.title}</b><small>{formatDate(obs.observed_at)} · {obs.author} · {reviewLabel(obs.review_status)}</small><span className="pf-muted">уверенность: {obs.payload?.confidence ? `${Math.round(Number(obs.payload.confidence) * 100)}%` : "—"}</span></div>
               </button>
             )) : <p className="pf-muted">Наблюдений пока нет.</p>}
           </details>

@@ -212,7 +212,7 @@
 
 /* production */
 .pf-diagnosis-grid { display: grid; grid-template-columns: minmax(13rem, 0.8fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }
-.pf-diagnosis-media { display: flex; flex-direction: column; gap: 0.55rem; }
+.pf-diagnosis-media { min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 0.55rem; }
 .pf-diagnosis-media > img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-2); }
 .pf-photo-picker { display: flex; gap: 0.3rem; flex-wrap: wrap; }
 .pf-app .pf-photo-picker button { width: 3.2rem; height: 2.45rem; border: 1px solid var(--line); border-radius: var(--r-1); overflow: hidden; padding: 0; background: var(--ink-2); }
@@ -235,7 +235,7 @@
 .pf-observation-row.is-selectable { width: 100%; text-align: left; background: transparent; color: inherit; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .pf-observation-row.is-selectable:hover, .pf-observation-row.is-selectable:focus-visible { background: var(--ink-2); }
 .pf-observation-row.is-selectable.is-active { background: var(--ink-2); box-shadow: inset 2px 0 0 var(--pollen); }
-.pf-diagnosis-result { border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--ink-2); padding: 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.pf-diagnosis-result { border-top: 1px solid var(--line-2); padding-top: 0.8rem; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 0.45rem; }
 .pf-diagnosis-result h3 { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.02em; }
 .pf-correct-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 0.55rem; align-items: end; padding: 0.6rem; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--ink); }
 .pf-lab-extra { margin-top: 0.2rem; }
@@ -333,6 +333,8 @@
 @media (max-width: 900px) {
   .pf-app { grid-template-columns: 1fr; }
   .pf-sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(86vw, 19rem); transform: translateX(-102%); transition: transform var(--dur-2) var(--ease); height: 100vh; }
+  .pf-sidebar:not(.is-open) { display: none; }
+  @starting-style { .pf-app .pf-sidebar.is-open { transform: translateX(-102%); } }
   .pf-sidebar.is-open { transform: none; }
   .pf-nav-scrim { display: block; position: fixed; inset: 0; background: rgba(5, 6, 5, 0.68); z-index: 25; }
   .pf-side-close, .pf-menu-btn { display: inline-grid !important; }

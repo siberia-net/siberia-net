@@ -36,9 +36,9 @@ fi
   --exclude-module streamlit \
   --exclude-module altair \
   --exclude-module plotly \
-  --add-data "$ROOT/kardon:kardon" \
+  --exclude-module kardon.api.swarm_api \
   --add-data "$ROOT/static:static" \
-  --add-data "$ROOT/research:research" \
+  --exclude-module research \
   --add-data "$ROOT/plugins:plugins" \
   --add-data "$ROOT/models/registry.json:models" \
   --add-data "$ROOT/models/ocr:models/ocr" \

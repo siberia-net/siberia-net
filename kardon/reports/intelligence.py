@@ -505,7 +505,7 @@ def build_field_report_pdf(detail: dict[str, Any], org: dict[str, Any] | None = 
     )
     _kv(
         pdf,
-        "Экономия времени (оценка)",
+        "Разница по сценарию (до минус после)",
         f"{efficiency.get('saved_hours', 0)} ч · {_money(efficiency.get('saved_rub'))} "
         "при указанных допущениях",
     )
@@ -657,7 +657,7 @@ def build_economics_pdf(econ: dict[str, Any], org: dict[str, Any] | None = None)
         [78, 48, 52],
     )
     _kv(pdf, "Базовый ручной сценарий", f"{_money((econ.get('baseline') or {}).get('total_rub'))} · {(econ.get('baseline') or {}).get('per_ha_rub')} ₽/га")
-    _kv(pdf, "Экономия времени (оценка)", f"{efficiency.get('saved_hours', 0)} ч за период · {_money(efficiency.get('saved_rub'))}")
+    _kv(pdf, "Разница по сценарию (до минус после)", f"{efficiency.get('saved_hours', 0)} ч за период · {_money(efficiency.get('saved_rub'))}")
     per_survey = econ.get("per_survey") or {}
     _kv(
         pdf,

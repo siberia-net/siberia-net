@@ -1963,6 +1963,25 @@ def select_plant_model(model_id: str) -> dict[str, Any]:
     return plant_model_info() | {"active": selected}
 
 
+def _diagnosis_model(enterprise_id: str, payload: dict[str, Any]) -> Path:
+    from kardon.agro import models as agro_models
+
+    if field_id := payload.get("field_id"):
+        field = get_field(str(field_id))
+        if not field or field["enterprise_id"] != enterprise_id:
+            raise ValueError("Поле не принадлежит выбранному хозяйству.")
+    if department := payload.get("department_id"):
+        if not any(item["id"] == department for item in list_departments(enterprise_id)):
+            raise ValueError("Подразделение не принадлежит выбранному хозяйству.")
+    model_id = str(payload.get("model") or "").strip()
+    if model_id and model_id not in {item["id"] for item in agro_models.available_models()}:
+        raise ValueError("Выбранная модель не установлена.")
+    directory = agro_models.model_dir(model_id)
+    if not (directory / "model.onnx").is_file():
+        raise RuntimeError("Модель диагностики растений не установлена.")
+    return directory
+
+
 def diagnose_plant_file(enterprise_id: str, payload: dict[str, Any], *, filename: str, content: bytes) -> dict[str, Any]:
     """Run the real installed plant model and store the observation in platform memory model."""
     if len(content) > 10 * 1024 * 1024:
@@ -1970,30 +1989,20 @@ def diagnose_plant_file(enterprise_id: str, payload: dict[str, Any], *, filename
     try:
         from PIL import Image
 
-        from kardon.agro import models as agro_models
         from kardon.agro.vision import AgroVisionModel
         from kardon.vision import quality as quality_mod
     except Exception as exc:  # noqa: BLE001
         raise RuntimeError(f"Модуль диагностики недоступен: {exc}") from exc
-    model_id = str(payload.get("model") or "").strip()
-    if model_id:
-        try:
-            agro_models.select_model(model_id)
-        except ValueError:
-            pass
-    model_dir = agro_models.model_dir()
-    if not (model_dir / "model.onnx").is_file():
-        raise RuntimeError("Модель диагностики растений не установлена.")
+    model_dir = _diagnosis_model(enterprise_id, payload)
     try:
         import numpy as np
 
-        image = Image.open(io.BytesIO(content)).convert("RGB")
+        with Image.open(io.BytesIO(content)) as original:
+            suffix = {"PNG": ".png", "WEBP": ".webp", "BMP": ".bmp"}.get(original.format or "", ".jpg")
+            image = original.convert("RGB")
     except Exception as exc:  # noqa: BLE001
         raise ValueError(f"Не удалось выполнить диагностику: {exc}") from exc
     sha = sha256_bytes(content)
-    suffix = Path(filename or "leaf.jpg").suffix.lower()
-    if suffix not in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
-        suffix = ".jpg"
     dest = media_dir() / f"leaf-{sha[:16]}{suffix}"
     field_id = str(payload.get("field_id") or "")
     with get_db() as (db, mode):
@@ -2061,16 +2070,7 @@ def diagnose_plant_batch(enterprise_id: str, payload: dict[str, Any], files: lis
         raise ValueError("Не переданы фотографии растений.")
     if len(files) > 20:
         raise ValueError("За один раз можно проверить не более 20 фотографий.")
-    from kardon.agro import models as agro_models
-
-    model_id = str(payload.get("model") or "").strip()
-    if model_id:
-        try:
-            agro_models.select_model(model_id)
-        except ValueError:
-            pass
-    if not (agro_models.model_dir() / "model.onnx").is_file():
-        raise RuntimeError("Модель диагностики растений не установлена.")
+    _diagnosis_model(enterprise_id, payload)
     items: list[dict[str, Any]] = []
     created = duplicates = errors = 0
     for entry in files:

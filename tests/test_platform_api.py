@@ -232,10 +232,18 @@ def test_plant_batch_partial_errors_duplicate_and_field_reports():
     assert obs["payload"]["model"] and len(obs["payload"]["image_sha256"]) == 64
     assert obs["image_url"].endswith(f"/observations/{obs['id']}/image")
 
+    other = client.post("/api/platform/enterprises", json={"name": "Другое хозяйство", "profile": "crop"}).json()
+    invalid = client.post(
+        "/api/platform/plants/diagnose-batch",
+        data={"enterprise_id": other["id"], "field_id": field["id"]},
+        files=files[:1],
+    )
+    assert invalid.status_code == 422 and "Поле не принадлежит" in invalid.text
+
     repeated = client.post(
         "/api/platform/plants/diagnose-batch",
         data={"enterprise_id": eid, "field_id": field["id"], "observed_at": "2026-06-18", "author": "Тест"},
-        files=[("files", ("leaf-again.jpg", asset, "image/jpeg"))],
+        files=[("files", ("leaf-again.jpeg", asset, "image/jpeg"))],
     )
     assert repeated.status_code == 200, repeated.text
     again = repeated.json()

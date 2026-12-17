@@ -123,8 +123,8 @@ export function FieldEconomicsCalculator({ fieldId }: { fieldId: string }) {
     if (!perSurvey) return null;
     const surveys = Number(data.measured.surveys || 0);
     const countedSurveys = surveys > 0 ? surveys : 1;
-    const before = perSurvey.before_cost_rub * countedSurveys;
-    const after = perSurvey.after_cost_rub * countedSurveys + perSurvey.field_software_cost_rub;
+    const before = surveys ? data.baseline.total_rub : perSurvey.before_cost_rub;
+    const after = surveys ? data.survey_cost.total_rub : perSurvey.after_cost_rub + perSurvey.field_software_cost_rub;
     const beforeHours = perSurvey.before_hours * countedSurveys;
     const afterHours = perSurvey.after_hours * countedSurveys;
     const delta = before - after;
@@ -233,7 +233,7 @@ export function FieldEconomicsCalculator({ fieldId }: { fieldId: string }) {
       />
       {data.plan_vs_actual.available ? (
         <p className="pf-muted pf-small">
-          План: {rub(data.plan_vs_actual.planned_cost_rub)} · расчётный факт: {rub(data.plan_vs_actual.actual_cost_rub)} · отклонение: {rub(data.plan_vs_actual.delta_rub)}.
+          План: {rub(data.plan_vs_actual.planned_cost_rub)} · расчёт по обследованиям: {rub(data.plan_vs_actual.actual_cost_rub)} · отклонение: {rub(data.plan_vs_actual.delta_rub)}.
         </p>
       ) : null}
       <details className="pf-calc-details">

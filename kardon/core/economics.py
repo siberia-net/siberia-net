@@ -262,8 +262,8 @@ def _compute(field: dict[str, Any], fid: str, assumptions: dict[str, float], con
     manual_processing_cost = manual_hours * labor_rate * surveys
     actual_cost = survey_labor + survey_travel + processing_labor + kardon_cost
     baseline_cost = survey_labor + survey_travel + manual_processing_cost
-    saved_hours = max(0.0, manual_hours - kardon_hours) * surveys
-    saved_rub = saved_hours * labor_rate - kardon_cost
+    saved_hours = (manual_hours - kardon_hours) * surveys
+    saved_rub = baseline_cost - actual_cost
     before_hours_per_survey = field_hours + travel_hours + manual_hours
     after_hours_per_survey = field_hours + travel_hours + kardon_hours
     before_cost_per_survey = before_hours_per_survey * labor_rate + travel_cost
@@ -347,7 +347,7 @@ def _compute(field: dict[str, Any], fid: str, assumptions: dict[str, float], con
             "manual_hours_total": round(manual_hours * surveys, 2),
             "kardon_hours_total": round(kardon_hours * surveys, 2),
             "saved_hours": round(saved_hours, 2),
-            "saved_hours_per_survey": round(max(0.0, manual_hours - kardon_hours), 2),
+            "saved_hours_per_survey": round(manual_hours - kardon_hours, 2),
             "saved_rub": round(saved_rub, 2),
             "saved_per_ha_rub": round(saved_rub / area, 2) if area else None,
             "known_savings": saved_rub >= 0 and surveys > 0,

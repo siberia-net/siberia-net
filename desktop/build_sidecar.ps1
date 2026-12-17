@@ -40,9 +40,9 @@ try {
     --exclude-module streamlit `
     --exclude-module altair `
     --exclude-module plotly `
-    --add-data "$root\kardon;kardon" `
+    --exclude-module kardon.api.swarm_api `
     --add-data "$root\static;static" `
-    --add-data "$root\research;research" `
+    --exclude-module research `
     --add-data "$root\plugins;plugins" `
     --add-data "$root\platform_demo;platform_demo" `
     --add-data "$stage;models" `

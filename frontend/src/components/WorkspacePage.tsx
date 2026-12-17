@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getHealth, getSetupState } from "../lib/api";
 import { pl, type BootInfo, type SearchHit } from "../lib/platformApi";
 import { FirstRunSetup } from "./FirstRunSetup";
@@ -83,6 +83,25 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
   const [bumpCount, setBumpCount] = useState(0);
   const [setupOpen, setSetupOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const mainShell = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const shell = mainShell.current;
+    if (!navOpen || !shell) return;
+    const wide = window.matchMedia("(min-width: 901px)");
+    const close = () => setNavOpen(false);
+    shell.inert = true;
+    const frame = window.requestAnimationFrame(() => closeButton.current?.focus());
+    wide.addEventListener("change", close);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      wide.removeEventListener("change", close);
+      shell.inert = false;
+      if (!wide.matches) menuButton.current?.focus();
+    };
+  }, [navOpen]);
   const [busyDemo, setBusyDemo] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
@@ -121,8 +140,10 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setNavOpen(false);
         setPaletteOpen((value) => !value);
       }
     };
@@ -196,6 +217,10 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         selectEnterprise(demoId);
         go("farm", { enterprise: demoId });
       }
+      if (!demoId) throw new Error("Профиль недоступен.");
+      setBootError("");
+    } catch (exc) {
+      setBootError("Не удалось открыть учебное хозяйство. " + (exc instanceof Error ? exc.message : String(exc)));
     } finally { setBusyDemo(false); }
   }, [boot, go, selectEnterprise]);
 
@@ -258,14 +283,14 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
 
   return (
     <main className="k2-shell pf-app" id="workspace-main">
-      {navOpen ? <button type="button" className="pf-nav-scrim" aria-label="Закрыть меню" onClick={() => setNavOpen(false)} /> : null}
-      <aside className={`pf-sidebar${navOpen ? " is-open" : ""}`} aria-label="Основная навигация">
+      {navOpen ? <button type="button" tabIndex={-1} className="pf-nav-scrim" aria-label="Закрыть меню" onClick={() => setNavOpen(false)} /> : null}
+      <aside id="workspace-menu" className={`pf-sidebar${navOpen ? " is-open" : ""}`} aria-label="Основная навигация">
         <div className="pf-brand-row">
           <button type="button" className="pf-brand" onClick={() => onNavigate ? onNavigate("/") : go("farm")} aria-label="KARDON — на главную">
             <span className="pf-brand-mark" aria-hidden="true"><Icon name="farm" size={18} /></span>
             <span><b>KARDON</b><small>операционная платформа хозяйства</small></span>
           </button>
-          <button type="button" className="pf-icon-btn pf-side-close" aria-label="Закрыть меню" onClick={() => setNavOpen(false)}><Icon name="close" size={18} /></button>
+          <button type="button" ref={closeButton} className="pf-icon-btn pf-side-close" aria-label="Закрыть меню" onClick={() => setNavOpen(false)}><Icon name="close" size={18} /></button>
         </div>
 
         <div className="pf-enterprise-switch">
@@ -300,9 +325,9 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
         </div>
       </aside>
 
-      <div className="pf-main-shell">
+      <div ref={mainShell} className="pf-main-shell">
         <header className="pf-topbar">
-          <button type="button" className="pf-icon-btn pf-menu-btn" aria-label="Открыть меню" onClick={() => setNavOpen(true)}><Icon name="menu" size={20} /></button>
+          <button type="button" ref={menuButton} aria-controls="workspace-menu" aria-expanded={navOpen} className="pf-icon-btn pf-menu-btn" aria-label="Открыть меню" onClick={() => setNavOpen(true)}><Icon name="menu" size={20} /></button>
           <div className="pf-topbar-title">
             <span>{route.section === "farm" && route.tab === "production" ? "Хозяйство · Производство" : NAV.find((n) => n.id === route.section)?.label || "Настройки"}</span>
             {ctx.enterprise?.is_demo ? <em className="pf-demo-tag">учебные данные</em> : null}
@@ -315,7 +340,8 @@ export function WorkspacePage({ onNavigate }: { onNavigate?: (path: string) => v
           </div>
         </header>
 
-        <div className="pf-content">
+        <div className="pf-content" key={enterpriseId}>
+          {bootError && <Notice tone="error" onClose={() => setBootError("")}>{bootError}</Notice>}
           {bootError ? <Notice tone="error" onClose={() => setBootError("")}>{bootError}</Notice> : null}
           {route.section === "land" && visibleNav.some((item) => item.id === "land") && !activeEnterprise?.is_demo ? (
             <Tabs

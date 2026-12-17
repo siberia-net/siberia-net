@@ -45,7 +45,6 @@ from kardon.vision.pipeline import (  # noqa: E402
     analysis_config_key,
     analyze_image,
 )
-from kardon.api.swarm_api import router as swarm_router  # noqa: E402
 from kardon.api.studio_api import router as studio_router  # noqa: E402
 from kardon.api.product_api import router as product_router  # noqa: E402
 from kardon.api.intelligence_api import router as intelligence_router  # noqa: E402
@@ -259,7 +258,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(swarm_router)
 app.include_router(studio_router)
 app.include_router(product_router)
 app.include_router(intelligence_router)

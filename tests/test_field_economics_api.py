@@ -62,3 +62,12 @@ def test_field_economics_platform_field_positive_negative_and_incomplete(demo_fi
     assert "per_survey;after_cost_rub;2480.0;rub" in csv_text
     assert "editable_assumption" in csv_text
     assert client.post("/api/intelligence/economics/unknown-field/assumptions", json={"values": {"labor_rate_rub_h": 900}}).status_code == 404
+
+    slower = client.post(
+        f"/api/intelligence/economics/{garden_id}/assumptions",
+        json={"values": {"manual_processing_hours_per_survey": 1, "kardon_processing_hours_per_survey": 2,
+                         "labor_rate_rub_h": 600, "kardon_cost_rub_per_field": 5000}},
+    ).json()
+    assert slower["efficiency"]["saved_hours"] == -1
+    assert slower["efficiency"]["saved_rub"] == -5600
+    assert slower["baseline"]["total_rub"] - slower["survey_cost"]["total_rub"] == -5600

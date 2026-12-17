@@ -1,8 +1,16 @@
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from kardon.api.server import app
+from kardon.api.swarm_api import router
 
-client = TestClient(app)
+research_app = FastAPI()
+research_app.include_router(router)
+client = TestClient(research_app)
+
+
+def test_product_excludes_research_routes():
+    assert not any(path.startswith("/api/swarm") for path in app.openapi()["paths"])
 
 
 def test_swarm_state_step_and_reset():

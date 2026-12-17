@@ -187,38 +187,6 @@ button.demo-thumb-item { display: grid; grid-template-columns: 4rem minmax(0, 1f
 .demo-model-badge { display: flex; flex-direction: column; gap: 0.15rem; align-items: flex-end; text-align: right; }
 .demo-model-badge b { font-family: var(--mono); font-weight: 500; color: var(--steel); font-size: var(--fs-100); }
 .demo-model-badge span { color: var(--bone-3); font-size: var(--fs-100); }
-.demo-model-note { margin: 0; color: var(--bone-2); font-size: var(--fs-200); line-height: 1.5; border-left: 2px solid var(--line-2); padding-left: 0.75rem; }
-.demo-batch-btn { width: 100%; }
-.demo-plants-media { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--sp-4); align-items: start; }
-.demo-diagnosis { border: 1px solid var(--line-2); background: var(--ink-2); border-radius: var(--r-2); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-height: 100%; }
-.demo-diagnosis.is-empty { align-items: flex-start; justify-content: center; color: var(--bone-2); }
-.demo-diagnosis.is-empty p { margin: 0; line-height: 1.55; }
-.demo-diagnosis-top { display: flex; justify-content: space-between; gap: var(--sp-3); align-items: center; }
-.demo-diagnosis-label { color: var(--bone-3); font-size: var(--fs-100); text-transform: uppercase; letter-spacing: 0.05em; }
-.demo-diagnosis h3 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 2.2rem); line-height: var(--lh-snug); letter-spacing: var(--track-tight); }
-.demo-confidence { display: flex; flex-direction: column; gap: 0.35rem; }
-.demo-confidence-head { display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline; font-size: var(--fs-200); color: var(--bone-2); }
-.demo-confidence-head b { font-family: var(--mono); font-weight: 500; color: var(--bone); font-size: var(--fs-300); }
-.demo-confidence-bar { height: 5px; background: var(--ink-4); overflow: hidden; }
-.demo-confidence-bar span { display: block; height: 100%; background: var(--chlorophyll); transition: width var(--dur-3) var(--ease); }
-.demo-confidence small { color: var(--bone-3); font-size: var(--fs-100); }
-.demo-alternatives { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
-.demo-alternatives li { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-100); color: var(--bone-2); border-bottom: 1px solid var(--line); padding-bottom: 0.35rem; }
-.demo-alternatives b { font-family: var(--mono); font-weight: 500; color: var(--bone); }
-.demo-diagnosis-facts { display: flex; flex-direction: column; gap: 0.45rem; color: var(--bone-2); font-size: var(--fs-100); line-height: 1.5; }
-.demo-diagnosis-facts p { margin: 0; }
-.demo-diagnosis-facts b { color: var(--bone); }
-.demo-review-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
-.demo-correct-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: var(--sp-3); align-items: end; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-1); background: var(--ink); }
-.demo-history { font-size: var(--fs-100); color: var(--bone-2); }
-.demo-history summary { cursor: pointer; }
-.demo-history ul { margin: 0.5rem 0 0; padding-left: 1rem; display: grid; gap: 0.35rem; }
-.demo-history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
-.demo-history-list li { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; align-items: baseline; font-size: var(--fs-100); color: var(--bone-2); padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
-.demo-history-list b { color: var(--bone); font-weight: 600; }
-.demo-history-list small { color: var(--bone-3); flex-basis: 100%; line-height: 1.4; }
-.demo-export-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
-
 /* ---------- satellite / vegetation / evidence ---------- */
 .demo-satellite { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 .demo-sat-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
